@@ -78,24 +78,25 @@ The human creates `~/.config/agents-broker/config.json` as a JSON object with th
 | Item | Contract |
 | :--- | :--- |
 | Run from | The nucleus checkout root: `python3 scripts/install_broker.py ...` (host form `python3 .agents/scripts/install_broker.py`; `agents.md` section 0, Command paths) |
-| Flags | Exactly one of `--tag vX.Y.Z` or `--commit <40-hex SHA of a commit of main>`; neither or both is an error |
+| Flags | Exactly one of `--tag vX.Y.Z` or `--commit <40-hex SHA of an ancestor of the local main ref>`; neither or both is an error |
 | `--tag vX.Y.Z` | Verifies the tag signature against `config/allowed_signers`, then copies `scripts/github_broker.py` from `git show <tag>:`, never from the working tree |
-| `--commit <sha>` | First bootstrap only (no signed tag exists yet): the human names a commit of `main`; copies `scripts/github_broker.py` from `git show <sha>:`, never from the working tree |
+| `--commit <sha>` | First bootstrap only (no signed tag exists yet): the human names an ancestor of the local `main` ref; copies `scripts/github_broker.py` from `git show <sha>:`, never from the working tree |
 | Destination | `~/.config/agents-broker/` (file `github_broker.py`) |
 | Exit `0` | The file was copied |
-| Exit `2` | The tag has no valid signature or is invalid; or the commit is not a commit of `main` |
+| Exit `2` | The tag has no valid signature or is invalid; or the commit is not an ancestor of the local `main` ref |
 | After unit M-18 | The same invocation also installs `scripts/graph_mcp.py` with the same verification (plan row M-18) |
 
 | # | Operation | Target | Done-criterion |
 | :--- | :--- | :--- | :--- |
-| 1 | First bootstrap: run `python3 scripts/install_broker.py --commit <40-hex SHA of a main commit>`. Later installs: run `python3 scripts/install_broker.py --tag vX.Y.Z` | `~/.config/agents-broker/github_broker.py` | Exit `0`; `test -f ~/.config/agents-broker/github_broker.py; echo $?` prints `0` |
-| 2 | Negative control: run `python3 scripts/install_broker.py --tag v0.0.0; echo $?` (a tag that does not exist and carries no valid signature) | Installer refusal | Prints `2` |
+| 1 | First bootstrap with `--commit` only (a `--tag` install skips this step): update the local `main` ref (`refs/heads/main`, read by `scripts/install_broker.py` line 104). When the checkout is not on `main`, run `git fetch origin main:main`. When `git branch --show-current` prints `main`, run `git fetch origin` and then `git merge --ff-only origin/main`, because the first command exits `128` there (`refusing to fetch into branch`) | Local `main` ref (`refs/heads/main`) | `git merge-base --is-ancestor <SHA> refs/heads/main; echo $?` prints `0` (`<SHA>` is the 40-hex SHA to install) |
+| 2 | First bootstrap: run `python3 scripts/install_broker.py --commit <40-hex SHA of an ancestor of the local main ref>`. Later installs: run `python3 scripts/install_broker.py --tag vX.Y.Z` | `~/.config/agents-broker/github_broker.py` | Exit `0`; `test -f ~/.config/agents-broker/github_broker.py; echo $?` prints `0` |
+| 3 | Negative control: run `python3 scripts/install_broker.py --tag v0.0.0; echo $?` (a tag that does not exist and carries no valid signature) | Installer refusal | Prints `2` |
 
 ### 3.6 Register the broker at user scope (ADR-0025 D2)
 
 | # | Operation | Target | Done-criterion |
 | :--- | :--- | :--- | :--- |
-| 1 | Run `claude mcp add --scope user --env AGENTS_BROKER_HOME="$HOME/.config/agents-broker" agents-broker -- python3 "$HOME/.config/agents-broker/github_broker.py"` | User-scope registration `agents-broker` (stdio server; `python3`; the variable `AGENTS_BROKER_HOME`, `scripts/github_broker.py` line 122) | Exit `0` |
+| 1 | Run `claude mcp add --scope user agents-broker --env AGENTS_BROKER_HOME="$HOME/.config/agents-broker" -- python3 "$HOME/.config/agents-broker/github_broker.py"` | User-scope registration `agents-broker` (stdio server; `python3`; the variable `AGENTS_BROKER_HOME`, `scripts/github_broker.py` line 122) | Exit `0` |
 | 2 | Run `claude mcp list` | Registered servers | The output contains a line for `agents-broker` |
 | 3 | Run `grep -c agents-broker claude/mcp.json` | Project template stays free of the broker (ADR-0025 D2; never in the project `.mcp.json`) | Prints `0` |
 | 4 | Run `AGENTS_BROKER_HOME="$HOME/.config/agents-broker" python3 "$HOME/.config/agents-broker/github_broker.py" </dev/null; echo $?` | Broker starts, reads `config.json`, exits when stdin closes | Prints `0` (`2` means `config.json` is missing or invalid, `scripts/github_broker.py` lines 26-28, 652-654) |
@@ -149,7 +150,7 @@ After sections 3.1 to 3.6 are done, unit A-10 records `docs/sprints/060-core-pip
 | :--- | :--- | :--- |
 | Step 3.6.4 prints `2` | `config.json` missing, not valid JSON, or lacks `app_id`, `installation_id` or `repository` (`scripts/github_broker.py` lines 139-148) | Repeat section 3.4 and its step 3 |
 | `install_broker.py` exits `2` with `--tag` | The tag has no valid signature against `config/allowed_signers` | Compare fingerprints (section 3.3 steps 3-4); do not bypass with `--commit` for a tag |
-| `install_broker.py` exits `2` with `--commit` | The commit is not a commit of `main` | Name a 40-hex SHA that is on `main` |
+| `install_broker.py` exits `2` with `--commit` | The commit is not an ancestor of the local `main` ref | Update the local `main` ref (section 3.5 step 1), then name a 40-hex SHA that is an ancestor of it |
 | `merge_pr` is refused with "`required_checks` is not configured" | The field is absent or empty (`scripts/github_broker.py` lines 373-375) | Add the field (section 3.4) and restart Claude Code |
 | `claude mcp list` has no `agents-broker` line | The registration ran at another scope or failed | Re-run section 3.6 step 1 with `--scope user` |
 
