@@ -18,6 +18,18 @@ Every step below is run by the human in a terminal outside the sandbox. The agen
 | `claude` CLI on `PATH` | `command -v claude >/dev/null; echo $?` prints `0` |
 | Current directory is the nucleus checkout root | `test -f scripts/github_broker.py; echo $?` prints `0` |
 | The agent has not created `~/.config/agents-broker/` | `test ! -e ~/.config/agents-broker; echo $?` prints `0` on a first setup |
+| Operating system: this guide covers macOS and Linux; Windows is out of scope because its commands are POSIX | `uname -s` prints `Darwin` or `Linux` |
+| TLS of `python3`: the `python3` that the registration in section 3.6 runs verifies certificates of `api.github.com` | `python3 -I -c "import urllib.request; print(urllib.request.urlopen('https://api.github.com/zen', timeout=10).status)"` prints `200` and nothing else is needed. On `CERTIFICATE_VERIFY_FAILED`, pick `<bundle>` from the table below and repeat the command with `SSL_CERT_FILE=<bundle>` in front; it MUST print `200`. The criterion proves the `python3` of the human terminal, not the broker process, which unit A-10 measures (M4, with a call that reaches the API) |
+
+CA bundle per system (the `<bundle>` of the TLS row):
+
+| System | `<bundle>` path | Status | Done-criterion |
+| :--- | :--- | :--- | :--- |
+| macOS | `/etc/ssl/cert.pem` | Measured 2026-11-25: the file exists and the TLS row prints `200` with it | `test -f /etc/ssl/cert.pem; echo $?` prints `0` |
+| Debian / Ubuntu | `/etc/ssl/certs/ca-certificates.crt` | Not measured on this machine | The TLS row prints `200` with this path in `SSL_CERT_FILE` |
+| RHEL / Fedora | `/etc/pki/tls/certs/ca-bundle.crt` | Not measured on this machine | The TLS row prints `200` with this path in `SSL_CERT_FILE` |
+
+A path that does not exist on the machine is never passed in `SSL_CERT_FILE`. Measured 2026-11-25 on macOS: a python.org framework `python3` (3.13 and 3.14) raises `CERTIFICATE_VERIFY_FAILED` without the variable because it has no `etc/openssl/cert.pem`; with `SSL_CERT_FILE=/etc/ssl/cert.pem` it prints `200`.
 
 ## 3. Steps
 
@@ -38,7 +50,7 @@ Every step below is run by the human in a terminal outside the sandbox. The agen
 | 1 | Run `mkdir -p -m 700 ~/.config/agents-broker/keys` | Broker home and key directory | `stat -f '%Lp' ~/.config/agents-broker/keys` prints `700` (Linux: `stat -c '%a'`) |
 | 2 | On the App's settings page, press "Generate a private key"; the browser downloads one `.pem` file | App private key | A `.pem` file exists in the downloads directory |
 | 3 | Run `mv <downloaded-file>.pem ~/.config/agents-broker/keys/app_private_key.pem` | `keys/app_private_key.pem` | `test -f ~/.config/agents-broker/keys/app_private_key.pem; echo $?` prints `0`; `test ! -e <downloaded-file>.pem; echo $?` prints `0` |
-| 4 | Run `chmod 600 ~/.config/agents-broker/keys/app_private_key.pem` | Key file mode | `stat -f '%Lp' ~/.config/agents-broker/keys/app_private_key.pem` prints `600` |
+| 4 | Run `chmod 600 ~/.config/agents-broker/keys/app_private_key.pem` | Key file mode | `stat -f '%Lp' ~/.config/agents-broker/keys/app_private_key.pem` prints `600` (Linux: `stat -c '%a' ~/.config/agents-broker/keys/app_private_key.pem`) |
 | 5 | Run `openssl rsa -in ~/.config/agents-broker/keys/app_private_key.pem -noout >/dev/null 2>&1; echo $?` | Key parses as an RSA key | Prints `0` (no key content is printed) |
 
 ### 3.3 Generate the tag-signing key (ADR-0025 D6-detail; the human generates it, never the agent, RV-15)
@@ -46,7 +58,7 @@ Every step below is run by the human in a terminal outside the sandbox. The agen
 | # | Operation | Target | Done-criterion |
 | :--- | :--- | :--- | :--- |
 | 1 | Run `ssh-keygen -t ed25519 -N "" -C agents-broker -f ~/.config/agents-broker/keys/tag_signing`. The passphrase is empty because the broker passes none to `git tag -s` (`scripts/github_broker.py` lines 426-433) | `keys/tag_signing` and `keys/tag_signing.pub` | `test -f ~/.config/agents-broker/keys/tag_signing && test -f ~/.config/agents-broker/keys/tag_signing.pub; echo $?` prints `0` |
-| 2 | Run `chmod 600 ~/.config/agents-broker/keys/tag_signing` | Private key mode | `stat -f '%Lp' ~/.config/agents-broker/keys/tag_signing` prints `600` |
+| 2 | Run `chmod 600 ~/.config/agents-broker/keys/tag_signing` | Private key mode | `stat -f '%Lp' ~/.config/agents-broker/keys/tag_signing` prints `600` (Linux: `stat -c '%a' ~/.config/agents-broker/keys/tag_signing`) |
 | 3 | Print the public key fingerprint: `ssh-keygen -lf ~/.config/agents-broker/keys/tag_signing.pub` | Fingerprint A | One line `256 SHA256:... agents-broker (ED25519)`; the human notes the `SHA256:` value |
 | 4 | Print the fingerprint of the key in the signer list: `cut -d' ' -f3- config/allowed_signers \| ssh-keygen -lf -` | Fingerprint B (line `agents-broker namespaces="git" <public key>`, landed by unit A-06) | One line; the `SHA256:` value equals fingerprint A |
 
@@ -68,7 +80,7 @@ The human creates `~/.config/agents-broker/config.json` as a JSON object with th
 | # | Operation | Target | Done-criterion |
 | :--- | :--- | :--- | :--- |
 | 1 | Create `~/.config/agents-broker/config.json` with the four fields | `config.json` | `test -f ~/.config/agents-broker/config.json; echo $?` prints `0` |
-| 2 | Run `chmod 600 ~/.config/agents-broker/config.json` | File mode | `stat -f '%Lp' ~/.config/agents-broker/config.json` prints `600` |
+| 2 | Run `chmod 600 ~/.config/agents-broker/config.json` | File mode | `stat -f '%Lp' ~/.config/agents-broker/config.json` prints `600` (Linux: `stat -c '%a' ~/.config/agents-broker/config.json`) |
 | 3 | Run `python3 -I -c 'import json,sys; c=json.load(open(sys.argv[1])); ok=all(c.get(k) for k in ("app_id","installation_id","repository")) and isinstance(c.get("required_checks"),list) and len(c["required_checks"])==3; sys.exit(0 if ok else 2)' ~/.config/agents-broker/config.json; echo $?` | Field presence and shape, no value printed | Prints `0` |
 
 ### 3.5 Install the broker with `scripts/install_broker.py`
@@ -96,7 +108,7 @@ The human creates `~/.config/agents-broker/config.json` as a JSON object with th
 
 | # | Operation | Target | Done-criterion |
 | :--- | :--- | :--- | :--- |
-| 1 | Run `claude mcp add --scope user agents-broker --env AGENTS_BROKER_HOME="$HOME/.config/agents-broker" -- python3 "$HOME/.config/agents-broker/github_broker.py"` | User-scope registration `agents-broker` (stdio server; `python3`; the variable `AGENTS_BROKER_HOME`, `scripts/github_broker.py` line 122) | Exit `0` |
+| 1 | Run `claude mcp add --scope user agents-broker --env AGENTS_BROKER_HOME="$HOME/.config/agents-broker" -- python3 "$HOME/.config/agents-broker/github_broker.py"` | User-scope registration `agents-broker` (stdio server; `python3`; the variable `AGENTS_BROKER_HOME`, `scripts/github_broker.py` line 122). Only when the TLS row of section 2 needed the variable, the command carries `--env SSL_CERT_FILE=<bundle>` after `--env AGENTS_BROKER_HOME=...` and before `--`, and the server name stays before the first `--env`. Without the variable the command does not change. A command with two `--env` has not been run (not measured) | Exit `0`; when the variable was needed, `claude mcp get agents-broker` lists `AGENTS_BROKER_HOME` and `SSL_CERT_FILE` under `Environment` |
 | 2 | Run `claude mcp list` | Registered servers | The output contains a line for `agents-broker` |
 | 3 | Run `grep -c agents-broker claude/mcp.json` | Project template stays free of the broker (ADR-0025 D2; never in the project `.mcp.json`) | Prints `0` |
 | 4 | Run `AGENTS_BROKER_HOME="$HOME/.config/agents-broker" python3 "$HOME/.config/agents-broker/github_broker.py" </dev/null; echo $?` | Broker starts, reads `config.json`, exits when stdin closes | Prints `0` (`2` means `config.json` is missing or invalid, `scripts/github_broker.py` lines 26-28, 652-654) |
@@ -117,8 +129,8 @@ Arguments and environment of this server are fixed by unit M-04. The commit of M
 ## 4. Verify it worked
 
 ```bash
-test "$(stat -f '%Lp' ~/.config/agents-broker/keys/app_private_key.pem)" = 600; echo $?
-test "$(stat -f '%Lp' ~/.config/agents-broker/keys/tag_signing)" = 600; echo $?
+test "$(stat -f '%Lp' ~/.config/agents-broker/keys/app_private_key.pem)" = 600; echo $?  # Linux: stat -c '%a' ~/.config/agents-broker/keys/app_private_key.pem
+test "$(stat -f '%Lp' ~/.config/agents-broker/keys/tag_signing)" = 600; echo $?  # Linux: stat -c '%a' ~/.config/agents-broker/keys/tag_signing
 grep -c "^agents-broker namespaces=\"git\"" config/allowed_signers
 grep -c agents-broker claude/mcp.json
 claude mcp list
@@ -153,6 +165,7 @@ After sections 3.1 to 3.6 are done, unit A-10 records `docs/sprints/060-core-pip
 | `install_broker.py` exits `2` with `--tag` | The tag has no valid signature against `config/allowed_signers` | Compare fingerprints (section 3.3 steps 3-4); do not bypass with `--commit` for a tag |
 | `install_broker.py` exits `2` with `--commit` | The commit is not an ancestor of the local `main` ref | Update the local `main` ref (section 3.5 step 1), then name a 40-hex SHA that is an ancestor of it |
 | `merge_pr` is refused with "`required_checks` is not configured" | The field is absent or empty (`scripts/github_broker.py` lines 373-375) | Add the field (section 3.4) and restart Claude Code |
+| A broker call returns `<operation> failed: URLError` | The `python3` of the registration does not verify TLS | Run the TLS row of section 2 and pick the `<bundle>`; run `claude mcp remove agents-broker -s user`; repeat section 3.6 step 1 with `--env SSL_CERT_FILE=<bundle>`; restart Claude Code, because the broker process keeps the environment the session launched it with |
 | `claude mcp list` has no `agents-broker` line | The registration ran at another scope or failed | Re-run section 3.6 step 1 with `--scope user` |
 
 ---
