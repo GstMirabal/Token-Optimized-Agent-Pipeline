@@ -4,6 +4,9 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 
 ## [Unreleased]
 
+### Added
+- **Hotfix `H-009`** — `ADR-0025` D5 installs the GitHub App broker only from a commit on `main` (`scripts/install_broker.py --commit`), but `git log main -- scripts/github_broker.py` listed 0 commits and the deployment that would bring it to `main` runs through the broker itself, so the first bootstrap was unreachable (`KI-060-10`). The hotfix brings to `main` `scripts/github_broker.py` (an MCP stdio server) with `tests/test_github_broker.py`, `docs/decisions/ADR-0025-github-app-broker.md` (with the two `Superseded by ADR-0025` lines in `ADR-0019`, D2 and D6), `docs/architecture/GITHUB_BROKER_BLUEPRINT.md`, `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` (the broker's `invoked_by:` target) and the `README.md` script count (58 to 59); two tests pin the broker's two `except Exception` fault boundaries with a test-local `Exception` subclass. `tests/test_installer.sh` exports `maintenance.auto=false` and `gc.auto=0` through `GIT_CONFIG_*`, so the detached `git maintenance` no longer races its cleanup (`Repro: manual`, `KI-060-13`). Squash `435281e` (PR #97), record `docs/hotfixes/H-009-broker.md`. `scripts/install_broker.py` reaches `main` with the Sprint 060 deployment. Ledger entry reconstructed by `workflows/reconciliation_workflow.md` from the squash body and the record (session 102). #H009
+
 ## [4.42.0] - 2026-11-21
 
 ### Added
