@@ -11,8 +11,10 @@ import importlib
 import io
 import json
 import shutil
+import ssl
 import subprocess
 import sys
+import urllib.error
 from pathlib import Path
 from typing import Any
 
@@ -434,3 +436,19 @@ def test_message_fault_boundary_catches_unnamed_exception_and_keeps_serving(
     assert replies[0]["error"]["code"] == -32603
     assert TOKEN not in json.dumps(replies)
     assert replies[1]["result"] == {}
+
+
+def test_tool_call_reports_urlerror_reason_without_token(
+    broker: Any, rec: Recorder, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    broker.installation_token()  # the broker now holds TOKEN
+    reason = ssl.SSLCertVerificationError(1, "[SSL: CERTIFICATE_VERIFY_FAILED] unable to get issuer")
+
+    def boom(*_a: Any, **_k: Any) -> Any:
+        raise urllib.error.URLError(reason)
+
+    monkeypatch.setattr(broker_mod, "http_json", boom)
+    result = broker_mod.handle_tool_call(broker, {"name": "pr_status", "arguments": {"number": 1}})
+    assert result["isError"] is True
+    assert "CERTIFICATE_VERIFY_FAILED" in result["content"][0]["text"]
+    assert TOKEN not in json.dumps(result)

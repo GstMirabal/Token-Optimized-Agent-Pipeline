@@ -563,7 +563,8 @@ def handle_tool_call(broker: Broker, params: dict[str, Any]) -> dict[str, Any]:
         text, is_error = str(refusal), True
     except Exception as error:  # fault boundary: no operation failure may kill the server
         LOGGER.exception("operation %s failed", name)
-        text, is_error = f"{name} failed: {type(error).__name__}", True
+        detail = f": {error.reason}" if isinstance(error, urllib.error.URLError) else ""
+        text, is_error = f"{name} failed: {type(error).__name__}{detail}", True
     return {"content": [{"type": "text", "text": text}], "isError": is_error}
 
 
