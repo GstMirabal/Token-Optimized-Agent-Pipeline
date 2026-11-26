@@ -37,7 +37,10 @@ The **Env-Shielding Auditor** is the pipeline's security guard against sensitive
 Invoked manually or by the **DevOps Agent** before every atomic commit:
 
 ```bash
-# Example: preventive secret scan of the current directory
-# (takes no arguments; scans the working directory and its ./.gitignore)
-python3 .agents/skills/env-shielding-auditor/scripts/env_shielding_auditor.py
+# Example: preventive secret scan. Arguments are paths: a directory is walked,
+# a file is scanned itself; no argument scans the current directory.
+# The .gitignore of the scanned root (a file's own directory) must list .env.
+# Exits: 0 clean, 1 leak found or .gitignore missing or without .env,
+# 2 a given path does not exist. Output shows path and line, never the value.
+python3 .agents/skills/env-shielding-auditor/scripts/env_shielding_auditor.py [PATH ...]
 ```
