@@ -133,7 +133,7 @@ def load_config(home: Path) -> dict[str, Any]:
         dict[str, Any]: The validated configuration.
 
     Raises:
-        BrokerRefusal: The file is missing, unreadable or lacks a required key.
+        BrokerRefusal: The file is missing, unreadable, lacks a key or has a non-numeric ID.
     """
     try:
         config = json.loads((home / "config.json").read_text(encoding="utf-8"))
@@ -144,6 +144,9 @@ def load_config(home: Path) -> dict[str, Any]:
     for key in ("app_id", "installation_id", "repository"):
         if not config.get(key):
             raise BrokerRefusal(f"broker configuration lacks `{key}`")
+    for key in ("app_id", "installation_id"):
+        if not re.fullmatch(r"[0-9]+", str(config[key])):
+            raise BrokerRefusal(f"broker configuration `{key}` must be a number")
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", str(config["repository"])):
         raise BrokerRefusal("broker configuration `repository` must be owner/name")
     return config

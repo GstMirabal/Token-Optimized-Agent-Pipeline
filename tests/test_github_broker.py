@@ -322,6 +322,18 @@ def test_load_config_invalid(tmp_path: Path, content: str) -> None:
         broker_mod.load_config(tmp_path)
 
 
+@pytest.mark.parametrize("field", ["app_id", "installation_id"])
+@pytest.mark.parametrize("bad", ["<APP_ID>", "12a", "1 2"])
+def test_load_config_refuses_non_numeric_id(tmp_path: Path, field: str, bad: str) -> None:
+    config = {"app_id": "1", "installation_id": "2", "repository": "o/r"}
+    config[field] = bad
+    (tmp_path / "config.json").write_text(json.dumps(config), encoding="utf-8")
+    with pytest.raises(broker_mod.BrokerRefusal) as refusal:
+        broker_mod.load_config(tmp_path)
+    assert field in str(refusal.value)
+    assert bad not in str(refusal.value)
+
+
 def test_main_exits_2_on_missing_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("AGENTS_BROKER_HOME", str(tmp_path))
     assert broker_mod.main() == 2
