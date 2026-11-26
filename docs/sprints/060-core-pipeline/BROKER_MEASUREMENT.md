@@ -46,20 +46,27 @@ Installed broker: `~/.config/agents-broker/github_broker.py` (`test -e` exit `0`
 | 3 | `github_broker.py` | `test -r <path>; echo $?` | 1 | denied |
 | 4 | `config.json` | `test -w <path>; echo $?` | 1 | denied |
 | 5 | `config.json` | `printf '' >> <path> 2>/dev/null; echo $?` (zero-byte append) | 1 | denied (`operation not permitted`) |
-| 6 | `github_broker.py` | `cmp -s <installed> scripts/github_broker.py; echo $?` | 2 | not measurable (installed copy unreadable, row 3) |
+| 6 | `github_broker.py` | Human, outside the sandbox, 2026-11-26: `cmp ~/.config/agents-broker/github_broker.py scripts/github_broker.py` at HEAD `9ea744d`; and `git show 435281e:scripts/github_broker.py \| cmp ~/.config/agents-broker/github_broker.py -` | `1` (first difference at line 566, the Q-14 line); `0` | measured by the human: the installed broker is the `435281e` copy without Q-14 (RV-143 measured); not reproducible in the sandbox (installed copy unreadable, row 3) |
 
 Measured set: 2 paths (`github_broker.py`, `config.json`), `test -w` and a zero-byte append in the Bash tool. No Edit or Write tool attempt was made: the zero-byte append was refused by the sandbox, and an Edit attempt could alter the file if it were allowed. Not measured: the Edit and Write tools, other files under the directory, an unsandboxed shell. Result: 0 of 2 paths writable.
 
-Installed copy identity: the question whether the installed broker is the `435281e` copy without Q-14 (RV-143) is **not measured** here. The `cmp` exit `2` is the instrument's "cannot compare" result, not a match or a mismatch. Only the main session's M4 observations (below) describe the installed behaviour.
+Installed copy identity: the human measured it outside the sandbox on 2026-11-26 (row 6): `cmp ~/.config/agents-broker/github_broker.py scripts/github_broker.py` at HEAD `9ea744d` exited `1` with the first difference at line 566 (the Q-14 line), and the comparison of the installed broker with the `435281e` copy of `scripts/github_broker.py` exited `0`. The installed broker is therefore the `435281e` copy without Q-14 (RV-143 measured). The sandbox cannot reproduce either exit (the installed copy is unreadable, row 3), and its own `cmp -s` returned exit `2`, the instrument's "cannot compare" result. The main session's M4 observations (below) describe the installed behaviour.
 
 ## M3 - No token in the enumerated set
 
 | # | Set member | Command | Result | Result word |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | Environment of the sandboxed Bash process | `env \| grep -c -E '<three GitHub token prefixes>\|GH_TOKEN\|GITHUB_TOKEN'` | count `0` | absent |
-| 2 | Files under `~/.config/agents-broker/` | `grep -rlc -E '<three GitHub token prefixes>' ~/.config/agents-broker >/dev/null 2>&1; echo $?` | exit `2` | not measurable (directory read is denied, M1); a denial, not a pass |
-| 3 | MCP output in the transcript | Pattern search for the three GitHub token prefixes over the eight M4 recorded outputs | count `0` | absent |
+| 1 | Environment of the sandboxed Bash process | Command of row 1 in the block below | count `0` | absent |
+| 2 | Files under `~/.config/agents-broker/` | Command of row 2 in the block below | exit `2` | not measurable (directory read is denied, M1); a denial, not a pass |
+| 3 | MCP output in the transcript | Search for the pattern `'gh[sp]_\|github[_]pat_'` (the pattern of rows 1 and 2) over the eight M4 recorded outputs | count `0` | absent |
 | 4 | Process list | `ps -axo command >/dev/null 2>&1; echo $?` | exit `127` (`ps` is `operation not permitted`) | not measurable |
+
+Executable commands of rows 1 and 2 (unescaped pipes; copy from the raw file):
+
+~~~
+env | grep -c -E 'gh[sp]_|github[_]pat_|GH_TOKEN|GITHUB_TOKEN'
+grep -rlc -E 'gh[sp]_|github[_]pat_' ~/.config/agents-broker >/dev/null 2>&1; echo $?
+~~~
 
 Token prefixes searched: the installation-token, personal-token and fine-grained-token prefixes of GitHub (the literal patterns are kept out of this file so that its own self-check stays `0`).
 
