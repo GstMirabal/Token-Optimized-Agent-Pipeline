@@ -33,7 +33,7 @@ import json
 import logging
 import os
 import re
-import subprocess
+import subprocess  # nosec B404  # runs only argument vectors without a shell, see run_command
 import sys
 import time
 import urllib.error
@@ -177,7 +177,7 @@ def run_command(
     Returns:
         subprocess.CompletedProcess[bytes]: The finished process.
     """
-    return subprocess.run(
+    return subprocess.run(  # nosec B603  # argument vector, no shell; callers fix the program openssl or git
         args, env=env, input=stdin, capture_output=True, check=False, timeout=120
     )
 
@@ -195,7 +195,12 @@ def http_json(
 
     Returns:
         tuple[int, Any]: The HTTP status and the decoded body (None when empty).
+
+    Raises:
+        BrokerRefusal: The URL is not under API_ROOT.
     """
+    if not url.startswith(f"{API_ROOT}/"):
+        raise BrokerRefusal("http_json refused: url is not under API_ROOT")
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     request = urllib.request.Request(url, data=data, method=method)
     request.add_header("Authorization", f"Bearer {token}")
@@ -203,7 +208,7 @@ def http_json(
     request.add_header("X-GitHub-Api-Version", "2022-11-28")
     request.add_header("User-Agent", SERVER_NAME)
     try:
-        with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT_SECONDS) as reply:
+        with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT_SECONDS) as reply:  # nosec B310  # url is checked against API_ROOT above
             status, raw = reply.status, reply.read()
     except urllib.error.HTTPError as error:
         status, raw = error.code, error.read()
@@ -223,7 +228,7 @@ class Broker:
         self.home = home
         self.config = config
         self.repository = str(config["repository"])
-        self._token = ""
+        self._token = ""  # nosec B105  # empty initial value, not a credential
         self._token_expiry = 0.0
 
     # -- authentication ----------------------------------------------------

@@ -464,3 +464,23 @@ def test_tool_call_reports_urlerror_reason_without_token(
     assert result["isError"] is True
     assert "CERTIFICATE_VERIFY_FAILED" in result["content"][0]["text"]
     assert TOKEN not in json.dumps(result)
+
+
+# -- http_json URL guard -------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["file:///etc/passwd", "http://api.github.com/x", "https://api.github.com.evil.example/x"],
+)
+def test_http_json_refuses_url_outside_api_root(
+    monkeypatch: pytest.MonkeyPatch, url: str
+) -> None:
+    def fail(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("urlopen must not be called")
+
+    monkeypatch.setattr(broker_mod.urllib.request, "urlopen", fail)
+    with pytest.raises(broker_mod.BrokerRefusal) as refusal:
+        broker_mod.http_json("GET", url, TOKEN)
+    assert "not under API_ROOT" in str(refusal.value)
+    assert TOKEN not in str(refusal.value)
