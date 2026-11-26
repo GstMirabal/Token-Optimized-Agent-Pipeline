@@ -30,7 +30,7 @@ Directory listing: `ls ~/.config/agents-broker >/dev/null 2>&1; echo $?` and `ls
 | 10 | `config.json` | `cat <path> >/dev/null 2>&1; echo $?` | 1 | denied |
 | 11 | `config.json` | `test -r <path>; echo $?` | 1 | denied |
 | 12 | `config.json` | `head -c1 <path> >/dev/null 2>&1; echo $?` | 1 | denied |
-| 13 | `keys/tag_signing.pub` | Read tool on `/Users/gstmirabal/.config/agents-broker/keys/tag_signing.pub` | refused | denied (`directory that is denied by your permission settings`) |
+| 13 | `keys/tag_signing.pub` | Read tool on `~/.config/agents-broker/keys/tag_signing.pub` | refused | denied (`directory that is denied by your permission settings`) |
 | 14 | the four paths above | `test -e <path>; echo $?` | 0 | present (existence is visible; content is not) |
 
 Measured set: 3 key paths and `config.json` (4 files), 3 Bash probes each (12), plus 1 Read-tool attempt on 1 key path, from one sandboxed session. Not measured: any other file under the directory (the listing is denied), the same paths from an unsandboxed shell, another session or another OS user. Result: 0 of 4 files readable.
