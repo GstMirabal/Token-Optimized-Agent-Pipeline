@@ -14,7 +14,7 @@ Every step below is run by the human in a terminal outside the sandbox. The agen
 | Item | Done-criterion |
 | :--- | :--- |
 | A GitHub account that owns the nucleus repository | The human can open the repository's Settings page |
-| `python3`, `openssl`, `git`, `ssh-keygen` on `PATH` (the broker uses the Python standard library, `openssl` and `git`: `scripts/github_broker.py` lines 31-43, 245, 429) | `command -v python3 openssl git ssh-keygen >/dev/null; echo $?` prints `0` |
+| `python3`, `openssl`, `git`, `ssh-keygen` on `PATH` (the broker uses the Python standard library, `openssl` and `git`: `scripts/github_broker.py` lines 31-43, 250, 434) | `command -v python3 openssl git ssh-keygen >/dev/null; echo $?` prints `0` |
 | `claude` CLI on `PATH` | `command -v claude >/dev/null; echo $?` prints `0` |
 | Current directory is the nucleus checkout root | `test -f scripts/github_broker.py; echo $?` prints `0` |
 | The agent has not created `~/.config/agents-broker/` | `test ! -e ~/.config/agents-broker; echo $?` prints `0` on a first setup |
@@ -43,7 +43,7 @@ A path that does not exist on the machine is never passed in `SSL_CERT_FILE`. Me
 | 4 | Install the App on the nucleus repository only (installation target "Only select repositories", one repository) | Nucleus repository | The installation page lists one repository, the nucleus |
 | 5 | Copy the **App ID** from the App's settings page and the **installation ID** from the installation page URL | `app_id`, `installation_id` for step 3.4 | Both are numbers held by the human, not pasted into chat |
 
-### 3.2 Place the App private key (path read by the broker: `keys/app_private_key.pem`, `scripts/github_broker.py` line 244)
+### 3.2 Place the App private key (path read by the broker: `keys/app_private_key.pem`, `scripts/github_broker.py` line 249)
 
 | # | Operation | Target | Done-criterion |
 | :--- | :--- | :--- | :--- |
@@ -57,7 +57,7 @@ A path that does not exist on the machine is never passed in `SSL_CERT_FILE`. Me
 
 | # | Operation | Target | Done-criterion |
 | :--- | :--- | :--- | :--- |
-| 1 | Run `ssh-keygen -t ed25519 -N "" -C agents-broker -f ~/.config/agents-broker/keys/tag_signing`. The passphrase is empty because the broker passes none to `git tag -s` (`scripts/github_broker.py` lines 429-436) | `keys/tag_signing` and `keys/tag_signing.pub` | `test -f ~/.config/agents-broker/keys/tag_signing && test -f ~/.config/agents-broker/keys/tag_signing.pub; echo $?` prints `0` |
+| 1 | Run `ssh-keygen -t ed25519 -N "" -C agents-broker -f ~/.config/agents-broker/keys/tag_signing`. The passphrase is empty because the broker passes none to `git tag -s` (`scripts/github_broker.py` lines 434-441) | `keys/tag_signing` and `keys/tag_signing.pub` | `test -f ~/.config/agents-broker/keys/tag_signing && test -f ~/.config/agents-broker/keys/tag_signing.pub; echo $?` prints `0` |
 | 2 | Run `chmod 600 ~/.config/agents-broker/keys/tag_signing` | Private key mode | `stat -f '%Lp' ~/.config/agents-broker/keys/tag_signing` prints `600` (Linux: `stat -c '%a' ~/.config/agents-broker/keys/tag_signing`) |
 | 3 | Print the public key fingerprint: `ssh-keygen -lf ~/.config/agents-broker/keys/tag_signing.pub` | Fingerprint A | One line `256 SHA256:... agents-broker (ED25519)`; the human notes the `SHA256:` value |
 | 4 | Print the fingerprint of the key in the signer list: `cut -d' ' -f3- config/allowed_signers \| ssh-keygen -lf -` | Fingerprint B (line `agents-broker namespaces="git" <public key>`, landed by unit A-06) | One line; the `SHA256:` value equals fingerprint A |
@@ -72,10 +72,10 @@ The human creates `~/.config/agents-broker/config.json` as a JSON object with th
 
 | Field | Meaning | Read at |
 | :--- | :--- | :--- |
-| `app_id` | App ID from step 3.1.5; required, digits only (used as the JWT `iss`) | lines 144-149, 242 |
-| `installation_id` | Installation ID from step 3.1.5; required, digits only | lines 144-149, 263 |
-| `repository` | The nucleus repository as `owner/name`; required; must match `[\w.-]+/[\w.-]+` | lines 144-151, 225 |
-| `required_checks` | JSON list with the names of the 3 required check runs that `merge_pr` requires in `success` (ADR-0025 D4); not validated at startup, but `merge_pr` is refused when it is not configured | lines 376-381 |
+| `app_id` | App ID from step 3.1.5; required, digits only (used as the JWT `iss`) | lines 144-149, 247 |
+| `installation_id` | Installation ID from step 3.1.5; required, digits only | lines 144-149, 268 |
+| `repository` | The nucleus repository as `owner/name`; required; must match `[\w.-]+/[\w.-]+` | lines 144-151, 230 |
+| `required_checks` | JSON list with the names of the 3 required check runs that `merge_pr` requires in `success` (ADR-0025 D4); not validated at startup, but `merge_pr` is refused when it is not configured | lines 381-386 |
 
 | # | Operation | Target | Done-criterion |
 | :--- | :--- | :--- | :--- |
@@ -111,7 +111,7 @@ The human creates `~/.config/agents-broker/config.json` as a JSON object with th
 | 1 | Run `claude mcp add --scope user agents-broker --env AGENTS_BROKER_HOME="$HOME/.config/agents-broker" -- python3 "$HOME/.config/agents-broker/github_broker.py"` | User-scope registration `agents-broker` (stdio server; `python3`; the variable `AGENTS_BROKER_HOME`, `scripts/github_broker.py` line 122). Only when the TLS row of section 2 needed the variable, the command carries `--env SSL_CERT_FILE=<bundle>` after `--env AGENTS_BROKER_HOME=...` and before `--`, and the server name stays before the first `--env`. Without the variable the command does not change. A command with two `--env` has not been run (not measured) | Exit `0`; when the variable was needed, `claude mcp get agents-broker` lists `AGENTS_BROKER_HOME` and `SSL_CERT_FILE` under `Environment` |
 | 2 | Run `claude mcp list` | Registered servers | The output contains a line for `agents-broker` |
 | 3 | Run `grep -c agents-broker claude/mcp.json` | Project template stays free of the broker (ADR-0025 D2; never in the project `.mcp.json`) | Prints `0` |
-| 4 | Run `AGENTS_BROKER_HOME="$HOME/.config/agents-broker" python3 "$HOME/.config/agents-broker/github_broker.py" </dev/null; echo $?` | Broker starts, reads `config.json`, exits when stdin closes | Prints `0` (`2` means `config.json` is missing or invalid, or `app_id` or `installation_id` is not digits only after Q-15, `scripts/github_broker.py` lines 26-28, 656-658) |
+| 4 | Run `AGENTS_BROKER_HOME="$HOME/.config/agents-broker" python3 "$HOME/.config/agents-broker/github_broker.py" </dev/null; echo $?` | Broker starts, reads `config.json`, exits when stdin closes | Prints `0` (`2` means `config.json` is missing or invalid, or `app_id` or `installation_id` is not digits only after Q-15, `scripts/github_broker.py` lines 26-28, 661-663) |
 | 5 | From the nucleus checkout root, run `python3 scripts/install.py` (host form: `python3 .agents/scripts/install.py`, `agents.md` section 0, Command paths). Then restart Claude Code; the restart is the installer's own request ("Restart the Claude Code session to load it", `scripts/install.py` line 625), not a measured requirement | The whole nucleus installer run: it merges the `sandbox` and `permissions` keys of `claude/settings.hooks.json` into `.claude/settings.json` (`denyRead` of `~/.config/agents-broker` and `~/.claude.json`; `permissions.deny` of `Read`, `Edit` and `Write` for both; ADR-0025 D3). It also rewrites `.bridge_claude.lock`, links commands and agents, installs git hooks and prints advisories | `python3 -I -c "import json,sys; s=json.load(open('.claude/settings.json')); d=s['sandbox']['filesystem']['denyRead']; p=s['permissions']['deny']; m=[e for e in ('~/.config/agents-broker','~/.claude.json') if e not in d]+[f'{o}({t})' for o in ('Read','Edit','Write') for t in ('~/.config/agents-broker/**','~/.claude.json') if f'{o}({t})' not in p]; print(len(m)); sys.exit(1 if m else 0)"` prints `0` and exits `0` (it exits `1` when any of the eight entries is missing). The criterion proves the file, not the loaded sandbox, which `docs/sprints/060-core-pipeline/BROKER_MEASUREMENT.md` M1 measures (unit A-10) |
 
 ### 3.7 Register the read-only graph MCP server at user scope (units M-04 and M-18, RV-28)
@@ -164,9 +164,9 @@ After sections 3.1 to 3.6 are done, unit A-10 records `docs/sprints/060-core-pip
 | Step 3.6.4 prints `2` | `config.json` missing, not valid JSON, lacks `app_id`, `installation_id` or `repository`, or holds an `app_id` or `installation_id` that is not digits only (after Q-15) (`scripts/github_broker.py` lines 139-151) | Repeat section 3.4 and its step 3 |
 | `install_broker.py` exits `2` with `--tag` | The tag has no valid signature against `config/allowed_signers` | Compare fingerprints (section 3.3 steps 3-4); do not bypass with `--commit` for a tag |
 | `install_broker.py` exits `2` with `--commit` | The commit is not an ancestor of the local `main` ref | Update the local `main` ref (section 3.5 step 1), then name a 40-hex SHA that is an ancestor of it |
-| `merge_pr` is refused with "`required_checks` is not configured" | The field is absent or empty (`scripts/github_broker.py` lines 376-378) | Add the field (section 3.4) and restart Claude Code |
+| `merge_pr` is refused with "`required_checks` is not configured" | The field is absent or empty (`scripts/github_broker.py` lines 381-383) | Add the field (section 3.4) and restart Claude Code |
 | A broker call returns `<operation> failed: URLError` | The `python3` of the registration does not verify TLS | Run the TLS row of section 2 and pick the `<bundle>`; run `claude mcp remove agents-broker -s user`; repeat section 3.6 step 1 with `--env SSL_CERT_FILE=<bundle>`; restart Claude Code, because the broker process keeps the environment the session launched it with |
-| A broker call returns `installation token request failed: HTTP 401` | GitHub refuses the App JWT: `app_id` is not the App ID of the App settings page, or `keys/app_private_key.pem` is not one of the keys that page lists (`scripts/github_broker.py` line 263) | Run two checks in the human terminal and paste no value into chat. (1) `python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["app_id"])' ~/.config/agents-broker/config.json` prints the App ID of the App settings page. (2) `openssl rsa -in ~/.config/agents-broker/keys/app_private_key.pem -pubout -outform DER \| openssl sha256 -binary \| openssl base64` prints a 44-character base64 value equal to the text after `SHA256:` in one of the fingerprints listed under "Private keys" on that page. When either differs, correct `config.json` or place the key again (section 3.2), then restart Claude Code, because the broker reads `config.json` only at startup. Done when both match and the next broker call does not return `HTTP 401` |
+| A broker call returns `installation token request failed: HTTP 401` | GitHub refuses the App JWT: `app_id` is not the App ID of the App settings page, or `keys/app_private_key.pem` is not one of the keys that page lists (`scripts/github_broker.py` line 268) | Run two checks in the human terminal and paste no value into chat. (1) `python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["app_id"])' ~/.config/agents-broker/config.json` prints the App ID of the App settings page. (2) `openssl rsa -in ~/.config/agents-broker/keys/app_private_key.pem -pubout -outform DER \| openssl sha256 -binary \| openssl base64` prints a 44-character base64 value equal to the text after `SHA256:` in one of the fingerprints listed under "Private keys" on that page. When either differs, correct `config.json` or place the key again (section 3.2), then restart Claude Code, because the broker reads `config.json` only at startup. Done when both match and the next broker call does not return `HTTP 401` |
 | `claude mcp list` has no `agents-broker` line | The registration ran at another scope or failed | Re-run section 3.6 step 1 with `--scope user` |
 
 ---
