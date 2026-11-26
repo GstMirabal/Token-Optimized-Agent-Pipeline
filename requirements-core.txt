@@ -2,7 +2,7 @@
 # Keep this minimal: only what every host session actually needs.
 # Transitive pins and sha256 hashes generated 2026-11-15 for `pip install --require-hashes`
 # (ADR-0019 D9 B5). Closure resolved on Python 3.13 with:
-#   python -m pip install --dry-run --ignore-installed --report report.json -r <graphifyy==0.8.30 plus the 4 pins of requirements-quality.txt>
+#   python -m pip install --dry-run --ignore-installed --report report.json -r <graphifyy==0.8.30 plus the 21 pins of requirements-quality.txt>
 # Hashes: every published file (all wheels plus sdist) of each pinned version, taken from
 # https://pypi.org/pypi/<name>/<version>/json (urls[].digests.sha256).
 # Top-level pin: graphifyy==0.8.30; its packages already pinned by requirements-quality.txt are not repeated.

@@ -20,8 +20,8 @@ PY_EXCLUDES := -not -path "*/.git/*" -not -path "*/node_modules/*" -not -path "*
 # system python3 (CI, which installs pytest into it and creates no venv). Only
 # the pytest step, the ruff step and the tree-sitter-backed quality audit (JS/TS
 # path, fails closed with exit 2 without `tree_sitter`) need third-party
-# packages (`requirements-quality.txt` pins ruff and tree-sitter); every other
-# step is stdlib-only.
+# packages (`requirements-quality.txt` pins ruff, tree-sitter, mypy, bandit and
+# radon with their closure); every other step is stdlib-only.
 VENV_PY := $(AGENTS_DIR)/venv_skillopt/bin/python3
 PY := $(if $(wildcard $(VENV_PY)),$(VENV_PY),python3)
 
