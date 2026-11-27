@@ -19,10 +19,6 @@ The **JS-Standardizer** is the pipeline's universal alignment tool for JavaScrip
 
 ## Getting Started
 
-### Prerequisites
-
-*   **Node.js**: Required to run the linters and standardizers.
-
 ### Installation & Configuration
 
 1. **Integrated in Core**
