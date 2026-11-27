@@ -178,6 +178,22 @@ def test_executable_skill_full_standard_passes(tmp_path, monkeypatch):
     assert _audit_in(tmp_path, monkeypatch, ["skills/tool-skill/scripts/run.py"])
 
 
+@pytest.mark.parametrize(
+    ("staged", "expected"),
+    [
+        pytest.param(["skills/manifest_skills.json"], set(), id="manifest_is_no_skill_root"),
+        pytest.param(["skills/README.md"], set(), id="readme_is_no_skill_root"),
+        pytest.param(
+            ["skills/compliance-checker/SKILL.md"],
+            {Path("skills/compliance-checker")},
+            id="skill_file_yields_its_root",
+        ),
+    ],
+)
+def test_identify_modified_skills_ignores_files_directly_under_skills(staged, expected):
+    assert on_commit._identify_modified_skills(staged) == expected
+
+
 # --- F-086-S2: the secret pattern reads three more forms --------------------
 #
 # The list of scanned files was good and the pattern was narrow: it required a
