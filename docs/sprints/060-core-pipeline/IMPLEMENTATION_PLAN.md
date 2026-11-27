@@ -305,6 +305,7 @@ Si T-02 aprueba una vía (rama 1), sus cambios de `claude/settings.hooks.json` y
 | Command | Expected | Dry run | Positive control |
 | :--- | :--- | :--- | :--- |
 | `make verify; echo $?` | `0` | exit `0` | n/a (expected is not "no output") |
+| `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider; echo $?` | `0` | exit `0`, 1981 passed, medido el 2026-11-27 en `67d2c27` (S-23) | n/a; R-5 de `audit_plan.py`: S-23 toca `hooks/on_commit.py`, listado en `config/blast_radius.json` `shared_globs` (KI-060-25) |
 | `python3 scripts/detect_new_models.py --check; echo $?` | `2` sin catálogo bajo `claude-code`; `0` con snapshot al día | exit `0` (defect) | n/a |
 | `python3 scripts/unit_cost.py --sprint-dir docs/sprints/059-core-pipeline; echo $?` | `0` | exit `2` (defect) | n/a |
 | `wc -c < agents.md` | < 20000 | `20000` | n/a |
