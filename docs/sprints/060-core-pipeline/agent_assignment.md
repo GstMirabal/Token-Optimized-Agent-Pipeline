@@ -19,7 +19,7 @@ Mode: **claude-code**, `delegation_mode: native` — the
 Values: `host:.claude/agents/` (default), `profile:<path>`, `nucleus:PR`.
 Units that do not create a profile use `N/A`.
 
-No agent profile is authored in Phase 4.1: all 145 Work rows are staffed from the 14 existing profiles in `agents/`, and forging a profile is decided after O-09 records its evidence, by this file and `skill_assignment.md` under D17 (`## Candidates`, RV-20). Every `Destination` is `N/A`. The `fix` operations of the plan (B-01, G-01, G-02) are recorded as `modify`; the `rename` operations of I-01…I-09 (`git mv`) are recorded as `modify` with the pre-rename path as Target.
+No agent profile is authored in Phase 4.1: all 147 Work rows are staffed from the 14 existing profiles in `agents/`, and forging a profile is decided after O-09 records its evidence, by this file and `skill_assignment.md` under D17 (`## Candidates`, RV-20). Every `Destination` is `N/A`. The `fix` operations of the plan (B-01, G-01, G-02) are recorded as `modify`; the `rename` operations of I-01…I-09 (`git mv`) are recorded as `modify` with the pre-rename path as Target.
 
 ---
 
@@ -54,8 +54,12 @@ No agent profile is authored in Phase 4.1: all 145 Work rows are staffed from th
 
 | # | Target | Operation | Mode | Assignee | Destination | Ruleset file |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| B-01 | `scripts/detect_new_models.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | B-02 | `config/model_tiers.json` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| B-01 | `scripts/detect_new_models.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| B-03 | `docs/guides/MODEL_TIER_TRIAL_GUIDE.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| B-04 | `agents/token_economy_agent.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+
+Ordering: B-02 runs before B-01 (KI-060-26: the detector compares `catalog_snapshot.cli_version`, so the snapshot is renewed first), then B-03 and B-04, in that order. B-03 is a `docs/guides/` file, the documentation-author class. B-04 deviates from the plan proposal (see `## Disagreements with the plan`).
 
 ### Wave K — graphifyy pin
 
@@ -342,6 +346,7 @@ No row of Q-05, Q-06 or Q-07 disagrees with the plan proposal (Q-07: `doc_orches
 | H-01 | `devops_agent` | `implementer_agent` | Same tool gap. The 055 and 056 matrices are Bash measurements whose result must be written to `SANDBOX_REMEASUREMENT.md`; a runner/writer split would need two assignees on one row. |
 | J-01 | `token_economy_agent` | `implementer_agent` | `token_economy_agent` holds `Bash` but no `Write`/`Edit` (`agents/token_economy_agent.md`, `task_scope_model_proposal`), so it cannot create the report. `implementer_agent` runs the byte and token measurements and writes the report. `token_economy_agent` stays accountable for classifying each finding at the Phase 5 plan audit and for `J-NN` rows. |
 | B-02 | `token_economy_agent` | `implementer_agent` | `token_economy_agent` owns `config/model_tiers.json` (`tier_ownership`) but has no `Write`/`Edit`; the same profile staffs `config/` JSON in A-06 and D-02 and `B-01` (its sibling `detect_new_models.py`), per `agents/implementer_agent.md` `scope_boundaries` (changes requested through `implementer_agent`). The value choices come from `token_economy_agent`. |
+| B-04 | `agent_orchestrator` | `doc_orchestrator` | Same basis as A-12: `agent_orchestrator` never edits profile content (`restriction`), and B-04 rewrites the `tier_ownership` rules row of `agents/token_economy_agent.md`, which is documentation authoring. The value choices stay with `token_economy_agent`. |
 | A-12 | `agent_orchestrator` | `doc_orchestrator` | `agent_orchestrator` has exclusive jurisdiction over agent staffing and never edits profile content (`restriction`); A-12 rewrites a profile's rules text, which is documentation authoring. `A-12` must also match the `A-11` deployment text. |
 
 Adopted by the plan in 241fc29 (no longer a disagreement): O-09 is now proposed as `implementer_agent` after O-12 widens its `write_scope`. `implementer_agent` runs `capability_usage.py` and the A/B `session_cost.py` runs under the sandbox after N-04 (D16, RV-24) and records evidence only; the `forge`/`reuse` decision for each candidate stays with this file and `skill_assignment.md` after O-09 (RV-20). `token_economy_agent` stays accountable for the threshold judgment at the Phase 5 plan audit.
