@@ -121,75 +121,75 @@ Method for each pair: a skill with a script was run on the unit's file when that
 
 | Unit | Skill | Unit file (operation) | Fixture run | Exit | Verdict |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| A-03 | `python-quality-auditor` | `scripts/github_broker.py` (create) | `scripts/github_broker.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| A-03 | `python-quality-auditor` | `scripts/github_broker.py` (create) | `scripts/github_broker.py` | `0` | can execute (exit 0, ruff, mypy, bandit and radon PASS) |
 | A-03 | `env-shielding-auditor` | `scripts/github_broker.py` (create) | `scripts/github_broker.py` | `0` | can execute (exit 0); gate cannot fail, scans cwd (F-04) |
-| A-04 | `python-quality-auditor` | `scripts/install_broker.py` (create) | `scripts/install_broker.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| A-04 | `python-quality-auditor` | `scripts/install_broker.py` (create) | `scripts/install_broker.py` | `1` | finding: exit 1, failing tools: bandit (bandit: [B404:blacklist] x1; [B603:subprocess_without_shell_equals_true] x1; [B607:start_process_with_partial_path] x1); ruff PASS; not corrected here |
 | A-04 | `env-shielding-auditor` | `scripts/install_broker.py` (create) | `scripts/install_broker.py` | `0` | can execute (exit 0); gate cannot fail, scans cwd (F-04) |
 | A-05 | `env-shielding-auditor` | `claude/settings.hooks.json` (modify) | `claude/settings.hooks.json` | `0` | can execute (exit 0); gate cannot fail, scans cwd (F-04) |
 | A-07 | `omni-context-minimizer` | `scripts/sync_agents_pin.py` (modify) | `scripts/sync_agents_pin.py` | `0` | can execute |
-| A-07 | `python-quality-auditor` | `scripts/sync_agents_pin.py` (modify) | `scripts/sync_agents_pin.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| A-07 | `python-quality-auditor` | `scripts/sync_agents_pin.py` (modify) | `scripts/sync_agents_pin.py` | `1` | finding: exit 1, failing tools: bandit (bandit: [B404:blacklist] x1; [B603:subprocess_without_shell_equals_true] x1; [B607:start_process_with_partial_path] x1); ruff PASS; not corrected here |
 | B-01 | `omni-context-minimizer` | `scripts/detect_new_models.py` (modify) | `scripts/detect_new_models.py` | `0` | can execute |
-| B-01 | `python-quality-auditor` | `scripts/detect_new_models.py` (modify) | `scripts/detect_new_models.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| B-01 | `python-quality-auditor` | `scripts/detect_new_models.py` (modify) | `scripts/detect_new_models.py` | `1` | finding: exit 1, failing tools: bandit, radon (bandit: [B108:hardcoded_tmp_directory] x1); ruff PASS; not corrected here |
 | K-01 | `graphify` | `requirements-core.txt` (modify) | none | not run | `read-only` (SKILL.md only, no `scripts/`) |
 | N-02 | `env-shielding-auditor` | `claude/settings.hooks.json` (modify) | `claude/settings.hooks.json` | `0` | can execute (exit 0); gate cannot fail, scans cwd (F-04) |
-| N-03 | `python-quality-auditor` | `scripts/install.py` (modify) | `scripts/install.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| N-03 | `python-quality-auditor` | `scripts/install.py` (modify) | `scripts/install.py` | `1` | finding: exit 1, failing tools: mypy, bandit (bandit: [B404:blacklist] x1; [B603:subprocess_without_shell_equals_true] x2; [B607:start_process_with_partial_path] x2); ruff PASS; not corrected here |
 | N-03 | `omni-context-minimizer` | `scripts/install.py` (modify) | `scripts/install.py` | `0` | can execute |
 | N-03 | `env-shielding-auditor` | `scripts/install.py` (modify) | `scripts/install.py` | `0` | can execute (exit 0); gate cannot fail, scans cwd (F-04) |
-| M-01 | `python-quality-auditor` | `scripts/graph_battery.py` (create) | `scripts/_root.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| M-01 | `python-quality-auditor` | `scripts/graph_battery.py` (create) | `scripts/_root.py` | `0` | can execute (exit 0, ruff, mypy, bandit and radon PASS) |
 | M-01 | `graphify` | `scripts/graph_battery.py` (create) | none | not run | `read-only` (SKILL.md only, no `scripts/`) |
 | M-02 | `graphify` | `docs/audits/GRAPH_USAGE_AUDIT_REPORT-060.md` (create) | none | not run | `read-only` (SKILL.md only, no `scripts/`) |
-| M-03 | `python-quality-auditor` | `scripts/graph_query.py` (create) | `scripts/_root.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| M-03 | `python-quality-auditor` | `scripts/graph_query.py` (create) | `scripts/_root.py` | `0` | can execute (exit 0, ruff, mypy, bandit and radon PASS) |
 | M-03 | `graphify` | `scripts/graph_query.py` (create) | none | not run | `read-only` (SKILL.md only, no `scripts/`) |
-| M-04 | `python-quality-auditor` | `scripts/graph_mcp.py` (create) | `scripts/_root.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| M-04 | `python-quality-auditor` | `scripts/graph_mcp.py` (create) | `scripts/_root.py` | `0` | can execute (exit 0, ruff, mypy, bandit and radon PASS) |
 | M-04 | `env-shielding-auditor` | `scripts/graph_mcp.py` (create) | `scripts/_root.py` | `0` | can execute (exit 0); gate cannot fail, scans cwd (F-04) |
 | M-04 | `graphify` | `scripts/graph_mcp.py` (create) | none | not run | `read-only` (SKILL.md only, no `scripts/`) |
 | M-05 | `env-shielding-auditor` | `claude/mcp.json` (modify) | `claude/mcp.json` | `0` | can execute (exit 0); gate cannot fail, scans cwd (F-04) |
 | M-06 | `graphify` | `rules/graphify.md` (modify) | none | not run | `read-only` (SKILL.md only, no `scripts/`) |
 | M-06 | `compliance-checker` | `rules/graphify.md` (modify) | `rules/graphify.md` | `0` (sandbox copy, argument ignored) | finding: no single-file invocation (F-05) |
 | M-12 | `compliance-checker` | `workflows/pipeline_workflow.md` (modify) | `workflows/pipeline_workflow.md` | `0` (sandbox copy, argument ignored) | finding: no single-file invocation (F-05) |
-| M-13 | `python-quality-auditor` | `hooks/graph_usage_log.py` (create) | `scripts/_root.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| M-13 | `python-quality-auditor` | `hooks/graph_usage_log.py` (create) | `scripts/_root.py` | `0` | can execute (exit 0, ruff, mypy, bandit and radon PASS) |
 | M-13 | `env-shielding-auditor` | `hooks/graph_usage_log.py` (create) | `scripts/_root.py` | `0` | can execute (exit 0); gate cannot fail, scans cwd (F-04) |
 | M-14 | `env-shielding-auditor` | `claude/settings.hooks.json` (modify) | `claude/settings.hooks.json` | `0` | can execute (exit 0); gate cannot fail, scans cwd (F-04) |
-| M-15 | `python-quality-auditor` | `scripts/check_graph_usage.py` (create) | `scripts/_root.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| M-15 | `python-quality-auditor` | `scripts/check_graph_usage.py` (create) | `scripts/_root.py` | `0` | can execute (exit 0, ruff, mypy, bandit and radon PASS) |
 | M-17 | `compliance-checker` | `workflows/close_workflow.md` (modify) | `workflows/close_workflow.md` | `0` (sandbox copy, argument ignored) | finding: no single-file invocation (F-05) |
-| M-18 | `python-quality-auditor` | `scripts/install_broker.py` (modify) | `scripts/install_broker.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| M-18 | `python-quality-auditor` | `scripts/install_broker.py` (modify) | `scripts/install_broker.py` | `1` | finding: exit 1, failing tools: bandit (bandit: [B404:blacklist] x1; [B603:subprocess_without_shell_equals_true] x1; [B607:start_process_with_partial_path] x1); ruff PASS; not corrected here |
 | M-18 | `omni-context-minimizer` | `scripts/install_broker.py` (modify) | `scripts/install_broker.py` | `0` | can execute |
 | M-18 | `env-shielding-auditor` | `scripts/install_broker.py` (modify) | `scripts/install_broker.py` | `0` | can execute (exit 0); gate cannot fail, scans cwd (F-04) |
 | O-02 | `compliance-checker` | `rules/skills_and_integrations.md` (modify) | `rules/skills_and_integrations.md` | `0` (sandbox copy, argument ignored) | finding: no single-file invocation (F-05) |
-| O-07 | `python-quality-auditor` | `scripts/check_forge_ladder.py` (modify) | `scripts/check_forge_ladder.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| O-07 | `python-quality-auditor` | `scripts/check_forge_ladder.py` (modify) | `scripts/check_forge_ladder.py` | `1` | finding: exit 1, failing tools: radon; ruff PASS; not corrected here |
 | O-07 | `omni-context-minimizer` | `scripts/check_forge_ladder.py` (modify) | `scripts/check_forge_ladder.py` | `0` | can execute |
-| O-08 | `python-quality-auditor` | `scripts/capability_usage.py` (create) | `scripts/_root.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| O-08 | `python-quality-auditor` | `scripts/capability_usage.py` (create) | `scripts/_root.py` | `0` | can execute (exit 0, ruff, mypy, bandit and radon PASS) |
 | O-08 | `env-shielding-auditor` | `scripts/capability_usage.py` (create) | `scripts/_root.py` | `0` | can execute (exit 0); gate cannot fail, scans cwd (F-04) |
 | O-10 | `compliance-checker` | `workflows/pipeline_workflow.md` (modify) | `workflows/pipeline_workflow.md` | `0` (sandbox copy, argument ignored) | finding: no single-file invocation (F-05) |
 | O-11 | `env-shielding-auditor` | `claude/settings.hooks.json` (modify) | `claude/settings.hooks.json` | `0` | can execute (exit 0); gate cannot fail, scans cwd (F-04) |
 | Q-01 | `compliance-checker` | `workflows/pipeline_workflow.md` (modify) | `workflows/pipeline_workflow.md` | `0` (sandbox copy, argument ignored) | finding: no single-file invocation (F-05) |
-| Q-03 | `python-quality-auditor` | `scripts/_current_sprint.py` (modify) | `scripts/_current_sprint.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
-| Q-06 | `python-quality-auditor` | `scripts/check_task_scope.py` (modify) | `scripts/check_task_scope.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| Q-03 | `python-quality-auditor` | `scripts/_current_sprint.py` (modify) | `scripts/_current_sprint.py` | `1` | finding: exit 1, failing tools: bandit (bandit: [B404:blacklist] x1; [B603:subprocess_without_shell_equals_true] x1; [B607:start_process_with_partial_path] x1); ruff PASS; not corrected here |
+| Q-06 | `python-quality-auditor` | `scripts/check_task_scope.py` (modify) | `scripts/check_task_scope.py` | `1` | finding: exit 1, failing tools: mypy, radon; ruff PASS; not corrected here |
 | Q-06 | `omni-context-minimizer` | `scripts/check_task_scope.py` (modify) | `scripts/check_task_scope.py` | `0` | can execute |
-| Q-08 | `python-quality-auditor` | `tests/test_github_broker.py` (modify) | `tests/test_github_broker.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| Q-08 | `python-quality-auditor` | `tests/test_github_broker.py` (modify) | `tests/test_github_broker.py` | `1` | finding: exit 1, failing tools: mypy, bandit (bandit: [B101:assert_used] x56; [B105:hardcoded_password_string] x1; [B404:blacklist] x1; [B603:subprocess_without_shell_equals_true] x1; [B607:start_process_with_partial_path] x1); ruff PASS; not corrected here |
 | Q-08 | `omni-context-minimizer` | `tests/test_github_broker.py` (modify) | `tests/test_github_broker.py` | `0` | can execute |
-| Q-14 | `python-quality-auditor` | `scripts/github_broker.py` (modify) | `scripts/github_broker.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| Q-14 | `python-quality-auditor` | `scripts/github_broker.py` (modify) | `scripts/github_broker.py` | `0` | can execute (exit 0, ruff, mypy, bandit and radon PASS) |
 | Q-14 | `omni-context-minimizer` | `scripts/github_broker.py` (modify) | `scripts/github_broker.py` | `0` | can execute |
-| Q-15 | `python-quality-auditor` | `scripts/github_broker.py` (modify) | `scripts/github_broker.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| Q-15 | `python-quality-auditor` | `scripts/github_broker.py` (modify) | `scripts/github_broker.py` | `0` | can execute (exit 0, ruff, mypy, bandit and radon PASS) |
 | Q-15 | `omni-context-minimizer` | `scripts/github_broker.py` (modify) | `scripts/github_broker.py` | `0` | can execute |
 | S-01 | `compliance-checker` | `docs/sprints/060-core-pipeline/skill_assignment.md` (modify) | `docs/sprints/060-core-pipeline/skill_assignment.md` | `0` (sandbox copy, argument ignored) | finding: no single-file invocation (F-05) |
-| S-03 | `python-quality-auditor` | `skills/python-quality-auditor/scripts/python_quality_auditor.py` (modify) | `skills/python-quality-auditor/scripts/python_quality_auditor.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
-| S-05 | `python-quality-auditor` | `scripts/check_skill_dependencies.py` (create) | `scripts/_root.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
-| L-01 | `python-quality-auditor` | `scripts/check_dependency_advisories.py` (create) | `scripts/_root.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| S-03 | `python-quality-auditor` | `skills/python-quality-auditor/scripts/python_quality_auditor.py` (modify) | `skills/python-quality-auditor/scripts/python_quality_auditor.py` | `1` | finding: exit 1, failing tools: bandit (bandit: [B105:hardcoded_password_string] x1; [B404:blacklist] x1; [B603:subprocess_without_shell_equals_true] x1); ruff PASS; not corrected here |
+| S-05 | `python-quality-auditor` | `scripts/check_skill_dependencies.py` (create) | `scripts/_root.py` | `0` | can execute (exit 0, ruff, mypy, bandit and radon PASS) |
+| L-01 | `python-quality-auditor` | `scripts/check_dependency_advisories.py` (create) | `scripts/_root.py` | `0` | can execute (exit 0, ruff, mypy, bandit and radon PASS) |
 | L-01 | `env-shielding-auditor` | `scripts/check_dependency_advisories.py` (create) | `scripts/_root.py` | `0` | can execute (exit 0); gate cannot fail, scans cwd (F-04) |
-| L-03 | `python-quality-auditor` | `scripts/session_start.py` (modify) | `scripts/session_start.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| L-03 | `python-quality-auditor` | `scripts/session_start.py` (modify) | `scripts/session_start.py` | `1` | finding: exit 1, failing tools: mypy, bandit (bandit: [B404:blacklist] x1; [B603:subprocess_without_shell_equals_true] x6; [B607:start_process_with_partial_path] x2); ruff PASS; not corrected here |
 | L-03 | `omni-context-minimizer` | `scripts/session_start.py` (modify) | `scripts/session_start.py` | `0` | can execute |
 | L-04 | `env-shielding-auditor` | `claude/settings.hooks.json` (modify) | `claude/settings.hooks.json` | `0` | can execute (exit 0); gate cannot fail, scans cwd (F-04) |
-| P-01 | `python-quality-auditor` | `scripts/check_task_scope.py` (modify) | `scripts/check_task_scope.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
-| D-01 | `python-quality-auditor` | `scripts/check_host_terms.py` (create) | `scripts/_root.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| P-01 | `python-quality-auditor` | `scripts/check_task_scope.py` (modify) | `scripts/check_task_scope.py` | `1` | finding: exit 1, failing tools: mypy, radon; ruff PASS; not corrected here |
+| D-01 | `python-quality-auditor` | `scripts/check_host_terms.py` (create) | `scripts/_root.py` | `0` | can execute (exit 0, ruff, mypy, bandit and radon PASS) |
 | D-01 | `env-shielding-auditor` | `scripts/check_host_terms.py` (create) | `scripts/_root.py` | `0` | can execute (exit 0); gate cannot fail, scans cwd (F-04) |
-| D-03 | `python-quality-auditor` | `tests/test_profile_references.py` (modify) | `tests/test_profile_references.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| D-03 | `python-quality-auditor` | `tests/test_profile_references.py` (modify) | `tests/test_profile_references.py` | `1` | finding: exit 1, failing tools: bandit (bandit: [B101:assert_used] x9; [B404:blacklist] x1; [B603:subprocess_without_shell_equals_true] x1; [B607:start_process_with_partial_path] x1); ruff PASS; not corrected here |
 | E-01 | `omni-context-minimizer` | `scripts/check_gate_log.py` (modify) | `scripts/check_gate_log.py` | `0` | can execute |
-| E-01 | `python-quality-auditor` | `scripts/check_gate_log.py` (modify) | `scripts/check_gate_log.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| E-01 | `python-quality-auditor` | `scripts/check_gate_log.py` (modify) | `scripts/check_gate_log.py` | `1` | finding: exit 1, failing tools: mypy; ruff PASS; not corrected here |
 | F-01 | `compliance-checker` | `agents.md` (modify) | `agents.md` | `0` (sandbox copy, argument ignored) | finding: no single-file invocation (F-05) |
 | F-02 | `compliance-checker` | `rules/skills_and_integrations.md` (modify) | `rules/skills_and_integrations.md` | `0` (sandbox copy, argument ignored) | finding: no single-file invocation (F-05) |
-| G-01 | `python-quality-auditor` | `scripts/unit_cost.py` (modify) | `scripts/unit_cost.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
-| G-02 | `python-quality-auditor` | `scripts/prompt_count.py` (modify) | `scripts/prompt_count.py` | `1` | finding: exit 1, mypy, bandit and radon MISSING (F-01) |
+| G-01 | `python-quality-auditor` | `scripts/unit_cost.py` (modify) | `scripts/unit_cost.py` | `1` | finding: exit 1, failing tools: mypy, bandit, radon (bandit: [B404:blacklist] x1; [B603:subprocess_without_shell_equals_true] x1; [B607:start_process_with_partial_path] x1); ruff PASS; not corrected here |
+| G-02 | `python-quality-auditor` | `scripts/prompt_count.py` (modify) | `scripts/prompt_count.py` | `0` | can execute (exit 0, ruff, mypy, bandit and radon PASS) |
 | J-01 | `token-saver-auditor` | `docs/audits/PROMPT_AUDIT_REPORT-060.md` (create) | `docs/audits/SKILLOPT_TRANSITIVE_CLOSURE.md` | `2` | finding: audits plans only (F-06) |
 | J-02 | `compliance-checker` | `docs/audits/PROSE_MOTIVES_AUDIT_REPORT-060.md` (create) | `n/a` | `0` (sandbox copy, argument ignored) | finding: no single-file invocation (F-05) |
 | Z-02 | `graphify` | `docs/sprints/060-core-pipeline/task_scope.md` (create) | none | not run | `read-only` (SKILL.md only, no `scripts/`) |
@@ -212,7 +212,7 @@ Severity scale: `S0` blocks the sprint, `S1` makes a planned check vacuous or im
 | F-08 | S3 | `autoskills-3rd` | `scripts/` contains only a 0-byte `__init__.py` (`wc -c skills/autoskills-3rd/scripts/__init__.py` prints `0`): padding under `three_file_standard`; the tool itself is absent (`skills/autoskills-3rd/node_modules` does not exist), so the P2 rung of the forge ladder cannot execute without `pnpm install --dir skills/autoskills-3rd`. | decide: remove `scripts/` or record the install as a devops step. Done when `ls skills/autoskills-3rd` matches the decision |
 | F-09 | S3 | `django-verification-3rd` | `SKILL.md` procedures name `mypy`, `bandit`, `black`, `safety`, `gitleaks`, `pytest-django`, `pytest-cov`, `pip-audit`, `npm`; of these only `ruff` and `pytest` exist in `venv_skillopt` (`command -v mypy bandit black safety gitleaks` prints nothing). Third-party skill; the claim cannot run in this environment. | record only, or add a `compatibility` line to `SKILL.md` |
 | F-10 | S3 | `js-standardizer` | `README.md:24` says Node.js is required to run the linters; the script runs no process (`grep -n subprocess skills/js-standardizer/scripts/js_standardizer.py` prints nothing). | delete the sentence or add the consumer |
-| F-11 | S3 | `pytest` | Installed `9.1.1`, pinned `requirements-test.txt:11` `9.2.0`: `venv_skillopt/bin/python -m pip list \| grep -i '^pytest '`. | included in the F-01 install step or a pin follow-up |
+| F-11 | S3 | `pytest` | Installed `9.1.1`, pinned `requirements-test.txt:11` `9.2.0`: `venv_skillopt/bin/python -m pip list \| grep -i '^pytest '`. The `pytest` half is not closed: `venv_skillopt`, the interpreter of `make verify`, keeps `pytest 9.1.1` against the `9.2.0` pin (it is in `sandbox.filesystem.denyWrite`, so the install there exited `1`, KI-060-23); its update moves to Sprint 061 with a trusted installer (human decision 2026-11-26, RV-210). `"$TMPDIR/venv_quality"` has `pytest 9.2.0` (S-11) but is not the `make verify` interpreter. | included in the F-01 install step or a pin follow-up |
 | F-12 | S3 | `skillopt` | `claude-agent-sdk` is pinned at `requirements-skillopt.txt:16` and imported by no script of the skill (`grep -rn claude_agent_sdk skills/skillopt/scripts` prints nothing). | record only |
 
 `graphify` is `read-only` on its 7 units (K-01, M-01, M-02, M-03, M-04, M-06, Z-02): the skill is `SKILL.md` only; the CLI it names, `venv_skillopt/bin/graphify`, comes from `graphifyy==0.8.30` (`requirements-core.txt:11`, installed `0.8.30`). It carries no `can execute` verdict. It was not run (a graph build writes `graphify-out/`).
@@ -226,7 +226,7 @@ Severity scale: `S0` blocks the sprint, `S1` makes a planned check vacuous or im
 | `kill_switch.sh` | runs `git restore .`; not executed | none: destructive by design |
 | `skillopt` transitive supply of `python-dotenv` | needs the package index | `pip install --dry-run --require-hashes -r requirements-skillopt.txt` |
 | `django-expert-3rd` MCP `django-ai-boost` | depends on the host `.mcp.json` | read the host `.mcp.json` |
-| `python-quality-auditor` verdict `can execute` | impossible while `mypy`, `bandit` and `radon` are absent; the install is a human or devops action and was not performed | F-01 install, then rerun the 28 pairs |
+| `python-quality-auditor` verdict `can execute` | Measured in S-11 with `"$TMPDIR/venv_quality/bin/python"` (outside the repository; Python 3.13.13; created by `devops_agent` with `python3 -m venv "$TMPDIR/venv_quality"` and `"$TMPDIR/venv_quality/bin/python" -m pip install --require-hashes --no-deps -r requirements-quality.txt -r requirements-test.txt`, exit `0`; the plan text writes `bin/pip install --require-hashes` without `--no-deps`). `pip list`: `mypy 2.4.1`, `bandit 1.9.4`, `radon 6.0.1`, `pytest 9.2.0`. Verdict `can execute`: 28 of 28 runs start and reach the four tools, no tool is MISSING; 13 pairs exit `0` and 15 exit `1` with real findings (mypy, bandit or radon FAIL, ruff PASS in all), recorded in section 6 and not corrected here. Measurement limit: the verdict holds for `venv_quality`, not for `venv_skillopt` (F-01 still holds there) | none for `venv_quality`; for `venv_skillopt` the install is blocked by `denyWrite` and moves to Sprint 061 |
 | Template | none matches (section header) | n/a |
 
 ## 9. Reproduction
