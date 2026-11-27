@@ -54,8 +54,15 @@ def _process_top_level_node(node: ast.AST, lines: list[str]) -> int:
     return 0
 
 
-def parse_python_ast(filepath):
-    """Uses native Python AST to perfectly extract classes and function signatures."""
+def parse_python_ast(filepath: str) -> bool:
+    """Uses native Python AST to perfectly extract classes and function signatures.
+
+    Args:
+        filepath: Path of the Python file to map.
+
+    Returns:
+        True when the skeleton was printed, False when the source did not parse.
+    """
     with open(filepath, 'r', encoding='utf-8') as f:
         source = f.read()
 
@@ -63,7 +70,7 @@ def parse_python_ast(filepath):
         tree = ast.parse(source)
     except (SyntaxError, ValueError, RecursionError) as e:
         print(f"[ERROR] Failed to parse Python AST: {e}")
-        return
+        return False
 
     print(f"--- [TOKEN-SAVER MAP] AST Skeleton of: {filepath} ---")
     lines = source.split('\n')
@@ -74,6 +81,8 @@ def parse_python_ast(filepath):
         matched_lines += _process_top_level_node(node, lines)
 
     print(f"\n--- [OPTIMIZATION]: The file was reduced to {matched_lines} lines of pure AST structure. ---")
+    return True
+
 
 def _continue_multiline_block(
     idx: int, stripped: str, matched_lines: int, block_braces: int
@@ -164,17 +173,26 @@ def parse_heuristic(filepath):
 
     print(f"\n--- [OPTIMIZATION]: The file was reduced to {matched_lines} lines of pure structure. ---")
 
-def parse_file(filepath):
+def parse_file(filepath: str) -> bool:
+    """Maps one file, choosing the AST or the heuristic extractor by suffix.
+
+    Args:
+        filepath: Path of the file to map.
+
+    Returns:
+        True when the file was processed, False on any failure.
+    """
     try:
         if filepath.endswith('.py'):
-            parse_python_ast(filepath)
-        else:
-            parse_heuristic(filepath)
+            return parse_python_ast(filepath)
+        parse_heuristic(filepath)
     except (OSError, SyntaxError, ValueError, RecursionError) as e:
         print(f"[ERROR]: Failed to process file {filepath} - {e!s}")
+        return False
+    return True
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         print("Critical Usage: python omni_minimizer.py <absolute_file_path>")
         sys.exit(1)
-    parse_file(sys.argv[1])
+    sys.exit(0 if parse_file(sys.argv[1]) else 1)
