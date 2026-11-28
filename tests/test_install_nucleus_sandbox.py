@@ -114,7 +114,8 @@ def _is_subset(part, whole) -> bool:
 def test_nucleus_merge_holds_template_sandbox_and_permissions(install, tmp_path: Path) -> None:
     install.install_nucleus_bridge()
     data = _read(tmp_path)
-    expected = json.loads(json.dumps({k: TEMPLATE[k] for k in ("sandbox", "permissions")}))
+    expected = install.render_transcript_marker(
+        {k: TEMPLATE[k] for k in ("sandbox", "permissions")}, install.transcript_dir(tmp_path))
     expected["sandbox"]["filesystem"]["denyWrite"] = [
         e for e in expected["sandbox"]["filesystem"]["denyWrite"] if e not in HOST_ONLY]
     assert _is_subset(expected, data)

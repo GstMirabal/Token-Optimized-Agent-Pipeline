@@ -62,6 +62,8 @@ from merge_json import RETIRED_VALUES, merge
 BRIDGE_WRITE_DENIED = 3
 EXCLUSION_REFUSED = 2
 RENDER_OWNED_RE = re.compile(r"^.+ -I .+/scripts/with_env\.py \S+$")
+TRANSCRIPT_MARKER = "{{PROJECT_TRANSCRIPT_DIR}}"
+TRANSCRIPT_PREFIX = "~/.claude/projects/"
 
 
 def _symlink_matches(dest: Path, target: str) -> bool:
@@ -157,20 +159,127 @@ def _write_json(dest: Path, data: dict) -> None:
         raise SystemExit(BRIDGE_WRITE_DENIED) from exc
 
 
-def merge_into(template: Path, dest: Path) -> None:
+def encode_project_dir(root: Path) -> str:
+    """Encode a project root the way Claude Code names its project directory.
+
+    Every character that is not an ASCII letter or digit becomes `-`, one dash
+    per UTF-16 code unit (the unit of the JavaScript `[^a-zA-Z0-9]` replace),
+    so `/srv/dev/.agents` becomes `-srv-dev--agents`.
+
+    Evidence (measured): the memory directory of a session started in
+    `/Users/<user>/Developer/.agents` is `~/.claude/projects/-Users-<user>-Developer--agents/`,
+    which fits the rule for `/` and `.`. Not measured: `_`, spaces and non-ASCII
+    characters against a real Claude Code directory (the sandbox denies listing
+    `~/.claude/projects`), and the truncation with a hash suffix that Claude Code
+    is reported to apply to paths longer than about 200 characters; for such a
+    path the rendered entry may open no directory, and the failure shows as
+    `session_cost.py` reporting `measurable: false`. The path is taken as given
+    (no symlink resolution beyond what the caller passes).
+
+    Args:
+        root: Absolute project root being installed.
+
+    Returns:
+        str: The encoded directory name.
+    """
+    return "".join(
+        ch if ch.isascii() and ch.isalnum() else "-" * (len(ch.encode("utf-16-le")) // 2)
+        for ch in str(root))
+
+
+def transcript_dir(root: Path) -> str:
+    """Return the `~/` form of a project's Claude Code transcript directory.
+
+    Args:
+        root: Absolute project root (host root for a host, nucleus root for the nucleus).
+
+    Returns:
+        str: `~/.claude/projects/<encoded>`; no absolute home path is written.
+    """
+    return TRANSCRIPT_PREFIX + encode_project_dir(root)
+
+
+def render_transcript_marker(node: object, rendered: str) -> object:
+    """Replace the transcript marker in every string of a JSON tree.
+
+    Args:
+        node: Parsed JSON value (dict, list, str or scalar); not mutated.
+        rendered: Value that replaces `TRANSCRIPT_MARKER`.
+
+    Returns:
+        object: A new tree with the marker replaced.
+    """
+    if isinstance(node, str):
+        return node.replace(TRANSCRIPT_MARKER, rendered)
+    if isinstance(node, list):
+        return [render_transcript_marker(item, rendered) for item in node]
+    if isinstance(node, dict):
+        return {k: render_transcript_marker(v, rendered) for k, v in node.items()}
+    return node
+
+
+def prune_stale_transcript_entries(data: dict, rendered: str) -> None:
+    """Drop transcript `allowRead` entries other than the rendered one.
+
+    An entry under `~/.claude/projects/` left by an install from another path,
+    or an unrendered marker, would keep another project's transcript readable
+    (ADR-0027 D5); `sandbox.filesystem.allowRead` entries of that shape are
+    nucleus-owned and replaced by the current one.
+
+    Args:
+        data: Merged settings dict, mutated in place.
+        rendered: The current project's rendered transcript entry.
+    """
+    sandbox = data.get("sandbox")
+    fs = sandbox.get("filesystem") if isinstance(sandbox, dict) else None
+    allow = fs.get("allowRead") if isinstance(fs, dict) else None
+    if not isinstance(allow, list):
+        return
+    allow[:] = [e for e in allow if not (
+        isinstance(e, str) and e != rendered
+        and (e.startswith(TRANSCRIPT_PREFIX) or TRANSCRIPT_MARKER in e))]
+
+
+def assert_marker_rendered(data: dict, dest: Path) -> None:
+    """Fail closed when the transcript marker would remain in a written file.
+
+    Args:
+        data: Settings dict about to be written to dest.
+        dest: Settings file the dict is destined for.
+
+    Raises:
+        SystemExit: Non-zero with one stderr line when the marker is present.
+    """
+    if TRANSCRIPT_MARKER in json.dumps(data):
+        raise SystemExit(f"🛑 {dest}: {TRANSCRIPT_MARKER} would remain unrendered; "
+                         "nothing written.")
+
+
+def merge_into(template: Path, dest: Path, project_root: Path | None = None) -> None:
     """Merge a JSON template into dest without clobbering existing keys.
+
+    The `{{PROJECT_TRANSCRIPT_DIR}}` marker is rendered for `project_root`
+    (default: the root two levels above dest, i.e. the project holding
+    `.claude/settings.json`), stale transcript entries are pruned and an
+    unrendered marker aborts the write.
 
     Args:
         template: Template JSON file shipped by the framework.
         dest: Settings file to create or update.
+        project_root: Project root whose transcript directory is rendered.
 
     Raises:
         SystemExit: With BRIDGE_WRITE_DENIED when the write is refused by
-            permissions; any other OSError propagates unchanged.
+            permissions, or non-zero when the marker would remain; any other
+            OSError propagates unchanged.
     """
-    template_data = json.loads(template.read_text())
+    rendered = transcript_dir(project_root or dest.parent.parent)
+    template_data = render_transcript_marker(json.loads(template.read_text()), rendered)
     dest_data = json.loads(dest.read_text()) if dest.exists() else {}
-    _write_json(dest, merge(dest_data, template_data))
+    merged = merge(dest_data, template_data)
+    prune_stale_transcript_entries(merged, rendered)
+    assert_marker_rendered(merged, dest)
+    _write_json(dest, merged)
     print(f"✅ Merged {template} -> {dest}")
 
 
@@ -564,7 +673,8 @@ def nucleus_settings_block(root: Path) -> dict:
     Returns:
         A new dict ready for `merge`.
     """
-    template = json.loads((root / "claude" / "settings.hooks.json").read_text())
+    template = render_transcript_marker(
+        json.loads((root / "claude" / "settings.hooks.json").read_text()), transcript_dir(root))
     shipped = {key: template[key] for key in ("sandbox", "permissions") if key in template}
     block = merge(json.loads(json.dumps(NUCLEUS_SANDBOX_BLOCK)), json.loads(json.dumps(shipped)))
     deny_write = block["sandbox"].setdefault("filesystem", {}).setdefault("denyWrite", [])
@@ -597,6 +707,8 @@ def merge_nucleus_sandbox(root: Path) -> None:
                          "not a JSON object; refusing to overwrite it. "
                          "Fix the file and re-run the installer.")
     merged = merge(data, nucleus_settings_block(root))
+    prune_stale_transcript_entries(merged, transcript_dir(root))
+    assert_marker_rendered(merged, dest)
     if not dest.exists() or merged != json.loads(dest.read_text()):
         _write_json(dest, merged)
         print(f"✅ Merged the nucleus settings block -> {dest}")
@@ -861,7 +973,7 @@ def install_host_claude_bridge(profile_dir: Path | None) -> int:
             link_one(f"../../.agents/skills/{d.name}", HOST_DIR / ".claude" / "skills" / d.name)
 
     merge_into(AGENTS_DIR / "claude" / "settings.hooks.json",
-               HOST_DIR / ".claude" / "settings.json")
+               HOST_DIR / ".claude" / "settings.json", HOST_DIR)
     merge_platform_env(HOST_DIR / ".claude" / "settings.json")
     merge_into(AGENTS_DIR / "claude" / "mcp.json", HOST_DIR / ".mcp.json")
     prune_rendered_exclusions(HOST_DIR)
