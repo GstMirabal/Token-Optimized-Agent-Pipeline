@@ -98,7 +98,8 @@
       "allowRead": [
         "./.env.example",
         "./.env.sample",
-        "./.env.template"
+        "./.env.template",
+        "{{PROJECT_TRANSCRIPT_DIR}}"
       ],
       "denyWrite": [
         "./.agents",
