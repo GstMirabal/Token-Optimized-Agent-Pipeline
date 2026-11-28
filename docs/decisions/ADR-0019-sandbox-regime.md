@@ -101,7 +101,7 @@ D8 `denyRead` entries, written as the paths of B2:
 
 | Group | Path | Status in B2 |
 | :--- | :--- | :--- |
-| Existing, five | `~/.docker/config.json`, `~/.config/gh`, `~/.zsh_history`, `~/.claude/projects`, `~/Library/Keychains/login.keychain-db` | Blocked with the rule on `2.1.322` (B2 After) |
+| Existing, five | `~/.docker/config.json`, `~/.config/gh`, `~/.zsh_history`, `~/.claude/projects`, `~/Library/Keychains/login.keychain-db` | Blocked with the rule on `2.1.322` (B2 After). Amended by ADR-0027 for `~/.claude/projects` |
 | Absent at measurement, four (strictest per D52) | `~/.ssh`, `~/.aws`, `~/.npmrc`, `~/.bash_history` | Absent and not listed; listed so that they stay unreadable if they appear (HAS row B2-e) |
 | Outside the project | `.env*` files outside the project root | Readable by Bash and by Read today (B4-9, B4-10); the `Read` deny covers inside the project only (HAS row A5-b) |
 
