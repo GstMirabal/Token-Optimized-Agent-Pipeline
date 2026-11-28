@@ -211,7 +211,7 @@ Round 49 (KI-060-24; plan `52df337`, assignments `956476c`; human decision 2026-
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Depends on | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| M-01 | `scripts/graph_battery.py` | create: fixed structural query battery against Python AST truth; exit `2` on a differing query or inverted edge; companion `tests/test_graph_battery.py` | high | `implementer_agent` | sonnet | medium | 15109 | | - | ⏳ pending |
+| M-01 | `scripts/graph_battery.py` | create: fixed structural query battery against Python AST truth; exit `2` on a differing query or inverted edge; companion `tests/test_graph_battery.py` | high | `implementer_agent` | sonnet | medium | 15109 | | - | ✅ `811952e` |
 | M-02 | `docs/audits/GRAPH_USAGE_AUDIT_REPORT-060.md` | create: baseline with 0.8.30 and after K-01, real consumers, rebuild cost, graph queries versus grep in Phases 1-4 | medium | `implementer_agent` | sonnet | medium | 115354 | | M-01, K-01 | ⏳ pending |
 | M-03 | `scripts/graph_query.py` | create: structural queries on `graph.json` with edge-direction correction and transitive closure; companion `tests/test_graph_query.py` | high | `implementer_agent` | sonnet | medium | 15109 | | M-01 | ⏳ pending |
 | M-04 | `scripts/graph_mcp.py` | create: read-only stdio MCP server exposing M-03; user-scope install outside writable trees; companion `tests/test_graph_mcp.py` | high | `implementer_agent` | sonnet | medium | 15109 | | M-03, A-04 | ⏳ pending |
