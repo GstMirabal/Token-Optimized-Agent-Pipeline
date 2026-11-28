@@ -204,7 +204,7 @@ Round 49 (KI-060-24; plan `52df337`, assignments `956476c`; human decision 2026-
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Depends on | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| L-04 | `claude/settings.hooks.json` | modify: `api.osv.dev` in `sandbox.network.allowedDomains` (D13) | low | `implementer_agent` | sonnet | medium | 4613 | | A-05, N-02 | ⏳ pending |
+| L-04 | `claude/settings.hooks.json` | modify: `api.osv.dev` in `sandbox.network.allowedDomains` (D13) | low | `implementer_agent` | sonnet | medium | 4613 | | A-05, N-02 | ✅ `6535fdf` |
 | O-11 | `claude/settings.hooks.json` | modify: `skills.sh` in `sandbox.network.allowedDomains` (human decision 2026-11-22); after L-04, before M-14; recorded afterwards in ADR-0028 (O-01) | low | `implementer_agent` | sonnet | medium | 4613 | | L-04 | ⏳ pending |
 
 ### Wave M — Graph as brain (D14)
