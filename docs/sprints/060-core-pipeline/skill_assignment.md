@@ -15,13 +15,13 @@ After writing this file, run:
 
 `rules/skills_and_integrations.md §1`:
 
-The plan has 147 Work rows. Under D17 the ladder is opened per candidate, not per
+The plan has 148 Work rows. Under D17 the ladder is opened per candidate, not per
 unit: a unit can be served by the standard library or an edit (so P1 always
 resolves it) and still belong to a recurring capability worth packaging. Section 2
-resolves the 147 units; `## Candidates` decides the 8 candidates with
+resolves the 148 units; `## Candidates` decides the 8 candidates with
 criteria (a) and (b) of D17, and records the ladder trail of each.
 
-Result for the 147 units: P1 resolves every unit with a tool already present in
+Result for the 148 units: P1 resolves every unit with a tool already present in
 `skills/`, the Python standard library, `git`/`make`/`openssl`/`ssh-keygen`/
 `venv_skillopt/bin/python`, `"$TMPDIR/venv_quality/bin/python"`, or an edit of an existing file. The plan's Dependencies
 table adds no package. Result for the 8 candidates: P1 resolves 6 (`none`, nearest skill named in Reason); 2 go
@@ -29,7 +29,7 @@ through P1, P2 and P3 with no match and wait for the O-09 A/B evidence (`forge-p
 
 | Rung | Source | Result | Evidence |
 | :--- | :--- | :--- | :--- |
-| P1 | `skills/manifest_skills.json` | hit for 147 of 147 units (section 2) and 6 of 8 candidates; partial or no match for C1 and C2 | `skills/manifest_skills.json` lists `python-quality-auditor`, `env-shielding-auditor`, `omni-context-minimizer`, `compliance-checker`, `token-saver-auditor`, `mass-standardizer`, `topology-monitor`, `graphify`; the seven script-bearing skills have their script on disk (`graphify` is a knowledge skill without `scripts/`); `grep -rli sandbox skills/*/SKILL.md` returns 0 files; the `graphify` skill queries by natural-language question, not by symbol with edge direction |
+| P1 | `skills/manifest_skills.json` | hit for 148 of 148 units (section 2) and 6 of 8 candidates; partial or no match for C1 and C2 | `skills/manifest_skills.json` lists `python-quality-auditor`, `env-shielding-auditor`, `omni-context-minimizer`, `compliance-checker`, `token-saver-auditor`, `mass-standardizer`, `topology-monitor`, `graphify`; the seven script-bearing skills have their script on disk (`graphify` is a knowledge skill without `scripts/`); `grep -rli sandbox skills/*/SKILL.md` returns 0 files; the `graphify` skill queries by natural-language question, not by symbol with edge direction |
 | P2 | `autoskills-3rd` | reached for C1 and C2 by reading only; no match | `skills/autoskills-3rd/SKILL.md` and `package.json`: a stack scanner that writes a discovery file; `node_modules/` is absent, so running it needs `pnpm install` (section 4); its description names no graph-query or sandbox-measurement capability |
 | P3 | `https://skills.sh/` (WebSearch/WebFetch; simulated JSON allowed in tests) | reached for C1 and C2; WebSearch/WebFetch denied by `permissions.deny`, `curl` refused by the network allowlist, no result | `## Candidates`, "P3 search log" |
 | P4 | Three-File Standard at Destination | not reached | no candidate has passed the O-09 A/B; nothing was built this task |
@@ -86,6 +86,7 @@ with `<bool>` replaced by the real value. No HTTP in `make verify`.
 | B-01 | `omni-context-minimizer`, `python-quality-auditor` | N/A | P1 hit: `scripts/detect_new_models.py` has 290 lines (`wc -l`, HEAD `08f858c`), above the 200-line threshold of `agents.md §2 token_saver` and `ast_skeleton`, so `omni_minimizer.py` gives its skeleton before any partial read (its parent run is `0`, `SKILL_DEPENDENCY_REPORT.md` section 6). Quality audit on the fix with `"$TMPDIR/venv_quality/bin/python" skills/python-quality-auditor/scripts/python_quality_auditor.py scripts/detect_new_models.py`; its parent baseline from S-11 is exit `1` on Bandit and Radon (Bandit B108 x1, ruff passes; report section 6), so the check is that no new finding appears, not exit `0`. The interpreter is never `venv_skillopt` (it lacks the tools) and the venv path is never passed to `check_fix_reproduces.py --python` nor to `make PY=`. S-11 landed (`c88d66f`) and `"$TMPDIR/venv_quality"` exists in this session (RV-245); if `"$TMPDIR/venv_quality/bin/python"` is absent in a later session, `devops_agent` creates it with the two S-11 commands (`python3 -m venv "$TMPDIR/venv_quality"`, then `pip install --require-hashes -r requirements-quality.txt`), and if the install does not exit `0` the run stops and its exit is recorded in `SPRINT_LOG.md`. The paired test `tests/test_detect_new_models.py` is covered by `ruff check` and `pytest` (the skill exits `1` on a pytest file through Bandit `B101`); `compliance-checker` is not assigned (no file invocation, F-05); candidate C5 |
 | B-03 | none | N/A | P1: guide prose edit (`docs/guides/MODEL_TIER_TRIAL_GUIDE.md`, 146 lines, below the 200-line threshold of `agents.md §2 token_saver`, so no partial read and no `omni-context-minimizer`); no skill authors guides; checked by `grep -c 'cli_version'` and `make verify` |
 | B-04 | none | N/A | P1: agent profile prose edit (`agents/token_economy_agent.md`, 27 lines, below the 200-line threshold, so no partial read and no `omni-context-minimizer`); candidate C7; checked by `grep -c 'cli_version'`, `python3 scripts/check_model_tiers.py` and `make verify` |
+| K-00 | none | N/A | P1: one pin edit in `requirements-quality.txt` (line 19, KI-060-27) with hashes from `https://pypi.org/pypi/tree-sitter/0.25.2/json` and the same `pip install --dry-run --require-hashes` checks as S-02 (Python 3.13 and 3.12); the file is above the 200-line threshold of `agents.md §2 token_saver` and is not Python, so every read is a `sed -n` or `grep -n`; no skill applies |
 | K-01 | `graphify` | N/A | P1 hit: `rules/graphify.md` method to confirm the `graph_update.py` workaround still holds on 0.9.x; the pin itself is `pip` under `--require-hashes`, no skill |
 | N-01 | none | N/A | P1: ADR prose from `ADR_TEMPLATE.md`; candidate C8 |
 | N-02 | `env-shielding-auditor` | N/A | P1 hit: `env_shielding_auditor.py` after the `allowRead` edit; the `{{PROJECT_TRANSCRIPT_DIR}}` marker carries no host path (`RA-15`); candidate C6 |
@@ -230,7 +231,7 @@ Applies D17 from the plan text (the template gains this table in O-06).
 The final decision per candidate is written by unit O-14 from the O-09 evidence; there C6 (`claude/settings.hooks.json`) is reconciled with the agent candidate for the same file in `agent_assignment.md` (O-13), so both files carry one decision (RV-37, RV-39). Decisions below are provisional until O-14.
 
 Notation: `P` = `docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md`; `E` =
-`grep -E '^\| [A-Z]-[0-9]{2} \|' P` (147 lines, `grep -c` reproduces it); `Q<n>` =
+`grep -E '^\| [A-Z]-[0-9]{2} \|' P` (148 lines, `grep -c` reproduces it); `Q<n>` =
 the same plan file of sprint `05<n>-core-pipeline`.
 
 | Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
