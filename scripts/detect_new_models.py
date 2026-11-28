@@ -51,7 +51,7 @@ Propose what needs judgment, block what is a guaranteed failure.
 rendered prompt. Declared here rather than faked; `config/model_tiers.json`
 carries `verified_at` so the gap is visible and ages loudly.
 
-invoked_by: scripts/session_probe.py, Makefile#verify.
+invoked_by: Makefile#verify.
 
 Usage:
     python3 scripts/detect_new_models.py            # report
@@ -59,19 +59,31 @@ Usage:
 
 Exit codes:
     0 — nothing retired (new or deprecated models are reported, not blocked)
-    2 — a tier names a retired model: the build must fail (RA-11)
+    2 — a tier names a retired model: the build must fail (RA-11); or `--check`
+        in the nucleus under `session_tool: claude-code` with no catalogue on
+        disk and `catalog_snapshot.cli_version` not equal, as a whole string, to
+        the first field of `claude --version` (or `claude --version` cannot run,
+        times out, exits non-zero or prints nothing), or the anchor
+        `docs/active_state.json` exists and is unreadable, not JSON or not an
+        object. Criterion: no source of model status was found on disk, so the
+        snapshot is accepted only as the attestation of an attended step made
+        for the installed CLI.
 """
 
 import argparse
 import json
+import logging
 import os
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _current_sprint import ANCHOR, project_root
 from _md_table import split_cells
+from _mode import is_nucleus
 from _root import agents_root
 
 TIERS_FILE = agents_root() / "config" / "model_tiers.json"
@@ -86,6 +98,12 @@ TIERS_FILE = agents_root() / "config" / "model_tiers.json"
 ALIAS_CELL = re.compile(r"^`(claude-[a-z0-9.-]+)`$")
 STATUS = re.compile(r"\b(Active|Legacy|Deprecated|Retired)\b")
 RETIRES = re.compile(r"retires (\d{4}-\d{2}-\d{2})")
+CLI_VERSION_TIMEOUT_SECONDS = 10
+_LOG = logging.getLogger(__name__)
+
+
+class AnchorError(Exception):
+    """The anchor exists but is unreadable, not JSON or not an object."""
 
 
 def catalogue_path() -> Path | None:
@@ -99,6 +117,108 @@ def catalogue_path() -> Path | None:
         if found:
             return found[-1]
     return None
+
+
+def installed_cli_version() -> tuple[str | None, str]:
+    """First field of `claude --version`, run without a shell and with a timeout.
+
+    Mirrors `_installed_cli_version` of `scripts/session_start.py`, which is not
+    imported because that module imports `install`, `bridge_state` and
+    `upstream_intake`.
+
+    Returns:
+        tuple[str | None, str]: The version and an empty reason, or None and the
+            reason when the binary is absent, times out, exits non-zero or
+            prints nothing.
+    """
+    try:
+        proc = subprocess.run(
+            ["claude", "--version"], capture_output=True, text=True,
+            check=False, timeout=CLI_VERSION_TIMEOUT_SECONDS,
+        )
+    except Exception as exc:  # noqa: BLE001 - fault boundary: report, then fail closed
+        _LOG.warning("claude --version failed: %s", exc)
+        return None, str(exc)
+    tokens = proc.stdout.split()
+    if proc.returncode != 0 or not tokens:
+        return None, f"exit {proc.returncode}, no version printed"
+    return tokens[0], ""
+
+
+def session_tool() -> str | None:
+    """The `session_tool` the anchor `docs/active_state.json` records.
+
+    A host reads no anchor: there `project_root()` may be the host root, so the
+    tool is unknown.
+
+    Returns:
+        str | None: The recorded tool; None when this is a host, the anchor is
+            absent, or it has no text `session_tool`.
+
+    Raises:
+        AnchorError: The anchor exists but cannot be read, is not JSON or is
+            not an object.
+    """
+    if not is_nucleus():
+        return None
+    path = project_root() / ANCHOR
+    if not path.exists():
+        return None
+    try:
+        state = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as exc:  # fault boundary: report, then fail closed
+        _LOG.warning("anchor unreadable: %s", exc)
+        raise AnchorError(f"{ANCHOR} cannot be read as JSON: {exc}") from exc
+    if not isinstance(state, dict):
+        raise AnchorError(f"{ANCHOR} is not a JSON object")
+    tool = state.get("session_tool")
+    return tool if isinstance(tool, str) else None
+
+
+def _not_measurable(reason: str) -> int:
+    """Write the fail-closed message to stderr and return exit 2."""
+    print(f"⚠️  Result is not measurable: {reason}. Criterion: "
+          "`catalog_snapshot.cli_version` of `config/model_tiers.json` equals, as "
+          "a whole string, the first field of `claude --version`; no source of "
+          "model status was found on disk. Refresh: `token_economy_agent` "
+          "proposes the values, the human confirms, `implementer_agent` edits "
+          "`config/model_tiers.json` (`docs/guides/MODEL_TIER_TRIAL_GUIDE.md`).",
+          file=sys.stderr)
+    return 2
+
+
+def _no_catalogue_notice(check: bool, tiers: dict) -> int:
+    """Say the snapshot cannot be refreshed here; fail closed under claude-code.
+
+    Args:
+        check: True when `--check` was passed.
+        tiers: The tier map, whose `catalog_snapshot` is the attestation.
+
+    Returns:
+        int: 2 when the result is not measurable, else 0.
+    """
+    print("ℹ️  No bundled catalogue on this machine — the snapshot cannot be "
+          "refreshed here. Saying so rather than implying the map was checked "
+          "against anything newer.")
+    if not check:
+        return 0
+    try:
+        tool = session_tool()
+    except AnchorError as exc:
+        return _not_measurable(str(exc))
+    if tool != "claude-code":
+        return 0
+    recorded = tiers.get("catalog_snapshot", {}).get("cli_version")
+    installed, reason = installed_cli_version()
+    if installed is None:
+        return _not_measurable(f"`claude --version` gave no version ({reason})")
+    if installed != recorded:
+        return _not_measurable(f"installed CLI {installed} differs from the "
+                               f"snapshot CLI {recorded}")
+    print(f"ℹ️  The snapshot is an attestation of the attended step for CLI "
+          f"{installed}, `verified_at` {tiers.get('verified_at', 'unset')}; "
+          "model status is not measured on disk.")
+    return 0
 
 
 def _bundled_roots() -> list[Path]:
@@ -257,10 +377,9 @@ def main() -> int:
     # The refresh is opportunistic: the bundled catalogue lives in a temp
     # directory that CI never has and the system periodically clears.
     path = catalogue_path()
+    blocked = False
     if path is None:
-        print("ℹ️  No bundled catalogue on this machine — the snapshot cannot be "
-              "refreshed here. Saying so rather than implying the map was checked "
-              "against anything newer.")
+        blocked = _no_catalogue_notice(args.check, tiers) == 2
     else:
         fresh, moved = refresh_findings(tiers, parse_catalogue(path))
         if fresh:
@@ -281,6 +400,8 @@ def main() -> int:
               file=sys.stderr)
         return 2 if args.check else 0
 
+    if blocked:
+        return 2
     print(f"\n   Prices are NOT checked — they are not on disk. "
           f"`verified_at`: {tiers.get('verified_at', 'unset')}.")
     return 0

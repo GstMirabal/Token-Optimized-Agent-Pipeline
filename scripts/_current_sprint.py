@@ -15,7 +15,8 @@ reads the same anchor as one run from the repository root. With no such ancestor
 the working directory is the root, as before.
 
 invoked_by: scripts/check_task_scope.py, scripts/check_gate_log.py,
-skills/token-saver-auditor/scripts/audit_plan.py, scripts/check_sprint_refs.py.
+skills/token-saver-auditor/scripts/audit_plan.py, scripts/check_sprint_refs.py,
+scripts/detect_new_models.py.
 
 Usage:
     from _current_sprint import CurrentSprintError, current_sprint_dir, project_root
