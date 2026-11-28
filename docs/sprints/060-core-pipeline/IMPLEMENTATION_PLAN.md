@@ -125,9 +125,7 @@ Orden de ejecución: O-12 (alcance de escritura de `implementer_agent`) → Q-01
 | M-10 | `agents/implementer_agent.md` | modify — `callers`/`callees` antes de editar un símbolo (D14); cita `rules/qa_and_testing.md` y `rules/code_craft.md`; después de O-12 (mismo archivo) (RV-31) | low | `doc_orchestrator` |
 | M-11 | `agents/doc_orchestrator.md` | modify — referencias de un documento por `dependents` antes de editar o renombrar (D14); cita `rules/documentation_standard.md` (RV-31) | low | `doc_orchestrator` |
 | M-12 | `workflows/pipeline_workflow.md` | modify — pasos de consulta del grafo en Phases 1, 4.3, 6 y 7 (D14); el commit incluye `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` regenerado por `scripts/map_workflows.py` (RV-29) | medium | `doc_orchestrator` |
-| M-13 | `hooks/graph_usage_log.py` | create — hook `PostToolUse` que registra por sesión las consultas al grafo frente a `Grep`, `Glob` y búsquedas por `Bash` (D14); test `tests/test_graph_usage_log.py` | medium | `implementer_agent` |
-| M-14 | `claude/settings.hooks.json` | modify — registra M-13; después de A-05 y L-04 (D14) | low | `implementer_agent` |
-| M-15 | `scripts/check_graph_usage.py` | create — exit `2` si una fase de investigación buscó por texto antes de consultar el grafo; invocado por `workflows/close_workflow.md` (D14); test `tests/test_check_graph_usage.py` | medium | `implementer_agent` |
+| M-15 | `scripts/check_graph_usage.py` | create — KI-060-29 (decisión humana 2026-11-28, RV-32; M-13 y M-14 retiradas): lee las transcripciones de sesión del directorio del proyecto actual (`~/.claude/projects/<raíz codificada>/*.jsonl` y `<sesión>/subagents/*.jsonl`, abierto por ADR-0027 y medido por N-04) con `PROJECTS` y `project_slug` de `scripts/session_cost.py`; `--current-sprint` toma las sesiones con alguna entrada cuyo `gitBranch` es `ai-sprint/<id>` de `docs/active_state.json`; por transcripción, la primera búsqueda por texto (`Grep`, `Glob`, o `Bash` cuyo comando empieza por `grep`, `rg` o `find`) y la primera consulta al grafo (`Bash` que ejecuta `scripts/graph_query.py`, o una herramienta MCP del servidor de M-04); exit `2` si una transcripción buscó por texto antes de su primera consulta al grafo, o si el directorio no existe o no se puede leer; la afirmación se limita a transcripciones, no a fases; no escribe ningún archivo (`state_homologation`); invocado por `workflows/close_workflow.md` (D14); test `tests/test_check_graph_usage.py` con transcripciones de fixture en `tmp_path`; después de M-03 y M-04 | medium | `implementer_agent` |
 | M-16 | `docs/sprints/060-core-pipeline/GRAPH_AB_MEASUREMENT.md` | create — A/B con las mismas tareas de investigación con y sin grafo; tokens `fresh` por `session_cost.py`, que el agente ejecuta bajo el sandbox tras N-04 (D16, RV-24); criterio ≥ 30 % (D14); después de M-18 y del registro de ámbito usuario del servidor del grafo (RV-35) | high | `implementer_agent` |
 | M-17 | `workflows/close_workflow.md` | modify — paso que ejecuta `scripts/check_graph_usage.py`, invocador de M-15 (RV-19); el commit incluye `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` regenerado por `scripts/map_workflows.py` (RV-29) | low | `doc_orchestrator` |
 | M-18 | `scripts/install_broker.py` | modify — instala `scripts/graph_mcp.py` desde tag firmado con la misma verificación de D5; test `tests/test_install_broker.py`; después de A-04 y M-04 (RV-28); antes de M-05 y M-16: el registro de ámbito usuario del humano sigue a M-18 y precede a M-16 (RV-35) | medium | `implementer_agent` |
@@ -264,7 +262,6 @@ Si T-02 aprueba una vía (rama 1), sus cambios de `claude/settings.hooks.json` y
 | `scripts/graph_battery.py` | script | `agents/qa_agent.md` Gate 1 (M-09); `workflows/pipeline_workflow.md` Phase 7 (M-12) |
 | `scripts/graph_query.py` | script | `scripts/graph_mcp.py`; perfiles M-07 a M-11 |
 | `scripts/graph_mcp.py` | script | `claude mcp add --scope user` (registro del humano, A-09, M-18) |
-| `hooks/graph_usage_log.py` | script | `claude/settings.hooks.json` `PostToolUse` (M-14) |
 | `scripts/check_graph_usage.py` | script | `workflows/close_workflow.md` (M-17) |
 | `check_task_scope.py` filas del plan | script | `workflows/pipeline_workflow.md` Phase 4 (ya invocado) |
 | `check_forge_ladder.py` tabla `Candidates` | script | `workflows/pipeline_workflow.md` Phases 4.1 y 4.2 (ya invocado) |
@@ -278,7 +275,7 @@ Si T-02 aprueba una vía (rama 1), sus cambios de `claude/settings.hooks.json` y
 | Field | Value | Reproduce |
 | :--- | :--- | :--- |
 | Delegation | `native` | `docs/active_state.json` `delegation_mode` |
-| Work units | 149 | Count of rows in Work tables |
+| Work units | 147 | Count of rows in Work tables |
 | Subagents dispatched | 45 + gates | una dispatch por unidad; gates QA y Tester por ronda |
 | Prior session ratio | n/a en Phase 1 (`~/.claude/projects` en `denyRead`); medible por el agente tras N-04 (D16, RV-24) | `python3 scripts/session_cost.py --from-anchor --json` |
 
