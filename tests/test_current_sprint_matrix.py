@@ -22,7 +22,12 @@ REPO = Path(__file__).resolve().parent.parent
 FLAG = re.compile(r"add_argument\(\s*[\"']--current-sprint[\"']")
 SUBCOMMAND = {"loop_guard.py": ["check"]}
 TYPO_DIR = "docs/sprints/059-typo"
-MISSING_PATH_ARGS = {"audit_plan.py": [f"{TYPO_DIR}/IMPLEMENTATION_PLAN.md"]}
+MISSING_PATH_ARGS = {
+    "audit_plan.py": [f"{TYPO_DIR}/IMPLEMENTATION_PLAN.md"],
+    # Takes no sprint path; its target is the transcript directory, absent in the fixture.
+    "check_graph_usage.py": ["--current-sprint"],
+}
+USAGE_LINE = re.compile(r"^usage:", re.MULTILINE)
 LOOP = {"iteration": 0, "max_iterations": 5, "success_condition": "tests pass"}
 SPRINT = "docs/sprints/059-core-x"
 FOUR_DIGIT_DIR = "docs/sprints/1059-core-x"
@@ -88,5 +93,5 @@ def test_no_script_exits_0_on_a_broken_target(tmp_path: Path, script: Path, case
     result = subprocess.run(
         argv, cwd=root / subdir, capture_output=True, text=True, check=False
     )
-    assert "usage:" not in result.stderr, result.stderr
+    assert not USAGE_LINE.search(result.stderr), result.stderr
     assert result.returncode != 0, result.stdout
