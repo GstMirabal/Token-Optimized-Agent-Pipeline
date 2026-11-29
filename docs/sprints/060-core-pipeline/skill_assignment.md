@@ -15,13 +15,13 @@ After writing this file, run:
 
 `rules/skills_and_integrations.md §1`:
 
-The plan has 154 Work rows. Under D17 the ladder is opened per candidate, not per
+The plan has 156 Work rows. Under D17 the ladder is opened per candidate, not per
 unit: a unit can be served by the standard library or an edit (so P1 always
 resolves it) and still belong to a recurring capability worth packaging. Section 2
-resolves the 154 units; `## Candidates` decides the 8 candidates with
+resolves the 156 units; `## Candidates` decides the 8 candidates with
 criteria (a) and (b) of D17, and records the ladder trail of each.
 
-Result for the 154 units: P1 resolves every unit with a tool already present in
+Result for the 156 units: P1 resolves every unit with a tool already present in
 `skills/`, the Python standard library, `git`/`make`/`openssl`/`ssh-keygen`/
 `venv_skillopt/bin/python`, `"$TMPDIR/venv_quality/bin/python"`, or an edit of an existing file. The plan's Dependencies
 table adds no package. Result for the 8 candidates: P1 resolves 6 (`none`, nearest skill named in Reason); 2 go
@@ -29,7 +29,7 @@ through P1, P2 and P3 with no match and wait for the O-09 A/B evidence (`forge-p
 
 | Rung | Source | Result | Evidence |
 | :--- | :--- | :--- | :--- |
-| P1 | `skills/manifest_skills.json` | hit for 154 of 154 units (section 2) and 6 of 8 candidates; partial or no match for C1 and C2 | `skills/manifest_skills.json` lists `python-quality-auditor`, `env-shielding-auditor`, `omni-context-minimizer`, `compliance-checker`, `token-saver-auditor`, `mass-standardizer`, `topology-monitor`, `graphify`; the seven script-bearing skills have their script on disk (`graphify` is a knowledge skill without `scripts/`); `grep -rli sandbox skills/*/SKILL.md` returns 0 files; the `graphify` skill queries by natural-language question, not by symbol with edge direction |
+| P1 | `skills/manifest_skills.json` | hit for 156 of 156 units (section 2) and 6 of 8 candidates; partial or no match for C1 and C2 | `skills/manifest_skills.json` lists `python-quality-auditor`, `env-shielding-auditor`, `omni-context-minimizer`, `compliance-checker`, `token-saver-auditor`, `mass-standardizer`, `topology-monitor`, `graphify`; the seven script-bearing skills have their script on disk (`graphify` is a knowledge skill without `scripts/`); `grep -rli sandbox skills/*/SKILL.md` returns 0 files; the `graphify` skill queries by natural-language question, not by symbol with edge direction |
 | P2 | `autoskills-3rd` | reached for C1 and C2 by reading only; no match | `skills/autoskills-3rd/SKILL.md` and `package.json`: a stack scanner that writes a discovery file; `node_modules/` is absent, so running it needs `pnpm install` (section 4); its description names no graph-query or sandbox-measurement capability |
 | P3 | `https://skills.sh/` (WebSearch/WebFetch; simulated JSON allowed in tests) | reached for C1 and C2; WebSearch/WebFetch denied by `permissions.deny`, `curl` refused by the network allowlist, no result | `## Candidates`, "P3 search log" |
 | P4 | Three-File Standard at Destination | not reached | no candidate has passed the O-09 A/B; nothing was built this task |
@@ -106,6 +106,8 @@ with `<bool>` replaced by the real value. No HTTP in `make verify`.
 | M-12 | none | N/A | P1: edit of the normative workflow (`workflows/` file named by the plan row); no skill scans it; the telemetry skill is not assigned: after S-13 it has two telemetry commands (`scripts/distill.py` and `scripts/apply_rule_amendments.py`) that accept no file argument, so it scans no text (S-14); checked by `make verify` |
 | M-15 | `python-quality-auditor` | N/A | P1 hit: quality audit on the checker and its test |
 | M-17 | none | N/A | P1: edit of the normative workflow (`workflows/close_workflow.md`); `scripts/map_workflows.py` regenerates the step map in the same commit; candidate C7; the telemetry skill is not assigned: after S-13 it has two telemetry commands (`scripts/distill.py` and `scripts/apply_rule_amendments.py`) that accept no file argument, so it scans no text (S-14); checked by `make verify` |
+| M-20 | none | N/A | P1: agent profile prose edit (`agents/principal_agent.md`: `Bash` added to the `tools:` line and a graph-only `bash_scope` row; KI-060-34, as Q-07). Checked by `venv_skillopt/bin/python -m pytest tests/test_agent_profile_census.py -q` and `grep -c '^tools: Read, Glob, Grep, TodoWrite, Bash$' agents/principal_agent.md` = `1` |
+| M-21 | none | N/A | P1: agent profile prose edit (`agents/doc_orchestrator.md`: `Bash` added to the `tools:` line and a graph-only `bash_scope` row; KI-060-34, as Q-07). Checked by `venv_skillopt/bin/python -m pytest tests/test_agent_profile_census.py -q` and `grep -c '^tools: Read, Glob, Grep, Write, Edit, Bash$' agents/doc_orchestrator.md` = `1` |
 | M-18 | `python-quality-auditor`, `omni-context-minimizer`, `env-shielding-auditor` | N/A | P1 hit: skeleton before partial read of `install_broker.py` (>200 lines); quality audit on the change and `tests/test_install_broker.py`; `env_shielding_auditor.py` confirms no credential or host term lands in the repo; candidate C5 |
 | M-19 | none | N/A | P1: guide prose edit (`docs/guides/GITHUB_BROKER_SETUP_GUIDE.md`, 173 lines, below the 200-line threshold of `agents.md §2 token_saver`, so no partial read and no `omni-context-minimizer`); no skill authors guides; round 60 fixes, RV-283; checked by the M-19 `grep` and `make verify` |
 | Q-20 | none | N/A | P1: rule prose edit (`rules/project_topology.md`, 133 lines, below the 200-line threshold of `agents.md §2 token_saver`, so no `omni-context-minimizer`); no skill authors rules; KI-060-31; checked by the Q-20 `grep` and `make verify`; candidate C7 |
@@ -237,7 +239,7 @@ Applies D17 from the plan text (the template gains this table in O-06).
 The final decision per candidate is written by unit O-14 from the O-09 evidence; there C6 (`claude/settings.hooks.json`) is reconciled with the agent candidate for the same file in `agent_assignment.md` (O-13), so both files carry one decision (RV-37, RV-39). Decisions below are provisional until O-14.
 
 Notation: `P` = `docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md`; `E` =
-`grep -E '^\| [A-Z]-[0-9]{2} \|' P` (154 lines after the KI-060-33 re-plan, which moves M-05 to Sprint 061; 155 after the round 63 fixes, which add Q-27; 154 after the round 62 fixes, which add Q-26; 153 after the KI-060-31 re-plan, which adds Q-20..Q-25; 147 after the round 60 fixes, which add M-19, RV-283; 146 after the KI-060-30 re-plan; `grep -c` reproduces it); `Q<n>` =
+`grep -E '^\| [A-Z]-[0-9]{2} \|' P` (156 lines after the KI-060-34 re-plan, which adds M-20 and M-21; 154 after the KI-060-33 re-plan, which moves M-05 to Sprint 061; 155 after the round 63 fixes, which add Q-27; 154 after the round 62 fixes, which add Q-26; 153 after the KI-060-31 re-plan, which adds Q-20..Q-25; 147 after the round 60 fixes, which add M-19, RV-283; 146 after the KI-060-30 re-plan; `grep -c` reproduces it); `Q<n>` =
 the same plan file of sprint `05<n>-core-pipeline`.
 
 | Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
