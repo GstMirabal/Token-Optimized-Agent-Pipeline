@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import re
 import subprocess
 import sys
@@ -57,10 +58,13 @@ from bridge_state import lock_stale as _bridge_lock_stale
 from install import BRIDGE_WRITE_DENIED, install_command
 from upstream_intake import intake_lines
 
+LOGGER = logging.getLogger("session_start")
 LINE_CAP = 80
 DRIFT_OUTPUT_LINES = 15
 TRUNCATION_MARK = "… truncated (session_start line cap)"
 CLI_VERSION_TIMEOUT_SECONDS = 10
+ADVISORY_CHECK_TIMEOUT_SECONDS = 60
+ADVISORY_OUTPUT_LINES = 5
 MEASURING_CLI_RE = re.compile(
     r"^\|\s*\*\*Measuring CLI\*\*\s*\|\s*Claude Code (\d+(?:\.\d+)+)\b", re.MULTILINE
 )
@@ -289,6 +293,8 @@ def build_briefing(root: Path, tool: str | None = None) -> list[str]:
         *section_drift(root),
         "",
         *section_upstream(root),
+        "",
+        *_dependency_advisory_notes(root),
     ]
     # `make cursor-tiers` is a Cursor instrument; proposing it to a session
     # that does not run Cursor is noise the briefing's line cap pays for.
@@ -436,6 +442,58 @@ def _cli_version_notes(root: Path) -> list[str]:
         f"Readiness finding (advisory): Claude Code {installed} is not the measuring CLI "
         f"{measured} (`{prefix}rules/project_topology.md` section 4) — re-measure {matrices}."
     )]
+
+
+def _advisory_output_lines(text: str) -> list[str]:
+    """Non-blank lines of ``text``, capped at ``ADVISORY_OUTPUT_LINES``.
+
+    Args:
+        text: Combined stdout and stderr of the advisory check.
+
+    Returns:
+        list[str]: Stripped lines, with a final ``...`` entry when cut.
+    """
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if len(lines) > ADVISORY_OUTPUT_LINES:
+        return [*lines[:ADVISORY_OUTPUT_LINES], "..."]
+    return lines
+
+
+def _dependency_advisory_notes(root: Path) -> list[str]:
+    """Advisory finding from ``check_dependency_advisories.py`` (Sprint 060 ``D13``).
+
+    The script lives under the framework root (``scripts/`` in the nucleus,
+    ``.agents/scripts/`` in a host), so a host checks the framework's own pins:
+    Dependabot does not scan submodules. Every failure is a warning, never a
+    boot stop.
+
+    Args:
+        root: The ``.agents`` checkout (framework root).
+
+    Returns:
+        list[str]: One line when no advisory exists; otherwise a warning line
+        followed by the script's own output lines.
+    """
+    prefix = "" if is_nucleus() else ".agents/"
+    script = root / "scripts" / "check_dependency_advisories.py"
+    head = "Readiness finding (advisory): dependency advisories"
+    try:
+        if not script.is_file():
+            return [f"{head} — `{prefix}scripts/check_dependency_advisories.py` is missing."]
+        proc = subprocess.run(
+            [sys.executable, str(script), "--check", "--root", str(root)],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=ADVISORY_CHECK_TIMEOUT_SECONDS,
+        )
+    except Exception as exc:  # noqa: BLE001 - fault boundary: the check is advisory
+        LOGGER.warning("dependency advisory check failed: %s", exc)
+        return [f"{head} — check did not complete ({type(exc).__name__}: {exc})."]
+    if proc.returncode == 0:
+        return ["Dependency advisories: none found for the framework pins."]
+    output = _advisory_output_lines(f"{proc.stdout}\n{proc.stderr}")
+    return [f"{head} — exit {proc.returncode}:", *(f"  {line}" for line in output)]
 
 
 def _anchor_cwd(root: Path) -> Path:

@@ -1049,3 +1049,100 @@ def test_refresh_bridge_lock_denied_for_cursor_names_the_installer(
     err = capsys.readouterr().err
     assert "SessionStart hook" not in err
     assert "scripts/install.py --target cursor" in err
+
+
+def _advisory_root(tmp_path: Path, *, with_script: bool = True) -> Path:
+    """Minimal root, optionally holding a stub `check_dependency_advisories.py`."""
+    root = _write_minimal_root(tmp_path / "repo")
+    if with_script:
+        (root / "scripts" / "check_dependency_advisories.py").write_text("", encoding="utf-8")
+    return root
+
+
+def _boot_with_advisories(session_start, monkeypatch: pytest.MonkeyPatch, root: Path, run) -> int:
+    """Boot against `root` with only the advisory check's subprocess stubbed."""
+    monkeypatch.setattr(session_start, "repo_root", lambda: root)
+    monkeypatch.setattr(session_start, "_run_script", lambda *a, **k: 0)
+    monkeypatch.setattr(session_start, "_run_install_lock", lambda r: 0)
+    monkeypatch.setattr(session_start, "_cli_version_notes", lambda r: [])
+    monkeypatch.setattr(session_start.subprocess, "run", run)
+    return session_start.main(["--boot", "--tool", "terminal"])
+
+
+def test_boot_advisory_check_exit_0_prints_the_ok_line(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+) -> None:
+    """D13: exit 0 yields one ok line and a bounded subprocess timeout."""
+    calls: list[tuple[list[str], dict]] = []
+
+    def run(argv, **kwargs):
+        calls.append((argv, kwargs))
+        return subprocess.CompletedProcess(argv, 0, stdout="[OK] 3 pins\n", stderr="")
+
+    root = _advisory_root(tmp_path)
+    assert _boot_with_advisories(session_start, monkeypatch, root, run) == 0
+    out = capsys.readouterr().out
+    assert "Dependency advisories: none found" in out
+    assert "(advisory): dependency advisories" not in out
+    assert calls[0][1]["timeout"] == session_start.ADVISORY_CHECK_TIMEOUT_SECONDS
+    assert calls[0][0][1:3] == [str(root / "scripts" / "check_dependency_advisories.py"), "--check"]
+
+
+def test_boot_advisory_check_exit_2_warns_with_script_output_and_keeps_exit_code(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+) -> None:
+    """D13: exit 2 is a warning carrying the script's lines; the boot still exits 0."""
+    def run(argv, **kwargs):
+        return subprocess.CompletedProcess(
+            argv, 2, stdout="[FAIL] requests==1.0 GHSA-xxxx\n", stderr="osv unreachable\n"
+        )
+
+    root = _advisory_root(tmp_path)
+    assert _boot_with_advisories(session_start, monkeypatch, root, run) == 0
+    out = capsys.readouterr().out
+    assert "Readiness finding (advisory): dependency advisories — exit 2:" in out
+    assert "[FAIL] requests==1.0 GHSA-xxxx" in out
+    assert "osv unreachable" in out
+
+
+def test_boot_advisory_check_timeout_is_a_warning(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+) -> None:
+    """D13: a timeout is a warning naming the failure; the boot still exits 0."""
+    def run(argv, **kwargs):
+        raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
+
+    root = _advisory_root(tmp_path)
+    assert _boot_with_advisories(session_start, monkeypatch, root, run) == 0
+    out = capsys.readouterr().out
+    assert "check did not complete (TimeoutExpired" in out
+
+
+def test_advisory_check_missing_script_is_a_warning(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D13: an absent script is a warning, never an exception."""
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: True)
+    note = " ".join(session_start._dependency_advisory_notes(tmp_path))
+    assert "is missing" in note and "(advisory)" in note
+
+
+def test_advisory_check_runs_the_framework_script_in_host_mode(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D13: a host checks the framework's pins, so the script resolves under .agents/scripts/."""
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: False)
+    agents = tmp_path / "host" / ".agents"
+    (agents / "scripts").mkdir(parents=True)
+    (agents / "scripts" / "check_dependency_advisories.py").write_text("", encoding="utf-8")
+    seen: list[list[str]] = []
+
+    def run(argv, **kwargs):
+        seen.append(argv)
+        return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(session_start.subprocess, "run", run)
+    session_start._dependency_advisory_notes(agents)
+    assert seen[0][1] == str(agents / "scripts" / "check_dependency_advisories.py")
+    assert ".agents/scripts/check_dependency_advisories.py" in seen[0][1]
+    assert seen[0][-1] == str(agents)
