@@ -96,7 +96,7 @@ The human creates `~/.config/agents-broker/config.json` as a JSON object with th
 | Destination | `~/.config/agents-broker/` (file `github_broker.py`) |
 | Exit `0` | The file was copied |
 | Exit `2` | The tag has no valid signature or is invalid; or the commit is not an ancestor of the local `main` ref |
-| After unit M-18 | The same invocation also installs `scripts/graph_mcp.py` with the same verification (plan row M-18) |
+| Graph server (unit M-18) | The same invocation also installs `graph_mcp.py`, `graph_query.py`, `graph_battery.py` and `_root.py`, flat, into `$AGENTS_GRAPH_HOME` or `~/.config/agents-graph` (not `~/.config/agents-broker/`), read from the same validated ref with the same verification. After success it prints `[install_broker] register it (run this yourself):` and the `claude mcp add` line for `agents-graph`; it never runs that line |
 
 | # | Operation | Target | Done-criterion |
 | :--- | :--- | :--- | :--- |
@@ -116,15 +116,15 @@ The human creates `~/.config/agents-broker/config.json` as a JSON object with th
 
 ### 3.7 Register the read-only graph MCP server at user scope (units M-04 and M-18, RV-28)
 
-`scripts/graph_mcp.py` does not exist until unit M-04; `scripts/install_broker.py` installs it only after unit M-18. Run this section after M-18 and before M-16 (RV-35). This guide states nothing about the server's behaviour beyond the plan rows M-04 and M-18.
+This section runs in Sprint 061, after installing from the signed 060 tag (section 3.5): `install_broker.py` refuses a commit that is not on `main`, and the graph server reaches `main` only with the 060 deployment. This guide states nothing about the server's behaviour beyond the plan rows M-04 and M-18.
 
 | # | Operation | Target | Done-criterion |
 | :--- | :--- | :--- | :--- |
-| 1 | Run `test -f ~/.config/agents-broker/graph_mcp.py; echo $?` (precondition: the file installed by `install_broker.py` per M-18) | Installed server file | Prints `0`; if it prints `1`, stop: re-run step 3.5 after M-18 has landed |
-| 2 | Run `claude mcp add --scope user graphify -- python3 "$HOME/.config/agents-broker/graph_mcp.py"` | User-scope registration `graphify` (the name of the project-scope entry that unit M-05 removes from `claude/mcp.json`) | Exit `0` |
-| 3 | Run `claude mcp list` | Registered servers | The output contains a line for `graphify` |
+| 1 | Run `test -f ~/.config/agents-graph/graph_mcp.py; echo $?` (or the same path under `$AGENTS_GRAPH_HOME` when set; precondition: the file installed by `install_broker.py` per M-18) | Installed server file | Prints `0`; if it prints `1`, stop: re-run section 3.5 step 2 |
+| 2 | Run the `claude mcp add --scope user agents-graph -- python3 <graph dir>/graph_mcp.py --root <repository root>` line that `install_broker.py` printed after `[install_broker] register it (run this yourself):` | User-scope registration `agents-graph` with `--root <repository root>` | Exit `0` |
+| 3 | Run `claude mcp list` | Registered servers | The output contains a line for `agents-graph` |
 
-Arguments and environment of this server are fixed by unit M-04. The commit of M-18 re-reads this section and amends step 2 if M-04 needs another form (RV-36).
+Arguments and environment of this server are fixed by `scripts/graph_mcp.py` (unit M-04).
 
 ## 4. Verify it worked
 
