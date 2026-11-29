@@ -154,6 +154,13 @@ def test_no_mutating_allow_entries(template: dict[str, Any]) -> None:
     assert allowed == []
 
 
+def test_auto_mode_not_disabled_bypass_still_disabled(template: dict[str, Any]) -> None:
+    """Q-25 (ADR-0030): the template no longer sets disableAutoMode; bypass mode stays disabled."""
+    permissions = template["permissions"]
+    assert "disableAutoMode" not in permissions
+    assert permissions["disableBypassPermissionsMode"] == "disable"
+
+
 def test_no_hook_invokes_check_role_artifact(template: dict[str, Any]) -> None:
     """KI-057-4: check_role_artifact.py left SubagentStop (F-107-N1); its invoker is Phase 7."""
     commands = [
