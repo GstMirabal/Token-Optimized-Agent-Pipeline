@@ -255,6 +255,31 @@ def assert_marker_rendered(data: dict, dest: Path) -> None:
                          "nothing written.")
 
 
+# Settings keys a past template shipped and the current one does not (Q-26,
+# ADR-0030): `merge_json.merge` only adds, so these are removed by key path.
+RETIRED_KEYS: tuple[tuple[str, str], ...] = (("permissions", "disableAutoMode"),)
+
+
+def prune_retired_keys(dest: dict, template: dict) -> None:
+    """Remove each retired key from dest when the template no longer carries it.
+
+    Only the key paths in `RETIRED_KEYS` are touched; a destination without the
+    key, or a parent that is not an object, is left unchanged.
+
+    Args:
+        dest: Destination settings dict, mutated in place.
+        template: Template dict about to be merged; a retired key it still
+            ships is kept.
+    """
+    for parent, key in RETIRED_KEYS:
+        target = dest.get(parent)
+        shipped = template.get(parent)
+        if isinstance(shipped, dict) and key in shipped:
+            continue
+        if isinstance(target, dict):
+            target.pop(key, None)
+
+
 def merge_into(template: Path, dest: Path, project_root: Path | None = None) -> None:
     """Merge a JSON template into dest without clobbering existing keys.
 
@@ -276,6 +301,7 @@ def merge_into(template: Path, dest: Path, project_root: Path | None = None) -> 
     rendered = transcript_dir(project_root or dest.parent.parent)
     template_data = render_transcript_marker(json.loads(template.read_text()), rendered)
     dest_data = json.loads(dest.read_text()) if dest.exists() else {}
+    prune_retired_keys(dest_data, template_data)
     merged = merge(dest_data, template_data)
     prune_stale_transcript_entries(merged, rendered)
     assert_marker_rendered(merged, dest)
@@ -706,7 +732,9 @@ def merge_nucleus_sandbox(root: Path) -> None:
         raise SystemExit(f"🛑 {dest}: the root or its `sandbox`, `permissions` or `env` value is "
                          "not a JSON object; refusing to overwrite it. "
                          "Fix the file and re-run the installer.")
-    merged = merge(data, nucleus_settings_block(root))
+    block = nucleus_settings_block(root)
+    prune_retired_keys(data, block)
+    merged = merge(data, block)
     prune_stale_transcript_entries(merged, transcript_dir(root))
     assert_marker_rendered(merged, dest)
     if not dest.exists() or merged != json.loads(dest.read_text()):

@@ -80,6 +80,26 @@ def test_retired_entry_still_pruned(install, tmp_path: Path) -> None:
     assert _read(tmp_path)["sandbox"]["excludedCommands"] == ["host-own"]
 
 
+def test_retired_disable_auto_mode_leaves_nucleus_destination(install, tmp_path: Path) -> None:
+    _settings(tmp_path).parent.mkdir()
+    _settings(tmp_path).write_text(json.dumps(
+        {"permissions": {"disableAutoMode": "disable", "deny": ["Y"]}}))
+    install.install_nucleus_bridge()
+    permissions = _read(tmp_path)["permissions"]
+    assert "disableAutoMode" not in permissions
+    assert permissions["disableBypassPermissionsMode"] == "disable"
+    assert permissions["deny"][0] == "Y"
+
+
+def test_destination_without_disable_auto_mode_unchanged_by_prune(install, tmp_path: Path) -> None:
+    install.install_nucleus_bridge()
+    first = _settings(tmp_path).read_text()
+    assert "disableAutoMode" not in _read(tmp_path)["permissions"]
+    install.install_nucleus_bridge()
+    assert _settings(tmp_path).read_text() == first
+    assert _read(tmp_path)["permissions"]["disableBypassPermissionsMode"] == "disable"
+
+
 def test_second_run_changes_nothing(install, tmp_path: Path) -> None:
     install.install_nucleus_bridge()
     first = _settings(tmp_path).read_text()

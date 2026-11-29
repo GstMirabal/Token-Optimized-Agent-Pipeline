@@ -58,6 +58,42 @@ def test_rendered_path_for_host_root(install, tmp_path: Path) -> None:
     assert "~/.claude/projects/" + install.encode_project_dir(host) in _allow_read(dest)
 
 
+def test_merge_into_removes_retired_disable_auto_mode(install, tmp_path: Path) -> None:
+    dest = tmp_path / "host" / ".claude" / "settings.json"
+    dest.parent.mkdir(parents=True)
+    dest.write_text(json.dumps(
+        {"model": "x", "permissions": {"disableAutoMode": "disable", "deny": ["Y"]}}))
+    install.merge_into(tmp_path / "claude" / "settings.hooks.json", dest, dest.parent.parent)
+    data = json.loads(dest.read_text())
+    assert "disableAutoMode" not in data["permissions"]
+    assert data["permissions"]["disableBypassPermissionsMode"] == "disable"
+    assert data["permissions"]["deny"][0] == "Y"
+    assert data["model"] == "x"
+
+
+def test_merge_into_without_retired_key_is_unchanged(install, tmp_path: Path) -> None:
+    dest = tmp_path / "host" / ".claude" / "settings.json"
+    template = tmp_path / "claude" / "settings.hooks.json"
+    install.merge_into(template, dest, dest.parent.parent)
+    first = dest.read_text()
+    assert "disableAutoMode" not in json.loads(first)["permissions"]
+    install.merge_into(template, dest, dest.parent.parent)
+    assert dest.read_text() == first
+    assert json.loads(first)["permissions"]["disableBypassPermissionsMode"] == "disable"
+
+
+def test_merge_into_keeps_key_the_template_still_ships(install, tmp_path: Path) -> None:
+    template = tmp_path / "claude" / "settings.hooks.json"
+    data = json.loads(template.read_text())
+    data["permissions"]["disableAutoMode"] = "disable"
+    template.write_text(json.dumps(data))
+    dest = tmp_path / "host" / ".claude" / "settings.json"
+    dest.parent.mkdir(parents=True)
+    dest.write_text(json.dumps({"permissions": {"disableAutoMode": "disable"}}))
+    install.merge_into(template, dest, dest.parent.parent)
+    assert json.loads(dest.read_text())["permissions"]["disableAutoMode"] == "disable"
+
+
 def test_no_marker_and_no_home_path_in_output(install, tmp_path: Path) -> None:
     install.install_nucleus_bridge()
     text = (tmp_path / ".claude" / "settings.json").read_text()
