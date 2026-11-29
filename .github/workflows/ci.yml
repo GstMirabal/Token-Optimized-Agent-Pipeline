@@ -5,6 +5,9 @@ on:
     branches: [main, "ai-sprint/**"]
   pull_request:
     branches: [main]
+  # A schedule event always runs on the default branch (main).
+  schedule:
+    - cron: "17 5 * * *"
 
 # CI invokes `make verify` rather than restating its steps. Before Phase 019 the
 # two sides had drifted in BOTH directions: CI ran pytest, verify_references,
@@ -40,3 +43,19 @@ jobs:
         with:
           files: '["**/*_BLUEPRINT.md"]'
           fail_on_error: false
+
+  # OSV advisory scan of the exact pins (L-01, D13). Stdlib only, so no pip install.
+  # A non-zero exit of the script fails the job (fail-closed).
+  dependency-advisories:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Dependency advisories (OSV)
+        run: python3 scripts/check_dependency_advisories.py --check
