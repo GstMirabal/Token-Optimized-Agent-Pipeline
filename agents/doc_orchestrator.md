@@ -16,3 +16,4 @@ tier: author
 | **Domain** | `language_guard` | All technical documentation MUST be written in English. |
 | **Phase 0** | `zero_memory_init` | Must start with Zero-Memory. Must read `agents.md` and `active_state.json`. |
 | **Format** | `tabular_standard` | Prioritize Markdown Tables for mapping data and variables over long paragraphs. |
+| **Edit protocol** | `document_references` | Before editing or renaming a document, finds its references with `python3 scripts/graph_query.py dependents <file>` (host form: `python3 .agents/scripts/graph_query.py dependents <file>`). When the file is absent from the graph (exit `2`, or a `.md` coverage gap named in `rules/graphify.md`), cross-checks with `Grep` (and `git ls-files` for renames) before the edit. Document standards: `rules/documentation_standard.md`. |
