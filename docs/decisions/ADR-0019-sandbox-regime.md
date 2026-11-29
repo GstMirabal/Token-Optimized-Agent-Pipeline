@@ -113,7 +113,7 @@ D9 items:
 | A9 | `Edit(/.claude/settings*.json)` deny in the nucleus and the host template | A9-1, A9-2 (no rule), A9-4 (denied), A9-5 (control allowed) | A9-c (a settings write widening a later session, F-18) is unmeasured |
 | B1 / `KI-059-25` | Deny the out-of-sandbox tools of B1-2 and the connectors (B1-4, B1-5, B1-6) | B1-2, B1-4, B1-5, B1-6, B1-7 | The absence of the Claude Docs tools in B1-5 is unexplained (HM B1 Reading) |
 | B5 | Hash pinning of Python dependencies and write-deny on `venv_skillopt/` | B5-1, B5-3 | Side effects of both are unmeasured |
-| B7 | `allowUnsandboxedCommands: false` and no auto mode for agents | B7-4, F-21 | M14: on `2.1.119` the Write tool stays outside the sandbox with that key false |
+| B7 | `allowUnsandboxedCommands: false` and no auto mode for agents | B7-4, F-21 | M14: on `2.1.119` the Write tool stays outside the sandbox with that key false. Amended by ADR-0030 for "no auto mode for agents" |
 | B10 | No agent access to the `gho_` token | B10, B11-5 | The keychain path closure is unmeasured; `KI-059-21` stays open |
 | B11 / `KI-059-26` | Remove the bypass of tag ruleset `version-tags`; verify tags in `scripts/sync_agents_pin.py` | B11-4, B4-2 | Whether a token acting for the owner inherits the bypass is unmeasured (`KI-059-26`) |
 | A2 | M13, M14 and M15 keep their `2.1.119` measurement | A2 | Not re-run on `2.1.322` (human decision 2026-11-14) |
