@@ -4,8 +4,10 @@ Every case asserts the mechanism FAILS where it must. A gate proven only on a
 healthy tree proves nothing — the lesson PR #28 left behind.
 """
 import json
+import os
 import subprocess
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -20,6 +22,7 @@ import session_cost as sc
 import session_probe as spr
 import session_state as ss
 import submodule_purity as sp
+from install import encode_project_dir
 
 # --- jurisdiction: host work never lands inside the submodule -----------
 
@@ -143,6 +146,66 @@ def test_second_session_is_blocked_with_exit_2(anchor):
 
 def test_takeover_is_explicit_and_works(anchor):
     ss.claim("session-a", takeover=False, tool="terminal")
+    assert ss.claim("session-b", takeover=True, tool="terminal") == 0
+    assert json.loads(anchor.read_text())["session_id"] == "session-b"
+
+
+@pytest.fixture(autouse=True)
+def transcript_root(tmp_path_factory, monkeypatch) -> Path:
+    """Point the holder-transcript lookup at an empty directory, never at `~/.claude/projects`."""
+    root = tmp_path_factory.mktemp("projects")
+    monkeypatch.setattr(ss, "TRANSCRIPT_ROOT", root)
+    return root
+
+
+def _holder_transcript(root: Path, holder: str, age_minutes: float) -> Path:
+    """Write the holder's transcript under the encoded cwd with an mtime `age_minutes` old."""
+    directory = root / encode_project_dir(Path.cwd())
+    directory.mkdir(parents=True, exist_ok=True)
+    transcript = directory / f"{holder}.jsonl"
+    transcript.write_text("{}\n", encoding="utf-8")
+    stamp = time.time() - age_minutes * 60
+    os.utime(transcript, (stamp, stamp))
+    return transcript
+
+
+def test_a_holder_silent_for_30_minutes_is_taken_over(anchor, transcript_root, capsys):
+    ss.claim("session-a", takeover=False, tool="terminal")
+    _holder_transcript(transcript_root, "session-a", 30)
+    capsys.readouterr()
+    assert ss.claim("session-b", takeover=False, tool="terminal") == 0
+    out = capsys.readouterr().out
+    assert "session-a" in out
+    assert "Resuming a suspended sprint" in out
+
+
+def test_a_holder_silent_for_29_minutes_is_refused(anchor, transcript_root):
+    ss.claim("session-a", takeover=False, tool="terminal")
+    _holder_transcript(transcript_root, "session-a", 29)
+    assert ss.claim("session-b", takeover=False, tool="terminal") == 2
+
+
+def test_a_holder_without_a_transcript_is_refused(anchor, transcript_root):
+    ss.claim("session-a", takeover=False, tool="terminal")
+    assert ss.claim("session-b", takeover=False, tool="terminal") == 2
+
+
+def test_the_transcript_directory_is_resolved_through_encode_project_dir(
+    tmp_path, transcript_root, monkeypatch
+):
+    root = tmp_path / "my_proj"
+    (root / "docs").mkdir(parents=True)
+    monkeypatch.chdir(root)
+    ss.claim("session-a", takeover=False, tool="terminal")
+    transcript = _holder_transcript(transcript_root, "session-a", 45)
+    assert transcript.parent.name == encode_project_dir(Path.cwd())
+    assert "_" not in transcript.parent.name
+    assert ss.claim("session-b", takeover=False, tool="terminal") == 0
+
+
+def test_takeover_ignores_the_transcript_age(anchor, transcript_root):
+    ss.claim("session-a", takeover=False, tool="terminal")
+    _holder_transcript(transcript_root, "session-a", 1)
     assert ss.claim("session-b", takeover=True, tool="terminal") == 0
     assert json.loads(anchor.read_text())["session_id"] == "session-b"
 
