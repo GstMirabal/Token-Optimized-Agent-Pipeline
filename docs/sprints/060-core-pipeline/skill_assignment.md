@@ -15,13 +15,13 @@ After writing this file, run:
 
 `rules/skills_and_integrations.md §1`:
 
-The plan has 155 Work rows. Under D17 the ladder is opened per candidate, not per
+The plan has 154 Work rows. Under D17 the ladder is opened per candidate, not per
 unit: a unit can be served by the standard library or an edit (so P1 always
 resolves it) and still belong to a recurring capability worth packaging. Section 2
-resolves the 155 units; `## Candidates` decides the 8 candidates with
+resolves the 154 units; `## Candidates` decides the 8 candidates with
 criteria (a) and (b) of D17, and records the ladder trail of each.
 
-Result for the 155 units: P1 resolves every unit with a tool already present in
+Result for the 154 units: P1 resolves every unit with a tool already present in
 `skills/`, the Python standard library, `git`/`make`/`openssl`/`ssh-keygen`/
 `venv_skillopt/bin/python`, `"$TMPDIR/venv_quality/bin/python"`, or an edit of an existing file. The plan's Dependencies
 table adds no package. Result for the 8 candidates: P1 resolves 6 (`none`, nearest skill named in Reason); 2 go
@@ -29,7 +29,7 @@ through P1, P2 and P3 with no match and wait for the O-09 A/B evidence (`forge-p
 
 | Rung | Source | Result | Evidence |
 | :--- | :--- | :--- | :--- |
-| P1 | `skills/manifest_skills.json` | hit for 155 of 155 units (section 2) and 6 of 8 candidates; partial or no match for C1 and C2 | `skills/manifest_skills.json` lists `python-quality-auditor`, `env-shielding-auditor`, `omni-context-minimizer`, `compliance-checker`, `token-saver-auditor`, `mass-standardizer`, `topology-monitor`, `graphify`; the seven script-bearing skills have their script on disk (`graphify` is a knowledge skill without `scripts/`); `grep -rli sandbox skills/*/SKILL.md` returns 0 files; the `graphify` skill queries by natural-language question, not by symbol with edge direction |
+| P1 | `skills/manifest_skills.json` | hit for 154 of 154 units (section 2) and 6 of 8 candidates; partial or no match for C1 and C2 | `skills/manifest_skills.json` lists `python-quality-auditor`, `env-shielding-auditor`, `omni-context-minimizer`, `compliance-checker`, `token-saver-auditor`, `mass-standardizer`, `topology-monitor`, `graphify`; the seven script-bearing skills have their script on disk (`graphify` is a knowledge skill without `scripts/`); `grep -rli sandbox skills/*/SKILL.md` returns 0 files; the `graphify` skill queries by natural-language question, not by symbol with edge direction |
 | P2 | `autoskills-3rd` | reached for C1 and C2 by reading only; no match | `skills/autoskills-3rd/SKILL.md` and `package.json`: a stack scanner that writes a discovery file; `node_modules/` is absent, so running it needs `pnpm install` (section 4); its description names no graph-query or sandbox-measurement capability |
 | P3 | `https://skills.sh/` (WebSearch/WebFetch; simulated JSON allowed in tests) | reached for C1 and C2; WebSearch/WebFetch denied by `permissions.deny`, `curl` refused by the network allowlist, no result | `## Candidates`, "P3 search log" |
 | P4 | Three-File Standard at Destination | not reached | no candidate has passed the O-09 A/B; nothing was built this task |
@@ -97,7 +97,6 @@ with `<bool>` replaced by the real value. No HTTP in `make verify`.
 | M-02 | `graphify` | N/A | P1 hit: `rules/graphify.md` rebuild method for the 0.8.30 and post-K-01 baselines; counts by `wc -c`, timing by `time`, battery from M-01 |
 | M-03 | `python-quality-auditor`, `graphify` | N/A | P1 hit: quality audit on the query script and its test; `rules/graphify.md` for the node and edge schema |
 | M-04 | `python-quality-auditor`, `env-shielding-auditor`, `graphify` | N/A | P1 hit: quality audit on the stdio server; `env_shielding_auditor.py` confirms no credential or host term lands in the repo and the user-scope install stays outside writable trees (D2); `rules/graphify.md` for the tool surface |
-| M-05 | `env-shielding-auditor` | N/A | P1 hit: `env_shielding_auditor.py` after the project-scope MCP entry is removed; JSON edit otherwise |
 | M-06 | `graphify` | N/A | P1 hit: `rules/graphify.md` is the file edited, so its own method is the content source; the telemetry skill is not assigned: after S-13 it has two telemetry commands (`scripts/distill.py` and `scripts/apply_rule_amendments.py`) that accept no file argument, so it scans no text (S-14) |
 | M-07 | none | N/A | P1: agent profile prose edit; protocol text comes from M-06 |
 | M-08 | none | N/A | P1: agent profile prose edit |
@@ -238,7 +237,7 @@ Applies D17 from the plan text (the template gains this table in O-06).
 The final decision per candidate is written by unit O-14 from the O-09 evidence; there C6 (`claude/settings.hooks.json`) is reconciled with the agent candidate for the same file in `agent_assignment.md` (O-13), so both files carry one decision (RV-37, RV-39). Decisions below are provisional until O-14.
 
 Notation: `P` = `docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md`; `E` =
-`grep -E '^\| [A-Z]-[0-9]{2} \|' P` (155 lines after the round 63 fixes, which add Q-27; 154 after the round 62 fixes, which add Q-26; 153 after the KI-060-31 re-plan, which adds Q-20..Q-25; 147 after the round 60 fixes, which add M-19, RV-283; 146 after the KI-060-30 re-plan; `grep -c` reproduces it); `Q<n>` =
+`grep -E '^\| [A-Z]-[0-9]{2} \|' P` (154 lines after the KI-060-33 re-plan, which moves M-05 to Sprint 061; 155 after the round 63 fixes, which add Q-27; 154 after the round 62 fixes, which add Q-26; 153 after the KI-060-31 re-plan, which adds Q-20..Q-25; 147 after the round 60 fixes, which add M-19, RV-283; 146 after the KI-060-30 re-plan; `grep -c` reproduces it); `Q<n>` =
 the same plan file of sprint `05<n>-core-pipeline`.
 
 | Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
@@ -287,7 +286,7 @@ because the A/B evidence, not the search, decides whether a skill is written.
 | Skill | Why |
 | :--- | :--- |
 | `python-quality-auditor` | A-03, A-04, A-07, B-01, L-01, L-03, D-01, D-03, E-01, G-01, G-02, M-01, M-03, M-04, M-15, M-18, N-03, Q-22, Q-26, O-07, O-08, P-01, Q-03, Q-06, Q-08, Q-14, Q-15, Q-18, S-03, S-05, S-06, S-11, S-12, S-15, S-22, S-23: what the skill proves today is `ruff check` only (`agents.md §1 linter_command`; the pinned `ruff==0.16.3` in `requirements-quality.txt`); `scripts/quality_audit.py`, run by `make verify`, proves `max_indentation` and `max_lines_per_func`. Mypy, Bandit and Radon are absent from `venv_skillopt` (`venv_skillopt/bin/python -c "import mypy"` raises `ModuleNotFoundError`, likewise `bandit` and `radon`) and the skill exits `0` regardless (KI-060-05), so A-03 (`172c145`) is inconclusive on Mypy, Bandit and Radon. S-03 is limited to `ruff check` because it repairs the skill. Q-18 is the first unit where the skill is a real gate (S-02 `b5fe5f0` installs the tools, S-03 `517b553` makes it exit non-zero on a missing tool or a finding; Q-18 runs it in a throwaway venv, see its row), and S-06 and S-05 follow it in plan order. S-06, S-12, S-15 and S-23 run it in a throwaway venv (`venv_skillopt` lacks the tools and is not writable, and `venv_quality` is created by S-11 after them, KI-060-23); S-11 creates `venv_quality` and runs it 28 times as the measured capability with `"$TMPDIR/venv_quality/bin/python"`; S-22 runs it on `tests/test_venv_roles.py` with `"$TMPDIR/venv_quality/bin/python"` after S-11 (see its row). At the parent the skill exits `1` on `train_runner.py` (S-06: 4 mypy errors) and on `omni_minimizer.py` (S-15: 1 mypy error) and `0` on `env_shielding_auditor.py` (S-12), so the check on S-06 and S-15 is the unchanged error set (measured 2026-11-26, HEAD `3bcb41d`); on a pytest file it exits `1` on Bandit `B101`, so S-12 and S-15 cover their tests with `ruff check` and `pytest`. |
-| `env-shielding-auditor` | A-03, A-04, A-05, L-01, L-04, D-01, M-04, M-05, M-18, N-02, N-03, O-08, O-11, Q-21, Q-25, Q-26: the broker, its installer, the deny settings, the hash scanner, the graph MCP server, the transcript-read setting and the capability-usage script handle credentials, host names or tool input; the scan proves nothing sensitive is committed (`RA-09`, `RA-15`). Until S-12 the script takes no path and exits `0` always (F-04; `SKILL_DEPENDENCY_REPORT.md` section 6: 15 of 15 runs exit `0`, one on a fixture with a fake key), so for the units above that run before S-12 the printed lines are the evidence, not the exit. S-06 is not assigned it (vacuous before S-12) and S-12 is not (its own subject). |
+| `env-shielding-auditor` | A-03, A-04, A-05, L-01, L-04, D-01, M-04, M-18, N-02, N-03, O-08, O-11, Q-21, Q-25, Q-26: the broker, its installer, the deny settings, the hash scanner, the graph MCP server, the transcript-read setting and the capability-usage script handle credentials, host names or tool input; the scan proves nothing sensitive is committed (`RA-09`, `RA-15`). Until S-12 the script takes no path and exits `0` always (F-04; `SKILL_DEPENDENCY_REPORT.md` section 6: 15 of 15 runs exit `0`, one on a fixture with a fake key), so for the units above that run before S-12 the printed lines are the evidence, not the exit. S-06 is not assigned it (vacuous before S-12) and S-12 is not (its own subject). |
 | `omni-context-minimizer` | A-07, B-01, L-03, E-01, M-18, N-03, Q-22, Q-26, O-07, Q-06, Q-08, Q-14, Q-15, Q-18, S-06, S-12, S-23: existing scripts above 200 lines get a skeleton before any partial read (`agents.md §2 ast_skeleton`). Until S-15 the script exits `0` after `[ERROR]: Failed to process file` on a missing file (F-07), so on every listed unit before S-15 a skeleton in the output is the evidence, not the exit. |
 | `compliance-checker` | Q-01, S-01 (closed units): assigned as a scan of the edited text, but the skill could not run on a file; since S-13 its `SKILL.md` describes two telemetry commands (`scripts/distill.py` and `scripts/apply_rule_amendments.py`) that accept no file argument, and no pending unit is assigned it (S-14). |
 | `mass-standardizer` | S-13: `skills/mass-standardizer/scripts/generate_manifest.py` regenerates `skills/manifest_skills.json` after the `description` change in `skills/compliance-checker/SKILL.md` (`agents.md §3 enforcement`); `--check` exits `0` when the committed manifest equals the regeneration. |
@@ -298,7 +297,7 @@ because the A/B evidence, not the search, decides whether a skill is written.
 
 | Candidate | Why rejected |
 | :--- | :--- |
-| `mcp-registry` | A-03 and M-04 are MCP servers, but D2 forbids registering it in `claude/mcp.json` or `.mcp.json`; the registry protocol would route it into agent-writable files. Registration is the human's `claude mcp add --scope user` step; M-05 removes the project-scope `graphify` entry rather than adding one. |
+| `mcp-registry` | A-03 and M-04 are MCP servers, but D2 forbids registering it in `claude/mcp.json` or `.mcp.json`; the registry protocol would route it into agent-writable files. Registration is the human's `claude mcp add --scope user` step; the former M-05 (Sprint 061, KI-060-33) removes the project-scope `graphify` entry rather than adding one. |
 | `autoskills-3rd` (run) | Read for C1 and C2 only: it is a stack scanner, with no graph-query or sandbox-measurement capability. Running it needs `pnpm install` (`node_modules/` is absent) and writes a discovery file for no gain. |
 | `compliance-checker` for Q-02, Q-05, T-02, T-03, T-04 | Its `SKILL.md` gives no single-file invocation and its scripts act on memory telemetry and `agents.md` (KI-060-06, routed to S-04 by human decision 2026-11-22); Q-02 and Q-05 are checked by `python3 scripts/map_workflows.py --check` and `make verify`, T-02, T-03 and T-04 by `make verify`. |
 | `env-shielding-auditor` for T-01 | Neither its `SKILL.md` nor its script mentions the sandbox, and `SCANNED_SUFFIXES` omits `.md`, so it can neither run a route measurement nor scan `DB_ROUTE_MEASUREMENT.md`. `make sandbox-probe` re-measures only the closed cases M7, M9, A1 and B2 and is a control for T-01, not its measurement. |
