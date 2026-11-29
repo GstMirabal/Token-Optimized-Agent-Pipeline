@@ -49,7 +49,20 @@
       "Bash(basename:*)",
       "Bash(dirname:*)",
       "Bash(tr:*)",
-      "Bash(cut:*)"
+      "Bash(cut:*)",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(git grep:*)",
+      "Bash(grep:*)",
+      "Bash(sed -n:*)",
+      "Bash(wc:*)",
+      "Bash(ls:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "mcp__agents-broker__pr_status"
     ]
   },
   "autoMode": {

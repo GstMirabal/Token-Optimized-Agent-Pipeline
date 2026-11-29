@@ -120,6 +120,40 @@ def test_no_allow_mach_lookup(template: dict[str, Any]) -> None:
     assert "allowMachLookup" not in template["sandbox"].get("network", {})
 
 
+QUERY_ALLOW = [
+    "Bash(git status:*)",
+    "Bash(git log:*)",
+    "Bash(git diff:*)",
+    "Bash(git show:*)",
+    "Bash(git rev-parse:*)",
+    "Bash(git grep:*)",
+    "Bash(grep:*)",
+    "Bash(sed -n:*)",
+    "Bash(wc:*)",
+    "Bash(ls:*)",
+    "Bash(head:*)",
+    "Bash(tail:*)",
+    "mcp__agents-broker__pr_status",
+]
+
+
+def test_query_allow_entries_present(template: dict[str, Any]) -> None:
+    """Q-21: the 13 query-command allow entries are in permissions.allow.
+
+    Not a read-only claim (RV-294): `git grep -O`, `--output=` and `sed w`
+    write or run programs; the sandbox bounds them.
+    """
+    allow = template["permissions"]["allow"]
+    assert [e for e in QUERY_ALLOW if e not in allow] == []
+
+
+def test_no_mutating_allow_entries(template: dict[str, Any]) -> None:
+    """Q-21: no allow entry grants git add, commit, push or python."""
+    banned = ("Bash(git add", "Bash(git commit", "Bash(git push", "Bash(python")
+    allowed = [e for e in template["permissions"]["allow"] if e.startswith(banned)]
+    assert allowed == []
+
+
 def test_no_hook_invokes_check_role_artifact(template: dict[str, Any]) -> None:
     """KI-057-4: check_role_artifact.py left SubagentStop (F-107-N1); its invoker is Phase 7."""
     commands = [
