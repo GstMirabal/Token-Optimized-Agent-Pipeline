@@ -61,6 +61,33 @@ host session is PROHIBITED (`strict_rule`).
 
 ---
 
+## Candidates
+
+Governing decision: `docs/decisions/ADR-0028-forge-trigger.md` (D17). Write one
+row per candidate: an operation the plan units repeat, or a unit subject that no
+assigned skill covers.
+
+- Criterion (a): the same operation on the same class of subject appears in 3 or
+  more plan units, or in 2 or more of the previous 5 sprints.
+- Criterion (b): the unit's subject is governed by a `rules/` file that the
+  assigned profile does not cite.
+- Decision: `forge` or `none`. A decision with no skill that packages it is
+  `none`, never `reuse` of the closest skill. Write `forge` only with an A/B
+  that measures at least 30 % fewer `fresh` tokens over the candidate's units.
+- Evidence: the command that measured it and its result, for example a `grep -c`
+  count, `python3 scripts/capability_usage.py`, or the `curl` result of rung P3.
+  A cell without a command is rejected.
+
+`scripts/check_forge_ladder.py` (unit O-07, Sprint 060) exits `2` for sprint 60
+or later when this table is absent, or when a row has an empty Evidence or
+Decision cell.
+
+| Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| {{CANDIDATE}} | {{UNITS}} | {{CRITERION}} | {{CANDIDATE_EVIDENCE}} | {{DECISION}} | {{CANDIDATE_REASON}} |
+
+---
+
 ## 3. Skills used
 
 | Skill | Why |
