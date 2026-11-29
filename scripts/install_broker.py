@@ -11,7 +11,15 @@ local `main` ref.
 
 The destination is `$AGENTS_BROKER_HOME`, or `~/.config/agents-broker` when
 unset (the same rule as `scripts/github_broker.py`). Only `github_broker.py` is
-written; `keys/` and `config.json` are never touched.
+written there; `keys/` and `config.json` are never touched.
+
+The same run installs the graph server with its import closure
+(`graph_mcp.py`, `graph_query.py`, `graph_battery.py`, `_root.py`), read from
+the same ref, flat (no `scripts/` subdirectory) into `$AGENTS_GRAPH_HOME`, or
+`~/.config/agents-graph` when unset. Every source is read before any file is
+written. On success the script prints the user-scope registration command for
+the human to run; it never runs `claude mcp add`. The command passes `--root`
+because `agents_root()` of an installed copy does not point at the repository.
 
 invoked_by: docs/guides/GITHUB_BROKER_SETUP_GUIDE.md
 
@@ -20,7 +28,8 @@ Usage:
     python3 scripts/install_broker.py --commit <40-hex sha>
 
 Exit codes:
-    0 - the file was installed; one line names the source ref and destination
+    0 - the files were installed; one line names the source ref and destination,
+        then the registration command is printed
     2 - bad arguments, invalid or unsigned tag, commit not on `main`, git
         failure, or write failure; nothing is written (fail closed)
 """
@@ -30,6 +39,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -41,6 +51,13 @@ from sync_agents_pin import verify_tag
 
 SOURCE_PATH = "scripts/github_broker.py"
 TARGET_NAME = "github_broker.py"
+GRAPH_SOURCES = (
+    "scripts/graph_mcp.py",
+    "scripts/graph_query.py",
+    "scripts/graph_battery.py",
+    "scripts/_root.py",
+)
+GRAPH_SERVER_NAME = "agents-graph"  # equals SERVER_NAME of scripts/graph_mcp.py
 TAG_RE = re.compile(r"^v\d+\.\d+\.\d+$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 GIT_TIMEOUT_S = 30
@@ -54,6 +71,16 @@ def broker_home() -> Path:
     """
     override = os.environ.get("AGENTS_BROKER_HOME")
     return Path(override) if override else Path.home() / ".config" / "agents-broker"
+
+
+def graph_home() -> Path:
+    """Return the graph server install directory.
+
+    Returns:
+        Path: `$AGENTS_GRAPH_HOME`, or `~/.config/agents-graph` when unset.
+    """
+    override = os.environ.get("AGENTS_GRAPH_HOME")
+    return Path(override) if override else Path.home() / ".config" / "agents-graph"
 
 
 def fail(reason: str) -> int:
@@ -105,35 +132,37 @@ def commit_on_main(root: Path, sha: str) -> bool:
     return result.returncode == 0
 
 
-def read_source(root: Path, ref: str) -> bytes | None:
-    """Read the broker source at `ref` from git history.
+def read_source(root: Path, ref: str, source: str = SOURCE_PATH) -> bytes | None:
+    """Read one source file at `ref` from git history.
 
     Args:
         root: Repository root.
         ref: Tag name or commit SHA.
+        source: Repository-relative path; defaults to the broker.
 
     Returns:
         bytes | None: File content, or None when git cannot produce it.
     """
-    result = run_git(root, ["show", f"{ref}:{SOURCE_PATH}"])
+    result = run_git(root, ["show", f"{ref}:{source}"])
     if result.returncode != 0 or not result.stdout:
         return None
     return result.stdout
 
 
-def write_atomic(dest_dir: Path, content: bytes) -> Path:
-    """Write `content` to `dest_dir/github_broker.py` atomically.
+def write_atomic(dest_dir: Path, content: bytes, name: str = TARGET_NAME) -> Path:
+    """Write `content` to `dest_dir/name` atomically.
 
     Args:
-        dest_dir: Broker home; created with mode 0o700 when missing.
+        dest_dir: Install directory; created with mode 0o700 when missing.
         content: Bytes to install.
+        name: File name inside `dest_dir`; defaults to the broker.
 
     Returns:
         Path: The installed file.
     """
     dest_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
-    target = dest_dir / TARGET_NAME
-    fd, tmp_name = tempfile.mkstemp(dir=dest_dir, prefix=".github_broker.")
+    target = dest_dir / name
+    fd, tmp_name = tempfile.mkstemp(dir=dest_dir, prefix=f".{name}.")
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(content)
@@ -183,6 +212,45 @@ def validate_ref(root: Path, tag: str | None, commit: str | None) -> str | None:
     return None
 
 
+def registration_command(repo: Path, graph_dir: Path) -> str:
+    """Build the user-scope registration command the human runs.
+
+    Args:
+        repo: Repository root passed as `--root`.
+        graph_dir: Directory holding the installed `graph_mcp.py`.
+
+    Returns:
+        str: A shell-quoted `claude mcp add` command line.
+    """
+    server = graph_dir / "graph_mcp.py"
+    parts = ["claude", "mcp", "add", "--scope", "user", GRAPH_SERVER_NAME, "--",
+             "python3", str(server), "--root", str(repo)]
+    return " ".join(shlex.quote(part) for part in parts)
+
+
+def read_all(repo: Path, ref: str) -> tuple[bytes, dict[str, bytes]] | str:
+    """Read the broker and every graph source before anything is written.
+
+    Args:
+        repo: Repository root.
+        ref: Trusted tag name or commit SHA.
+
+    Returns:
+        tuple[bytes, dict[str, bytes]] | str: Broker bytes and graph bytes by
+        file name, or a failure reason naming the first unreadable path.
+    """
+    broker = read_source(repo, ref)
+    if broker is None:
+        return f"cannot read {SOURCE_PATH} at {ref}"
+    graph: dict[str, bytes] = {}
+    for source in GRAPH_SOURCES:
+        data = read_source(repo, ref, source)
+        if data is None:
+            return f"cannot read {source} at {ref}"
+        graph[Path(source).name] = data
+    return broker, graph
+
+
 def main(argv: list[str] | None = None, root: Path | None = None) -> int:
     """Entry point.
 
@@ -203,13 +271,19 @@ def main(argv: list[str] | None = None, root: Path | None = None) -> int:
         if reason:
             return fail(reason)
         ref = args.tag or args.commit
-        content = read_source(repo, ref)
-        if content is None:
-            return fail(f"cannot read {SOURCE_PATH} at {ref}")
-        target = write_atomic(broker_home(), content)
+        sources = read_all(repo, ref)
+        if isinstance(sources, str):
+            return fail(sources)
+        target = write_atomic(broker_home(), sources[0])
+        graph_dir = graph_home()
+        for name, data in sources[1].items():
+            write_atomic(graph_dir, data, name)
     except Exception as exc:  # noqa: BLE001 - fault boundary: any failure exits 2
         return fail(f"{type(exc).__name__}: {str(exc)[:150]}")
     print(f"[install_broker] installed {ref} -> {target}")
+    print(f"[install_broker] installed graph server {ref} -> {graph_dir}")
+    print("[install_broker] register it (run this yourself):")
+    print(registration_command(repo, graph_dir))
     return 0
 
 
