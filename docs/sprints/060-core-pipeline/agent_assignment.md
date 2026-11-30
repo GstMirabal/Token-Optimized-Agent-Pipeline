@@ -19,7 +19,7 @@ Mode: **claude-code**, `delegation_mode: native` — the
 Values: `host:.claude/agents/` (default), `profile:<path>`, `nucleus:PR`.
 Units that do not create a profile use `N/A`.
 
-No agent profile is authored in Phase 4.1: all 161 Work rows are staffed from the 14 existing profiles in `agents/`, and forging a profile is decided after O-09 records its evidence, by this file and `skill_assignment.md` under D17 (`## Candidates`, RV-20). Every `Destination` is `N/A`. The `fix` operations of the plan (B-01, G-01, G-02) are recorded as `modify`; the `rename` operations of I-01…I-09 (`git mv`) are recorded as `modify` with the pre-rename path as Target.
+No agent profile is authored in Phase 4.1: all 162 Work rows are staffed from the 14 existing profiles in `agents/`, and forging a profile is decided after O-09 records its evidence, by this file and `skill_assignment.md` under D17 (`## Candidates`, RV-20). Every `Destination` is `N/A`. The `fix` operations of the plan (B-01, G-01, G-02) are recorded as `modify`; the `rename` operations of I-01…I-09 (`git mv`) are recorded as `modify` with the pre-rename path as Target.
 
 ---
 
@@ -234,11 +234,12 @@ Ordering (plan execution order: O-12 → Q-01 → S-01 → Q-02 → A → S-02 �
 | D-01 | `scripts/check_host_terms.py` | create | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | D-05 | `workflows/close_workflow.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | D-06 | `scripts/check_host_terms.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| D-08 | `scripts/check_host_terms.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | D-07 | `docs/guides/SELF_IMPROVEMENT_GUIDE.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | D-03 | `tests/test_profile_references.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | D-04 | `docs/sprints/060-core-pipeline/HISTORY_REVIEW_REPORT.md` | create | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 
-KI-060-36 re-plan (D22): D-02 is retired (no list in any repository); D-05 moves from `Makefile` (`implementer_agent`) to `workflows/close_workflow.md`, a workflow-text row staffed by `doc_orchestrator` as C-01; D-06 is a second `implementer_agent` row on the D-01 script, after D-05; D-07 (round 72 fixes, RV-354) is a guide row staffed by `doc_orchestrator`, after D-06.
+KI-060-36 re-plan (D22): D-02 is retired (no list in any repository); D-05 moves from `Makefile` (`implementer_agent`) to `workflows/close_workflow.md`, a workflow-text row staffed by `doc_orchestrator` as C-01; D-06 is a second `implementer_agent` row on the D-01 script, after D-05; D-08 (second human decision of KI-060-36) is a third `implementer_agent` row on the same script, after D-06; D-07 (round 72 fixes, RV-354) is a guide row staffed by `doc_orchestrator`, after D-08.
 
 ### Wave E — Gate log
 
