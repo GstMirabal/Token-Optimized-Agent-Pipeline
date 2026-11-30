@@ -15,7 +15,7 @@ After writing this file, run:
 
 `rules/skills_and_integrations.md §1`:
 
-The plan has 162 Work rows. Under D17 the ladder is opened per candidate, not per
+The plan has 164 Work rows. Under D17 the ladder is opened per candidate, not per
 unit: a unit can be served by the standard library or an edit (so P1 always
 resolves it) and still belong to a recurring capability worth packaging. Section 2
 resolves the 162 units; `## Candidates` decides the 8 candidates with
