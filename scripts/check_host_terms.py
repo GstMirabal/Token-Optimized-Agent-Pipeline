@@ -51,6 +51,12 @@ Normalization: the candidates of a line are every maximal match of
 match that contains a separator; each candidate is `casefold()`ed and hashed
 as UTF-8.
 
+`--history REF` scans four sources: the added lines (`<sha>:<path>:<line>`),
+the commit messages (`<sha>:<message>:<line>`), the messages of every
+annotated tag (`tag:<name>:<line>`) and the file path of each commit
+(`<sha>:<path>:path:1`). A path that holds a listed token is printed with that
+token replaced by `<host-term>`, so no output carries a name.
+
 Fail-closed on error: an unreadable or malformed hash file, an empty hash
 list, a missing git, a failing git command or any unexpected exception is exit 2,
 never a silent pass. A finding prints its location and the first 12 hex
@@ -112,6 +118,9 @@ HEX64_RE = re.compile(r"[0-9a-f]{64}")
 HUNK_RE = re.compile(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
 BINARY_PROBE_BYTES = 8000
 MESSAGE_PATH = "<message>"
+TAG_PREFIX = "tag:"
+PATH_KIND = "path"
+REDACTED = "<host-term>"
 
 
 class HostTermError(Exception):
@@ -495,10 +504,12 @@ def discover_hosts(framework_root: Path) -> list[Path]:
     return hosts
 
 
-def derive_terms(
+def derive_names(
     mode: str, framework_root: Path, registry_root: Path
-) -> tuple[frozenset[str], int, int]:
-    """Derive host-term digests from local repositories.
+) -> tuple[list[str], int, int]:
+    """Derive the kept host names from local repositories.
+
+    The names are plain text: the caller MUST NOT print or log them.
 
     Args:
         mode: `"host"` or `"nucleus"`.
@@ -506,8 +517,9 @@ def derive_terms(
         registry_root: Nucleus root holding `.upstream_hosts.json`.
 
     Returns:
-        The digests of the kept terms, the number of skipped registry hosts
-        and the number of hosts found by `discover_hosts` (0 in host mode).
+        The kept names in `casefold()` form sorted by their digest, the number
+        of skipped registry hosts and the number of hosts found by
+        `discover_hosts` (0 in host mode).
 
     Raises:
         HostTermError: On a malformed registry, missing git or a git failure.
@@ -528,7 +540,29 @@ def derive_terms(
     kept = {
         name.casefold() for name in names if len(name.casefold()) >= MIN_TERM_LENGTH
     }
-    return frozenset(token_digest(n) for n in kept - excluded), skipped, found
+    ordered = sorted(kept - excluded, key=token_digest)
+    return ordered, skipped, found
+
+
+def derive_terms(
+    mode: str, framework_root: Path, registry_root: Path
+) -> tuple[frozenset[str], int, int]:
+    """Derive host-term digests from local repositories.
+
+    Args:
+        mode: `"host"` or `"nucleus"`.
+        framework_root: The framework checkout (`agents_root()`).
+        registry_root: Nucleus root holding `.upstream_hosts.json`.
+
+    Returns:
+        The digests of the kept terms, the number of skipped registry hosts
+        and the number of hosts found by `discover_hosts` (0 in host mode).
+
+    Raises:
+        HostTermError: On a malformed registry, missing git or a git failure.
+    """
+    names, skipped, found = derive_names(mode, framework_root, registry_root)
+    return frozenset(token_digest(n) for n in names), skipped, found
 
 
 def read_scannable(path: Path) -> str | None:
@@ -684,10 +718,93 @@ def scan_messages(text: str, hashes: frozenset[str]) -> tuple[list[str], int]:
     return findings, commits
 
 
+def scan_tag_messages(root: Path, hashes: frozenset[str]) -> list[str]:
+    """Scan the messages of the annotated tags of the repository.
+
+    Args:
+        root: Repository root.
+        hashes: The listed digests.
+
+    Returns:
+        The findings, located at `tag:<name>`.
+    """
+    fmt = "--format=%00%(objecttype)%00%(refname:lstrip=2)%00%(contents)"
+    out = run_git(root, ["for-each-ref", fmt, "refs/tags"])
+    fields = out.decode("utf-8", errors="replace").split("\0")[1:]
+    findings: list[str] = []
+    for index in range(0, len(fields) - 2, 3):
+        kind, name, contents = fields[index : index + 3]
+        if kind == "tag":
+            findings.extend(scan_text(contents, f"{TAG_PREFIX}{name}", hashes))
+    return findings
+
+
+def redact_path(path: str, hashes: frozenset[str]) -> str:
+    """Replace each listed candidate inside a path, so a finding prints no name.
+
+    Args:
+        path: A file path of a commit.
+        hashes: The listed digests.
+
+    Returns:
+        The path with every whole token or part whose digest is listed
+        replaced by `REDACTED`.
+    """
+
+    def part(match: re.Match[str]) -> str:
+        return REDACTED if token_digest(match.group()) in hashes else match.group()
+
+    def token(match: re.Match[str]) -> str:
+        if token_digest(match.group()) in hashes:
+            return REDACTED
+        return PART_RE.sub(part, match.group())
+
+    return TOKEN_RE.sub(token, path)
+
+
+def scan_paths(root: Path, ref: str, hashes: frozenset[str]) -> list[str]:
+    """Scan the file paths touched by each commit reachable from a ref.
+
+    Args:
+        root: Repository root.
+        ref: Revision to walk back from.
+        hashes: The listed digests.
+
+    Returns:
+        The findings, located at `<sha>:<path>:path` with the path redacted.
+    """
+    args = ["log", "--format=%x01%H", "--name-only", "-z", "--no-renames", ref, "--"]
+    out = run_git(root, args).decode("utf-8", errors="replace")
+    findings: list[str] = []
+    commit = ""
+    for piece in out.split("\0"):
+        piece = piece.removeprefix("\n")
+        if piece.startswith("\x01"):
+            commit = piece[1:].strip()
+            continue
+        findings.extend(scan_path(commit, piece, hashes))
+    return findings
+
+
+def scan_path(commit: str, path: str, hashes: frozenset[str]) -> list[str]:
+    """Format the findings of one commit path, with the path redacted.
+
+    Args:
+        commit: Full SHA of the commit.
+        path: A file path touched by the commit.
+        hashes: The listed digests.
+
+    Returns:
+        One finding per matching digest, located at `<sha>:<path>:path`.
+    """
+    location = f"{commit}:{redact_path(path, hashes)}:{PATH_KIND}"
+    return [format_finding(location, 1, d) for d in scan_line(path, hashes)]
+
+
 def scan_history(
     root: Path, ref: str, hashes: frozenset[str]
 ) -> tuple[list[str], int]:
-    """Scan the added lines and the commit messages reachable from a ref.
+    """Scan added lines, messages, tag messages and paths reachable from a ref.
 
     Args:
         root: Repository root.
@@ -709,7 +826,9 @@ def scan_history(
         scanner.feed(line)
     msg_out = run_git(root, ["log", "--format=%x00%H%n%B", ref, "--"])
     messages, commits = scan_messages(msg_out.decode("utf-8", errors="replace"), hashes)
-    return [*scanner.findings, *messages], commits
+    tags = scan_tag_messages(root, hashes)
+    paths = scan_paths(root, ref, hashes)
+    return [*scanner.findings, *messages, *tags, *paths], commits
 
 
 def hash_terms(lines: Iterable[str]) -> list[str]:

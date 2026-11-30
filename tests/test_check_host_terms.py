@@ -885,3 +885,77 @@ def test_match_inside_a_found_host_is_not_counted_again(tmp_path: Path) -> None:
     host = add_submodule_host(nucleus.parent, "zorbaxhost")
     add_submodule_host(host, "vendor/nested")
     assert cht.discover_hosts(nucleus) == [host.resolve()]
+
+
+def test_derive_names_returns_names_in_digest_order(tmp_path: Path) -> None:
+    nucleus = tmp_path / "nucleus"
+    nucleus.mkdir()
+    host = make_host(tmp_path, "zorbaxhost", "quuxrepo")
+    write_registry(nucleus, [{"name": "label-one", "outbox": outbox_of(host)}])
+    names, skipped, found = cht.derive_names("nucleus", nucleus, nucleus)
+    assert sorted(names) == sorted(["label-one", "zorbaxhost", "quuxrepo"])
+    assert [digest(n) for n in names] == sorted(digest(n) for n in names)
+    assert (skipped, found) == (0, 0)
+
+
+def test_derive_terms_digests_equal_the_digests_of_derive_names(tmp_path: Path) -> None:
+    nucleus = tmp_path / "nucleus"
+    nucleus.mkdir()
+    host = make_host(tmp_path, "zorbaxhost", "quuxrepo")
+    write_registry(nucleus, [{"name": "label-one", "outbox": outbox_of(host)}])
+    names, *_ = cht.derive_names("nucleus", nucleus, nucleus)
+    digests, skipped, found = REAL_DERIVE("nucleus", nucleus, nucleus)
+    assert digests == frozenset(digest(n) for n in names)
+    assert digests == {digest(t) for t in ("label-one", "zorbaxhost", "quuxrepo")}
+    assert (skipped, found) == (0, 0)
+
+
+def test_history_finds_term_in_annotated_tag_message(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = make_repo(tmp_path)
+    (repo / "a.txt").write_text("ok\n", encoding="utf-8")
+    commit(repo, "one")
+    git(repo, "tag", "-a", "v1", "-m", f"release\nfor {TERM.upper()}")
+    git(repo, "tag", "light")
+    hashes = write_hashes(tmp_path, TERM)
+    code, out, err = run(
+        capsys, "--root", str(repo), "--hashes", str(hashes), "--history", "HEAD"
+    )
+    assert code == 2
+    assert f"tag:v1:2: host term (sha256 {digest(TERM)[:12]})" in out.splitlines()
+    assert TERM not in (out + err).casefold()
+
+
+def test_history_finds_term_in_file_path_and_prints_no_name(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = make_repo(tmp_path)
+    (repo / "docs").mkdir()
+    (repo / "docs" / f"notes-{TERM}.txt").write_text("ok\n", encoding="utf-8")
+    (repo / "clean.txt").write_text("ok\n", encoding="utf-8")
+    sha = commit(repo, "add")
+    hashes = write_hashes(tmp_path, TERM)
+    code, out, err = run(
+        capsys, "--root", str(repo), "--hashes", str(hashes), "--history", "HEAD"
+    )
+    assert code == 2
+    expected = f"{sha}:docs/notes-<host-term>.txt:path:1: host term (sha256 {digest(TERM)[:12]})"
+    assert out.splitlines()[0] == expected
+    assert TERM not in (out + err).casefold()
+    assert "clean.txt:path" not in out
+
+
+def test_history_paths_of_several_commits_keep_their_commit(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = make_repo(tmp_path)
+    (repo / "a.txt").write_text("ok\n", encoding="utf-8")
+    commit(repo, "one")
+    (repo / f"{TERM}.txt").write_text("ok\n", encoding="utf-8")
+    second = commit(repo, "two")
+    hashes = write_hashes(tmp_path, TERM)
+    _, out, _ = run(
+        capsys, "--root", str(repo), "--hashes", str(hashes), "--history", "HEAD"
+    )
+    assert out.splitlines()[0].startswith(f"{second}:<host-term>.txt:path:1:")
