@@ -17,12 +17,14 @@ import check_host_terms as cht
 TERM = "zorbax"
 NOT_MEASURABLE = "host terms: not measurable, no term derived and no local list"
 REAL_DERIVE = cht.derive_terms
-NO_DERIVED = (frozenset[str](), 0)
+NO_DERIVED = (frozenset[str](), 0, 0)
+NOT_MEASURABLE_NUCLEUS = NOT_MEASURABLE + ", 0 hosts found"
 
 
 @pytest.fixture(autouse=True)
 def no_derived(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Keep every test independent of the checkout and its registry."""
+    """Keep every test independent of the checkout, its registry and its mode."""
+    monkeypatch.setattr(cht, "is_nucleus", lambda: True)
     monkeypatch.setattr(cht, "derive_terms", lambda *_a: NO_DERIVED)
 
 
@@ -92,7 +94,9 @@ def test_tree_finding_prints_location_not_term(
     code, out, err = run(capsys, "--root", str(repo), "--hashes", str(hashes))
     assert code == 2
     assert out.splitlines()[0] == f"a.txt:2: host term (sha256 {digest(TERM)[:12]})"
-    assert out.splitlines()[1] == "host terms: 0 derived, 1 listed, 0 hosts skipped"
+    assert out.splitlines()[1] == (
+        "host terms: 0 derived, 1 listed, 0 hosts skipped, 0 hosts found"
+    )
     assert TERM not in out + err
     assert "uses" not in out + err
 
@@ -120,7 +124,9 @@ def test_clean_tree_exits_zero(
     code, out, _ = run(capsys, "--root", str(repo), "--hashes", str(hashes))
     assert code == 0
     assert out.splitlines()[0] == "host terms: 0 findings in 1 files"
-    assert out.splitlines()[1] == "host terms: 0 derived, 1 listed, 0 hosts skipped"
+    assert out.splitlines()[1] == (
+        "host terms: 0 derived, 1 listed, 0 hosts skipped, 0 hosts found"
+    )
 
 
 def test_binary_and_missing_tracked_files_are_skipped(
@@ -161,7 +167,7 @@ def test_missing_hash_file_exits_three(
         capsys, "--root", str(repo), "--hashes", str(tmp_path / "absent.json")
     )
     assert code == 3
-    assert out.strip() == NOT_MEASURABLE
+    assert out.strip() == NOT_MEASURABLE_NUCLEUS
     assert "absent.json" not in out + err
 
 
@@ -353,7 +359,7 @@ def test_default_list_absent_exits_three(
     repo = make_repo(tmp_path)
     code, out, _ = run(capsys, "--root", str(repo))
     assert code == 3
-    assert out.strip() == NOT_MEASURABLE
+    assert out.strip() == NOT_MEASURABLE_NUCLEUS
     assert not (fake_home / ".config").exists()
 
 
@@ -545,9 +551,9 @@ def test_host_without_origin_derives_folder_name_only(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     host = make_host(tmp_path, "zorbaxhost", None)
-    digests, skipped = REAL_DERIVE("host", host / ".agents", host / ".agents")
+    digests, skipped, found = REAL_DERIVE("host", host / ".agents", host / ".agents")
     assert digests == {digest("zorbaxhost")}
-    assert skipped == 0
+    assert (skipped, found) == (0, 0)
 
 
 def test_host_in_a_plain_directory_derives_folder_name_only(tmp_path: Path) -> None:
@@ -570,15 +576,15 @@ def test_nucleus_derives_registered_name_and_origin_name(
     nucleus.mkdir()
     host = make_host(tmp_path, "zorbaxhost", "quuxrepo")
     write_registry(nucleus, [{"name": "label-one", "outbox": outbox_of(host)}])
-    digests, skipped = REAL_DERIVE("nucleus", nucleus, nucleus)
+    digests, skipped, found = REAL_DERIVE("nucleus", nucleus, nucleus)
     assert digests == {digest(t) for t in ("label-one", "zorbaxhost", "quuxrepo")}
-    assert skipped == 0
+    assert (skipped, found) == (0, 0)
 
 
 def test_nucleus_without_registry_derives_nothing(tmp_path: Path) -> None:
     nucleus = tmp_path / "nucleus"
     nucleus.mkdir()
-    assert REAL_DERIVE("nucleus", nucleus, nucleus) == (frozenset(), 0)
+    assert REAL_DERIVE("nucleus", nucleus, nucleus) == (frozenset(), 0, 0)
 
 
 def test_short_common_and_framework_names_are_dropped(tmp_path: Path) -> None:
@@ -595,9 +601,9 @@ def test_short_common_and_framework_names_are_dropped(tmp_path: Path) -> None:
             {"name": "keepname", "outbox": outbox_of(same)},
         ],
     )
-    digests, skipped = REAL_DERIVE("nucleus", nucleus, nucleus)
+    digests, skipped, found = REAL_DERIVE("nucleus", nucleus, nucleus)
     assert digests == {digest("keepname")}
-    assert skipped == 0
+    assert (skipped, found) == (0, 0)
 
 
 def test_host_folder_equal_to_framework_name_is_not_derived(tmp_path: Path) -> None:
@@ -605,7 +611,7 @@ def test_host_folder_equal_to_framework_name_is_not_derived(tmp_path: Path) -> N
     framework = host / ".agents"
     git(framework, "init", "-q")
     git(framework, "remote", "set-url", "origin", "https://example.invalid/owner/fwkfolder.git")
-    assert REAL_DERIVE("host", framework, framework) == (frozenset(), 0)
+    assert REAL_DERIVE("host", framework, framework) == (frozenset(), 0, 0)
 
 
 @pytest.mark.parametrize(
@@ -648,7 +654,7 @@ def test_wrong_outbox_tail_and_missing_root_are_skipped_and_counted(
         capsys, "--file", str(target), "--hashes", str(tmp_path / "none.json")
     )
     assert code == 0
-    assert "4 derived, 0 listed, 2 hosts skipped" in out
+    assert "4 derived, 0 listed, 2 hosts skipped, 0 hosts found" in out
     for text in ("labelone", "labeltwo", "labelthree", "zorbaxhost", str(tmp_path)):
         assert text not in out + err
 
@@ -656,12 +662,12 @@ def test_wrong_outbox_tail_and_missing_root_are_skipped_and_counted(
 def test_derived_digests_join_the_local_list(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(cht, "derive_terms", lambda *_a: (frozenset({digest(TERM)}), 3))
+    monkeypatch.setattr(cht, "derive_terms", lambda *_a: (frozenset({digest(TERM)}), 3, 2))
     hashes = write_hashes(tmp_path, "otherterm")
     target = scan_target(tmp_path, f"has {TERM}\n")
     code, out, _ = run(capsys, "--file", str(target), "--hashes", str(hashes))
     assert code == 2
-    assert "1 derived, 1 listed, 3 hosts skipped" in out
+    assert "1 derived, 1 listed, 3 hosts skipped, 2 hosts found" in out
     assert TERM not in out
 
 
@@ -695,3 +701,187 @@ def test_other_git_failure_exits_two(
     monkeypatch.setattr(cht.subprocess, "run", lambda *_a, **_k: Done())
     with pytest.raises(cht.HostTermError):
         cht.origin_url(tmp_path)
+
+
+def nucleus_with_origin(tmp_path: Path, origin: str | None = "owner/fwkname") -> Path:
+    """Create `<tmp>/work/.agents`, a nucleus checkout; return its root."""
+    nucleus = tmp_path / "work" / ".agents"
+    nucleus.mkdir(parents=True)
+    git(nucleus, "init", "-q")
+    if origin is not None:
+        git(nucleus, "remote", "add", "origin", f"https://example.invalid/{origin}.git")
+    return nucleus
+
+
+def add_submodule_host(
+    parent: Path, relative: str, url: str = "https://example.invalid/owner/fwkname.git"
+) -> Path:
+    """Create a directory at `parent/relative` whose `.gitmodules` lists `url`."""
+    host = parent / relative
+    host.mkdir(parents=True)
+    (host / ".gitmodules").write_text(
+        f'[submodule ".agents"]\n\tpath = .agents\n\turl = {url}\n', encoding="utf-8"
+    )
+    return host
+
+
+def test_host_at_depth_two_is_found(tmp_path: Path) -> None:
+    nucleus = nucleus_with_origin(tmp_path)
+    host = add_submodule_host(nucleus.parent, "group/zorbaxhost")
+    assert cht.discover_hosts(nucleus) == [host.resolve()]
+
+
+def test_host_at_depth_four_is_not_found(tmp_path: Path) -> None:
+    nucleus = nucleus_with_origin(tmp_path)
+    add_submodule_host(nucleus.parent, "one/two/three/zorbaxhost")
+    assert cht.discover_hosts(nucleus) == []
+
+
+def test_host_at_depth_three_is_found(tmp_path: Path) -> None:
+    nucleus = nucleus_with_origin(tmp_path)
+    host = add_submodule_host(nucleus.parent, "one/two/zorbaxhost")
+    assert cht.discover_hosts(nucleus) == [host.resolve()]
+
+
+def test_gitmodules_naming_another_repository_does_not_count(tmp_path: Path) -> None:
+    nucleus = nucleus_with_origin(tmp_path)
+    add_submodule_host(nucleus.parent, "zorbaxhost", "https://example.invalid/owner/otherrepo.git")
+    assert cht.discover_hosts(nucleus) == []
+
+
+def test_fork_under_another_owner_counts(tmp_path: Path) -> None:
+    nucleus = nucleus_with_origin(tmp_path)
+    host = add_submodule_host(
+        nucleus.parent, "zorbaxhost", "git@example.invalid:someoneelse/FwkName.git"
+    )
+    assert cht.discover_hosts(nucleus) == [host.resolve()]
+
+
+def test_framework_without_origin_finds_nothing_and_exits_three(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    nucleus = nucleus_with_origin(tmp_path, origin=None)
+    add_submodule_host(nucleus.parent, "zorbaxhost")
+    assert cht.discover_hosts(nucleus) == []
+    use_real(monkeypatch, "nucleus", nucleus)
+    code, out, err = run(
+        capsys, "--root", str(nucleus), "--hashes", str(tmp_path / "none.json")
+    )
+    assert code == 3
+    assert out.strip() == NOT_MEASURABLE_NUCLEUS
+    assert str(tmp_path) not in out + err
+
+
+def test_no_term_run_exits_three_and_reports_zero_hosts_found(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    nucleus = nucleus_with_origin(tmp_path, origin=None)
+    add_submodule_host(nucleus.parent, "neighbour", "https://example.invalid/owner/otherrepo.git")
+    use_real(monkeypatch, "nucleus", nucleus)
+    code, out, err = run(
+        capsys, "--root", str(nucleus), "--hashes", str(tmp_path / "none.json")
+    )
+    assert code == 3
+    assert "0 hosts found" in out
+    assert "neighbour" not in out + err
+
+
+@pytest.mark.parametrize("hidden", [".hidden", "node_modules", "venv", "__pycache__", "site-packages"])
+def test_hidden_and_skipped_directories_are_not_walked(tmp_path: Path, hidden: str) -> None:
+    nucleus = nucleus_with_origin(tmp_path)
+    add_submodule_host(nucleus.parent, f"{hidden}/zorbaxhost")
+    assert cht.discover_hosts(nucleus) == []
+
+
+def test_discovered_host_contributes_terms_without_a_registry(tmp_path: Path) -> None:
+    nucleus = nucleus_with_origin(tmp_path)
+    host = add_submodule_host(nucleus.parent, "zorbaxhost")
+    git(host, "init", "-q")
+    git(host, "remote", "add", "origin", "https://example.invalid/owner/quuxrepo.git")
+    digests, skipped, found = REAL_DERIVE("nucleus", nucleus, nucleus)
+    assert digests == {digest("zorbaxhost"), digest("quuxrepo")}
+    assert (skipped, found) == (0, 1)
+
+
+def test_discovery_runs_only_in_nucleus_mode(tmp_path: Path) -> None:
+    nucleus = nucleus_with_origin(tmp_path)
+    add_submodule_host(nucleus.parent, "zorbaxhost")
+    digests, _, found = REAL_DERIVE("host", nucleus, nucleus)
+    assert found == 0
+    assert digest("zorbaxhost") not in digests
+
+
+def test_result_line_counts_hosts_found_and_prints_no_term_or_path(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    nucleus = nucleus_with_origin(tmp_path)
+    add_submodule_host(nucleus.parent, "zorbaxhost")
+    use_real(monkeypatch, "nucleus", nucleus)
+    target = scan_target(tmp_path, "nothing to see\n")
+    code, out, err = run(
+        capsys, "--file", str(target), "--hashes", str(tmp_path / "none.json")
+    )
+    assert code == 0
+    assert out.splitlines()[-1] == (
+        "host terms: 1 derived, 0 listed, 0 hosts skipped, 1 hosts found"
+    )
+    assert "zorbaxhost" not in out + err
+    assert str(tmp_path) not in out + err
+
+
+def test_symlink_to_a_host_is_not_found(tmp_path: Path) -> None:
+    nucleus = nucleus_with_origin(tmp_path)
+    real = add_submodule_host(tmp_path / "elsewhere", "zorbaxhost")
+    (nucleus.parent / "link").symlink_to(real, target_is_directory=True)
+    assert cht.discover_hosts(nucleus) == []
+
+
+def test_unreadable_directory_and_gitmodules_do_not_abort_or_print_a_path(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    nucleus = nucleus_with_origin(tmp_path)
+    locked = nucleus.parent / "locked"
+    locked.mkdir()
+    broken = add_submodule_host(nucleus.parent, "broken")
+    (broken / ".gitmodules").chmod(0)
+    good = add_submodule_host(nucleus.parent, "zorbaxhost")
+    locked.chmod(0)
+    try:
+        with caplog.at_level(logging.DEBUG, logger="check_host_terms"):
+            assert cht.discover_hosts(nucleus) == [good.resolve()]
+    finally:
+        locked.chmod(0o700)
+        (broken / ".gitmodules").chmod(0o600)
+    assert str(tmp_path) not in caplog.text
+
+
+def test_unreadable_gitmodules_is_logged_without_a_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    host = add_submodule_host(tmp_path, "zorbaxhost")
+
+    def refuse(*_a: object, **_k: object) -> None:
+        raise PermissionError(13, "denied", str(host))
+
+    monkeypatch.setattr(Path, "open", refuse)
+    with caplog.at_level(logging.DEBUG, logger="check_host_terms"):
+        assert cht.is_host_dir(host, "fwkname") is False
+    assert "PermissionError" in caplog.text
+    assert str(tmp_path) not in caplog.text
+
+
+def test_framework_root_is_not_walked(tmp_path: Path) -> None:
+    nucleus = nucleus_with_origin(tmp_path)
+    (nucleus / ".gitmodules").write_text(
+        "[submodule \"x\"]\n\turl = https://example.invalid/owner/fwkname.git\n",
+        encoding="utf-8",
+    )
+    add_submodule_host(nucleus, "inner/zorbaxhost")
+    assert cht.discover_hosts(nucleus) == []
+
+
+def test_match_inside_a_found_host_is_not_counted_again(tmp_path: Path) -> None:
+    nucleus = nucleus_with_origin(tmp_path)
+    host = add_submodule_host(nucleus.parent, "zorbaxhost")
+    add_submodule_host(host, "vendor/nested")
+    assert cht.discover_hosts(nucleus) == [host.resolve()]

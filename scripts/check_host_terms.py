@@ -15,18 +15,30 @@ Two sources of terms, joined (`D22`, `D-08`):
    In a host (`_mode.is_nucleus()` false) the host root is the parent of the
    framework root; its terms are that folder's name and the repository name of
    its `origin` remote (last path segment of the URL without `.git`). In the
-   nucleus, for each host of `.upstream_hosts.json` (read with `load_hosts` of
-   `scripts/upstream_intake.py`): its `name`, and for the host root deduced from
-   `outbox` (three directories above `docs/audits/UPSTREAM_OUTBOX.json`) the
-   same two terms. An entry whose outbox has another tail, or whose root does
-   not exist, is skipped and counted.
+   nucleus the host roots come from two places, and each root gives the same
+   two terms: (a) each host of `.upstream_hosts.json` (read with `load_hosts`
+   of `scripts/upstream_intake.py`), which is OPTIONAL: its `name`, and the
+   root deduced from `outbox` (three directories above
+   `docs/audits/UPSTREAM_OUTBOX.json`); an entry whose outbox has another tail,
+   or whose root does not exist, is skipped and counted; (b) the hosts found by
+   `discover_hosts`, which walks the parent of the framework root with
+   `os.scandir`, three levels deep (the direct children of the parent are level
+   1), follows no symlink and does not enter the framework root, a directory
+   whose name starts with `.`, a directory of `SKIP_DIRS`, or a host already
+   found. A directory is a host when a `url =` line of its `.gitmodules` names
+   the same repository (compared with `casefold()`, so a fork under another
+   owner counts) as the `origin` of the framework; without a framework `origin`
+   nothing is found. LIMIT: a host more than three levels below the parent, or
+   in a skipped directory, is NOT found; an unreadable directory or
+   `.gitmodules` is skipped (debug log, no path printed).
 2. The local list above, for names no repository holds (clients, domains).
 
 Filter on derived terms: a term of fewer than 4 characters after `casefold()`,
 a term in `COMMON_TERMS`, and the framework's own name (the repository name of
 its `origin` plus its folder name without a leading dot) are dropped. Only
-counts are printed (`<n> derived, <m> listed, <k> hosts skipped`), never a
-term or a path. Standard library only, plus the sibling `upstream_intake`.
+counts are printed (host mode `<n> derived, <m> listed, <k> hosts skipped`;
+nucleus mode `<n> derived, <m> listed, <k> hosts skipped, <h> hosts found`),
+never a term or a path. Standard library only, plus the sibling `upstream_intake`.
 
 Claim, stated narrowly (`agents.md §1 fail_closed_claims`): this detects only
 a token that matches the normalization below and whose SHA-256 is listed. A
@@ -57,6 +69,7 @@ Exit codes:
     0 - no finding (tree/history/file), digests printed (--hash), or terms added (--add)
     2 - a finding, or an error of any kind (see above)
     3 - no derived term and no local list: not measurable, no pass claimed
+        (in the nucleus the message ends with `, <h> hosts found`)
 """
 
 import argparse
@@ -65,6 +78,7 @@ import json
 import logging
 import os
 import re
+import stat
 import subprocess
 import sys
 from collections.abc import Iterable
@@ -81,6 +95,11 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 NO_LOCAL_LIST = "host terms: not measurable, no term derived and no local list"
 MIN_TERM_LENGTH = 4
 OUTBOX_TAIL = ("docs", "audits", "UPSTREAM_OUTBOX.json")
+DISCOVERY_DEPTH = 3
+GITMODULES = ".gitmodules"
+MAX_GITMODULES_BYTES = 1_000_000
+SKIP_DIRS = frozenset({"node_modules", "venv", "__pycache__", "site-packages"})
+SUBMODULE_URL_RE = re.compile(r"^\s*url\s*=\s*(\S.*?)\s*$", re.MULTILINE)
 COMMON_TERMS = frozenset(
     {
         "app", "api", "web", "backend", "frontend", "server", "client",
@@ -372,9 +391,113 @@ def framework_terms(framework_root: Path) -> set[str]:
     return {name.casefold() for name in names}
 
 
+def child_dirs(directory: Path, own: Path) -> list[Path]:
+    """List the subdirectories that the host walk may enter.
+
+    Args:
+        directory: The directory to list.
+        own: The framework root, which is never entered.
+
+    Returns:
+        Sorted real directories (symlinks excluded) whose name does not start
+        with `.` and is not in `SKIP_DIRS`. An unreadable directory gives an
+        empty list and a debug log without its path.
+    """
+    try:
+        with os.scandir(directory) as entries:
+            found = [
+                Path(entry.path)
+                for entry in entries
+                if entry.is_dir(follow_symlinks=False)
+                and not entry.name.startswith(".")
+                and entry.name not in SKIP_DIRS
+            ]
+    except OSError as exc:
+        LOGGER.debug("directory skipped during host discovery: %s", type(exc).__name__)
+        return []
+    return sorted(child for child in found if child != own)
+
+
+def is_host_dir(directory: Path, target: str) -> bool:
+    """Tell whether the `.gitmodules` of a directory names the framework.
+
+    Args:
+        directory: Candidate host root.
+        target: Casefolded repository name of the framework `origin`.
+
+    Returns:
+        True when a `url =` line has that repository name. A missing, non
+        regular or unreadable `.gitmodules` gives False (unreadable: debug log
+        without the path).
+    """
+    path = directory / GITMODULES
+    try:
+        if not stat.S_ISREG(path.lstat().st_mode):
+            return False
+        with path.open("rb") as handle:
+            data = handle.read(MAX_GITMODULES_BYTES)
+    except FileNotFoundError:
+        return False
+    except OSError as exc:
+        LOGGER.debug("%s skipped during host discovery: %s", GITMODULES, type(exc).__name__)
+        return False
+    text = data.decode("utf-8", errors="replace")
+    return any(repo_name(url).casefold() == target for url in SUBMODULE_URL_RE.findall(text))
+
+
+def scan_level(
+    directories: list[Path], own: Path, target: str
+) -> tuple[list[Path], list[Path]]:
+    """Split the children of some directories into hosts and directories to walk.
+
+    Args:
+        directories: The directories to list.
+        own: The framework root, which is never entered.
+        target: Casefolded repository name of the framework `origin`.
+
+    Returns:
+        The hosts found, then the other children (the next level).
+    """
+    hosts: list[Path] = []
+    below: list[Path] = []
+    for directory in directories:
+        for child in child_dirs(directory, own):
+            (hosts if is_host_dir(child, target) else below).append(child)
+    return hosts, below
+
+
+def discover_hosts(framework_root: Path) -> list[Path]:
+    """Find the host repositories that list the framework as a submodule.
+
+    The walk starts at the parent of the framework root and goes
+    `DISCOVERY_DEPTH` levels down (the parent's children are level 1). A host
+    outside those levels is not found. Nothing it logs or returns is printed.
+
+    Args:
+        framework_root: The framework checkout.
+
+    Returns:
+        The host roots, or an empty list when the framework has no `origin`.
+
+    Raises:
+        HostTermError: When git is missing or fails reading the `origin`.
+    """
+    url = origin_url(framework_root)
+    if not url:
+        return []
+    target = repo_name(url).casefold()
+    own = framework_root.resolve()
+    hosts: list[Path] = []
+    level = [own.parent]
+    for _ in range(DISCOVERY_DEPTH):
+        found, level = scan_level(level, own, target)
+        hosts.extend(found)
+    return hosts
+
+
 def derive_terms(
     mode: str, framework_root: Path, registry_root: Path
-) -> tuple[frozenset[str], int]:
+) -> tuple[frozenset[str], int, int]:
     """Derive host-term digests from local repositories.
 
     Args:
@@ -383,15 +506,20 @@ def derive_terms(
         registry_root: Nucleus root holding `.upstream_hosts.json`.
 
     Returns:
-        The digests of the kept terms and the number of skipped hosts.
+        The digests of the kept terms, the number of skipped registry hosts
+        and the number of hosts found by `discover_hosts` (0 in host mode).
 
     Raises:
         HostTermError: On a malformed registry, missing git or a git failure.
     """
     names: list[str] = []
     skipped = 0
+    found = 0
     if mode == "nucleus":
         names, roots, skipped = registry_hosts(registry_root)
+        discovered = discover_hosts(framework_root)
+        found = len(discovered)
+        roots = [*roots, *discovered]
     else:
         roots = [framework_root.parent]
     for root in roots:
@@ -400,7 +528,7 @@ def derive_terms(
     kept = {
         name.casefold() for name in names if len(name.casefold()) >= MIN_TERM_LENGTH
     }
-    return frozenset(token_digest(n) for n in kept - excluded), skipped
+    return frozenset(token_digest(n) for n in kept - excluded), skipped, found
 
 
 def read_scannable(path: Path) -> str | None:
@@ -724,10 +852,11 @@ def run(args: argparse.Namespace) -> int:
     except NoLocalListError:
         listed = frozenset()
     mode = "nucleus" if is_nucleus() else "host"
-    derived, skipped = derive_terms(mode, agents_root(), agents_root())
+    derived, skipped, found = derive_terms(mode, agents_root(), agents_root())
     hashes = listed | derived
+    found_text = f", {found} hosts found" if mode == "nucleus" else ""
     if not hashes:
-        raise NoLocalListError(NO_LOCAL_LIST)
+        raise NoLocalListError(NO_LOCAL_LIST + found_text)
     root = args.root.resolve()
     if args.file is not None:
         findings, count = scan_file(args.file, hashes, args.hashes.resolve())
@@ -744,7 +873,7 @@ def run(args: argparse.Namespace) -> int:
         print(f"host terms: 0 findings in {count} {unit}")
     print(
         f"host terms: {len(derived)} derived, {len(listed)} listed, "
-        f"{skipped} hosts skipped"
+        f"{skipped} hosts skipped{found_text}"
     )
     return 2 if findings else 0
 
@@ -762,8 +891,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     try:
         return run(args)
-    except NoLocalListError:
-        print(NO_LOCAL_LIST)
+    except NoLocalListError as exc:
+        print(str(exc))
         return 3
     except HostTermError as exc:
         LOGGER.error("%s", exc)
