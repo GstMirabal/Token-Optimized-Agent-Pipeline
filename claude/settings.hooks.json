@@ -61,7 +61,8 @@
       "Bash(ls:*)",
       "Bash(head:*)",
       "Bash(tail:*)",
-      "mcp__agents-broker__pr_status"
+      "mcp__agents-broker__pr_status",
+      "mcp__agents-broker__dependabot_alert"
     ]
   },
   "autoMode": {

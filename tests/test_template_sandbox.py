@@ -134,11 +134,12 @@ QUERY_ALLOW = [
     "Bash(head:*)",
     "Bash(tail:*)",
     "mcp__agents-broker__pr_status",
+    "mcp__agents-broker__dependabot_alert",
 ]
 
 
 def test_query_allow_entries_present(template: dict[str, Any]) -> None:
-    """Q-21: the 13 query-command allow entries are in permissions.allow.
+    """Q-21: the 14 query-command allow entries are in permissions.allow.
 
     Not a read-only claim (RV-294): `git grep -O`, `--output=` and `sed w`
     write or run programs; the sandbox bounds them.
