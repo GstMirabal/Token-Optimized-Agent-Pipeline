@@ -21,8 +21,12 @@ files deleted from the working tree, which are skipped. Git missing or erroring
 fails the test, it never skips.
 
 Limit: this test checks references that carry the directory prefix. It does
-NOT detect a host's bare name written without that prefix; that stays with
-the Sprint 060 scanner (KI-059-12).
+NOT detect a host's bare name written without that prefix. That is the job of
+`scripts/check_host_terms.py` (Sprint 060 D22, KI-059-14): it derives a host's
+names from local repositories and a per-user list outside every repository,
+and runs in the `host_term_scan` step of `workflows/close_workflow.md`. This
+test does not run it: in a clone with no derived term and no local list it
+exits 3 and measures nothing.
 """
 
 from __future__ import annotations
