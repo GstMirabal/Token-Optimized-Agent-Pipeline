@@ -3757,7 +3757,7 @@ Exit codes (clause (e)): `python3 scripts/check_task_scope.py --current-sprint` 
 
 **Round result**: opened RV-413 (S2), RV-414 (S3), RV-415 (S2), RV-416 (S3); closed RV-401, RV-403, RV-405, RV-406, RV-407, RV-408, RV-410; still open RV-389 (S2), RV-395 (S2), RV-398 (S3), RV-400 (S3), RV-402 (S3, narrowed), RV-404 (S3), RV-409 (S3), RV-411 (S3), RV-412 (S3); highest S2; next re-plan with human
 
-**Human decision**: 2026-11-30; re-plan (RV-389 option B: the agent runs the checkout re-sync only after the human's confirmation in chat at that moment; the deny entry stays intact; the other round 79 findings fixed by the main session)
+**Human decision**: 2026-11-30; re-plan
 
 ## Verification record
 
