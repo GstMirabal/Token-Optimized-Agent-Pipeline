@@ -120,6 +120,14 @@ During `/agents:extract` (`extract_workflow.md`):
    ```
 
    The genericization scan is a denylist of three families (absolute paths, email addresses, secret assignments) and proves nothing beyond them. You genericize; `genericized: true` is your signature (`RA-15`).
+
+   Then scan the entry for host names, and read the exit code:
+
+   ```bash
+   python3 .agents/scripts/check_host_terms.py --file docs/audits/UPSTREAM_OUTBOX.json; echo $?
+   ```
+
+   `0` = continue to step 3. `2` = the entry names your host: fix it before you pick a channel. `3` = no term to compare: write `host terms: not measurable` in the entry's `evidence`. The scanner derives your host's names from its root folder and its `origin` remote; `python3 .agents/scripts/check_host_terms.py --add` adds other terms (a client, a domain) to your per-user list `~/.config/agents/host_term_hashes.json`, outside every repository. It prints counts and locations, never a term (Sprint 060 `D22`).
 3. Pick the channel:
 
    | Channel | For | How |
