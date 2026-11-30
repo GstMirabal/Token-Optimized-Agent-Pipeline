@@ -2,7 +2,13 @@
 
 The plain text of a host term never enters the repository (`RA-15`). The
 scanner hashes each normalized token of each line and compares the digest
-with `config/host_term_hashes.json`. Standard library only.
+with the local list `~/.config/agents/host_term_hashes.json` (`Path.home()`,
+computed at call time; `--hashes` overrides it). The list lives outside every
+repository on purpose (D22): the nucleus is public and installed by many
+users, so it cannot know which names are host names, and a public list of
+unsalted SHA-256 digests of guessable names would disclose the names it
+protects. Each user creates and extends the list with `--add`. Standard
+library only.
 
 Claim, stated narrowly (`agents.md §1 fail_closed_claims`): this detects only
 a token that matches the normalization below and whose SHA-256 is listed. A
@@ -15,27 +21,31 @@ Normalization: the candidates of a line are every maximal match of
 match that contains a separator; each candidate is `casefold()`ed and hashed
 as UTF-8.
 
-Fail-closed on error: a missing or malformed hash file, an empty hash list,
-a missing git, a failing git command or any unexpected exception is exit 2,
+Fail-closed on error: an unreadable or malformed hash file, an empty hash
+list, a missing git, a failing git command or any unexpected exception is exit 2,
 never a silent pass. A finding prints its location and the first 12 hex
 digits of the digest, never the matched text or the line content.
 
-invoked_by: Makefile#verify
+invoked_by: workflows/close_workflow.md#host_term_scan
 
 Usage:
     python3 scripts/check_host_terms.py [--root PATH] [--hashes PATH]
     python3 scripts/check_host_terms.py --history REF [--root PATH] [--hashes PATH]
+    python3 scripts/check_host_terms.py --file PATH [--hashes PATH]
     python3 scripts/check_host_terms.py --hash < terms.txt
+    python3 scripts/check_host_terms.py --add [--hashes PATH] < terms.txt
 
 Exit codes:
-    0 - no finding (tree/history), or digests printed (--hash)
+    0 - no finding (tree/history/file), digests printed (--hash), or terms added (--add)
     2 - a finding, or an error of any kind (see above)
+    3 - no local list: not measurable, no pass claimed
 """
 
 import argparse
 import hashlib
 import json
 import logging
+import os
 import re
 import subprocess
 import sys
@@ -45,7 +55,7 @@ from pathlib import Path
 LOGGER = logging.getLogger("check_host_terms")
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_HASHES = REPO_ROOT / "config" / "host_term_hashes.json"
+NO_LOCAL_LIST = "host terms: not measurable, no local list"
 TOKEN_RE = re.compile(r"[A-Za-z0-9]+(?:[-_.][A-Za-z0-9]+)*")
 PART_RE = re.compile(r"[A-Za-z0-9]+")
 HEX64_RE = re.compile(r"[0-9a-f]{64}")
@@ -56,6 +66,19 @@ MESSAGE_PATH = "<message>"
 
 class HostTermError(Exception):
     """Raised when a scan cannot be completed or its inputs are invalid."""
+
+
+class NoLocalListError(HostTermError):
+    """Raised when the local list does not exist (exit 3, not measurable)."""
+
+
+def default_hashes_path() -> Path:
+    """Return the per-user list path, computed at each call.
+
+    Returns:
+        `~/.config/agents/host_term_hashes.json` under the current `Path.home()`.
+    """
+    return Path.home() / ".config" / "agents" / "host_term_hashes.json"
 
 
 def token_digest(text: str) -> str:
@@ -148,15 +171,18 @@ def load_hashes(path: Path) -> frozenset[str]:
         The set of listed digests.
 
     Raises:
-        HostTermError: On a missing file, invalid JSON, wrong algorithm, a
-            malformed entry or an empty list.
+        NoLocalListError: When nothing exists at the path.
+        HostTermError: On a non-regular file, invalid JSON, wrong algorithm, a
+            malformed entry or an empty list. No message contains the path.
     """
+    if not path.exists():
+        raise NoLocalListError(NO_LOCAL_LIST)
     if not path.is_file():
-        raise HostTermError(f"hash file not found: {path}")
+        raise HostTermError("hash file is not a regular file")
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
-        raise HostTermError(f"hash file unreadable or invalid JSON: {path}") from exc
+        raise HostTermError("hash file unreadable or invalid JSON") from exc
     if not isinstance(data, dict) or data.get("algorithm") != "sha256":
         raise HostTermError("hash file algorithm must be sha256")
     entries = data.get("hashes")
@@ -394,6 +420,85 @@ def hash_terms(lines: Iterable[str]) -> list[str]:
     return digests
 
 
+def write_hashes(path: Path, digests: list[str]) -> None:
+    """Write the list atomically with mode 0600, creating its directory.
+
+    Args:
+        path: Destination list file.
+        digests: All digests to store, in order.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = json.dumps({"algorithm": "sha256", "hashes": digests}, indent=2) + "\n"
+    tmp = path.with_name(path.name + ".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(body)
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, path)
+
+
+def add_terms(path: Path, lines: Iterable[str]) -> int:
+    """Append the digests of the given terms to the list.
+
+    The existing list is loaded first, so a malformed one raises before any
+    write and stays byte-identical.
+
+    Args:
+        path: The list file; created when absent.
+        lines: Terms, one per line; blank lines are ignored.
+
+    Returns:
+        The number of digests added (duplicates are not added).
+
+    Raises:
+        HostTermError: On no term, or an existing list that cannot be loaded.
+    """
+    terms = [line for line in lines if line.strip()]
+    if not terms:
+        raise HostTermError("--add read no term from stdin")
+    try:
+        stored = list(load_hashes(path))
+    except NoLocalListError:
+        stored = []
+    known = set(stored)
+    added = 0
+    for term in terms:
+        digest = token_digest(term)
+        if digest not in known:
+            known.add(digest)
+            stored.append(digest)
+            added += 1
+    if added:
+        write_hashes(path, stored)
+    return added
+
+
+def scan_file(
+    path: Path, hashes: frozenset[str], skip: Path
+) -> tuple[list[str], int]:
+    """Scan one file.
+
+    Args:
+        path: File to scan.
+        hashes: The listed digests.
+        skip: Resolved path of the hash file, excluded from the scan.
+
+    Returns:
+        The findings and the number of files scanned (0 or 1).
+
+    Raises:
+        HostTermError: When the path is not a readable regular file.
+    """
+    if not path.is_file():
+        raise HostTermError("--file path is not a readable regular file")
+    if path.resolve() == skip:
+        return [], 0
+    text = read_scannable(path)
+    if text is None:
+        return [], 0
+    return scan_text(text, str(path), hashes), 1
+
+
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
     """Parse the command line.
 
@@ -405,10 +510,14 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     """
     parser = argparse.ArgumentParser(description="Scan for host terms by SHA-256.")
     parser.add_argument("--root", type=Path, default=REPO_ROOT, help="repository root")
-    parser.add_argument("--hashes", type=Path, default=DEFAULT_HASHES, help="hash file")
+    parser.add_argument(
+        "--hashes", type=Path, default=default_hashes_path(), help="hash file"
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--history", metavar="REF", help="scan history reachable from REF")
     mode.add_argument("--hash", action="store_true", help="print digests of stdin terms")
+    mode.add_argument("--add", action="store_true", help="add stdin terms to the list")
+    mode.add_argument("--file", type=Path, metavar="PATH", help="scan one file")
     return parser.parse_args(argv)
 
 
@@ -425,9 +534,15 @@ def run(args: argparse.Namespace) -> int:
         for digest in hash_terms(sys.stdin.read().split("\n")):
             print(digest)
         return 0
+    if args.add:
+        print(add_terms(args.hashes, sys.stdin.read().split("\n")))
+        return 0
     hashes = load_hashes(args.hashes)
     root = args.root.resolve()
-    if args.history is not None:
+    if args.file is not None:
+        findings, count = scan_file(args.file, hashes, args.hashes.resolve())
+        unit = "files"
+    elif args.history is not None:
         findings, count = scan_history(root, args.history, hashes)
         unit = "commits"
     else:
@@ -454,6 +569,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     try:
         return run(args)
+    except NoLocalListError:
+        print(NO_LOCAL_LIST)
+        return 3
     except HostTermError as exc:
         LOGGER.error("%s", exc)
     except Exception as exc:  # noqa: BLE001 - total fault boundary: any failure is exit 2, logged

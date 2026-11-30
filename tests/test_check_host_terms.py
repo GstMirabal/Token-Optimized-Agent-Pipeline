@@ -142,16 +142,16 @@ def test_hash_file_inside_tree_is_excluded(
     assert "in 1 files" in out
 
 
-def test_missing_hash_file_exits_two(
+def test_missing_hash_file_exits_three(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     repo = make_repo(tmp_path)
     code, out, err = run(
         capsys, "--root", str(repo), "--hashes", str(tmp_path / "absent.json")
     )
-    assert code == 2
-    assert out == ""
-    assert "hash file not found" in err
+    assert code == 3
+    assert "no local list" in out + err
+    assert "absent.json" not in out + err
 
 
 @pytest.mark.parametrize(
@@ -321,6 +321,158 @@ def test_hash_mode_empty_stdin_exits_two(
     assert "no term" in err
 
 
-def test_default_hash_path_is_config_under_repo_root() -> None:
-    expected = Path(cht.__file__).resolve().parent.parent / "config" / "host_term_hashes.json"
-    assert expected == cht.DEFAULT_HASHES
+@pytest.fixture
+def fake_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    return home
+
+
+def test_default_hash_path_is_under_home(fake_home: Path) -> None:
+    expected = fake_home / ".config" / "agents" / "host_term_hashes.json"
+    assert cht.default_hashes_path() == expected
+    assert cht.parse_args([]).hashes == expected
+
+
+def test_default_list_absent_exits_three(
+    fake_home: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = make_repo(tmp_path)
+    code, out, err = run(capsys, "--root", str(repo))
+    assert code == 3
+    assert "host terms: not measurable, no local list" in out + err
+    assert not (fake_home / ".config").exists()
+
+
+def feed(monkeypatch: pytest.MonkeyPatch, text: str) -> None:
+    monkeypatch.setattr(sys, "stdin", io.StringIO(text))
+
+
+def test_add_creates_list_mode_0600_and_prints_count_only(
+    fake_home: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    feed(monkeypatch, f"  {TERM.upper()} \n\nfoo-bar\n")
+    code, out, err = run(capsys, "--add")
+    target = fake_home / ".config" / "agents" / "host_term_hashes.json"
+    assert code == 0
+    assert out == "2\n"
+    assert TERM not in (out + err).lower()
+    assert target.is_file()
+    assert target.stat().st_mode & 0o777 == 0o600
+    data = json.loads(target.read_text(encoding="utf-8"))
+    assert data == {"algorithm": "sha256", "hashes": [digest(TERM), digest("foo-bar")]}
+
+
+def test_add_twice_does_not_duplicate(
+    fake_home: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    target = fake_home / "list.json"
+    feed(monkeypatch, f"{TERM}\n{TERM}\n")
+    assert run(capsys, "--add", "--hashes", str(target))[1] == "1\n"
+    feed(monkeypatch, f"{TERM}\nother\n")
+    assert run(capsys, "--add", "--hashes", str(target))[1] == "1\n"
+    data = json.loads(target.read_text(encoding="utf-8"))
+    assert data["hashes"] == [digest(TERM), digest("other")]
+
+
+@pytest.mark.parametrize(
+    "payload", ["not json", '{"algorithm": "md5", "hashes": []}', '{"algorithm": "sha256", "hashes": ["zz"]}']
+)
+def test_add_on_malformed_list_exits_two_and_keeps_bytes(
+    fake_home: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    payload: str,
+) -> None:
+    target = fake_home / "list.json"
+    target.write_text(payload, encoding="utf-8")
+    before = target.read_bytes()
+    feed(monkeypatch, f"{TERM}\n")
+    code, out, _ = run(capsys, "--add", "--hashes", str(target))
+    assert code == 2
+    assert out == ""
+    assert target.read_bytes() == before
+
+
+def test_add_empty_input_exits_two(
+    fake_home: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    feed(monkeypatch, "\n  \n")
+    code, out, err = run(capsys, "--add")
+    assert code == 2
+    assert out == ""
+    assert "no term" in err
+    assert not (fake_home / ".config").exists()
+
+
+def test_file_mode_finds_term_without_printing_it(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    hashes = write_hashes(tmp_path, TERM)
+    target = tmp_path / "doc.txt"
+    target.write_text(f"clean\nuses {TERM}\n", encoding="utf-8")
+    code, out, _ = run(capsys, "--file", str(target), "--hashes", str(hashes))
+    assert code == 2
+    assert out == f"{target}:2: host term (sha256 {digest(TERM)[:12]})\n"
+
+
+def test_file_mode_clean_exits_zero(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    hashes = write_hashes(tmp_path, TERM)
+    target = tmp_path / "doc.txt"
+    target.write_text("clean\n", encoding="utf-8")
+    code, out, _ = run(capsys, "--file", str(target), "--hashes", str(hashes))
+    assert code == 0
+    assert "in 1 files" in out
+
+
+def test_file_mode_excludes_the_list_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    hashes = write_hashes(tmp_path, TERM)
+    hashes.write_text(
+        json.dumps({"algorithm": "sha256", "hashes": [digest(TERM)], "note": TERM}),
+        encoding="utf-8",
+    )
+    code, out, _ = run(capsys, "--file", str(hashes), "--hashes", str(hashes))
+    assert code == 0
+    assert "in 0 files" in out
+
+
+def test_file_mode_missing_path_exits_two(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    hashes = write_hashes(tmp_path, TERM)
+    code, out, _ = run(
+        capsys, "--file", str(tmp_path / "nope.txt"), "--hashes", str(hashes)
+    )
+    assert code == 2
+    assert out == ""
+
+
+@pytest.mark.parametrize(
+    "payload", ["not json", '{"algorithm": "md5", "hashes": []}', '{"algorithm": "sha256", "hashes": []}', '{"algorithm": "sha256", "hashes": ["zz"]}']
+)
+def test_load_hashes_messages_never_contain_the_path(
+    tmp_path: Path, payload: str
+) -> None:
+    target = tmp_path / "secretname.json"
+    target.write_text(payload, encoding="utf-8")
+    with pytest.raises(cht.HostTermError) as info:
+        cht.load_hashes(target)
+    assert "secretname" not in str(info.value)
+    with pytest.raises(cht.HostTermError) as missing:
+        cht.load_hashes(tmp_path / "secretname-absent.json")
+    assert "secretname" not in str(missing.value)
+    with pytest.raises(cht.HostTermError) as directory:
+        cht.load_hashes(tmp_path)
+    assert str(tmp_path) not in str(directory.value)
