@@ -15,13 +15,13 @@ After writing this file, run:
 
 `rules/skills_and_integrations.md §1`:
 
-The plan has 156 Work rows. Under D17 the ladder is opened per candidate, not per
+The plan has 160 Work rows. Under D17 the ladder is opened per candidate, not per
 unit: a unit can be served by the standard library or an edit (so P1 always
 resolves it) and still belong to a recurring capability worth packaging. Section 2
-resolves the 156 units; `## Candidates` decides the 8 candidates with
+resolves the 160 units; `## Candidates` decides the 8 candidates with
 criteria (a) and (b) of D17, and records the ladder trail of each.
 
-Result for the 156 units: P1 resolves every unit with a tool already present in
+Result for the 160 units: P1 resolves every unit with a tool already present in
 `skills/`, the Python standard library, `git`/`make`/`openssl`/`ssh-keygen`/
 `venv_skillopt/bin/python`, `"$TMPDIR/venv_quality/bin/python"`, or an edit of an existing file. The plan's Dependencies
 table adds no package. Result for the 8 candidates: P1 resolves 6 (`none`, nearest skill named in Reason); 2 go
@@ -29,7 +29,7 @@ through P1, P2 and P3 with no match and wait for the O-09 A/B evidence (`forge-p
 
 | Rung | Source | Result | Evidence |
 | :--- | :--- | :--- | :--- |
-| P1 | `skills/manifest_skills.json` | hit for 156 of 156 units (section 2) and 6 of 8 candidates; partial or no match for C1 and C2 | `skills/manifest_skills.json` lists `python-quality-auditor`, `env-shielding-auditor`, `omni-context-minimizer`, `compliance-checker`, `token-saver-auditor`, `mass-standardizer`, `topology-monitor`, `graphify`; the seven script-bearing skills have their script on disk (`graphify` is a knowledge skill without `scripts/`); `grep -rli sandbox skills/*/SKILL.md` returns 0 files; the `graphify` skill queries by natural-language question, not by symbol with edge direction |
+| P1 | `skills/manifest_skills.json` | hit for 160 of 160 units (section 2) and 6 of 8 candidates; partial or no match for C1 and C2 | `skills/manifest_skills.json` lists `python-quality-auditor`, `env-shielding-auditor`, `omni-context-minimizer`, `compliance-checker`, `token-saver-auditor`, `mass-standardizer`, `topology-monitor`, `graphify`; the seven script-bearing skills have their script on disk (`graphify` is a knowledge skill without `scripts/`); `grep -rli sandbox skills/*/SKILL.md` returns 0 files; the `graphify` skill queries by natural-language question, not by symbol with edge direction |
 | P2 | `autoskills-3rd` | reached for C1 and C2 by reading only; no match | `skills/autoskills-3rd/SKILL.md` and `package.json`: a stack scanner that writes a discovery file; `node_modules/` is absent, so running it needs `pnpm install` (section 4); its description names no graph-query or sandbox-measurement capability |
 | P3 | `https://skills.sh/` (WebSearch/WebFetch; simulated JSON allowed in tests) | reached for C1 and C2; WebSearch/WebFetch denied by `permissions.deny`, `curl` refused by the network allowlist, no result | `## Candidates`, "P3 search log" |
 | P4 | Three-File Standard at Destination | not reached | no candidate has passed the O-09 A/B; nothing was built this task |
@@ -186,7 +186,11 @@ with `<bool>` replaced by the real value. No HTTP in `make verify`.
 | L-03 | `python-quality-auditor`, `omni-context-minimizer` | N/A | P1 hit: modify a large script (`session_start.py`) with a paired test |
 | L-04 | `env-shielding-auditor` | N/A | P1 hit: sandbox egress change; candidate C6 |
 | L-05 | none | N/A | ADR prose from `ADR_TEMPLATE.md` |
-| L-06 | none | N/A | conditional config file or transcription of the alert message |
+| L-07 | none | N/A | P1: ADR prose edit (`ADR-0026` new decision, `ADR-0025` companion line, KI-060-35). Checked by `python3 scripts/verify_references.py` and the two `grep -c` of the plan row |
+| L-08 | `python-quality-auditor`, `omni-context-minimizer` | N/A | P1 hit: modify a large script (`scripts/github_broker.py`) with a paired test, as L-03 |
+| L-09 | none | N/A | P1: Blueprint prose edit; checked by the two `grep -c` of the plan row |
+| L-10 | none | N/A | P1: one `permissions.allow` entry in a JSON template; checked by `tests/test_template_sandbox.py` |
+| L-11 | none | N/A | P1: guide prose edit; checked by `grep -c` and `python3 scripts/verify_references.py` |
 | P-01 | `python-quality-auditor` | N/A | P1 hit: quality audit on the fix to `scripts/check_task_scope.py` and `tests/test_check_task_scope.py`; candidate C5 |
 | C-01 | none | N/A | P1: workflow prose edit |
 | D-01 | `python-quality-auditor`, `env-shielding-auditor` | N/A | P1 hit: quality audit; the scanner handles only hashes, `env_shielding_auditor.py` confirms no plaintext term enters the repo |
@@ -239,7 +243,7 @@ Applies D17 from the plan text (the template gains this table in O-06).
 The final decision per candidate is written by unit O-14 from the O-09 evidence; there C6 (`claude/settings.hooks.json`) is reconciled with the agent candidate for the same file in `agent_assignment.md` (O-13), so both files carry one decision (RV-37, RV-39). Decisions below are provisional until O-14.
 
 Notation: `P` = `docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md`; `E` =
-`grep -E '^\| [A-Z]-[0-9]{2} \|' P` (156 lines after the KI-060-34 re-plan, which adds M-20 and M-21; 154 after the KI-060-33 re-plan, which moves M-05 to Sprint 061; 155 after the round 63 fixes, which add Q-27; 154 after the round 62 fixes, which add Q-26; 153 after the KI-060-31 re-plan, which adds Q-20..Q-25; 147 after the round 60 fixes, which add M-19, RV-283; 146 after the KI-060-30 re-plan; `grep -c` reproduces it); `Q<n>` =
+`grep -E '^\| [A-Z]-[0-9]{2} \|' P` (160 lines after the KI-060-35 re-plan, which moves L-06 to Sprint 061 and adds L-07..L-11; 156 after the KI-060-34 re-plan, which adds M-20 and M-21; 154 after the KI-060-33 re-plan, which moves M-05 to Sprint 061; 155 after the round 63 fixes, which add Q-27; 154 after the round 62 fixes, which add Q-26; 153 after the KI-060-31 re-plan, which adds Q-20..Q-25; 147 after the round 60 fixes, which add M-19, RV-283; 146 after the KI-060-30 re-plan; `grep -c` reproduces it); `Q<n>` =
 the same plan file of sprint `05<n>-core-pipeline`.
 
 | Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
