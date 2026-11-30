@@ -237,9 +237,11 @@ Ordering (plan execution order: O-12 → Q-01 → S-01 → Q-02 → A → S-02 �
 | D-08 | `scripts/check_host_terms.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | D-07 | `docs/guides/SELF_IMPROVEMENT_GUIDE.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | D-03 | `tests/test_profile_references.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| D-09 | `scripts/check_host_terms.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| D-10 | `workflows/close_workflow.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | D-04 | `docs/sprints/060-core-pipeline/HISTORY_REVIEW_REPORT.md` | create | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 
-KI-060-36 re-plan (D22): D-02 is retired (no list in any repository); D-05 moves from `Makefile` (`implementer_agent`) to `workflows/close_workflow.md`, a workflow-text row staffed by `doc_orchestrator` as C-01; D-06 is a second `implementer_agent` row on the D-01 script, after D-05; D-08 (second human decision of KI-060-36) is a third `implementer_agent` row on the same script, after D-06; D-07 (round 72 fixes, RV-354) is a guide row staffed by `doc_orchestrator`, after D-08.
+KI-060-36 re-plan (D22): D-02 is retired (no list in any repository); D-05 moves from `Makefile` (`implementer_agent`) to `workflows/close_workflow.md`, a workflow-text row staffed by `doc_orchestrator` as C-01; D-06 is a second `implementer_agent` row on the D-01 script, after D-05; D-08 (second human decision of KI-060-36) is a third `implementer_agent` row on the same script, after D-06; D-07 (round 72 fixes, RV-354) is a guide row staffed by `doc_orchestrator`, after D-08. Third human decision of KI-060-36 (session 118): D-09 is a fourth `implementer_agent` row on the same script (host discovery), after D-03; D-10 is a second `doc_orchestrator` row on `workflows/close_workflow.md`, after D-09; D-04 follows D-10.
 
 ### Wave E — Gate log
 
