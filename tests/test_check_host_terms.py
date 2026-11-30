@@ -1,0 +1,326 @@
+"""Tests for scripts/check_host_terms.py; every repository is a temporary one."""
+
+import hashlib
+import io
+import json
+import logging
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+
+import check_host_terms as cht
+
+TERM = "zorbax"
+
+
+def digest(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def git(repo: Path, *args: str) -> str:
+    done = subprocess.run(
+        ["git", "-C", str(repo), *args], capture_output=True, text=True, check=True
+    )
+    return done.stdout.strip()
+
+
+def make_repo(tmp_path: Path) -> Path:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git(repo, "init", "-q")
+    git(repo, "config", "user.name", "Test")
+    git(repo, "config", "user.email", "test@example.invalid")
+    git(repo, "config", "commit.gpgsign", "false")
+    git(repo, "config", "core.hooksPath", "/dev/null")
+    return repo
+
+
+def commit(repo: Path, message: str) -> str:
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", message)
+    return git(repo, "rev-parse", "HEAD")
+
+
+def write_hashes(tmp_path: Path, *terms: str, name: str = "hashes.json") -> Path:
+    path = tmp_path / name
+    path.write_text(
+        json.dumps({"algorithm": "sha256", "hashes": [digest(t) for t in terms]}),
+        encoding="utf-8",
+    )
+    return path
+
+
+def run(
+    capsys: pytest.CaptureFixture[str], *argv: str
+) -> tuple[int, str, str]:
+    records: list[str] = []
+
+    class Collect(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            records.append(record.getMessage())
+
+    handler = Collect()
+    cht.LOGGER.addHandler(handler)
+    try:
+        code = cht.main(list(argv))
+    finally:
+        cht.LOGGER.removeHandler(handler)
+    captured = capsys.readouterr()
+    return code, captured.out, captured.err + "\n".join(records)
+
+
+def test_tree_finding_prints_location_not_term(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = make_repo(tmp_path)
+    (repo / "a.txt").write_text(f"clean\nuses {TERM} here\n", encoding="utf-8")
+    commit(repo, "add")
+    hashes = write_hashes(tmp_path, TERM)
+    code, out, err = run(capsys, "--root", str(repo), "--hashes", str(hashes))
+    assert code == 2
+    assert out.strip() == f"a.txt:2: host term (sha256 {digest(TERM)[:12]})"
+    assert TERM not in out + err
+    assert "uses" not in out + err
+
+
+def test_case_and_hyphen_part_matching(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = make_repo(tmp_path)
+    (repo / "a.txt").write_text("see Foo-Bar now\n", encoding="utf-8")
+    commit(repo, "add")
+    for term in ("foo", "foo-bar", "bar"):
+        hashes = write_hashes(tmp_path, term)
+        code, out, _ = run(capsys, "--root", str(repo), "--hashes", str(hashes))
+        assert code == 2
+        assert out.startswith("a.txt:1: host term")
+
+
+def test_clean_tree_exits_zero(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = make_repo(tmp_path)
+    (repo / "a.txt").write_text("nothing here\n", encoding="utf-8")
+    commit(repo, "add")
+    hashes = write_hashes(tmp_path, TERM)
+    code, out, _ = run(capsys, "--root", str(repo), "--hashes", str(hashes))
+    assert code == 0
+    assert out.strip() == "host terms: 0 findings in 1 files"
+
+
+def test_binary_and_missing_tracked_files_are_skipped(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = make_repo(tmp_path)
+    (repo / "bin.dat").write_bytes(b"\0" + TERM.encode())
+    (repo / "gone.txt").write_text(TERM, encoding="utf-8")
+    commit(repo, "add")
+    (repo / "gone.txt").unlink()
+    hashes = write_hashes(tmp_path, TERM)
+    code, out, _ = run(capsys, "--root", str(repo), "--hashes", str(hashes))
+    assert code == 0
+    assert "in 0 files" in out
+
+
+def test_hash_file_inside_tree_is_excluded(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = make_repo(tmp_path)
+    hashes = repo / "config.json"
+    hashes.write_text(
+        json.dumps({"algorithm": "sha256", "hashes": [digest(TERM)], "note": TERM}),
+        encoding="utf-8",
+    )
+    (repo / "a.txt").write_text("clean\n", encoding="utf-8")
+    commit(repo, "add")
+    code, out, _ = run(capsys, "--root", str(repo), "--hashes", str(hashes))
+    assert code == 0
+    assert "in 1 files" in out
+
+
+def test_missing_hash_file_exits_two(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = make_repo(tmp_path)
+    code, out, err = run(
+        capsys, "--root", str(repo), "--hashes", str(tmp_path / "absent.json")
+    )
+    assert code == 2
+    assert out == ""
+    assert "hash file not found" in err
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        "not json",
+        "[]",
+        json.dumps({"algorithm": "md5", "hashes": [digest(TERM)]}),
+        json.dumps({"algorithm": "sha256", "hashes": []}),
+        json.dumps({"algorithm": "sha256"}),
+        json.dumps({"algorithm": "sha256", "hashes": ["abc"]}),
+        json.dumps({"algorithm": "sha256", "hashes": [digest(TERM).upper()]}),
+        json.dumps({"algorithm": "sha256", "hashes": [5]}),
+    ],
+)
+def test_invalid_hash_file_exits_two(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], payload: str
+) -> None:
+    repo = make_repo(tmp_path)
+    (repo / "a.txt").write_text("clean\n", encoding="utf-8")
+    commit(repo, "add")
+    hashes = tmp_path / "bad.json"
+    hashes.write_text(payload, encoding="utf-8")
+    code, out, err = run(capsys, "--root", str(repo), "--hashes", str(hashes))
+    assert code == 2
+    assert out == ""
+    assert len(err.strip().split("\n")) == 1
+
+
+def test_history_finds_added_then_deleted_term(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = make_repo(tmp_path)
+    (repo / "keep.txt").write_text("ok\n", encoding="utf-8")
+    (repo / "secret.txt").write_text(f"line one\nthe {TERM}\n", encoding="utf-8")
+    adding = commit(repo, "add files")
+    (repo / "secret.txt").unlink()
+    commit(repo, "remove file")
+    hashes = write_hashes(tmp_path, TERM)
+    assert run(capsys, "--root", str(repo), "--hashes", str(hashes))[0] == 0
+    code, out, err = run(
+        capsys, "--root", str(repo), "--hashes", str(hashes), "--history", "HEAD"
+    )
+    assert code == 2
+    assert out.strip() == f"{adding}:secret.txt:2: host term (sha256 {digest(TERM)[:12]})"
+    assert TERM not in out + err
+
+
+def test_history_finds_term_in_commit_message(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = make_repo(tmp_path)
+    (repo / "a.txt").write_text("ok\n", encoding="utf-8")
+    sha = commit(repo, f"subject\n\nbody mentions {TERM.upper()}")
+    hashes = write_hashes(tmp_path, TERM)
+    code, out, _ = run(
+        capsys, "--root", str(repo), "--hashes", str(hashes), "--history", "HEAD"
+    )
+    assert code == 2
+    assert out.strip() == f"{sha}:<message>:3: host term (sha256 {digest(TERM)[:12]})"
+
+
+def test_history_header_lookalike_content_does_not_change_path(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = make_repo(tmp_path)
+    (repo / "real.txt").write_text(f"++ b/decoy.txt\n{TERM}\n", encoding="utf-8")
+    sha = commit(repo, "add")
+    hashes = write_hashes(tmp_path, TERM)
+    code, out, _ = run(
+        capsys, "--root", str(repo), "--hashes", str(hashes), "--history", "HEAD"
+    )
+    assert code == 2
+    assert out.startswith(f"{sha}:real.txt:2: host term")
+
+
+def test_history_clean_counts_commits(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = make_repo(tmp_path)
+    (repo / "a.txt").write_text("ok\n", encoding="utf-8")
+    commit(repo, "one")
+    (repo / "a.txt").write_text("ok again\n", encoding="utf-8")
+    commit(repo, "two")
+    hashes = write_hashes(tmp_path, TERM)
+    code, out, _ = run(
+        capsys, "--root", str(repo), "--hashes", str(hashes), "--history", "HEAD"
+    )
+    assert code == 0
+    assert out.strip() == "host terms: 0 findings in 2 commits"
+
+
+def test_history_bad_ref_and_option_ref_exit_two(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    repo = make_repo(tmp_path)
+    (repo / "a.txt").write_text("ok\n", encoding="utf-8")
+    commit(repo, "one")
+    hashes = write_hashes(tmp_path, TERM)
+    for ref in ("no-such-ref", "--all"):
+        code, _, err = run(
+            capsys, "--root", str(repo), "--hashes", str(hashes), f"--history={ref}"
+        )
+        assert code == 2
+        assert err.strip()
+
+
+def test_not_a_repository_exits_two(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    hashes = write_hashes(tmp_path, TERM)
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    code, _, err = run(capsys, "--root", str(plain), "--hashes", str(hashes))
+    assert code == 2
+    assert "git ls-files failed" in err
+
+
+def test_missing_git_exits_two(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def no_git(*_args: object, **_kwargs: object) -> None:
+        raise FileNotFoundError("git")
+
+    monkeypatch.setattr(cht.subprocess, "run", no_git)
+    hashes = write_hashes(tmp_path, TERM)
+    code, _, err = run(capsys, "--root", str(tmp_path), "--hashes", str(hashes))
+    assert code == 2
+    assert "git could not be run" in err
+
+
+def test_unexpected_exception_exits_two(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class Fresh(Exception):
+        pass
+
+    def boom(*_args: object, **_kwargs: object) -> None:
+        raise Fresh(TERM)
+
+    monkeypatch.setattr(cht, "scan_tree", boom)
+    hashes = write_hashes(tmp_path, TERM)
+    code, out, err = run(capsys, "--root", str(tmp_path), "--hashes", str(hashes))
+    assert code == 2
+    assert out == ""
+    assert "Fresh" in err
+    assert TERM not in err
+
+
+def test_hash_mode_prints_digest_not_term(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "stdin", io.StringIO(f"  {TERM.upper()}  \n\nFoo-Bar\n"))
+    code, out, err = run(capsys, "--hash")
+    assert code == 0
+    assert out.split("\n")[:-1] == [digest(TERM), digest("foo-bar")]
+    assert TERM not in (out + err).lower()
+
+
+def test_hash_mode_empty_stdin_exits_two(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys, "stdin", io.StringIO("\n  \n"))
+    code, out, err = run(capsys, "--hash")
+    assert code == 2
+    assert out == ""
+    assert "no term" in err
+
+
+def test_default_hash_path_is_config_under_repo_root() -> None:
+    expected = Path(cht.__file__).resolve().parent.parent / "config" / "host_term_hashes.json"
+    assert expected == cht.DEFAULT_HASHES
