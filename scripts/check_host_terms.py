@@ -7,8 +7,26 @@ computed at call time; `--hashes` overrides it). The list lives outside every
 repository on purpose (D22): the nucleus is public and installed by many
 users, so it cannot know which names are host names, and a public list of
 unsalted SHA-256 digests of guessable names would disclose the names it
-protects. Each user creates and extends the list with `--add`. Standard
-library only.
+protects. Each user creates and extends the list with `--add`.
+
+Two sources of terms, joined (`D22`, `D-08`):
+
+1. Derived terms, computed from local repositories without network access.
+   In a host (`_mode.is_nucleus()` false) the host root is the parent of the
+   framework root; its terms are that folder's name and the repository name of
+   its `origin` remote (last path segment of the URL without `.git`). In the
+   nucleus, for each host of `.upstream_hosts.json` (read with `load_hosts` of
+   `scripts/upstream_intake.py`): its `name`, and for the host root deduced from
+   `outbox` (three directories above `docs/audits/UPSTREAM_OUTBOX.json`) the
+   same two terms. An entry whose outbox has another tail, or whose root does
+   not exist, is skipped and counted.
+2. The local list above, for names no repository holds (clients, domains).
+
+Filter on derived terms: a term of fewer than 4 characters after `casefold()`,
+a term in `COMMON_TERMS`, and the framework's own name (the repository name of
+its `origin` plus its folder name without a leading dot) are dropped. Only
+counts are printed (`<n> derived, <m> listed, <k> hosts skipped`), never a
+term or a path. Standard library only, plus the sibling `upstream_intake`.
 
 Claim, stated narrowly (`agents.md §1 fail_closed_claims`): this detects only
 a token that matches the normalization below and whose SHA-256 is listed. A
@@ -38,7 +56,7 @@ Usage:
 Exit codes:
     0 - no finding (tree/history/file), digests printed (--hash), or terms added (--add)
     2 - a finding, or an error of any kind (see above)
-    3 - no local list: not measurable, no pass claimed
+    3 - no derived term and no local list: not measurable, no pass claimed
 """
 
 import argparse
@@ -52,10 +70,23 @@ import sys
 from collections.abc import Iterable
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _mode import is_nucleus
+from _root import agents_root
+from upstream_intake import OutboxError, load_hosts
+
 LOGGER = logging.getLogger("check_host_terms")
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-NO_LOCAL_LIST = "host terms: not measurable, no local list"
+NO_LOCAL_LIST = "host terms: not measurable, no term derived and no local list"
+MIN_TERM_LENGTH = 4
+OUTBOX_TAIL = ("docs", "audits", "UPSTREAM_OUTBOX.json")
+COMMON_TERMS = frozenset(
+    {
+        "app", "api", "web", "backend", "frontend", "server", "client",
+        "core", "main", "docs", "site", "project", "agents",
+    }
+)
 TOKEN_RE = re.compile(r"[A-Za-z0-9]+(?:[-_.][A-Za-z0-9]+)*")
 PART_RE = re.compile(r"[A-Za-z0-9]+")
 HEX64_RE = re.compile(r"[0-9a-f]{64}")
@@ -219,6 +250,157 @@ def run_git(root: Path, args: list[str]) -> bytes:
         reason = done.stderr.decode("utf-8", errors="replace").strip().split("\n")[0]
         raise HostTermError(f"git {args[0]} failed: {reason}")
     return done.stdout
+
+
+def repo_name(url: str) -> str:
+    """Return the repository name of a remote URL.
+
+    Args:
+        url: A remote such as `git@host:owner/repo.git` or
+            `https://host/owner/repo.git`.
+
+    Returns:
+        The last path segment without a trailing `.git`.
+    """
+    segment = re.split(r"[/:\\]", url.strip().rstrip("/"))[-1]
+    return segment.removesuffix(".git")
+
+
+def origin_url(root: Path) -> str | None:
+    """Read the `origin` URL of the repository at a root.
+
+    Args:
+        root: Directory to inspect.
+
+    Returns:
+        The URL, or None when there is no `origin` (git exit 1) or the
+        directory is not a repository.
+
+    Raises:
+        HostTermError: When git is missing or fails in another way.
+    """
+    if not root.is_dir():
+        return None
+    try:
+        done = subprocess.run(
+            ["git", "-C", str(root), "config", "--get", "remote.origin.url"],
+            capture_output=True,
+            check=False,
+        )
+    except OSError as exc:
+        raise HostTermError(f"git could not be run: {type(exc).__name__}") from exc
+    if done.returncode == 1:
+        return None
+    if done.returncode != 0:
+        raise HostTermError("git config failed while deriving host terms")
+    return done.stdout.decode("utf-8", errors="replace").strip() or None
+
+
+def root_terms(root: Path) -> list[str]:
+    """Return the folder name and the `origin` repository name of a root.
+
+    Args:
+        root: A repository root.
+
+    Returns:
+        The folder name, then the repository name when `origin` exists.
+    """
+    terms = [root.name]
+    url = origin_url(root)
+    if url:
+        terms.append(repo_name(url))
+    return terms
+
+
+def outbox_root(outbox: str) -> Path | None:
+    """Deduce a host root from the path of its outbox.
+
+    Args:
+        outbox: The `outbox` value of a registry entry.
+
+    Returns:
+        The directory three levels above the outbox file, or None when the
+        path does not end in `docs/audits/UPSTREAM_OUTBOX.json` or the root
+        is not a directory.
+    """
+    path = Path(outbox).expanduser()
+    if path.parts[-3:] != OUTBOX_TAIL:
+        return None
+    root = path.parents[2]
+    return root.resolve() if root.is_dir() else None
+
+
+def registry_hosts(registry_root: Path) -> tuple[list[str], list[Path], int]:
+    """Read the nucleus registry through `upstream_intake.load_hosts`.
+
+    Args:
+        registry_root: Nucleus root holding `.upstream_hosts.json`.
+
+    Returns:
+        The host names, the deduced host roots and the number of skipped hosts.
+
+    Raises:
+        HostTermError: When the registry is malformed.
+    """
+    try:
+        hosts = load_hosts(registry_root)
+    except OutboxError as exc:
+        raise HostTermError("host registry is malformed") from exc
+    names: list[str] = []
+    roots: list[Path] = []
+    skipped = 0
+    for host in hosts:
+        names.append(host["name"])
+        root = outbox_root(host["outbox"])
+        if root is None:
+            skipped += 1
+        else:
+            roots.append(root)
+    return names, roots, skipped
+
+
+def framework_terms(framework_root: Path) -> set[str]:
+    """Return the casefolded names of the framework itself.
+
+    Args:
+        framework_root: The framework checkout.
+
+    Returns:
+        Its `origin` repository name and its folder name without a leading dot.
+    """
+    names = [*root_terms(framework_root), framework_root.name.removeprefix(".")]
+    return {name.casefold() for name in names}
+
+
+def derive_terms(
+    mode: str, framework_root: Path, registry_root: Path
+) -> tuple[frozenset[str], int]:
+    """Derive host-term digests from local repositories.
+
+    Args:
+        mode: `"host"` or `"nucleus"`.
+        framework_root: The framework checkout (`agents_root()`).
+        registry_root: Nucleus root holding `.upstream_hosts.json`.
+
+    Returns:
+        The digests of the kept terms and the number of skipped hosts.
+
+    Raises:
+        HostTermError: On a malformed registry, missing git or a git failure.
+    """
+    names: list[str] = []
+    skipped = 0
+    if mode == "nucleus":
+        names, roots, skipped = registry_hosts(registry_root)
+    else:
+        roots = [framework_root.parent]
+    for root in roots:
+        names.extend(root_terms(root))
+    excluded = framework_terms(framework_root) | COMMON_TERMS
+    kept = {
+        name.casefold() for name in names if len(name.casefold()) >= MIN_TERM_LENGTH
+    }
+    return frozenset(token_digest(n) for n in kept - excluded), skipped
 
 
 def read_scannable(path: Path) -> str | None:
@@ -537,7 +719,15 @@ def run(args: argparse.Namespace) -> int:
     if args.add:
         print(add_terms(args.hashes, sys.stdin.read().split("\n")))
         return 0
-    hashes = load_hashes(args.hashes)
+    try:
+        listed = load_hashes(args.hashes)
+    except NoLocalListError:
+        listed = frozenset()
+    mode = "nucleus" if is_nucleus() else "host"
+    derived, skipped = derive_terms(mode, agents_root(), agents_root())
+    hashes = listed | derived
+    if not hashes:
+        raise NoLocalListError(NO_LOCAL_LIST)
     root = args.root.resolve()
     if args.file is not None:
         findings, count = scan_file(args.file, hashes, args.hashes.resolve())
@@ -550,10 +740,13 @@ def run(args: argparse.Namespace) -> int:
         unit = "files"
     for finding in findings:
         print(finding)
-    if findings:
-        return 2
-    print(f"host terms: 0 findings in {count} {unit}")
-    return 0
+    if not findings:
+        print(f"host terms: 0 findings in {count} {unit}")
+    print(
+        f"host terms: {len(derived)} derived, {len(listed)} listed, "
+        f"{skipped} hosts skipped"
+    )
+    return 2 if findings else 0
 
 
 def main(argv: list[str] | None = None) -> int:
