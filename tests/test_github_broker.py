@@ -156,6 +156,37 @@ def test_pr_status_rejects_missing_number(broker: Any) -> None:
         broker.call("pr_status", {})
 
 
+# -- dependabot_alert ----------------------------------------------------------
+
+
+def test_dependabot_alert_gets_exact_path_and_returns_json(broker: Any, rec: Recorder) -> None:
+    body = {"number": 28, "state": "open"}
+    rec.routes[("GET", "/dependabot/alerts/28")] = (200, body)
+    assert broker.call("dependabot_alert", {"number": 28}) == body
+    method, url, payload = rec.http[-1]
+    assert (method, url, payload) == (
+        "GET",
+        f"{broker_mod.API_ROOT}/repos/owner/repo/dependabot/alerts/28",
+        None,
+    )
+    assert all(call[0] == "GET" or call[1].endswith("/access_tokens") for call in rec.http)
+
+
+@pytest.mark.parametrize("number", [True, False, 0, -1, "28", 2.0, None])
+def test_dependabot_alert_refuses_invalid_number_without_http(
+    broker: Any, rec: Recorder, number: Any
+) -> None:
+    with pytest.raises(broker_mod.BrokerRefusal):
+        broker.call("dependabot_alert", {"number": number})
+    assert rec.http == [] and rec.commands == []
+
+
+def test_dependabot_alert_http_error_is_refusal(broker: Any, rec: Recorder) -> None:
+    rec.routes[("GET", "/dependabot/alerts/5")] = (403, {"message": "denied"})
+    with pytest.raises(broker_mod.BrokerRefusal, match="HTTP 403"):
+        broker.call("dependabot_alert", {"number": 5})
+
+
 # -- merge_pr ------------------------------------------------------------------
 
 
@@ -251,6 +282,7 @@ def test_unknown_operation_refused(broker: Any, rec: Recorder, name: str) -> Non
 def test_tool_set_is_exactly_the_d4_list() -> None:
     assert set(broker_mod.TOOLS) == {
         "push_branch", "open_pr", "merge_pr", "push_tag", "create_release", "pr_status",
+        "dependabot_alert",
     }  # fmt: skip
 
 
@@ -363,7 +395,7 @@ def test_protocol_initialize_list_and_call(broker: Any, rec: Recorder) -> None:
         ],
     )  # fmt: skip
     assert [r["id"] for r in replies] == [1, 2, 3]
-    assert len(replies[1]["result"]["tools"]) == 6
+    assert len(replies[1]["result"]["tools"]) == 7
     assert replies[2]["result"]["isError"] is False
     assert TOKEN not in json.dumps(replies)
 

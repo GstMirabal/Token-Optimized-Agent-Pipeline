@@ -8,7 +8,7 @@ token in process memory only: it is never written to a file, passed in argv, or 
 tool result. It holds no listening socket.
 
 Operations (anything else is an error): `push_branch`, `open_pr`, `merge_pr`,
-`push_tag`, `create_release`, `pr_status`.
+`push_tag`, `create_release`, `pr_status`, `dependabot_alert`.
 
 Configuration is read from `$AGENTS_BROKER_HOME` (default `~/.config/agents-broker`):
 
@@ -108,6 +108,10 @@ TOOLS: dict[str, tuple[str, dict[str, Any]]] = {
     ),
     "pr_status": (
         "Read the state and check-run conclusions of a pull request.",
+        _schema({"number": INT}, ["number"]),
+    ),
+    "dependabot_alert": (
+        "Read one Dependabot alert of the repository (read-only).",
         _schema({"number": INT}, ["number"]),
     ),
 }
@@ -481,6 +485,24 @@ class Broker:
             "base": pull["base"].get("ref"),
             "checks": {run.get("name"): run.get("conclusion") for run in runs},
         }
+
+    def dependabot_alert(self, number: int) -> dict[str, Any]:
+        """Read one Dependabot alert of the repository; performs no write.
+
+        Args:
+            number: Dependabot alert number (a positive integer).
+
+        Returns:
+            dict[str, Any]: The JSON of `GET /repos/{repository}/dependabot/alerts/{number}`.
+
+        Raises:
+            BrokerRefusal: The number is not a positive integer, or GitHub answered with a
+                status of 400 or above.
+        """
+        if isinstance(number, bool) or not isinstance(number, int) or number < 1:
+            raise BrokerRefusal("dependabot_alert refused: number must be a positive integer")
+        alert: dict[str, Any] = self.api("GET", f"/dependabot/alerts/{number}")
+        return alert
 
     def call(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         """Dispatch one tool call against the closed list.
