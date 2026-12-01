@@ -41,4 +41,4 @@ Skills flat inside `skills/`. Sub-layers (`core/`, `local/`) PROHIBITED. Illustr
 
 ### enforcement
 
-The official auditor for Three-File-Standard adherence is `skills/topology-monitor/scripts/legacy_app_auditor.py` (`workflows/audit_workflow.md` `skill_standard_check`, `Makefile` `verify`). `mass-standardizer` regenerates `skills/manifest_skills.json` — it is the manifest generator, not the adherence auditor.
+The official auditor for Three-File-Standard adherence is `skills/topology-monitor/scripts/legacy_app_auditor.py` (`workflows/audit_workflow.md` `skill_standard_check`, `Makefile` `verify`). `mass-standardizer` regenerates `skills/manifest_skills.json` and creates missing `SKILL.md` (executable skills: also `README.md`, `scripts/__init__.py`) — it is the manifest generator and scaffolder, not the adherence auditor.
