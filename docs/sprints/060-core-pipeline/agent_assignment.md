@@ -19,7 +19,7 @@ Mode: **claude-code**, `delegation_mode: native` — the
 Values: `host:.claude/agents/` (default), `profile:<path>`, `nucleus:PR`.
 Units that do not create a profile use `N/A`.
 
-No agent profile is authored in Phase 4.1: all 175 Work rows are staffed from the 14 existing profiles in `agents/`, and forging a profile is decided after O-09 records its evidence, by this file and `skill_assignment.md` under D17 (`## Candidates`, RV-20). Every `Destination` is `N/A`. The `fix` operations of the plan (B-01, G-01, G-02) are recorded as `modify`; the `rename` operations of I-01…I-09 (`git mv`) are recorded as `modify` with the pre-rename path as Target.
+No agent profile is authored in Phase 4.1: all 177 Work rows are staffed from the 14 existing profiles in `agents/`, and forging a profile is decided after O-09 records its evidence, by this file and `skill_assignment.md` under D17 (`## Candidates`, RV-20). Every `Destination` is `N/A`. The `fix` operations of the plan (B-01, G-01, G-02) are recorded as `modify`; the `rename` operations of I-01…I-09 (`git mv`) are recorded as `modify` with the pre-rename path as Target.
 
 ---
 
@@ -260,6 +260,8 @@ KI-060-36 re-plan (D22): D-02 is retired (no list in any repository); D-05 moves
 | # | Target | Operation | Mode | Assignee | Destination | Ruleset file |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | P-01 | `scripts/check_task_scope.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| X-01 | `Makefile` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| X-02 | `.github/workflows/ci.yml` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 
 Ordering: P-01 runs after E-01 and before F-01. It is a `fix` (exit `2` when a plan Work id is missing from `task_scope.md` or the reverse; KI-060-02, RV-17), recorded as `modify`; `scripts/` falls under `ADR-0009`, so `implementer_agent`.
 
