@@ -67,6 +67,9 @@ graphify-deep:
 # this target by the same rule.
 # PYTHONDONTWRITEBYTECODE keeps verify from writing .pyc files in the tree (plan D41).
 verify: export PYTHONDONTWRITEBYTECODE := 1
+# FILTER_REPO_BIN (plan D26, KI-060-38): the D-13 tests need the hash-pinned
+# git-filter-repo in venv_skillopt. `?=` lets an environment value (CI) win.
+verify: export FILTER_REPO_BIN ?= $(AGENTS_DIR)/venv_skillopt/bin/git-filter-repo
 verify:
 	cd $(AGENTS_DIR) && python3 skills/slash-commander/scripts/verify_commands.py
 	cd $(AGENTS_DIR) && python3 scripts/py_compile_tree.py
@@ -104,6 +107,20 @@ verify:
 # on it is a guard that gets disabled rather than satisfied. Measured — the
 # first version of this check compared against HEAD and failed on its own
 # author's unstaged edits.
+# D26 / KI-060-38: in the nucleus (exit 0 of is_nucleus) the binary must be
+# executable before pytest; host (exit 3) skips it; any other exit fails closed.
+# Nothing here downloads: the human installs requirements-history.txt once.
+	@cd $(AGENTS_DIR) && python3 -I -c "import sys; sys.path.insert(0, 'scripts'); from _mode import is_nucleus; sys.exit(0 if is_nucleus() else 3)"; \
+	  rc=$$?; \
+	  if [ $$rc -eq 0 ]; then \
+	    if [ ! -x "$$FILTER_REPO_BIN" ]; then \
+	      echo "❌ FILTER_REPO_BIN not executable: install requirements-history.txt into venv_skillopt outside the sandbox: venv_skillopt/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-history.txt"; \
+	      exit 1; \
+	    fi; \
+	  elif [ $$rc -ne 3 ]; then \
+	    echo "❌ mode check failed"; \
+	    exit 1; \
+	  fi
 	cd $(AGENTS_DIR) && before=$$(git diff -- config/ hooks/ scripts/); \
 	  $(PY) -m pytest -p no:cacheprovider tests/ -q || exit 1; \
 	  bash tests/test_installer.sh || exit 1; \
