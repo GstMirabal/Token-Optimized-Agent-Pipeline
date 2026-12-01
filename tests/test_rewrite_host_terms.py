@@ -19,6 +19,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
+import _mode
 import rewrite_host_terms as rht
 
 TERM = "quillmark"
@@ -84,12 +85,46 @@ def sandboxed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return scratch
 
 
-@pytest.fixture
-def filter_repo() -> str:
+def require_filter_repo() -> str:
+    """Return `FILTER_REPO_BIN`, skipping in a host and failing in the nucleus.
+
+    `is_nucleus()` is read at call time. The tool is nucleus-only (D-14), so a host
+    skips; the nucleus never skips (RV-396).
+
+    Returns:
+        str: The path of the executable `git-filter-repo`.
+    """
+    if not _mode.is_nucleus():
+        pytest.skip("nucleus-only tool (D-14): not run in a host")
     path = os.environ.get("FILTER_REPO_BIN", "")
     if not path or not os.access(path, os.X_OK):
         pytest.fail("FILTER_REPO_BIN must name an executable git-filter-repo (RV-396)")
     return path
+
+
+@pytest.fixture
+def filter_repo() -> str:
+    """Return the real `git-filter-repo` path (see `require_filter_repo`)."""
+    return require_filter_repo()
+
+
+def test_filter_repo_fixture_skips_in_a_host(monkeypatch: pytest.MonkeyPatch) -> None:
+    """In a host the real-tool fixture skips with the D-14 reason."""
+    monkeypatch.setattr(_mode, "is_nucleus", lambda: False)
+    monkeypatch.delenv("FILTER_REPO_BIN", raising=False)
+    with pytest.raises(pytest.skip.Exception) as raised:
+        require_filter_repo()
+    assert str(raised.value) == "nucleus-only tool (D-14): not run in a host"
+
+
+def test_filter_repo_fixture_fails_in_the_nucleus_without_the_binary(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """In the nucleus a missing binary fails the fixture; it never skips (RV-396)."""
+    monkeypatch.setattr(_mode, "is_nucleus", lambda: True)
+    monkeypatch.delenv("FILTER_REPO_BIN", raising=False)
+    with pytest.raises(pytest.fail.Exception, match="RV-396"):
+        require_filter_repo()
 
 
 def git(repo: Path, *args: str) -> str:
