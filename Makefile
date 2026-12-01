@@ -65,10 +65,10 @@ graphify-deep:
 # The only CI step deliberately NOT here is the Vale prose lint: it is a GitHub
 # Action, not a command. Anything requiring network or credentials stays out of
 # this target by the same rule.
-# PYTHONDONTWRITEBYTECODE keeps verify from writing .pyc files in the tree (plan D41).
-verify: export PYTHONDONTWRITEBYTECODE := 1
 # FILTER_REPO_BIN (plan D26, KI-060-38): the D-13 tests need the hash-pinned
 # git-filter-repo in venv_skillopt. `?=` lets an environment value (CI) win.
+# PYTHONDONTWRITEBYTECODE keeps verify from writing .pyc files in the tree (plan D41).
+verify: export PYTHONDONTWRITEBYTECODE := 1
 verify: export FILTER_REPO_BIN ?= $(AGENTS_DIR)/venv_skillopt/bin/git-filter-repo
 verify:
 	cd $(AGENTS_DIR) && python3 skills/slash-commander/scripts/verify_commands.py
