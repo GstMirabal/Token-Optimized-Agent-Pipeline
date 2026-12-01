@@ -42,6 +42,11 @@ when ``baseline_context + sum > 5 * baseline_context`` (equal passes), where
 missing or non-positive value is a finding. ``Suspend after: yes`` zeroes the
 sum after that unit is counted.
 
+From ``PLAN_FROM_SPRINT`` the audit also compares the ids of the table rows in the
+``## Work`` section of ``IMPLEMENTATION_PLAN.md`` with the ``#`` ids of the Work
+tables of ``task_scope.md`` (segment and dependent-file tables are not Work tables);
+an id on one side only, or an unreadable plan, is a finding (RV-17, KI-060-02).
+
 Round loop (Phase 4.3 round loop, ``workflows/pipeline_workflow.md``): only lines
 that START with ``**Round result**:`` or ``**Human decision**:`` are read; a table
 row holding either token in the middle is not. A loop runs from the start of the
@@ -77,6 +82,9 @@ from _root import agents_root
 
 MODEL_FROM_SPRINT = 28
 COST_FROM_SPRINT = 60
+PLAN_FROM_SPRINT = 60
+PLAN_FILE = "IMPLEMENTATION_PLAN.md"
+PLAN_ROW = re.compile(r"^\| ([A-Z]-[0-9]{2}) \|")
 COST_COLUMNS = ("Est. cost", "Suspend after")
 SOFT_MULTIPLE = 5
 COST_CONFIG = "unit_cost_estimates.json"
@@ -621,6 +629,49 @@ def _mechanical_high_findings(header: list[str], rows: list[list[str]]) -> list[
     return findings
 
 
+def plan_work_ids(plan_text: str) -> list[str]:
+    """Unit ids of the table rows inside the plan's ``## Work`` section.
+
+    Args:
+        plan_text: Full text of ``IMPLEMENTATION_PLAN.md``.
+
+    Returns:
+        list[str]: Ids such as ``P-01`` in row order; rows outside ``## Work`` are not read.
+    """
+    ids: list[str] = []
+    in_work = False
+    for line in plan_text.splitlines():
+        if line.startswith("## "):
+            in_work = line.strip() == "## Work"
+            continue
+        match = PLAN_ROW.match(line) if in_work else None
+        if match:
+            ids.append(match.group(1))
+    return ids
+
+
+def plan_findings(sprint_dir: Path, scope_ids: list[str]) -> list[str]:
+    """Ids present in the plan's Work section but not in task_scope.md, or the reverse.
+
+    Args:
+        sprint_dir: Sprint directory expected to hold ``IMPLEMENTATION_PLAN.md``.
+        scope_ids: Unit ids read from the Work tables of ``task_scope.md``.
+
+    Returns:
+        list[str]: One finding for a missing plan file, else one per differing id.
+    """
+    plan = sprint_dir / PLAN_FILE
+    try:
+        plan_text = plan.read_text(encoding="utf-8")
+    except OSError as exc:
+        return [f"cannot read {PLAN_FILE} to compare Work ids: {exc}"]
+    plan_ids, scope = set(plan_work_ids(plan_text)), set(scope_ids)
+    return [f"Unit {unit}: in the plan Work section but not in task_scope.md."
+            for unit in sorted(plan_ids - scope)] + [
+            f"Unit {unit}: in task_scope.md but not in the plan Work section."
+            for unit in sorted(scope - plan_ids)]
+
+
 def check(sprint_dir: Path) -> int:
     """Audit one sprint directory. Returns the process exit code."""
     path = sprint_dir / "task_scope.md"
@@ -636,7 +687,11 @@ def check(sprint_dir: Path) -> int:
             file=sys.stderr,
         )
         return 2
-    findings = collect_findings(path.read_text(encoding="utf-8"), sprint_id)
+    text = path.read_text(encoding="utf-8")
+    findings = collect_findings(text, sprint_id)
+    if sprint_id is not None and sprint_id >= PLAN_FROM_SPRINT:
+        scope_ids = [unit.id for unit in work_units(work_tables(text))]
+        findings += plan_findings(sprint_dir, scope_ids)
     if not findings:
         print(f"[OK] check_task_scope: {path}")
         return 0
