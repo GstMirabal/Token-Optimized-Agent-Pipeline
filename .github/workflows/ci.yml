@@ -33,7 +33,10 @@ jobs:
           python-version: "3.12"
 
       - name: Install test dependencies
-        run: pip install -q --require-hashes -r requirements-test.txt -r requirements-quality.txt
+        run: |
+          pip install -q --require-hashes -r requirements-test.txt -r requirements-quality.txt
+          pip install -q --require-hashes --only-binary=:all: -r requirements-history.txt
+          echo "FILTER_REPO_BIN=$(python3 -c 'import sysconfig; print(sysconfig.get_path("scripts"))')/git-filter-repo" >> "$GITHUB_ENV"
 
       - name: Framework self-check (make verify)
         run: make verify
