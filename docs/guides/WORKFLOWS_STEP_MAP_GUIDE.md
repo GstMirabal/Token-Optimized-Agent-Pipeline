@@ -105,6 +105,7 @@ the matrix portable across tools rather than tied to one runner's agent names.
 | 1. Branch Merge | `deploy_unlock` | write |
 | 2. Environment | `production_bridge` | ambiguous |
 | 3. Remote Sync | `ci_cd_handover` | verify |
+| 3. Remote Sync | `history_host_rewrite` | write |
 | 4. Closure | `release_tagging` | write |
 | 4. Closure | `github_release` | write |
 | 4. Closure | `local_prune` | write |
