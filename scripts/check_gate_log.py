@@ -25,6 +25,13 @@ Scope of the remediation-notes check: it runs only when the sprint id parsed
 from the directory name is >= 58 (`NOTES_FROM`). Earlier sprint logs carry
 round >= 2 rows with no notes table and are not examined by it.
 
+Gate findings rows (RV-8, "one row per S0-S2 finding"). When the sprint id is
+>= 60 (`FINDINGS_FROM`), a gate row whose Severity cell is S0, S1 or S2 needs
+at least one row of the ``### Gate findings`` table (columns Round and ID) for
+the same Round, and every finding id of the form ``R12-3`` or ``T3-1`` that its
+Notes cell cites needs a row with that ID, unless the id is followed by
+``(S3)``. Earlier sprint logs predate the check and are not examined by it.
+
 invoked_by: workflows/close_workflow.md Phase 2.6, workflows/pipeline_workflow.md
 Phase 7, Makefile `verify`.
 
@@ -56,6 +63,9 @@ from check_task_scope import sprint_id_from_dir
 
 SKIP_BEFORE = 31
 NOTES_FROM = 58
+FINDINGS_FROM = 60
+SEVERE = frozenset({"S0", "S1", "S2"})
+_FINDING_ID = re.compile(r"\b[A-Z]\d+-\d+\b(?!\s*\(S3\))")
 VERDICTS = frozenset({"APPROVED", "REJECTED", "RECORD"})
 REJECTED_CLASSES = frozenset({"charter", "instructing"})
 RECORD_CLASS = "testifying"
@@ -183,6 +193,8 @@ def collect_findings(text: str, sprint_id: int | None) -> list[str]:
         findings.extend(_table_findings(header, rows))
     if sprint_id is not None and sprint_id >= NOTES_FROM:
         findings.extend(remediation_findings(text))
+    if sprint_id is not None and sprint_id >= FINDINGS_FROM:
+        findings.extend(finding_row_findings(text))
     return findings
 
 
@@ -296,6 +308,77 @@ def remediation_findings(text: str) -> list[str]:
         items = (_round_finding(header, row, recorded) for row in rows)
         findings.extend(item for item in items if item)
     return findings
+
+
+def _findings_table(text: str) -> tuple[set[str], set[str]]:
+    """Collect the Round and ID cells of the ``### Gate findings`` table.
+
+    A table qualifies when its header names Round, ID and Check.
+
+    Args:
+        text: The full SPRINT_LOG.md content.
+
+    Returns:
+        tuple[set[str], set[str]]: (rounds with a row, ids with a row).
+    """
+    rows: list[dict[str, str]] = []
+    header: list[str] = []
+    for line in _strip_html_comments(text).splitlines():
+        if not line.strip().startswith("|"):
+            header = []
+            continue
+        if _is_separator(line):
+            continue
+        cells = [_plain(c) for c in _cells(line)]
+        if {"Round", "ID", "Check"} <= set(cells):
+            header = cells
+            continue
+        if header:
+            rows.append(dict(zip(header, cells, strict=False)))
+    return {r.get("Round", "") for r in rows}, {r.get("ID", "") for r in rows}
+
+
+def _missing_row_finding(
+    header: list[str], row: list[str], rounds: set[str], ids: set[str]
+) -> list[str]:
+    """Findings for one gate row that reports S0-S2 without Gate findings rows.
+
+    Args:
+        header: Header names of the gate table.
+        row: Cells of the gate row, in header order.
+        rounds: Rounds that have a Gate findings row.
+        ids: Finding ids that have a Gate findings row.
+
+    Returns:
+        list[str]: Zero or more finding messages.
+    """
+    if _plain(_col(header, row, "Severity")).upper() not in SEVERE:
+        return []
+    gate = _plain(_col(header, row, "Gate"))
+    round_text = _plain(_col(header, row, "Round"))
+    missing = [i for i in _FINDING_ID.findall(_col(header, row, "Notes")) if i not in ids]
+    found = [f"gate {gate!r} round {round_text}: {i} has no Gate findings row" for i in missing]
+    if not found and round_text not in rounds:
+        found.append(f"gate {gate!r} round {round_text}: S0-S2 severity with no Gate findings row")
+    return found
+
+
+def finding_row_findings(text: str) -> list[str]:
+    """Findings for S0-S2 gate rows that lack their Gate findings rows.
+
+    Args:
+        text: The full SPRINT_LOG.md content.
+
+    Returns:
+        list[str]: Non-empty finding messages; empty means the rule holds.
+    """
+    rounds, ids = _findings_table(text)
+    return [
+        item
+        for header, rows in gate_tables(text)
+        for row in rows
+        for item in _missing_row_finding(header, row, rounds, ids)
+    ]
 
 
 def count_escape_rows(text: str) -> int:

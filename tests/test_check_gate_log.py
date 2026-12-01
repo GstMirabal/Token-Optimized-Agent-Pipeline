@@ -382,3 +382,57 @@ def test_current_sprint_from_a_subdirectory_exits_2_on_a_missing_directory(
     )
     result = _run("--current-sprint", cwd=tmp_path / "docs")
     assert result.returncode == 2, result.stdout + result.stderr
+
+
+# --- E-01 (RV-8): one Gate findings row per S0-S2 finding -----------------------
+
+SEV_HEADER = "| Gate | Round | Verdict | Class | Severity | Notes |\n| :--- | :--- | :--- | :--- | :--- | :--- |"
+FINDINGS_HEADER = "### Gate findings\n\n| Round | ID | Severity | File:line | Check |\n| :--- | :--- | :--- | :--- | :--- |"
+QA_ROW_S2 = r"| QA Agent \| Gate 1 | 1 | REJECTED | charter | S2 | R1-1 and T1-2 open. |"
+
+
+def _findings_log(gate_rows: list[str], finding_rows: list[str]) -> str:
+    gate = "\n".join([SEV_HEADER, *gate_rows])
+    findings = "\n".join([FINDINGS_HEADER, *finding_rows])
+    return f"## Quality Gate\n\n{gate}\n\n{findings}\n"
+
+
+def _findings_exit(tmp_path: Path, sprint: str, gate_rows: list[str], finding_rows: list[str]) -> int:
+    sprint_dir = _log(tmp_path, sprint, _findings_log(gate_rows, finding_rows))
+    return _run("--sprint-dir", str(sprint_dir)).returncode
+
+
+def test_s0_s2_finding_without_row_fails(tmp_path: Path) -> None:
+    assert _findings_exit(tmp_path, "060-core-pipeline", [QA_ROW_S2], []) == 2
+
+
+def test_s0_s2_finding_ids_each_need_a_row(tmp_path: Path) -> None:
+    only_one = ["| 1 | R1-1 | S2 | `scripts/x.py:1` | `grep -c x y` |"]
+    assert _findings_exit(tmp_path, "060-core-pipeline", [QA_ROW_S2], only_one) == 2
+
+
+def test_s0_s2_findings_with_rows_pass(tmp_path: Path) -> None:
+    rows = [
+        "| 1 | R1-1 | S2 | `scripts/x.py:1` | `grep -c x y` |",
+        "| 1 | T1-2 | S2 | `scripts/x.py:2` | `grep -c x y` |",
+    ]
+    assert _findings_exit(tmp_path, "060-core-pipeline", [QA_ROW_S2], rows) == 0
+
+
+def test_s3_and_none_rows_need_no_finding_row(tmp_path: Path) -> None:
+    gate = [
+        r"| QA Agent \| Gate 1 | 1 | RECORD | testifying | S3 | R1-3 (S3) noted. |",
+        r"| Tester Agent \| Gate 2 | 1 | APPROVED |  | none | no findings. |",
+    ]
+    assert _findings_exit(tmp_path, "060-core-pipeline", gate, []) == 0
+
+
+def test_s2_row_without_a_cited_id_needs_a_round_row(tmp_path: Path) -> None:
+    gate = [r"| QA Agent \| Gate 1 | 1 | RECORD | testifying | S2 | one finding. |"]
+    assert _findings_exit(tmp_path, "060-core-pipeline", gate, []) == 2
+    row = ["| 1 | R1-1 | S2 | `scripts/x.py:1` | `grep -c x y` |"]
+    assert _findings_exit(tmp_path / "b", "060-core-pipeline", gate, row) == 0
+
+
+def test_findings_check_skips_sprints_before_060(tmp_path: Path) -> None:
+    assert _findings_exit(tmp_path, "059-core-pipeline", [QA_ROW_S2], []) == 0
