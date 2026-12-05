@@ -15,7 +15,7 @@ After writing this file, run:
 
 `rules/skills_and_integrations.md §1`:
 
-The plan has 180 Work rows. Under D17 the ladder is opened per candidate, not per
+The plan has 203 Work rows. Under D17 the ladder is opened per candidate, not per
 unit: a unit can be served by the standard library or an edit (so P1 always
 resolves it) and still belong to a recurring capability worth packaging. Section 2
 resolves the 162 units; `## Candidates` decides the 8 candidates with
@@ -236,6 +236,9 @@ with `<bool>` replaced by the real value. No HTTP in `make verify`.
 | I-09 | none | N/A | P1: `git mv` to `AUTONOMY_POSTURE_PLAN.md` plus a grep of the old path (RA-14); no skill renames files |
 | J-01 | none | N/A | P1: the prompt-audit skill is not assigned: its file is a report, not a plan, so its rejection filters have nothing to classify (S-14); byte and token counts by `wc -c` and `scripts/` measurement tools |
 | J-02 | none | N/A | P1: prose motives in normative documents are read from the plan row; the telemetry skill is not assigned: after S-13 it has two telemetry commands (`scripts/distill.py` and `scripts/apply_rule_amendments.py`) that accept no file argument, so it scans no text (S-14); checked by `make verify` |
+| J-03..J-18, J-23..J-25 | none | N/A | P1: line edits and deletions in normative text and guides (D11); each row's `grep -c` criterion and `make verify` are the checks; no skill scans a single Markdown file (S-14) |
+| J-19 | none | N/A | P1: string values of a JSON registry and one constant of its paired test; `make verify` runs the test |
+| J-20..J-22 | none | N/A | P1: one docstring, `help` or message string per script, no logic change; `ruff` and the test suite run in `make verify`, so `python-quality-auditor` would add nothing |
 | Z-01 | none | N/A | P1: written from `SPRINT_LOG` template |
 | Z-02 | `graphify` | N/A | P1 hit: dependency graph query for the jurisdictional scope (`graph_sovereignty`) |
 | Z-03 | none | N/A | P1: already written (commit `024598e`) |
