@@ -46,8 +46,11 @@ import argparse
 import json
 import logging
 import re
+import ssl
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -65,6 +68,8 @@ TRUNCATION_MARK = "… truncated (session_start line cap)"
 CLI_VERSION_TIMEOUT_SECONDS = 10
 ADVISORY_CHECK_TIMEOUT_SECONDS = 60
 ADVISORY_OUTPUT_LINES = 5
+DOMAIN_PROBE_TIMEOUT_SECONDS = 5
+REFUSAL_SIGNATURE = "Tunnel connection failed: 403"
 CLI_VERIFIED_RECORD = ".agent_state/sandbox_cli_verified.json"
 MEASURING_CLI_RE = re.compile(
     r"^\|\s*\*\*Measuring CLI\*\*\s*\|\s*Claude Code (\d+(?:\.\d+)+)\b", re.MULTILINE
@@ -291,6 +296,7 @@ def build_briefing(root: Path, tool: str | None = None) -> list[str]:
     parts: list[str] = [
         "# /start briefing",
         *_cli_version_notes(root),
+        *_sandbox_domain_notes(root),
         "",
         *section_anchor(state),
         "",
@@ -527,6 +533,137 @@ def _cli_version_notes(root: Path) -> list[str]:
     if installed == measured or _cli_already_verified(root, installed):
         return []
     return _cli_verification_notes(root, installed, measured, prefix)
+
+
+def _open_domain(domain: str) -> None:
+    """Open ``https://<domain>/`` through the environment proxy and close it.
+
+    Args:
+        domain: Host name from the template ``allowedDomains`` list.
+
+    Raises:
+        OSError: On any connection, proxy, TLS or timeout failure (``URLError``,
+            ``HTTPError``, ``ssl.SSLError`` and ``TimeoutError`` are subclasses).
+    """
+    with urllib.request.urlopen(
+        f"https://{domain}/", timeout=DOMAIN_PROBE_TIMEOUT_SECONDS
+    ):
+        return
+
+
+def _probe_domain(domain: str) -> str | None:
+    """Classify one template domain as seen from this sandbox (Sprint 060 ``D25 b``).
+
+    A domain is refused only when the proxy rejects the CONNECT: an ``OSError``
+    whose text contains ``Tunnel connection failed: 403``. Any HTTP response
+    (``HTTPError``, 4xx and 5xx included) and any TLS or certificate error
+    after the tunnel opened mean reached, because an interpreter without a CA
+    store fails verification on a domain the proxy allows. TLS verification is
+    never disabled. A timeout or any other error is not measurable.
+
+    Args:
+        domain: Host name from the template ``allowedDomains`` list.
+
+    Returns:
+        str | None: ``None`` when reached, ``"refused"`` when the proxy
+        rejected the tunnel, otherwise ``"not measurable: <reason>"``.
+    """
+    try:
+        _open_domain(domain)
+    except urllib.error.HTTPError:
+        return None
+    except Exception as exc:  # noqa: BLE001 - fault boundary: the probe is advisory
+        if REFUSAL_SIGNATURE in str(exc):
+            return "refused"
+        reason = getattr(exc, "reason", exc)
+        if isinstance(exc, ssl.SSLError) or isinstance(reason, ssl.SSLError):
+            return None
+        return f"not measurable: {type(exc).__name__}: {exc}"
+    return None
+
+
+def _user_scope_domains() -> tuple[list[str] | None, str | None]:
+    """Read only ``sandbox.network.allowedDomains`` of ``~/.claude/settings.json``.
+
+    Args:
+        None.
+
+    Returns:
+        tuple[list[str] | None, str | None]: ``(list, None)`` when the file defines
+        its own list; ``(None, None)`` when the file or the list is absent;
+        ``(None, reason)`` when the file cannot be read or parsed.
+    """
+    path = Path.home() / ".claude" / "settings.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        network = data.get("sandbox", {}).get("network", {})
+        domains = network.get("allowedDomains")
+    except FileNotFoundError:
+        return None, None
+    except Exception as exc:  # noqa: BLE001 - fault boundary: the check is advisory
+        return None, f"{type(exc).__name__}: {exc}"
+    if isinstance(domains, list):
+        return [str(item) for item in domains], None
+    return None, None
+
+
+def _template_domains(root: Path) -> tuple[list[str], str | None]:
+    """Read ``sandbox.network.allowedDomains`` of the template ``claude/settings.hooks.json``.
+
+    Args:
+        root: The ``.agents`` checkout (framework root).
+
+    Returns:
+        tuple[list[str], str | None]: The domains and ``None``, or ``[]`` and the reason.
+    """
+    try:
+        data = json.loads((root / "claude" / "settings.hooks.json").read_text(encoding="utf-8"))
+        domains = data["sandbox"]["network"]["allowedDomains"]
+        if not isinstance(domains, list):
+            raise TypeError("allowedDomains is not a list")
+    except Exception as exc:  # noqa: BLE001 - fault boundary: the check is advisory
+        return [], f"{type(exc).__name__}: {exc}"
+    return [str(item) for item in domains], None
+
+
+def _sandbox_domain_notes(root: Path) -> list[str]:
+    """Advisory findings for template domains the sandbox proxy refuses (``D25 b``, KI-060-37).
+
+    Opens each template domain in sequence (5 s timeout each) and reports the
+    refused ones. When ``~/.claude/settings.json`` defines its own
+    ``allowedDomains`` without a refused domain, the line says so. Makes no
+    claim about which scope wins.
+
+    Args:
+        root: The ``.agents`` checkout (framework root).
+
+    Returns:
+        list[str]: One line per refused domain, plus one ``not measurable`` line
+        per unmeasurable domain or unreadable settings file.
+    """
+    head = "Readiness finding (advisory): sandbox"
+    prefix = "" if is_nucleus() else ".agents/"
+    domains, reason = _template_domains(root)
+    if reason is not None:
+        return [f"{head} domain check not measurable — `{prefix}claude/settings.hooks.json` ({reason})."]
+    results = [(domain, _probe_domain(domain)) for domain in domains]
+    refused = [domain for domain, result in results if result == "refused"]
+    lines = [
+        f"{head} domain check not measurable for {domain} ({result.removeprefix('not measurable: ')})."
+        for domain, result in results
+        if result not in (None, "refused")
+    ]
+    if not refused:
+        return lines
+    user_list, user_reason = _user_scope_domains()
+    if user_reason is not None:
+        lines.append(f"{head} domain check not measurable for ~/.claude/settings.json ({user_reason}).")
+    for domain in refused:
+        line = f"{head} refuses template domain {domain}"
+        if user_list is not None and domain not in user_list:
+            line += " — absent from the user-scope allowedDomains in ~/.claude/settings.json"
+        lines.append(f"{line}.")
+    return lines
 
 
 def _advisory_output_lines(text: str) -> list[str]:

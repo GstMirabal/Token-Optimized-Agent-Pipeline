@@ -19,7 +19,10 @@ def session_start(monkeypatch: pytest.MonkeyPatch):
     """Import session_start with scripts/ on sys.path."""
     monkeypatch.syspath_prepend(str(SCRIPTS))
     sys.modules.pop("session_start", None)
-    return importlib.import_module("session_start")
+    module = importlib.import_module("session_start")
+    # No test reaches the network: the domain probe (W-02) is stubbed to "reached".
+    monkeypatch.setattr(module, "_open_domain", lambda domain: None)
+    return module
 
 
 def _write_minimal_root(root: Path, *, upstream_body: str | None = None) -> Path:
@@ -893,6 +896,7 @@ def _boot_with_cli(
     monkeypatch.setattr(session_start, "is_nucleus", lambda: True)
     monkeypatch.setattr(session_start, "_run_script", lambda *a, **k: 0)
     monkeypatch.setattr(session_start, "_run_install_lock", lambda r: 0)
+    monkeypatch.setattr(session_start, "_sandbox_domain_notes", lambda r: [])
     monkeypatch.setattr(session_start.subprocess, "run", run)
     return session_start.main(["--boot", "--tool", "terminal"])
 
@@ -1266,3 +1270,144 @@ def test_advisory_check_runs_the_framework_script_in_host_mode(
     assert seen[0][1] == str(agents / "scripts" / "check_dependency_advisories.py")
     assert ".agents/scripts/check_dependency_advisories.py" in seen[0][1]
     assert seen[0][-1] == str(agents)
+
+
+DOMAINS = ["api.github.com", "api.osv.dev", "skills.sh"]
+REFUSAL = OSError("Tunnel connection failed: 403 host is not on the allow list")
+
+
+def _domain_root(tmp_path: Path, domains: list[str] | object = None) -> Path:
+    """Root holding `claude/settings.hooks.json` with the given `allowedDomains`."""
+    root = _write_minimal_root(tmp_path / "repo")
+    (root / "claude").mkdir()
+    body = {"sandbox": {"network": {"allowedDomains": DOMAINS if domains is None else domains}}}
+    (root / "claude" / "settings.hooks.json").write_text(json.dumps(body), encoding="utf-8")
+    return root
+
+
+def _user_settings(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, text: str | None) -> None:
+    """Point `Path.home()` at a temporary HOME, optionally holding `.claude/settings.json`."""
+    home = tmp_path / "home"
+    (home / ".claude").mkdir(parents=True)
+    if text is not None:
+        (home / ".claude" / "settings.json").write_text(text, encoding="utf-8")
+    monkeypatch.setenv("HOME", str(home))
+
+
+def _opener(monkeypatch: pytest.MonkeyPatch, session_start, outcomes: dict[str, Exception]) -> list[str]:
+    """Stub `_open_domain`: raise the mapped exception, else succeed; returns the call log."""
+    calls: list[str] = []
+
+    def fake(domain: str) -> None:
+        calls.append(domain)
+        if domain in outcomes:
+            raise outcomes[domain]
+
+    monkeypatch.setattr(session_start, "_open_domain", fake)
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: True)
+    return calls
+
+
+def test_domain_refused_without_user_scope_list(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D25 b: a proxy 403 on CONNECT yields the refusal line, in template order, no addendum."""
+    _user_settings(monkeypatch, tmp_path, None)
+    calls = _opener(monkeypatch, session_start, {"api.osv.dev": REFUSAL, "skills.sh": REFUSAL})
+    lines = session_start._sandbox_domain_notes(_domain_root(tmp_path))
+    assert calls == DOMAINS
+    assert lines == [
+        "Readiness finding (advisory): sandbox refuses template domain api.osv.dev.",
+        "Readiness finding (advisory): sandbox refuses template domain skills.sh.",
+    ]
+
+
+def test_domain_refused_with_user_list_lacking_it_adds_the_addendum(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D25 b: a user-scope list without the domain is named; one that has it is not."""
+    own = {"sandbox": {"network": {"allowedDomains": ["api.github.com", "skills.sh"]}}}
+    _user_settings(monkeypatch, tmp_path, json.dumps(own))
+    _opener(monkeypatch, session_start, {"api.osv.dev": REFUSAL, "skills.sh": REFUSAL})
+    lines = session_start._sandbox_domain_notes(_domain_root(tmp_path))
+    assert len(lines) == 2
+    assert "template domain api.osv.dev — absent from the user-scope allowedDomains in ~/.claude/settings.json" in lines[0]
+    assert lines[1].endswith("template domain skills.sh.")
+    assert "precedence" not in " ".join(lines)
+
+
+def test_domain_all_reached_prints_nothing(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D25 b: every domain reached means no line, and the user file is never read."""
+    _user_settings(monkeypatch, tmp_path, "not json")
+    _opener(monkeypatch, session_start, {})
+    assert session_start._sandbox_domain_notes(_domain_root(tmp_path)) == []
+
+
+def test_domain_http_and_tls_errors_count_as_reached(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """KI-060-39: HTTPError and a TLS verification error mean the tunnel opened."""
+    import ssl
+    import urllib.error
+
+    _user_settings(monkeypatch, tmp_path, None)
+    tls = urllib.error.URLError(ssl.SSLCertVerificationError("certificate verify failed"))
+    http = urllib.error.HTTPError("https://x/", 403, "Forbidden", {}, None)  # type: ignore[arg-type]
+    _opener(monkeypatch, session_start, {"api.github.com": tls, "api.osv.dev": http})
+    assert session_start._sandbox_domain_notes(_domain_root(tmp_path)) == []
+
+
+def test_domain_timeout_is_not_measurable(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D25 b: a timeout names the domain and the reason, and is not a refusal."""
+    _user_settings(monkeypatch, tmp_path, None)
+    _opener(monkeypatch, session_start, {"skills.sh": TimeoutError("timed out")})
+    lines = session_start._sandbox_domain_notes(_domain_root(tmp_path))
+    assert len(lines) == 1
+    assert "not measurable for skills.sh" in lines[0] and "timed out" in lines[0]
+    assert "refuses" not in lines[0]
+
+
+@pytest.mark.parametrize("template", ["{broken", '{"sandbox": {}}'])
+def test_domain_invalid_template_is_not_measurable(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, template: str
+) -> None:
+    """D25 b: unreadable or malformed template yields one not-measurable line, no probe."""
+    _user_settings(monkeypatch, tmp_path, None)
+    calls = _opener(monkeypatch, session_start, {})
+    root = _domain_root(tmp_path)
+    (root / "claude" / "settings.hooks.json").write_text(template, encoding="utf-8")
+    lines = session_start._sandbox_domain_notes(root)
+    assert len(lines) == 1 and "not measurable" in lines[0]
+    assert calls == []
+
+
+def test_domain_invalid_user_json_is_not_measurable(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D25 b: a refusal plus an unparsable user file prints both, with no addendum."""
+    _user_settings(monkeypatch, tmp_path, "{broken")
+    _opener(monkeypatch, session_start, {"api.osv.dev": REFUSAL})
+    lines = session_start._sandbox_domain_notes(_domain_root(tmp_path))
+    assert any("not measurable for ~/.claude/settings.json" in ln for ln in lines)
+    refusal = [ln for ln in lines if "refuses template domain api.osv.dev" in ln]
+    assert len(refusal) == 1 and "absent from" not in refusal[0]
+
+
+def test_briefing_over_the_cap_keeps_the_domain_line(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D25 b (RV-445): the line sits right after the title, so the line cap never cuts it."""
+    _user_settings(monkeypatch, tmp_path, None)
+    _opener(monkeypatch, session_start, {"api.osv.dev": REFUSAL})
+    root = _domain_root(tmp_path)
+    monkeypatch.setattr(session_start, "section_drift", lambda r: [f"drift {i}" for i in range(120)])
+    monkeypatch.setattr(session_start, "_cli_version_notes", lambda r: [])
+    full = session_start.build_briefing(root)
+    assert len(full) > session_start.LINE_CAP
+    capped = session_start.apply_line_cap(full)
+    assert capped[0] == "# /start briefing"
+    assert capped[1] == "Readiness finding (advisory): sandbox refuses template domain api.osv.dev."
