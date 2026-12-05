@@ -61,7 +61,7 @@ when a plan Work row assigns the file to `implementer_agent`:
 
 | Path | Note |
 | :--- | :--- |
-| `docs/sprints/[Sprint_ID]-[Stack]-[Layer]/*_MEASUREMENT.md`, `*_REPORT.md` | Current sprint directory only. |
+| `docs/sprints/[Sprint_ID]-[Layer]-[App]/*_MEASUREMENT.md`, `*_REPORT.md` | Current sprint directory only. |
 | `docs/audits/`, `config/`, `claude/`, `.github/` | Whole trees. |
 | `Makefile`, `requirements-core.txt` | Single files. |
 
