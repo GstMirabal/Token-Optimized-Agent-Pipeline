@@ -19,7 +19,7 @@ Mode: **claude-code**, `delegation_mode: native` — the
 Values: `host:.claude/agents/` (default), `profile:<path>`, `nucleus:PR`.
 Units that do not create a profile use `N/A`.
 
-No agent profile is authored in Phase 4.1: all 178 Work rows are staffed from the 14 existing profiles in `agents/`, and forging a profile is decided after O-09 records its evidence, by this file and `skill_assignment.md` under D17 (`## Candidates`, RV-20). Every `Destination` is `N/A`. The `fix` operations of the plan (B-01, G-01, G-02) are recorded as `modify`; the `rename` operations of I-01…I-09 (`git mv`) are recorded as `modify` with the pre-rename path as Target.
+No agent profile is authored in Phase 4.1: all 180 Work rows are staffed from the 14 existing profiles in `agents/`, and forging a profile is decided after O-09 records its evidence, by this file and `skill_assignment.md` under D17 (`## Candidates`, RV-20). Every `Destination` is `N/A`. The `fix` operations of the plan (B-01, G-01, G-02) are recorded as `modify`; the `rename` operations of I-01…I-09 (`git mv`) are recorded as `modify` with the pre-rename path as Target.
 
 ---
 
@@ -275,6 +275,8 @@ Ordering: P-01 runs after E-01 and before F-01. It is a `fix` (exit `2` when a p
 | V-01 | `scripts/verify_sandbox_cli.py` | create | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | V-02 | `scripts/session_start.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | W-01 | `scripts/check_dependency_advisories.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| Y-01 | `scripts/check_dependency_advisories.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| Y-02 | `requirements-skillopt.txt` | modify | sequential | `skill_architect` | N/A | `agents/skill_architect.md` |
 | W-02 | `scripts/session_start.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | W-03 | `docs/decisions/ADR-0033-advisory-source-fallback-and-domain-probe.md` | create | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 
