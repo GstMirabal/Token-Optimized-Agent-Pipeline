@@ -5,6 +5,7 @@
 **Owner**: `principal_agent`
 **Writer**: `doc_orchestrator`
 **Amends**: `ADR-0024` (`docs/decisions/ADR-0024-sandbox-egress-amendment.md`) on one item only: the row "3. D8" of its section 2.2, by adding the host `api.osv.dev` to `sandbox.network.allowedDomains` of `claude/settings.hooks.json`. ADR-0024 stays `Accepted` and is not edited beyond the line `Amended by ADR-0026` in that row; every part of it not named here is unchanged.
+**Amendment**: Amended by ADR-0033 (`docs/decisions/ADR-0033-advisory-source-fallback-and-domain-probe.md`) for the source of the check when OSV is unreachable: the rows "Check" and "Exit codes" of section 2.1, the first row of section 2.2 and the third negative-consequence row of section 3.
 **Triggers**: 2, 3, 4 (`rules/documentation_standard.md §3.1`): the exit codes of `scripts/check_dependency_advisories.py`, the CI job and the boot warning are consumed by CI and by hosts (trigger 2); the egress list is a network security boundary (trigger 3); OSV becomes an external dependency of the check (trigger 4). Two or more triggers require the full MADR format of sections 4 and 5 (`rules/documentation_standard.md §3.2`).
 
 ---
