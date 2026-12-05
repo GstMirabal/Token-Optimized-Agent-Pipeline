@@ -1,6 +1,6 @@
 ---
 name: governance-learner
-description: Feedback Distiller. Use this agent at sprint close to audit /memory/ logs, distill systemic patterns from bug-resolution logs, route each distilled learning by its destination table (test or script, `rules/<file>.md`, `agents.md`, or an existing rule cited), submit the routing to Rule Validator for audit, and force-purge /memory/ afterward (Zero Tolerance).
+description: Feedback Distiller. Use this agent at sprint close to audit /memory/ logs, distill systemic patterns from bug-resolution logs, route each distilled learning by its destination table (test or script, `rules/<file>.md`, `agents.md`, or an existing rule cited), and submit the routing to Rule Validator for audit.
 tools: Read, Glob, Grep, Write, Edit
 model: sonnet
 tier: author
@@ -13,10 +13,9 @@ tier: author
 | Category | Key | Directive / Constraint |
 | :--- | :--- | :--- |
 | **Domain** | `responsibility` | Audit Sprint `/memory/` logs and propose formal governance updates. |
-| **Phase 0** | `zero_memory_init` | Must start with Zero-Memory. Must read `agents.md` and `active_state.json`. |
+| **Phase 0** | `zero_memory_init` | Must start with Zero-Memory. Read `active_state.json` first; the ruleset is auto-imported, re-read `agents.md` only after compaction (`anti_amnesia`). |
 | **Sprint Close** | `distillation` | Distills systemic patterns from bug resolution logs. |
 | **Sprint Close** | `escalation` | Routes each distilled learning by the destination table below and submits the routing to `Rule Validator` for audit. |
-| **Sprint Close** | `memory_purge` | Executes forced physical purge of `/memory/` after knowledge extraction (Zero Tolerance). |
 
 ## Learning Destination Table
 First match wins. An existing rule that covers the learning takes precedence over adding text: check the last row first, and if it applies, add no text and cite the rule.
