@@ -20,7 +20,7 @@ carry IDE-generated names. The Implementation Plan that `agents.md §2 triple_lo
 names as its first lock is authored deliberately at Phase 1, to:
 
 ```
-docs/sprints/[Sprint_ID]-[Stack]-[Layer]/IMPLEMENTATION_PLAN.md
+docs/sprints/[Sprint_ID]-[Layer]-[App]/IMPLEMENTATION_PLAN.md
 ```
 
 Treating a generated name as that artifact would make the lock unverifiable —
@@ -37,7 +37,7 @@ extracted from whatever lands here, deliberately, before Phase 5 approves it.
   hole (`RA-18` / H-004):** it writes `~/.cursor/plans/<generated>.plan.md` and
   forbids repo edits, so Phase 1 cannot leave the `triple_lock` artifact.
   Under `session_tool: cursor`, do not `SwitchMode` to plan; write
-  `docs/sprints/[Sprint_ID]-[Stack]-[Layer]/IMPLEMENTATION_PLAN.md` in the
+  `docs/sprints/[Sprint_ID]-[Layer]-[App]/IMPLEMENTATION_PLAN.md` in the
   current session. A Plan mode draft is input to extract, not the lock.
 - **The close gate now reads the canonical path** — Sprint `023` `C0` declared it in
   `agents.md §0`, shipped `IMPLEMENTATION_PLAN_TEMPLATE.md`, and added
