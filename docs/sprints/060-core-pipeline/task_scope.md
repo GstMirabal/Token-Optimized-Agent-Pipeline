@@ -324,8 +324,8 @@ Round 49 (KI-060-24; plan `52df337`, assignments `956476c`; human decision 2026-
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Depends on | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| G-01 | `scripts/unit_cost.py` | modify (fix): only backticked SHAs that resolve as a commit (`KI-059-34`); companion `tests/test_unit_cost.py::test_non_commit_hex_in_status_is_ignored` | low | `implementer_agent` | sonnet | medium | 4717 | | - | ⏳ pending |
-| G-02 | `scripts/prompt_count.py` | modify (fix): `EPERM` on the transcript prints the human command and a documented exit `2` (`KI-059-34`); companion `tests/test_prompt_count.py::test_eperm_prints_human_command` | low | `implementer_agent` | sonnet | medium | 4717 | | - | ⏳ pending |
+| G-01 | `scripts/unit_cost.py` | modify (fix): only backticked SHAs that resolve as a commit (`KI-059-34`); companion `tests/test_unit_cost.py::test_non_commit_hex_in_status_is_ignored` | low | `implementer_agent` | sonnet | medium | 4717 | | - | ✅ `43cc032` |
+| G-02 | `scripts/prompt_count.py` | modify (fix): `EPERM` on the transcript prints the human command and a documented exit `2` (`KI-059-34`); companion `tests/test_prompt_count.py::test_eperm_prints_human_command` | low | `implementer_agent` | sonnet | medium | 4717 | | - | ✅ `bcc6769` |
 
 ### Wave H — Sandbox re-measurement
 
