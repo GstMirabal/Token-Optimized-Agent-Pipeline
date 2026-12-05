@@ -6,7 +6,7 @@ This contract defines the technical interface and I/O expectations for the **Doc
 | :--- | :--- | :--- | :--- | :--- |
 | **Audit** | `agents.md` | Compliance Review | Audit Report | MANDATORY |
 | **Reverse Eng.** | Source Code | `contract-writer` | `docs/contracts/` | MANDATORY |
-| **Topography** | Infrastr. Logic | Mermaid Diagrams | `global_topology.md` | MANDATORY |
+| **Topography** | Infrastr. Logic | Mermaid Diagrams | `GLOBAL_TOPOLOGY_MAP.md` | MANDATORY |
 | **Manifesting** | Inventory Map | Data Aggregation | `PROJECT_MANIFEST.md` | OPTIONAL |
 
 ## 1. Documentation Standards
