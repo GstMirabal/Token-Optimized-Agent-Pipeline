@@ -409,7 +409,7 @@ Round 49 (KI-060-24; plan `52df337`, assignments `956476c`; human decision 2026-
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Depends on | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| O-13 | `docs/sprints/060-core-pipeline/agent_assignment.md` | modify: `forge`/`reuse` decision per agent candidate from the O-09 evidence; a `forge` candidate enters as a re-plan row `O-NN` with its `Destination`; the `claude/settings.hooks.json` decision is reconciled with O-14 (RV-37, RV-39) | low | `agent_orchestrator` | sonnet | medium | 2798 | | O-09 | ⏳ pending |
+| O-13 | `docs/sprints/060-core-pipeline/agent_assignment.md` | modify: `forge`/`reuse` decision per agent candidate from the O-09 evidence; a `forge` candidate enters as a re-plan row `O-NN` with its `Destination`; the `claude/settings.hooks.json` decision is reconciled with O-14 (RV-37, RV-39) | low | `agent_orchestrator` | sonnet | medium | 2798 | | O-09 | ✅ 5fb6368 |
 
 ### Wave O-14 — Skill candidate decisions
 
