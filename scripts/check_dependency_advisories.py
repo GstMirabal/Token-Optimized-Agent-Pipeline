@@ -1,14 +1,20 @@
-"""Check every exact pin of the root `requirements*.txt` files against OSV.
+"""Check every exact pin of the root `requirements*.txt` files for advisories.
 
 Collects each `name==version` pin (comments, `--hash=` continuation lines,
 option lines and environment markers are ignored) and asks
 `POST https://api.osv.dev/v1/querybatch` whether the PyPI release has a
-published advisory. Standard library only.
+published advisory. When OSV is unreachable (a network failure, not a
+malformed answer) it falls back to the GitHub advisory database,
+`GET https://api.github.com/advisories`, unauthenticated, in batches of 100
+`affects` entries. GitHub's coverage against OSV is not measured; CI keeps
+querying OSV as the reference source. Every run prints its source line.
+Standard library only.
 
-Fail-closed (`agents.md §1 fail_closed_claims`): a network failure, a
-malformed OSV answer, an unreadable requirements file or zero pins found is
-exit 2, never a silent pass. `--root PATH` points the scan at another tree
-(a host); the default is the repository root derived from this script.
+Fail-closed (`agents.md §1 fail_closed_claims`): a network failure of both
+sources, a malformed answer, a GitHub rate limit, the 25 s fallback deadline,
+an unreadable requirements file or zero pins found is exit 2, never a silent
+pass. `--root PATH` points the scan at another tree (a host); the default is
+the repository root derived from this script.
 
 invoked_by: .github/workflows/ci.yml; scripts/session_start.py
 
@@ -27,6 +33,9 @@ import json
 import logging
 import re
 import sys
+import time
+import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import NamedTuple
@@ -35,6 +44,16 @@ LOGGER = logging.getLogger("check_dependency_advisories")
 
 OSV_URL = "https://api.osv.dev/v1/querybatch"
 TIMEOUT_SECONDS = 30
+GITHUB_URL = "https://api.github.com/advisories"
+GITHUB_BATCH = 100
+GITHUB_REQUEST_TIMEOUT = 10
+GITHUB_DEADLINE_SECONDS = 25
+GITHUB_HEADERS = {
+    "Accept": "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "check-dependency-advisories",
+}
+NEXT_LINK_RE = re.compile(r'<([^>]+)>\s*;\s*rel="next"')
 PIN_RE = re.compile(
     r"^([A-Za-z0-9][A-Za-z0-9._-]*(?:\[[^\]]*\])?)\s*==\s*([A-Za-z0-9][A-Za-z0-9._+!-]*)"
 )
@@ -51,6 +70,14 @@ class Pin(NamedTuple):
 
 class AdvisoryError(Exception):
     """Raised when a pin cannot be proven free of advisories."""
+
+
+class OsvNetworkError(AdvisoryError):
+    """Raised when OSV cannot be reached; the only trigger of the fallback."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"OSV request failed: {reason}")
+        self.reason = reason
 
 
 def parse_requirements(path: Path, label: str) -> list[Pin]:
@@ -128,7 +155,9 @@ def query_osv(pins: list[Pin]) -> list[list[str]]:
         # OSV_URL is a constant https URL, so B310 (custom schemes) cannot apply.
         with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # nosec B310
             payload = json.loads(response.read().decode("utf-8"))
-    except (OSError, ValueError) as exc:
+    except OSError as exc:
+        raise OsvNetworkError(str(exc)) from exc
+    except ValueError as exc:
         raise AdvisoryError(f"OSV request failed: {exc}") from exc
     return parse_results(payload, len(pins))
 
@@ -175,8 +204,200 @@ def vuln_ids(item: object) -> list[str]:
     return ids
 
 
+class Batch:
+    """One GitHub request: its `affects` entries and the pins it covers."""
+
+    def __init__(self) -> None:
+        self.entries: list[str] = []
+        self.versions: dict[str, str] = {}
+        self.pins: list[int] = []
+
+
+def normalize_name(name: str) -> str:
+    """Return the PEP 503 normalized form of a package name."""
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def github_entries(pin: Pin) -> list[str]:
+    """Build the `affects` entries of a pin.
+
+    `affects` is case-sensitive and GitHub files advisories per spelling, so a
+    pin enters with its file spelling and, when different, its normalized name.
+
+    Args:
+        pin: The pin.
+
+    Returns:
+        One or two `name@version` entries.
+    """
+    entries = [f"{pin.name}@{pin.version}"]
+    normalized = f"{normalize_name(pin.name)}@{pin.version}"
+    if normalized not in entries:
+        entries.append(normalized)
+    return entries
+
+
+def _fits(batch: Batch, pin: Pin, new: list[str]) -> bool:
+    same_version = batch.versions.get(normalize_name(pin.name), pin.version) == pin.version
+    merged = len(set(batch.entries) | set(new))
+    return same_version and merged <= GITHUB_BATCH
+
+
+def plan_batches(pins: list[Pin]) -> list[Batch]:
+    """Group pins into requests of at most 100 entries.
+
+    Two pins with one normalized name and different versions never share a
+    request, so an advisory returned for one version cannot flag the other.
+
+    Args:
+        pins: All pins.
+
+    Returns:
+        The batches; `Batch.pins` holds indexes into `pins`.
+    """
+    batches: list[Batch] = []
+    for index, pin in enumerate(pins):
+        new = github_entries(pin)
+        batch = next((b for b in batches if _fits(b, pin, new)), None)
+        if batch is None:
+            batch = Batch()
+            batches.append(batch)
+        batch.entries.extend(e for e in new if e not in batch.entries)
+        batch.versions[normalize_name(pin.name)] = pin.version
+        batch.pins.append(index)
+    return batches
+
+
+def _get_page(url: str, timeout: float) -> tuple[object, str]:
+    request = urllib.request.Request(url, headers=GITHUB_HEADERS)
+    try:
+        # url starts with the constant https GITHUB_URL, so B310 cannot apply.
+        with urllib.request.urlopen(request, timeout=timeout) as response:  # nosec B310
+            body = json.loads(response.read().decode("utf-8"))
+            link = response.headers.get("Link") or ""
+    except urllib.error.HTTPError as exc:
+        kind = "rate limited" if exc.code in (403, 429) else "request failed"
+        raise AdvisoryError(f"GitHub advisory database {kind}: HTTP {exc.code}") from exc
+    except (OSError, ValueError) as exc:
+        raise AdvisoryError(f"GitHub advisory database request failed: {exc}") from exc
+    return body, str(link)
+
+
+def _next_url(link: str) -> str | None:
+    match = NEXT_LINK_RE.search(link)
+    if match is None:
+        return None
+    if not match.group(1).startswith(GITHUB_URL):
+        raise AdvisoryError("GitHub answer malformed: Link leaves api.github.com/advisories")
+    return match.group(1)
+
+
+def fetch_batch(batch: Batch, deadline: float, sizes: list[int]) -> list[dict[str, object]]:
+    """Fetch every page of one batch, honouring the shared deadline.
+
+    Args:
+        batch: The batch to query.
+        deadline: `time.monotonic()` value after which no request starts.
+        sizes: Appended with the entry count of each HTTP request made.
+
+    Returns:
+        The advisory objects of all pages.
+
+    Raises:
+        AdvisoryError: On deadline, rate limit, failure or a malformed answer.
+    """
+    query = urllib.parse.urlencode(
+        {"ecosystem": "pip", "per_page": 100, "affects": ",".join(batch.entries)}
+    )
+    url: str | None = f"{GITHUB_URL}?{query}"
+    found: list[dict[str, object]] = []
+    while url:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise AdvisoryError(f"GitHub fallback deadline of {GITHUB_DEADLINE_SECONDS} s reached")
+        page, link = _get_page(url, min(GITHUB_REQUEST_TIMEOUT, remaining))
+        sizes.append(len(batch.entries))
+        if not isinstance(page, list) or not all(isinstance(a, dict) for a in page):
+            raise AdvisoryError("GitHub answer malformed: expected a list of advisories")
+        found.extend(page)
+        url = _next_url(link)
+    return found
+
+
+def _advisory_names(advisory: dict[str, object]) -> set[str]:
+    names: set[str] = set()
+    vulnerabilities = advisory.get("vulnerabilities") or []
+    if not isinstance(vulnerabilities, list):
+        raise AdvisoryError("GitHub answer malformed: bad vulnerabilities entry")
+    for vuln in vulnerabilities:
+        package = vuln.get("package") if isinstance(vuln, dict) else None
+        if isinstance(package, dict) and isinstance(package.get("name"), str):
+            names.add(normalize_name(package["name"]))
+    return names
+
+
+def _flag(
+    advisory: dict[str, object], batch: Batch, pins: list[Pin], ids: list[list[str]]
+) -> None:
+    """Record one advisory on the pins of its batch whose normalized name it names."""
+    ghsa = advisory.get("ghsa_id")
+    if not isinstance(ghsa, str):
+        raise AdvisoryError("GitHub answer malformed: advisory without ghsa_id")
+    names = _advisory_names(advisory)
+    for index in batch.pins:
+        if normalize_name(pins[index].name) in names and ghsa not in ids[index]:
+            ids[index].append(ghsa)
+
+
+def query_github(pins: list[Pin]) -> tuple[list[list[str]], list[int]]:
+    """Ask the GitHub advisory database for the advisory ids of each pin.
+
+    Args:
+        pins: Pins to query.
+
+    Returns:
+        One list of advisory ids per pin (same order) and the entry count of
+        each HTTP request made.
+
+    Raises:
+        AdvisoryError: On deadline, rate limit, failure or a malformed answer.
+    """
+    deadline = time.monotonic() + GITHUB_DEADLINE_SECONDS
+    sizes: list[int] = []
+    ids: list[list[str]] = [[] for _ in pins]
+    for batch in plan_batches(pins):
+        for advisory in fetch_batch(batch, deadline, sizes):
+            _flag(advisory, batch, pins, ids)
+    return ids, sizes
+
+
+def lookup(pins: list[Pin]) -> tuple[list[list[str]], list[str]]:
+    """Query OSV, falling back to GitHub only when OSV is unreachable.
+
+    Args:
+        pins: Pins to query.
+
+    Returns:
+        The ids per pin and the lines to print first (source, request counts).
+
+    Raises:
+        AdvisoryError: When OSV fails otherwise, or both sources fail.
+    """
+    try:
+        return query_osv(pins), ["source: osv"]
+    except OsvNetworkError as osv_error:
+        reason = osv_error
+    try:
+        ids, sizes = query_github(pins)
+    except AdvisoryError as github_error:
+        raise AdvisoryError(f"{reason}\n[FAIL] {github_error}") from github_error
+    source = f"source: github-advisories (fallback: OSV unreachable: {reason.reason})"
+    counts = ", ".join(str(n) for n in sizes)
+    return ids, [source, f"github requests: {len(sizes)} (entries per request: {counts})"]
+
+
 def run(root: Path) -> int:
-    """Scan `root` and print one line per pin that has an advisory.
+    """Scan `root` and print the source and one line per pin with an advisory.
 
     Args:
         root: Directory holding the requirements files.
@@ -186,10 +407,11 @@ def run(root: Path) -> int:
     """
     try:
         pins = collect_pins(root)
-        ids = query_osv(pins)
+        ids, header = lookup(pins)
     except AdvisoryError as exc:
         print(f"[FAIL] {exc}", file=sys.stderr)
         return 2
+    print("\n".join(header))
     status = 0
     for pin, vuln_ids in zip(pins, ids):
         if vuln_ids:
