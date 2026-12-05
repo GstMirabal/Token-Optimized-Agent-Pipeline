@@ -403,7 +403,7 @@ Round 49 (KI-060-24; plan `52df337`, assignments `956476c`; human decision 2026-
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Depends on | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| O-09 | `docs/audits/CAPABILITY_EVALUATION_REPORT-060.md` | create: usage (O-08), overlaps and gaps of the 14 profiles and 34 skills; D17 candidates with an A/B by `session_cost.py` on the executed units A-10, N-04, H-01 (A-15 runs at the deployment and is out, RV-25); records evidence only, the `forge`/`reuse` decision is written by `agent_orchestrator` and `skill_architect` (RV-20; but see RV-37); after O-12 and H-01 | high | `implementer_agent` | sonnet | medium | 115354 | yes | O-07, O-08, M-03, O-12, H-01 | ⏳ pending |
+| O-09 | `docs/audits/CAPABILITY_EVALUATION_REPORT-060.md` | create: usage (O-08), overlaps and gaps of the 14 profiles and 34 skills; D17 candidates with an A/B by `session_cost.py` on the executed units A-10, N-04, H-01 (A-15 runs at the deployment and is out, RV-25); records evidence only, the `forge`/`reuse` decision is written by `agent_orchestrator` and `skill_architect` (RV-20; but see RV-37); after O-12 and H-01 | high | `implementer_agent` | sonnet | medium | 115354 | yes | O-07, O-08, M-03, O-12, H-01 | ✅ 71e84f9 |
 
 ### Wave O-13 — Agent candidate decisions
 
