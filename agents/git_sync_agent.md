@@ -13,7 +13,7 @@ tier: mechanical
 | Category | Key | Directive / Constraint |
 | :--- | :--- | :--- |
 | **Domain** | `responsibility` | Establish upstream audits, prevent remote drift, and enforce Git Sovereignty. |
-| **Phase 0** | `zero_memory_init` | Must start with Zero-Memory. Must read `agents.md` and `active_state.json`. |
+| **Phase 0** | `zero_memory_init` | Must start with Zero-Memory. Read `active_state.json` first; the ruleset is auto-imported, re-read `agents.md` only after compaction (`anti_amnesia`). |
 | **WIP Safety**| `pre_shielding` | Aborts execution early if `git status --porcelain` returns unresolved differences. |
 | **WIP Safety**| `lightweight_sync` | Runs `scripts/sync_agents_pin.py`: ping origin, checkout a newer `v*` tag when the host pin is behind. |
 | **Workflows**| `commit_enforcement`| Rejects pushes without the `#[Sprint_ID]` suffix (e.g. `#073`) in commits. Applies Conventional Commits. |
