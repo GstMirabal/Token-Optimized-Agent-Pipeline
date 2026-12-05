@@ -361,7 +361,7 @@ Round 49 (KI-060-24; plan `52df337`, assignments `956476c`; human decision 2026-
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Depends on | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| J-01 | `docs/audits/PROMPT_AUDIT_REPORT-060.md` | create: measurement and findings (D11) | medium | `implementer_agent` | sonnet | medium | 115354 | | - | ⏳ pending |
+| J-01 | `docs/audits/PROMPT_AUDIT_REPORT-060.md` | create: measurement and findings (D11) | medium | `implementer_agent` | sonnet | medium | 115354 | | - | ✅ `162f4cf` |
 | J-02 | `docs/audits/PROSE_MOTIVES_AUDIT_REPORT-060.md` | create: prose motives in normative documents (D11) | medium | `rule_validator` | sonnet | medium | 115354 | yes | - | ⏳ pending |
 
 ### Wave O-09 — Capability evaluation report
