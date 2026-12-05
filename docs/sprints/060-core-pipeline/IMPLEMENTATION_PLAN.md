@@ -361,6 +361,7 @@ Si T-02 aprueba una vía (rama 1), sus cambios de `claude/settings.hooks.json` y
 | Subagents dispatched | 45 + gates | una dispatch por unidad; gates QA y Tester por ronda |
 | Prior session ratio | n/a en Phase 1 (`~/.claude/projects` en `denyRead`); medible por el agente tras N-04 (D16, RV-24) | `python3 scripts/session_cost.py --from-anchor --json` |
 | Soft bound, session 117 (2026-11-30, before D-05) | `SOFT context=278086 first_turn=45065 ratio=6.2` (`rules/token_economy.md` 3.1); por delante en el segmento: D-05, D-06, D-08, D-07, D-03 (5 unidades, `Est. cost` 3753 + 10101 + 10101 + 2798 + 4717 = 31470), delegación `native`; el corte `Suspend after` de D-03 cierra la sesión | `python3 scripts/session_cost.py --bound --session <id>` |
+| Soft bound, session 126 (2026-12-05, before J-36) | `SOFT context=242764 first_turn=46057 ratio=5.3` (`rules/token_economy.md` 3.1); por delante en el segmento: J-36, J-25 (2 unidades, `Est. cost` 2798 + 2798 = 5596), delegación `native`; el corte `Suspend after` de J-25 cierra la sesión | `python3 scripts/session_cost.py --bound --session <id>` |
 
 ---
 
