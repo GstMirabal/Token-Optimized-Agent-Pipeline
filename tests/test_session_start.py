@@ -885,14 +885,40 @@ def _boot_with_cli(
         int: The boot exit code.
     """
     root = _write_minimal_root(tmp_path / "repo")
+    (root / "scripts" / "verify_sandbox_cli.py").write_text("", encoding="utf-8")
     if rules_text is not None:
         (root / "rules").mkdir(exist_ok=True)
         (root / "rules" / "project_topology.md").write_text(rules_text, encoding="utf-8")
     monkeypatch.setattr(session_start, "repo_root", lambda: root)
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: True)
     monkeypatch.setattr(session_start, "_run_script", lambda *a, **k: 0)
     monkeypatch.setattr(session_start, "_run_install_lock", lambda r: 0)
     monkeypatch.setattr(session_start.subprocess, "run", run)
     return session_start.main(["--boot", "--tool", "terminal"])
+
+
+def _cli_and_verifier(version_line: str, verifier, calls: list[list[str]] | None = None):
+    """Stub subprocess.run: `claude --version` prints a version, V-01 is `verifier`.
+
+    Args:
+        version_line: Stdout of the stubbed `claude --version`.
+        verifier: Callable returning a CompletedProcess for the V-01 argv.
+        calls: Optional list collecting (argv, kwargs) of each V-01 call.
+
+    Returns:
+        A callable standing in for subprocess.run.
+    """
+    def run(argv, **kwargs):
+        if argv[0] == "claude":
+            return subprocess.CompletedProcess(argv, 0, stdout=version_line, stderr="")
+        if calls is not None:
+            calls.append([argv, kwargs])
+        return verifier(argv)
+    return run
+
+
+def _verifier_result(code: int, out: str):
+    return lambda argv: subprocess.CompletedProcess(argv, code, stdout=out, stderr="")
 
 
 def _claude_prints(version_line: str, calls: list[list[str]] | None = None):
@@ -930,15 +956,109 @@ def test_boot_mismatched_cli_version_names_both_matrices(
     session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
 ) -> None:
     """D17: a different CLI version is advisory, names both versions and both matrices."""
+    verifier = _verifier_result(1, "controls valid on Claude Code 2.2.0\nS-1: match\nS-3a: DIFFERS (exit 0)\nLOCAL: DIFFERS (exit 0)\n")
     rc = _boot_with_cli(session_start, monkeypatch, tmp_path, MEASURING_ROW,
-                        _claude_prints("2.2.0 (Claude Code)\n"))
+                        _cli_and_verifier("2.2.0 (Claude Code)\n", verifier))
     out = capsys.readouterr().out
     assert rc == 0
     note = [line for line in out.splitlines() if "re-measure" in line]
     assert len(note) == 1
     assert "2.2.0" in note[0] and "2.1.119" in note[0]
+    assert "differing: S-3a, LOCAL" in note[0]
     assert "docs/sprints/056-core-pipeline/SANDBOX_ENUMERATION.md" in note[0]
     assert "docs/sprints/055-core-pipeline/SANDBOX_MEASUREMENT.md" in note[0]
+
+
+def test_cli_advisory_cleared_by_verified_record(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+) -> None:
+    """D24 (RV-443): CLI differs from the row, V-01 exits 0: no advisory, one info line.
+
+    The briefing without `--boot` runs the check too (RV-435).
+    """
+    calls: list[list[str]] = []
+    run = _cli_and_verifier("2.2.0\n", _verifier_result(0, "recorded 2.2.0\n"), calls)
+    root = _write_minimal_root(tmp_path / "repo")
+    (root / "scripts" / "verify_sandbox_cli.py").write_text("", encoding="utf-8")
+    (root / "rules").mkdir()
+    (root / "rules" / "project_topology.md").write_text(MEASURING_ROW, encoding="utf-8")
+    monkeypatch.setattr(session_start, "repo_root", lambda: root)
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: True)
+    monkeypatch.setattr(session_start.subprocess, "run", run)
+    assert session_start.main([]) == 0
+    out = capsys.readouterr().out
+    assert "is not the measuring CLI" not in out
+    info = [ln for ln in out.splitlines() if "unsandboxed column last measured on 2.1.119" in ln]
+    assert len(info) == 1 and "2.2.0" in info[0]
+    assert calls[0][0][-2:] == ["--record", session_start.CLI_VERIFIED_RECORD]
+    assert calls[0][1]["timeout"] == session_start.ADVISORY_CHECK_TIMEOUT_SECONDS
+
+
+@pytest.mark.parametrize(
+    ("code", "out", "reason"),
+    [(2, "not measurable: invalid control SBX0\n", "invalid control SBX0")],
+)
+def test_cli_verifier_exit_2_is_not_measurable_with_reason(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys,
+    code: int, out: str, reason: str,
+) -> None:
+    """D24: V-01 exit 2 yields `not measurable` and its reason, not a pass."""
+    rc = _boot_with_cli(session_start, monkeypatch, tmp_path, MEASURING_ROW,
+                        _cli_and_verifier("2.2.0\n", _verifier_result(code, out)))
+    text = capsys.readouterr().out
+    assert rc == 0
+    note = [ln for ln in text.splitlines() if "not measurable" in ln]
+    assert len(note) == 1 and reason in note[0]
+
+
+def test_cli_verifier_timeout_is_not_measurable(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+) -> None:
+    """D24: a V-01 timeout is advisory `not measurable`; the boot still exits 0."""
+    def verifier(argv):
+        raise subprocess.TimeoutExpired(argv, 60)
+
+    rc = _boot_with_cli(session_start, monkeypatch, tmp_path, MEASURING_ROW,
+                        _cli_and_verifier("2.2.0\n", verifier))
+    text = capsys.readouterr().out
+    assert rc == 0
+    note = [ln for ln in text.splitlines() if "not measurable" in ln]
+    assert len(note) == 1 and "TimeoutExpired" in note[0]
+
+
+def test_cli_version_already_recorded_skips_the_verifier(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D24: a version in `.agent_state/sandbox_cli_verified.json` runs nothing and says nothing."""
+    calls: list[list[str]] = []
+    root = _write_minimal_root(tmp_path / "repo")
+    (root / "rules").mkdir()
+    (root / "rules" / "project_topology.md").write_text(MEASURING_ROW, encoding="utf-8")
+    (root / ".agent_state").mkdir()
+    (root / session_start.CLI_VERIFIED_RECORD).write_text(
+        json.dumps({"2.2.0": {"date": "2026-12-05", "cases": ["S-1"]}}), encoding="utf-8"
+    )
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: True)
+    monkeypatch.setattr(
+        session_start.subprocess, "run",
+        _cli_and_verifier("2.2.0\n", _verifier_result(0, ""), calls),
+    )
+    assert session_start._cli_version_notes(root) == []
+    assert calls == []
+
+
+def test_briefing_over_the_cap_keeps_the_cli_line(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D24 (RV-445): the line sits right after the title, so the line cap never cuts it."""
+    root = _write_minimal_root(tmp_path / "repo", upstream_body="\n".join(f"line {i}" for i in range(300)))
+    monkeypatch.setattr(session_start, "section_drift", lambda r: [f"drift {i}" for i in range(120)])
+    monkeypatch.setattr(session_start, "_cli_version_notes", lambda r: ["CLI re-measure: kept"])
+    full = session_start.build_briefing(root)
+    assert len(full) > session_start.LINE_CAP
+    capped = session_start.apply_line_cap(full)
+    assert capped[:2] == ["# /start briefing", "CLI re-measure: kept"]
+    assert capped[-1] == session_start.TRUNCATION_MARK
 
 
 def test_boot_missing_claude_binary_says_so_once(

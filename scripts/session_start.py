@@ -65,6 +65,7 @@ TRUNCATION_MARK = "… truncated (session_start line cap)"
 CLI_VERSION_TIMEOUT_SECONDS = 10
 ADVISORY_CHECK_TIMEOUT_SECONDS = 60
 ADVISORY_OUTPUT_LINES = 5
+CLI_VERIFIED_RECORD = ".agent_state/sandbox_cli_verified.json"
 MEASURING_CLI_RE = re.compile(
     r"^\|\s*\*\*Measuring CLI\*\*\s*\|\s*Claude Code (\d+(?:\.\d+)+)\b", re.MULTILINE
 )
@@ -285,8 +286,11 @@ def build_briefing(root: Path, tool: str | None = None) -> list[str]:
     """
     state = load_anchor(anchor_root())
     effective = tool or (state or {}).get("session_tool")
+    # Readiness lines go right after the title so `apply_line_cap` never cuts
+    # them (RV-445); the W-02 domain probe lands in the same slot.
     parts: list[str] = [
         "# /start briefing",
+        *_cli_version_notes(root),
         "",
         *section_anchor(state),
         "",
@@ -409,18 +413,103 @@ def _installed_cli_version() -> tuple[str | None, str]:
     return tokens[0], ""
 
 
+def _cli_already_verified(root: Path, installed: str) -> bool:
+    """Whether ``installed`` is a key of the per-machine verified record.
+
+    Args:
+        root: The ``.agents`` checkout (framework root).
+        installed: Installed CLI version.
+
+    Returns:
+        bool: True only when the record parses to an object holding the version.
+    """
+    try:
+        data = json.loads((_anchor_cwd(root) / CLI_VERIFIED_RECORD).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(data, dict) and installed in data
+
+
+def _cli_not_measurable(installed: str, measured: str, reason: str, prefix: str) -> list[str]:
+    """Advisory line for a verification that could not produce a result.
+
+    Args:
+        installed: Installed CLI version.
+        measured: Version in the ``Measuring CLI`` row.
+        reason: Why the verification gave no result.
+        prefix: ``""`` in the nucleus, ``.agents/`` in a host.
+
+    Returns:
+        list[str]: One advisory line carrying ``not measurable``.
+    """
+    return [(
+        f"Readiness finding (advisory): Claude Code {installed} is not the measuring CLI "
+        f"{measured} (`{prefix}rules/project_topology.md` section 4) — sandboxed column "
+        f"not measurable ({reason})."
+    )]
+
+
+def _cli_verification_notes(root: Path, installed: str, measured: str, prefix: str) -> list[str]:
+    """Run ``verify_sandbox_cli.py --record`` and turn its exit into briefing lines.
+
+    Args:
+        root: The ``.agents`` checkout (framework root).
+        installed: Installed CLI version, different from ``measured``.
+        measured: Version in the ``Measuring CLI`` row.
+        prefix: ``""`` in the nucleus, ``.agents/`` in a host.
+
+    Returns:
+        list[str]: Exit 0 an info line; exit 1 an advisory naming the differing
+        cases and both matrices; exit 2, a timeout or a launch failure an
+        advisory with ``not measurable`` and the reason.
+    """
+    script = root / "scripts" / "verify_sandbox_cli.py"
+    if not script.is_file():
+        return _cli_not_measurable(installed, measured, f"`{prefix}scripts/verify_sandbox_cli.py` is missing", prefix)
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(script), "--record", CLI_VERIFIED_RECORD],
+            cwd=str(_anchor_cwd(root)),
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=ADVISORY_CHECK_TIMEOUT_SECONDS,
+        )
+    except Exception as exc:  # noqa: BLE001 - fault boundary: the check is advisory
+        LOGGER.warning("sandbox CLI verification failed: %s", exc)
+        return _cli_not_measurable(installed, measured, f"{type(exc).__name__}", prefix)
+    lines = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip()]
+    if proc.returncode == 0:
+        return [(
+            f"CLI re-measure: Claude Code {installed} sandboxed column verified by "
+            f"`{prefix}scripts/verify_sandbox_cli.py`; unsandboxed column last measured on {measured}."
+        )]
+    if proc.returncode == 1:
+        cases = ", ".join(ln.split(":", 1)[0] for ln in lines if "DIFFERS" in ln) or "unnamed case"
+        matrices = " and ".join(f"`{prefix}{m}`" for m in SANDBOX_MATRICES)
+        return [(
+            f"Readiness finding (advisory): Claude Code {installed} is not the measuring CLI "
+            f"{measured} (`{prefix}rules/project_topology.md` section 4) — sandboxed cases "
+            f"differing: {cases}; re-measure {matrices}."
+        )]
+    reason = lines[-1].removeprefix("not measurable: ") if lines else f"exit {proc.returncode}"
+    return _cli_not_measurable(installed, measured, reason, prefix)
+
+
 def _cli_version_notes(root: Path) -> list[str]:
     """Advisory finding when the installed Claude Code is not the measuring CLI.
 
     The sandbox claims of ``rules/project_topology.md`` section 4 hold for the
-    CLI version they were measured on (Sprint 056 ``D17``).
+    CLI version they were measured on (Sprint 056 ``D17``). A version that
+    differs from the row and is absent from ``.agent_state/sandbox_cli_verified.json``
+    is verified by ``verify_sandbox_cli.py`` (Sprint 060 ``D24``).
 
     Args:
         root: The ``.agents`` checkout (framework root).
 
     Returns:
-        list[str]: One advisory line on mismatch or when the check cannot
-        run; empty when the versions match.
+        list[str]: Advisory or info lines; empty when the installed version
+        equals the row or is already recorded.
     """
     prefix = "" if is_nucleus() else ".agents/"
     measured, reason = _measured_cli_version(root)
@@ -435,13 +524,9 @@ def _cli_version_notes(root: Path) -> list[str]:
             "Readiness finding (advisory): CLI re-measure check skipped — "
             f"`claude --version` is unavailable ({reason})."
         )]
-    if installed == measured:
+    if installed == measured or _cli_already_verified(root, installed):
         return []
-    matrices = " and ".join(f"`{prefix}{m}`" for m in SANDBOX_MATRICES)
-    return [(
-        f"Readiness finding (advisory): Claude Code {installed} is not the measuring CLI "
-        f"{measured} (`{prefix}rules/project_topology.md` section 4) — re-measure {matrices}."
-    )]
+    return _cli_verification_notes(root, installed, measured, prefix)
 
 
 def _advisory_output_lines(text: str) -> list[str]:
@@ -745,7 +830,7 @@ def run_boot(
     bridge_rc, bridge_notes = _bridge_triage(root, target)
     if bridge_rc != 0:
         return bridge_rc
-    bridge_notes = [*bridge_notes, *_install_lock_notes(root), *_cli_version_notes(root)]
+    bridge_notes = [*bridge_notes, *_install_lock_notes(root)]
 
     briefing = apply_line_cap(build_briefing(root, tool))
     if bridge_notes:
