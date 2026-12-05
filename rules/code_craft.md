@@ -114,7 +114,6 @@ Enforced by `hooks/on_commit.py audit_dependency_justification`: a commit adding
 - Command: `ruff check .` (Reject if exit code > 0).
 - Verified by: `make verify`, which runs the pinned `$(PY) -m ruff check .` since `ce80b0d` (Sprint 053 unit C56).
 - `ruff` is pinned to `0.16.3` in `requirements-quality.txt` (`87cb3ce`) and in `ruff.toml` (`9242d3c`: `required-version = "==0.16.3"`, an explicit `select` of 413 codes, and an `extend-exclude` listing the ten vendored `skills/skill-creator/` paths of `config/quality_audit_exclusions.json`; the parity between both lists is pinned by `tests/test_ruff_config.py`, `e7a9848`).
-- The Sprint 053 Wave C baseline of 176 findings was brought to 0 before the gate was wired.
 - `skills/python-quality-auditor` is a separate, model-invoked tool call (`config/invocation_exceptions.json`) that runs `ruff`, `mypy`, `bandit` and `radon` through `sys.executable -m` (`517b553`, Sprint 060 unit S-03), prints a pass/fail line per tool and exits 1 when a tool is missing or reports a finding; the four tools are pinned in `requirements-quality.txt` (`b5fe5f0`, unit S-02). It computes no numeric score, so "Warn if score < 95" named an instrument this script does not implement (`F-049-7`, Sprint 049; before S-03 the script never exited non-zero).
 - `mypy`/`bandit`/`radon` run only in that skill, invoked by the model; no `make verify` gate runs them (`ruff` is gated by `make verify`, above) — no general style-score instrument exists.
 - Separately, `scripts/quality_audit.py` (`make quality-audit`) deterministically measures function length (executable lines) and nesting depth for Python via stdlib `ast`, `sys.exit(2)` on violation — see `max_lines_per_func`/`max_indentation` below. It does not run `ruff` and computes no general style score; that broader claim stays uninstrumented.
@@ -135,9 +134,8 @@ Enforced by `hooks/on_commit.py audit_dependency_justification`: a commit adding
 
 - Limit: 3 levels, measured as **block-nesting depth counted over `ast` ancestors** (`FunctionDef`, `AsyncFunctionDef`, `ClassDef`, `If`, `For`, `While`, `With`, `Try`, `Match`) from the module root, not over character columns — a module-level `def` body is level 1, and the limit is exceeded at level 4.
 - Measured deterministically by `scripts/quality_audit.py`, invoked via `make quality-audit`: Python via stdlib `ast` over exactly the ancestor set above, and JS/TS via tree-sitter (Sprint 053, `0ec6616`; the JS/TS ancestor set is in the `linter_command` JS/TS row); `sys.exit(2)` on violation, `0` clean; `--report` prints the full register.
-- **`make verify` runs `make quality-audit`** (Sprint 052 `U66`): the Sprint 050 baseline of 87 non-compliant units out of 1487 (`D5` Branch B withheld the wiring pending remediation) was brought to 0 by the Wave 6 refactors (Sprint 052, units `U23`–`U64`), clearing the condition that had withheld the gate.
+- **`make verify` runs `make quality-audit`** (Sprint 052 `U66`).
 - Ten provenance-verified vendored files under `skills/skill-creator/{scripts,eval-viewer}/`, each with upstream commit evidence, are exempted in `config/quality_audit_exclusions.json` (`e0922dd`); `scripts/quality_audit.py` (`6bc75b9`) skips them, lists them in `--report`, and exits 2 on a stale entry (a listed path that no longer exists, a malformed file, or an entry missing `path`/`reason`/`provenance`) — an absent exclusions file means no exclusions.
-- Delivered Sprint 050 (`F-049-7`, Sprint 049 correction; `docs/sprints/050-core-pipeline/IMPLEMENTATION_PLAN.md` `D2`).
 
 ### max_lines_per_func
 
@@ -145,7 +143,6 @@ Enforced by `hooks/on_commit.py audit_dependency_justification`: a commit adding
 - **Two measurement rules added in Sprint 056 (`D6`, closes `KI-053-2`; `2e4487c`, `9f02419`)**: (a) in JS/TS a function nested inside an expression is a boundary for its enclosing unit — only the row where it starts counts for the enclosing unit, never its body, which is measured as its own unit (symmetric with Python's nested `def`); (b) blank rows and comment-only rows are excluded also inside a multi-row statement — Python reads them with stdlib `tokenize` (a row holding only `COMMENT`/`NL` tokens), JS/TS with tree-sitter `comment` nodes and rows holding no token — while a blank row inside a multi-line string or template literal still counts.
 - Measured deterministically by `scripts/quality_audit.py`, invoked via `make quality-audit`: Python via stdlib `ast` counting exactly the executable-line definition above, and JS/TS via tree-sitter (Sprint 053, `0ec6616`; the JS/TS function units and size rule are in the `linter_command` JS/TS row); `sys.exit(2)` on violation, `0` clean; `--report` prints the full register.
 - The gate wiring and vendored exclusions are as stated under max_indentation above.
-- Delivered Sprint 050 (`F-049-7`, Sprint 049 correction; `docs/sprints/050-core-pipeline/IMPLEMENTATION_PLAN.md` `D1`).
 
 ### exception_handling
 
