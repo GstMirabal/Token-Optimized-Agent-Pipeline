@@ -153,3 +153,13 @@ Redact any secret value in the pasted output before recording it (`RA-09`).
 ### local_testing
 
 Isolate the test database. Default: overwrite native URLs to instantiate in RAM (`sqlite:///:memory:`). A host whose fidelity requirement cannot be met by SQLite (engine-specific column types, extensions, or query behaviour) MUST declare the deviation in a host ADR naming the required engine and the isolation mechanism it substitutes (an ephemeral database/schema per test run, torn down after) — never a shared or persistent database. Running tests against a real, shared, or persistent database without that ADR is PROHIBITED (`ADR-0016`, closes upstream `ADR-0006`).
+
+**Tests that need a real database engine are human-run** (`ADR-0029`, decisions D2 and D3). No route from the agent's sandbox to a local real database engine is approved, so for a host whose `ADR-0016` deviation requires one, the in-memory default above does not apply to those tests and the agent does not run them.
+
+| Step | Actor | Operation | Done-criterion |
+| :--- | :--- | :--- | :--- |
+| 1 | Human | Start the disposable database that the host ADR names and run the host suite for those tests in their own shell, outside the agent's session | Test output pasted into the chat |
+| 2 | Agent | Record the pasted output verbatim in the sprint log row of those tests, after redacting any secret value (`RA-09`) | Row names the command and the pasted result |
+| 3 | `Tester Agent` | Emit `RECORD` of class `testifying` (`RA-17`) for those tests, never `APPROVED`: the suite was not run in the agent's session. The `RECORD` follows section 4, row `testifying`: it does not count toward consecutive rejections and does not invoke `workflows/remediation_workflow.md`. A pasted failing result is a `charter` `REJECTED` | Gate row carries class `testifying` and verdict `RECORD`; no `APPROVED` for those tests |
+
+Tests that run on `sqlite:///:memory:` keep their normal verdict. The rule holds for the measured CLI version of `ADR-0029`; a new route needs a new ADR that supersedes it.
