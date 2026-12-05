@@ -63,8 +63,8 @@ Domain rules in `rules/` load **on demand** at these triggers only. Mirror: `con
 | **Security** | `triple_lock` | Approved Implementation Plan + Active Sprint + QA/Tester Approval + Human OK; the plan is committed **before** Phase 5. (precedents) |
 | **Context** | `token_saver` | Files >200 lines MUST NOT be fully dumped; use partial reads (offset/limit). Ladder: `rules/token_economy.md`. |
 | **Context** | `ast_skeleton` | For structural discovery on large files, run `skills/omni-context-minimizer/scripts/omni_minimizer.py` before any partial read. |
-| **Context** | `anti_amnesia` | Re-read `agents.md` and `active_state.json` at session start and after any context compaction, not after every step. |
-| **Context** | `graph_sovereignty`| Query `graphify-out/graph.json` via MCP or CLI before any full codebase research or recursive grep. |
+| **Context** | `anti_amnesia` | Read `active_state.json` at session start; re-read it and `agents.md` after context compaction, not per step. |
+| **Context** | `graph_sovereignty`| Query the graph with `python3 scripts/graph_query.py` before any full codebase research or recursive grep. |
 | **WIP Safety** | `pre_shielding` | Abort if `git status --porcelain` returns unresolved differences. |
 | **WIP Safety** | `destructive_flags` | Reject massive modifications/deletions unless the human explicitly approves (chat or Claude Code's permission prompt). |
 | **WIP Safety** | `graph_sync` | Run `venv_skillopt/bin/python -I scripts/graph_update.py` at quality check or commit, never the bare `graphify` (`rules/graphify.md`). |
@@ -103,7 +103,7 @@ Domain rules in `rules/` load **on demand** at these triggers only. Mirror: `con
 
 | Category | Rule (Key) | Value / Constraint (Value) |
 | :--- | :--- | :--- |
-| **Initialization** | `mandatory_topology` | Reject init if `/docs/` missing. Canonical sprint path: `docs/sprints/[Sprint_ID]-[Stack]-[Layer]/`. |
+| **Initialization** | `mandatory_topology` | Reject init if `/docs/` missing. Canonical sprint path: `docs/sprints/[Sprint_ID]-[Layer]-[App]/`. |
 | **Initialization** | `legacy_onboarding` | Mature project: execute **Full Reverse Engineering** and generate Walkthroughs. |
 | **Nucleus Guard** | `nucleus_neutrality` | Automatic structural scaffolding PROHIBITED if workspace is `.agents` core. |
 | **Traceability** | `state_anchor` | Context MUST be extracted from `docs/active_state.json` (Zero Coordinate). |
@@ -148,7 +148,7 @@ The normative 8-phase pipeline lives **exclusively** in `workflows/pipeline_work
 | :--- | :--- | :--- |
 | **Amendment** | `RA-01: ENVIRONMENT_VIOLATION`| On a tooling failure, MUST try one scoped fix in the isolated environment (`§3 dependencies`) before escalating, unless human-only. |
 | **Amendment** | `RA-02: LAZY_SIGNAL_PARADIGM` | See `rules/django_backend_standard.md §2 Signal Registration`. |
-| **Amendment** | `RA-03: HOTFIX_FLAT` | For CRITICAL/HIGH defects outside the sprint pipeline: branch MUST be `hotfix/[H-ID]`, never `fix/`, `feat/`, `chore/` or an IDE prefix (rename before the first substantive commit); `docs/hotfixes/[H-ID]-[Layer].md` before that commit; suffix `#[H-ID]`, no hyphen; next id follows the highest `docs/hotfixes/H-*.md`. Sanctioned exception to `RA-06`. |
+| **Amendment** | `RA-03: HOTFIX_FLAT` | For CRITICAL/HIGH defects outside the sprint pipeline: branch MUST be `hotfix/[H-ID]`, never `fix/`, `feat/`, `chore/` or an IDE prefix (rename before the first substantive commit); `docs/hotfixes/[H-ID]-[Topic].md` before that commit; suffix `#[H-ID]`, no hyphen; next id follows the highest `docs/hotfixes/H-*.md`. Sanctioned exception to `RA-06`. |
 | **Amendment** | `RA-04: FULL_DEPLOYMENT` | **Retired Sprint 046** (superseded by `RA-12`). Tombstone: `RA-05`..`RA-19` are **never renumbered**. |
 | **Amendment** | `RA-05: SPRINT_CLOSEOUT` | Mandatory update of Blueprints, Global Roadmap, Walkthroughs, and Ledger before closing. |
 | **Amendment** | `RA-06: IDENTITY_NAMING` | Standard Option B: docs MUST be named `[MODULE]_[TYPE].md` (e.g. `USERS_BLUEPRINT.md`). |
