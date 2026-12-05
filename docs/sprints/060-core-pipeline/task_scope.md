@@ -415,7 +415,7 @@ Round 49 (KI-060-24; plan `52df337`, assignments `956476c`; human decision 2026-
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Depends on | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| O-14 | `docs/sprints/060-core-pipeline/skill_assignment.md` | modify: `forge`/`none` decision per skill candidate from the O-09 evidence; a `forge` candidate enters as a re-plan row `O-NN` with its `Destination`; reconciled with O-13 (RV-37, RV-39) | low | `skill_architect` | sonnet | medium | 2798 | | O-09, O-13 | ⏳ pending |
+| O-14 | `docs/sprints/060-core-pipeline/skill_assignment.md` | modify: `forge`/`none` decision per skill candidate from the O-09 evidence; a `forge` candidate enters as a re-plan row `O-NN` with its `Destination`; reconciled with O-13 (RV-37, RV-39) | low | `skill_architect` | sonnet | medium | 2798 | | O-09, O-13 | ✅ 8ddef36 |
 
 ### Wave Z — Pipeline and closeout artifacts
 
