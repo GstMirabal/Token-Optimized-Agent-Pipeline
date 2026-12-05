@@ -421,8 +421,8 @@ Round 49 (KI-060-24; plan `52df337`, assignments `956476c`; human decision 2026-
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Depends on | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Z-01 | `docs/sprints/060-core-pipeline/SPRINT_LOG.md` | create: Phase 3 | low | `orchestrator` | sonnet | medium | 115354 | | - | ⏳ pending |
-| Z-02 | `docs/sprints/060-core-pipeline/task_scope.md` | create: Phase 4.3; created before Phase 5, not re-run in Phase 6 | low | `rule_validator` | sonnet | medium | 115354 | yes | - | ⏳ pending |
+| Z-01 | `docs/sprints/060-core-pipeline/SPRINT_LOG.md` | create: Phase 3 | low | `orchestrator` | sonnet | medium | 115354 | | - | ✅ 4cb4570 |
+| Z-02 | `docs/sprints/060-core-pipeline/task_scope.md` | create: Phase 4.3; created before Phase 5, not re-run in Phase 6 | low | `rule_validator` | sonnet | medium | 115354 | yes | - | ✅ 8304051 |
 | Z-03 | `docs/sprints/060-core-pipeline/agent_assignment.md` | create: Phase 4.1; created before Phase 5, not re-run in Phase 6; O-13 is its only later modification | low | `agent_orchestrator` | sonnet | medium | 115354 | | - | ⏳ pending |
 | Z-07 | `docs/sprints/060-core-pipeline/skill_assignment.md` | create: Phase 4.2; created before Phase 5, not re-run in Phase 6; O-14 is its only later modification | low | `skill_architect` | sonnet | medium | 115354 | | - | ⏳ pending |
 | Z-05 | `CHANGELOG.md` | modify: `[Unreleased]` | low | `doc_orchestrator` | sonnet | medium | 2798 | | - | ⏳ pending |
