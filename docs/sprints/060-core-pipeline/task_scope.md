@@ -347,15 +347,15 @@ Round 49 (KI-060-24; plan `52df337`, assignments `956476c`; human decision 2026-
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Depends on | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| I-01 | `docs/architecture/global_topology.md` | modify: rename to `GLOBAL_TOPOLOGY_MAP.md` (R1) with `git mv`; reference edits are companions of the same commit; grep of the old path returns 0 outside sealed records | low | `doc_orchestrator` | sonnet | medium | 2798 | | - | ⏳ pending |
-| I-02 | `docs/architecture/topology_map.md` | modify: rename to `TOPOLOGY_MAP.md` (R2) with `git mv`; same grep | low | `doc_orchestrator` | sonnet | medium | 2798 | | - | ⏳ pending |
-| I-03 | `docs/contracts/core/doc_orchestrator_contract.md` | modify: rename to `DOC_ORCHESTRATOR_CONTRACT.md` (R3) with `git mv`; same grep | low | `doc_orchestrator` | sonnet | medium | 2798 | | - | ⏳ pending |
-| I-04 | `docs/contracts/core/topology_mapper_contract.md` | modify: rename to `TOPOLOGY_MAPPER_CONTRACT.md` (R4) with `git mv`; same grep | low | `doc_orchestrator` | sonnet | medium | 2798 | | - | ⏳ pending |
-| I-05 | `docs/contracts/core/topology_scaffolder_contract.md` | modify: rename to `TOPOLOGY_SCAFFOLDER_CONTRACT.md` (R5) with `git mv`; same grep | low | `doc_orchestrator` | sonnet | medium | 2798 | | - | ⏳ pending |
-| I-06 | `docs/audits/TOKEN_ECONOMY_AUDIT-documentation-standard.md` | modify: rename to `TOKEN_ECONOMY_DOCUMENTATION_STANDARD_AUDIT.md` (R6) with `git mv`; same grep | low | `doc_orchestrator` | sonnet | medium | 2798 | | - | ⏳ pending |
-| I-07 | `docs/audits/SKILLOPT_TRANSITIVE_CLOSURE.md` | modify: rename to `SKILLOPT_TRANSITIVE_CLOSURE_AUDIT.md` (R7) with `git mv`; same grep | low | `doc_orchestrator` | sonnet | medium | 2798 | | - | ⏳ pending |
-| I-08 | `docs/audits/THIRD_PARTY_PROVENANCE_TODO.md` | modify: rename to `THIRD_PARTY_PROVENANCE_REGISTER.md` (R8) with `git mv`; same grep | low | `doc_orchestrator` | sonnet | medium | 2798 | | - | ⏳ pending |
-| I-09 | `docs/plans/027-autonomy-posture-DRAFT.md` | modify: rename to `AUTONOMY_POSTURE_PLAN.md` (R9) with `git mv`; same grep | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | - | ⏳ pending |
+| I-01 | `docs/architecture/global_topology.md` | modify: rename to `GLOBAL_TOPOLOGY_MAP.md` (R1) with `git mv`; reference edits are companions of the same commit; grep of the old path returns 0 outside sealed records | low | `doc_orchestrator` | sonnet | medium | 2798 | | - | ✅ `54bd8b3` |
+| I-02 | `docs/architecture/topology_map.md` | modify: rename to `TOPOLOGY_MAP.md` (R2) with `git mv`; same grep | low | `doc_orchestrator` | sonnet | medium | 2798 | | - | ✅ `7fdf828` |
+| I-03 | `docs/contracts/core/doc_orchestrator_contract.md` | modify: rename to `DOC_ORCHESTRATOR_CONTRACT.md` (R3) with `git mv`; same grep | low | `doc_orchestrator` | sonnet | medium | 2798 | | - | ✅ `9dd2245` |
+| I-04 | `docs/contracts/core/topology_mapper_contract.md` | modify: rename to `TOPOLOGY_MAPPER_CONTRACT.md` (R4) with `git mv`; same grep | low | `doc_orchestrator` | sonnet | medium | 2798 | | - | ✅ `289fb29` |
+| I-05 | `docs/contracts/core/topology_scaffolder_contract.md` | modify: rename to `TOPOLOGY_SCAFFOLDER_CONTRACT.md` (R5) with `git mv`; same grep | low | `doc_orchestrator` | sonnet | medium | 2798 | | - | ✅ `a6fa485` |
+| I-06 | `docs/audits/TOKEN_ECONOMY_AUDIT-documentation-standard.md` | modify: rename to `TOKEN_ECONOMY_DOCUMENTATION_STANDARD_AUDIT.md` (R6) with `git mv`; same grep | low | `doc_orchestrator` | sonnet | medium | 2798 | | - | ✅ `40d47cf` |
+| I-07 | `docs/audits/SKILLOPT_TRANSITIVE_CLOSURE.md` | modify: rename to `SKILLOPT_TRANSITIVE_CLOSURE_AUDIT.md` (R7) with `git mv`; same grep | low | `doc_orchestrator` | sonnet | medium | 2798 | | - | ✅ `26bdb7a` |
+| I-08 | `docs/audits/THIRD_PARTY_PROVENANCE_TODO.md` | modify: rename to `THIRD_PARTY_PROVENANCE_REGISTER.md` (R8) with `git mv`; same grep | low | `doc_orchestrator` | sonnet | medium | 2798 | | - | ✅ `8def7c1` |
+| I-09 | `docs/plans/027-autonomy-posture-DRAFT.md` | modify: rename to `AUTONOMY_POSTURE_PLAN.md` (R9) with `git mv`; same grep | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | - | ✅ `e3f8000` |
 
 ### Wave J — Audits
 
