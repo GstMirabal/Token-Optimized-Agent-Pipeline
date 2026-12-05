@@ -19,7 +19,7 @@ Mode: **claude-code**, `delegation_mode: native` — the
 Values: `host:.claude/agents/` (default), `profile:<path>`, `nucleus:PR`.
 Units that do not create a profile use `N/A`.
 
-No agent profile is authored in Phase 4.1: all 204 Work rows are staffed from the 14 existing profiles in `agents/`, and forging a profile is decided after O-09 records its evidence, by this file and `skill_assignment.md` under D17 (`## Candidates`, RV-20). Every `Destination` is `N/A`. The `fix` operations of the plan (B-01, G-01, G-02) are recorded as `modify`; the `rename` operations of I-01…I-09 (`git mv`) are recorded as `modify` with the pre-rename path as Target.
+No agent profile is authored in Phase 4.1: all 214 Work rows are staffed from the 14 existing profiles in `agents/`, and forging a profile is decided after O-09 records its evidence, by this file and `skill_assignment.md` under D17 (`## Candidates`, RV-20). Every `Destination` is `N/A`. The `fix` operations of the plan (B-01, G-01, G-02) are recorded as `modify`; the `rename` operations of I-01…I-09 (`git mv`) are recorded as `modify` with the pre-rename path as Target.
 
 ---
 
@@ -363,9 +363,19 @@ New names (D10): I-01 `GLOBAL_TOPOLOGY_MAP.md`; I-02 `TOPOLOGY_MAP.md`; I-03 `DO
 | J-23 | `docs/guides/AUTONOMY_POSTURE_GUIDE.md` | modify | parallel | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | J-24 | `docs/guides/RULE_PRECEDENTS_GUIDE.md` | modify | parallel | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | J-26 | `docs/sprints/core/pipeline/README.md` | modify | parallel | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| J-27 | `docs/decisions/ADR-0009-implementer-role.md` | modify | parallel | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| J-28 | `agents/agent_orchestrator.md` | modify | parallel | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| J-29 | `agents/doc_orchestrator.md` | modify | parallel | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| J-30 | `agents/git_sync_agent.md` | modify | parallel | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| J-31 | `agents/orchestrator.md` | modify | parallel | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| J-32 | `agents/principal_agent.md` | modify | parallel | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| J-33 | `agents/rule_validator.md` | modify | parallel | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| J-34 | `agents/skill_architect.md` | modify | parallel | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| J-35 | `agents/token_economy_agent.md` | modify | parallel | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| J-36 | `agents/topology_mapper.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | J-25 | `docs/plans/README.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 
-Staffing of J-03..J-26 (D11 re-plan; J-26 added by the round 90 fixes, RV-476, human decision 2026-12-05): the proposals of `PROMPT_AUDIT_REPORT-060.md` assign J-03..J-05 to `implementer_agent`, whose `write_scope` (`agents/implementer_agent.md` line 20) keeps `agents.md`, `rules/`, `workflows/` and `agents/` PROHIBITED, so those subjects go to `rule_validator` (`agents.md`, as F-01) and `doc_orchestrator` (`rules/`, `workflows/`, `agents/`, guides, as Q-20, T-04, M-17); `implementer_agent` keeps `config/` and `scripts/` (J-19..J-22). J-25 runs last because it carries the repository-wide closure grep of PA-03.
+Staffing of J-03..J-36 (D11 re-plan; J-26 added by the round 90 fixes, RV-476; J-27..J-36 by the round 91 fixes, RV-484 and RV-485, all `doc_orchestrator`, as M-21 for its own profile, human decision 2026-12-05): the proposals of `PROMPT_AUDIT_REPORT-060.md` assign J-03..J-05 to `implementer_agent`, whose `write_scope` (`agents/implementer_agent.md` line 20) keeps `agents.md`, `rules/`, `workflows/` and `agents/` PROHIBITED, so those subjects go to `rule_validator` (`agents.md`, as F-01) and `doc_orchestrator` (`rules/`, `workflows/`, `agents/`, guides, as Q-20, T-04, M-17); `implementer_agent` keeps `config/` and `scripts/` (J-19..J-22). J-25 runs last because it carries the repository-wide closure grep of PA-03.
 
 ### Wave Z — Pipeline and closeout artifacts
 
