@@ -2,7 +2,11 @@
 
 import io
 import json
+import os
+import ssl
+import subprocess
 import sys
+import types
 import urllib.error
 from pathlib import Path
 from typing import Self
@@ -114,7 +118,7 @@ def _adv(ghsa: str, package: str) -> dict[str, object]:
 def _fallback(github: object, calls: list[str] | None = None) -> object:
     """Build a urlopen stub: OSV is down, GitHub answers `github(url)`."""
 
-    def opener(request: object, timeout: float = 0) -> GhResponse:
+    def opener(request: object, timeout: float = 0, context: object = None) -> GhResponse:
         url = request.full_url  # type: ignore[attr-defined]
         if "osv.dev" in url:
             raise urllib.error.URLError("refused")
@@ -222,3 +226,136 @@ def test_rate_limit_is_two(tmp_path: Path, capsys: pytest.CaptureFixture[str], c
     err = urllib.error.HTTPError(cda.GITHUB_URL, code, "limit", {}, None)  # type: ignore[arg-type]
     assert _run_gh(tmp_path, "alpha==1.0\n", lambda u: err) == 2
     assert "rate limited" in capsys.readouterr().err
+
+
+# CA source (Y-01, D27): simulated paths, environment and certifi; no network.
+
+SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "check_dependency_advisories.py"
+
+
+def _paths(cafile: Path | None, capath: Path | None) -> types.SimpleNamespace:
+    return types.SimpleNamespace(
+        cafile=str(cafile) if cafile else None, capath=str(capath) if capath else None
+    )
+
+
+@pytest.fixture
+def clean_env(monkeypatch: pytest.MonkeyPatch) -> pytest.MonkeyPatch:
+    monkeypatch.delenv("SSL_CERT_FILE", raising=False)
+    monkeypatch.delenv("SSL_CERT_DIR", raising=False)
+    return monkeypatch
+
+
+def _fake_certifi(monkeypatch: pytest.MonkeyPatch, bundle: str = "/fake/cacert.pem") -> None:
+    module = types.ModuleType("certifi")
+    module.where = lambda: bundle  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "certifi", module)
+
+
+def _no_certifi(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(sys.modules, "certifi", None)  # the import raises ImportError
+
+
+@pytest.mark.parametrize("name", ["SSL_CERT_FILE", "SSL_CERT_DIR"])
+def test_env_variable_selects_env(clean_env: pytest.MonkeyPatch, name: str) -> None:
+    clean_env.setenv(name, "/anywhere")
+    assert cda.select_ca_source() == "env"
+    assert cda.build_context("env") is None
+
+
+def test_existing_cafile_is_system(clean_env: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    bundle = tmp_path / "cert.pem"
+    bundle.write_text("x", encoding="utf-8")
+    clean_env.setattr(cda.ssl, "get_default_verify_paths", lambda: _paths(bundle, None))
+    assert cda.select_ca_source() == "system"
+
+
+def test_capath_with_entries_is_system(clean_env: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    capath = tmp_path / "certs"
+    capath.mkdir()
+    (capath / "abc.0").write_text("x", encoding="utf-8")
+    clean_env.setattr(cda.ssl, "get_default_verify_paths", lambda: _paths(tmp_path / "none.pem", capath))
+    assert cda.select_ca_source() == "system"
+
+
+def test_empty_capath_falls_to_certifi(clean_env: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    capath = tmp_path / "certs"
+    capath.mkdir()
+    clean_env.setattr(cda.ssl, "get_default_verify_paths", lambda: _paths(tmp_path / "none.pem", capath))
+    _fake_certifi(clean_env)
+    assert cda.select_ca_source() == "certifi"
+
+
+def test_certifi_context_carries_its_cafile(clean_env: pytest.MonkeyPatch) -> None:
+    clean_env.setattr(cda.ssl, "get_default_verify_paths", lambda: _paths(None, None))
+    _fake_certifi(clean_env, "/fake/cacert.pem")
+    seen: dict[str, object] = {}
+
+    def create(**kwargs: object) -> str:
+        seen.update(kwargs)
+        return "ctx"
+
+    clean_env.setattr(cda.ssl, "create_default_context", create)
+    assert cda.select_ca_source() == "certifi"
+    assert cda.build_context("certifi") == "ctx"
+    assert seen == {"cafile": "/fake/cacert.pem"}
+
+
+def test_no_store_no_certifi_is_none(clean_env: pytest.MonkeyPatch) -> None:
+    clean_env.setattr(cda.ssl, "get_default_verify_paths", lambda: _paths(None, None))
+    _no_certifi(clean_env)
+    assert cda.select_ca_source() == "none"
+    assert cda.build_context("none") is None
+
+
+def test_none_names_the_reason_on_tls_error(
+    clean_env: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    clean_env.setattr(cda.ssl, "get_default_verify_paths", lambda: _paths(None, None))
+    _no_certifi(clean_env)
+    error = urllib.error.URLError(ssl.SSLCertVerificationError("unable to get local issuer"))
+
+    def refuse(*args: object, **kwargs: object) -> None:
+        raise error
+
+    clean_env.setattr(cda.urllib.request, "urlopen", refuse)
+    assert cda.main(["--check", "--root", str(_root(tmp_path))]) == 2
+    captured = capsys.readouterr()
+    assert captured.out.splitlines()[0] == "ca: none"
+    assert cda.NO_CA_HINT in captured.err
+
+
+def test_verification_is_never_disabled() -> None:
+    text = SCRIPT.read_text(encoding="utf-8")
+    assert "CERT_NONE" not in text
+    assert "check_hostname" not in text
+
+
+def test_failing_run_prints_ca_first_in_merged_output(tmp_path: Path) -> None:
+    """Subprocess with stdout and stderr merged; urlopen fails through a sitecustomize."""
+    hook = tmp_path / "hook"
+    hook.mkdir()
+    (hook / "sitecustomize.py").write_text(
+        "import urllib.error\n"
+        "import urllib.request\n"
+        "def _down(*a, **k):\n"
+        "    raise urllib.error.URLError('stubbed: no network')\n"
+        "urllib.request.urlopen = _down\n",
+        encoding="utf-8",
+    )
+    root = tmp_path / "root"
+    root.mkdir()
+    _root(root, "alpha==1.0\n")
+    done = subprocess.run(
+        [sys.executable, str(SCRIPT), "--check", "--root", str(root)],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        env={**os.environ, "PYTHONPATH": str(hook)},
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    lines = done.stdout.splitlines()
+    assert done.returncode == 2
+    assert lines[0].startswith("ca: ")
+    assert any(line.startswith("[FAIL]") for line in lines[1:])

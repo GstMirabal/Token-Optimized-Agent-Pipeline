@@ -8,7 +8,15 @@ malformed answer) it falls back to the GitHub advisory database,
 `GET https://api.github.com/advisories`, unauthenticated, in batches of 100
 `affects` entries. GitHub's coverage against OSV is not measured; CI keeps
 querying OSV as the reference source. Every run prints its source line.
-Standard library only.
+Standard library only (`certifi` is imported only as a last-resort CA source).
+
+CA source (KI-060-39, D27): the first output line of every run, printed before
+any request, is `ca: <source>`. `env` when `SSL_CERT_FILE` or `SSL_CERT_DIR` is
+set (OpenSSL reads them, the context is unchanged); `system` when the default
+`cafile` exists or the default `capath` has entries; `certifi` when neither
+holds and `certifi` imports (its bundle feeds the TLS context); `none` when no
+store exists, and a TLS failure then names the missing store. Verification is
+never disabled.
 
 Fail-closed (`agents.md §1 fail_closed_claims`): a network failure of both
 sources, a malformed answer, a GitHub rate limit, the 25 s fallback deadline,
@@ -31,7 +39,9 @@ Exit codes:
 import argparse
 import json
 import logging
+import os
 import re
+import ssl
 import sys
 import time
 import urllib.error
@@ -57,6 +67,61 @@ NEXT_LINK_RE = re.compile(r'<([^>]+)>\s*;\s*rel="next"')
 PIN_RE = re.compile(
     r"^([A-Za-z0-9][A-Za-z0-9._-]*(?:\[[^\]]*\])?)\s*==\s*([A-Za-z0-9][A-Za-z0-9._+!-]*)"
 )
+
+
+NO_CA_HINT = "no CA store: set SSL_CERT_FILE or install certifi"
+# Mutable holder set once by `run`: the TLS context (None keeps urllib's default)
+# and the CA source name that error reasons consult.
+TLS: dict[str, object] = {"context": None, "source": "system"}
+
+
+def _dir_has_entries(path: str | None) -> bool:
+    return bool(path) and os.path.isdir(str(path)) and bool(os.listdir(str(path)))
+
+
+def select_ca_source() -> str:
+    """Pick where the TLS trust anchors come from.
+
+    Returns:
+        `env`, `system`, `certifi` or `none`, in that order of preference.
+    """
+    if os.environ.get("SSL_CERT_FILE") or os.environ.get("SSL_CERT_DIR"):
+        return "env"
+    paths = ssl.get_default_verify_paths()
+    if (paths.cafile and os.path.isfile(paths.cafile)) or _dir_has_entries(paths.capath):
+        return "system"
+    try:
+        import certifi  # noqa: F401  # optional, imported only when no store exists
+    except ImportError as exc:
+        LOGGER.error("no CA store and certifi is not importable: %s", exc)
+        return "none"
+    return "certifi"
+
+
+def build_context(source: str) -> ssl.SSLContext | None:
+    """Build the TLS context for a CA source.
+
+    Args:
+        source: Value returned by `select_ca_source`.
+
+    Returns:
+        A verifying context holding the `certifi` bundle for `certifi`, else
+        None (urllib then uses its default verifying context).
+    """
+    if source != "certifi":
+        return None
+    import certifi
+
+    return ssl.create_default_context(cafile=certifi.where())
+
+
+def _reason(exc: BaseException) -> str:
+    """Describe a request failure, naming the missing CA store when it applies."""
+    text = str(exc)
+    inner = getattr(exc, "reason", exc)
+    if TLS["source"] == "none" and isinstance(inner, ssl.SSLError):
+        return f"{text} ({NO_CA_HINT})"
+    return text
 
 
 class Pin(NamedTuple):
@@ -153,10 +218,12 @@ def query_osv(pins: list[Pin]) -> list[list[str]]:
     )
     try:
         # OSV_URL is a constant https URL, so B310 (custom schemes) cannot apply.
-        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:  # nosec B310
+        with urllib.request.urlopen(  # nosec B310
+            request, timeout=TIMEOUT_SECONDS, context=TLS["context"]
+        ) as response:
             payload = json.loads(response.read().decode("utf-8"))
     except OSError as exc:
-        raise OsvNetworkError(str(exc)) from exc
+        raise OsvNetworkError(_reason(exc)) from exc
     except ValueError as exc:
         raise AdvisoryError(f"OSV request failed: {exc}") from exc
     return parse_results(payload, len(pins))
@@ -272,14 +339,16 @@ def _get_page(url: str, timeout: float) -> tuple[object, str]:
     request = urllib.request.Request(url, headers=GITHUB_HEADERS)
     try:
         # url starts with the constant https GITHUB_URL, so B310 cannot apply.
-        with urllib.request.urlopen(request, timeout=timeout) as response:  # nosec B310
+        with urllib.request.urlopen(  # nosec B310
+            request, timeout=timeout, context=TLS["context"]
+        ) as response:
             body = json.loads(response.read().decode("utf-8"))
             link = response.headers.get("Link") or ""
     except urllib.error.HTTPError as exc:
         kind = "rate limited" if exc.code in (403, 429) else "request failed"
         raise AdvisoryError(f"GitHub advisory database {kind}: HTTP {exc.code}") from exc
     except (OSError, ValueError) as exc:
-        raise AdvisoryError(f"GitHub advisory database request failed: {exc}") from exc
+        raise AdvisoryError(f"GitHub advisory database request failed: {_reason(exc)}") from exc
     return body, str(link)
 
 
@@ -405,7 +474,11 @@ def run(root: Path) -> int:
     Returns:
         0 when clean, 2 on any advisory or failure.
     """
+    source = select_ca_source()
+    print(f"ca: {source}", flush=True)
     try:
+        TLS["context"] = build_context(source)
+        TLS["source"] = source
         pins = collect_pins(root)
         ids, header = lookup(pins)
     except AdvisoryError as exc:
