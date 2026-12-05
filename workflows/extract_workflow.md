@@ -24,4 +24,4 @@ Heuristic distillation and index-only memory update. Distinct from `close_workfl
 | **5. Handoff** | `close_handoff` | Return control to `DevOps Agent` / `close_workflow.md` for the physical `/memory/` wipe — this workflow only decides *what* survives into the index, it never itself performs the destructive purge. |
 
 ---
-*Reconstructed for the Pipeline — restores the component listed in `docs/architecture/topology_map.md` ("Heuristic distillation and domain-isolated memory update") using the current §4 memory rules and the current flat `memory_index.json` schema (v4.0.0).*
+*Reconstructed for the Pipeline — restores the component listed in `docs/architecture/TOPOLOGY_MAP.md` ("Heuristic distillation and domain-isolated memory update") using the current §4 memory rules and the current flat `memory_index.json` schema (v4.0.0).*
