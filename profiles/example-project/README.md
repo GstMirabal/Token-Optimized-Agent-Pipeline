@@ -35,4 +35,4 @@ The profile directory MUST contain the same layout: `agents/`, optional `skills/
 ## Governance
 - Profile contents follow the same governance ruleset (`agents.md`) as the core framework.
 - New project-specific learning goes into a profile like this one (or a new `profiles/[name]/`), never into the framework's core `rules/`, `agents/`, or `skills/` (`agents.md §3 topological_order`).
-- **Real, production project profiles are not committed to this public repo.** See `RA-15` (`agents.md §7`) and `docs/audits/THIRD_PARTY_PROVENANCE_TODO.md` for why.
+- **Real, production project profiles are not committed to this public repo.** See `RA-15` (`agents.md §7`) and `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` for why.

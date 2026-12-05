@@ -15,4 +15,4 @@ This repository is distributed under the MIT License (`LICENSE.txt`), except for
 | `skills/seo/` | MIT | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) — the `web-quality-skills` named in the skill's `author` field. |
 | `skills/accessibility/` | MIT | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills). |
 
-For vendored skills whose license/provenance is **not yet verified**, see `docs/audits/THIRD_PARTY_PROVENANCE_TODO.md` — those are tracked separately and are not covered by this notice.
+For vendored skills whose license/provenance is **not yet verified**, see `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` — those are tracked separately and are not covered by this notice.
