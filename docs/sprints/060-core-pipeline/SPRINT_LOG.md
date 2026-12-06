@@ -105,6 +105,7 @@ escape token: write the literal lowercase word `escape` in the Notes cell of a
 | Gate | Round | Verdict | Class | Severity | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | QA | 1 | REJECTED | instructing | S2 | check_fix_reproduces exit 2 in repo (worktree add refused), rerun from a $TMPDIR clone with --repo/--python: exit 0, 15 fix(, 0 violations; check_remediation_chain 0 (chains: 0); graph_battery 0; ruff 0; quality-audit 0; make verify 0 (2312 passed); task_scope/sprint_refs/gate_log 0. Findings: R1-01 S2, R1-02 S2, R1-03 S3, R1-04 S3. |
+| QA | 2 | APPROVED |  | none | Scope 63411e9..cde48ca + R1-01/R1-02 fixes. check_fix_reproduces --range 435281e..HEAD 0 in repo, sandboxed (16 fix(, 0 violations, no ERROR); check_remediation_chain 0 (chains: 0); graph_battery 0; pytest test_check_fix_reproduces 0 (46 passed); ruff 0; quality-audit 0; make verify 0 (2313 passed); task_scope/sprint_refs/gate_log 0. No findings. |
 
 The Notes cell holds at most 400 characters: commands and exits, finding ids,
 counts. Each S0-S2 finding gets one row below, whose `Check` is the command that
