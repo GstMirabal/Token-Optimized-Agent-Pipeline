@@ -15,13 +15,13 @@ After writing this file, run:
 
 `rules/skills_and_integrations.md §1`:
 
-The plan has 216 Work rows. Under D17 the ladder is opened per candidate, not per
+The plan has 217 Work rows. Under D17 the ladder is opened per candidate, not per
 unit: a unit can be served by the standard library or an edit (so P1 always
 resolves it) and still belong to a recurring capability worth packaging. Section 2
-resolves the 216 units; `## Candidates` decides the 8 candidates with
+resolves the 217 units; `## Candidates` decides the 8 candidates with
 criteria (a) and (b) of D17, and records the ladder trail of each.
 
-Result for the 216 units: P1 resolves every unit with a tool already present in
+Result for the 217 units: P1 resolves every unit with a tool already present in
 `skills/`, the Python standard library, `git`/`make`/`openssl`/`ssh-keygen`/
 `venv_skillopt/bin/python`, `"$TMPDIR/venv_quality/bin/python"`, or an edit of an existing file. The plan's Dependencies
 table adds no package. Result for the 8 candidates: P1 resolves 6 (`none`, nearest skill named in Reason); 2 (C1, C2) go
@@ -29,7 +29,7 @@ through P1, P2 and P3 with no match. O-14 decides all 8 as `none` from `docs/aud
 
 | Rung | Source | Result | Evidence |
 | :--- | :--- | :--- | :--- |
-| P1 | `skills/manifest_skills.json` | hit for 216 of 216 units (section 2) and 6 of 8 candidates; partial or no match for C1 and C2 | `skills/manifest_skills.json` lists `python-quality-auditor`, `env-shielding-auditor`, `omni-context-minimizer`, `compliance-checker`, `token-saver-auditor`, `mass-standardizer`, `topology-monitor`, `graphify`; the seven script-bearing skills have their script on disk (`graphify` is a knowledge skill without `scripts/`); `grep -rli sandbox skills/*/SKILL.md` returns 0 files; the `graphify` skill queries by natural-language question, not by symbol with edge direction |
+| P1 | `skills/manifest_skills.json` | hit for 217 of 217 units (section 2) and 6 of 8 candidates; partial or no match for C1 and C2 | `skills/manifest_skills.json` lists `python-quality-auditor`, `env-shielding-auditor`, `omni-context-minimizer`, `compliance-checker`, `token-saver-auditor`, `mass-standardizer`, `topology-monitor`, `graphify`; the seven script-bearing skills have their script on disk (`graphify` is a knowledge skill without `scripts/`); `grep -rli sandbox skills/*/SKILL.md` returns 0 files; the `graphify` skill queries by natural-language question, not by symbol with edge direction |
 | P2 | `autoskills-3rd` | reached for C1 and C2 by reading only; no match | `skills/autoskills-3rd/SKILL.md` and `package.json`: a stack scanner that writes a discovery file; `node_modules/` is absent, so running it needs `pnpm install` (section 4); its description names no graph-query or sandbox-measurement capability |
 | P3 | `https://skills.sh/` (WebSearch/WebFetch; simulated JSON allowed in tests) | reached for C1 and C2; WebSearch/WebFetch denied by `permissions.deny`, `curl` refused by the network allowlist, no result | `## Candidates`, "P3 search log" |
 | P4 | Three-File Standard at Destination | not reached | no candidate has an arm B (`CAPABILITY_EVALUATION_REPORT-060.md` section 4.2); all 8 decisions are `none`; nothing was built |
@@ -247,6 +247,7 @@ with `<bool>` replaced by the real value. No HTTP in `make verify`.
 | Z-06 | none | N/A | P1: roadmap edit |
 | Q-28 | `python-quality-auditor` | N/A | P1 hit (D29): `fix` of a stdlib script with a paired test (a temporary local clone replaces `git worktree add`), as Y-01 and W-01; no credential is read or printed, so `env-shielding-auditor` is not assigned |
 | Q-29 | none | N/A | P1: one sentence in an agent profile (D29), as J-28..J-36; `grep` and `make verify` are the checks, no skill applies |
+| Q-30 | none | N/A | P1: ledger edit (D29, RV-490), as Z-05; `git cat-file -t`, `check_changelog_tags.py` and `make verify` are the checks, no skill applies |
 
 `Destination` for a forged skill: `host:.claude/skills/<name>/` (default),
 `profile:<path>`, or `nucleus:PR`. Writing under `.agents/skills/` from a
@@ -267,10 +268,10 @@ Applies D17 from the plan text (the template gains this table in O-06).
 
 Unit O-14 wrote the decision per candidate from `docs/audits/CAPABILITY_EVALUATION_REPORT-060.md` (O-09), section 4.2 and section 5 (line 243: "No arm B can exist in Sprint 060 for any candidate"). All 8 decisions are `none`: no candidate has an arm B, so none meets the A/B of 30 % or more fewer `fresh` tokens that `forge` requires. No `forge` decision exists, so no re-plan row `O-NN` and no Destination is written. C6 (`claude/settings.hooks.json`) is reconciled with the agent candidate for the same file in `agent_assignment.md` (O-13) in its Reason cell (RV-37, RV-39).
 
-Re-measurement by O-14 (2026-12-05, `grep -cE '^\| [A-Z]-[0-9]{2} \|' P` = 214; 216 after the KI-060-42 re-plan, D29): the counts below are anchored to the `E` pattern (rows that start with a unit id) and keep the unanchored match inside the row, the pattern each Evidence cell states; where the O-09 report or O-13 measure the same count with a File-column anchor, both values are given.
+Re-measurement by O-14 (2026-12-05, `grep -cE '^\| [A-Z]-[0-9]{2} \|' P` = 214; 217 after the KI-060-42 re-plan, D29, and the round 92 fixes): the counts below are anchored to the `E` pattern (rows that start with a unit id) and keep the unanchored match inside the row, the pattern each Evidence cell states; where the O-09 report or O-13 measure the same count with a File-column anchor, both values are given.
 
 Notation: `P` = `docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md`; `E` =
-`grep -E '^\| [A-Z]-[0-9]{2} \|' P` (216 lines after the KI-060-42 re-plan, D29, which adds Q-28 and Q-29; 214 lines after the round 91 fixes, which add J-27..J-36 (RV-484, RV-485); 204 lines after the J re-plan, D11, which adds J-03..J-26 (RV-477); 180 lines after the KI-060-39 and KI-060-40 re-plan, D27 and D28, which adds Y-01 and Y-02; 178 lines after the KI-060-38 re-plan, D26, which adds X-01, X-03 and X-02; 175 lines after the KI-060-37 re-plan, D24 and D25, which adds V-01, V-02 and W-01..W-03; 170 lines after the round 77 re-plan of D23, which adds D-16; 169 after the fourth KI-060-36 decision, D23, which adds D-11..D-15; 164 after the third KI-060-36 decision, which adds D-09 and D-10; 162 after the second KI-060-36 decision, which adds D-08; 161 after the KI-060-36 re-plan, which retires D-02 and adds D-06 and D-07; 160 after the KI-060-35 re-plan, which moves L-06 to Sprint 061 and adds L-07..L-11; 156 after the KI-060-34 re-plan, which adds M-20 and M-21; 154 after the KI-060-33 re-plan, which moves M-05 to Sprint 061; 155 after the round 63 fixes, which add Q-27; 154 after the round 62 fixes, which add Q-26; 153 after the KI-060-31 re-plan, which adds Q-20..Q-25; 147 after the round 60 fixes, which add M-19, RV-283; 146 after the KI-060-30 re-plan; `grep -c` reproduces it); `Q<n>` =
+`grep -E '^\| [A-Z]-[0-9]{2} \|' P` (217 lines after the round 92 fixes, which add Q-30 (RV-490); 216 lines after the KI-060-42 re-plan, D29, which adds Q-28 and Q-29; 214 lines after the round 91 fixes, which add J-27..J-36 (RV-484, RV-485); 204 lines after the J re-plan, D11, which adds J-03..J-26 (RV-477); 180 lines after the KI-060-39 and KI-060-40 re-plan, D27 and D28, which adds Y-01 and Y-02; 178 lines after the KI-060-38 re-plan, D26, which adds X-01, X-03 and X-02; 175 lines after the KI-060-37 re-plan, D24 and D25, which adds V-01, V-02 and W-01..W-03; 170 lines after the round 77 re-plan of D23, which adds D-16; 169 after the fourth KI-060-36 decision, D23, which adds D-11..D-15; 164 after the third KI-060-36 decision, which adds D-09 and D-10; 162 after the second KI-060-36 decision, which adds D-08; 161 after the KI-060-36 re-plan, which retires D-02 and adds D-06 and D-07; 160 after the KI-060-35 re-plan, which moves L-06 to Sprint 061 and adds L-07..L-11; 156 after the KI-060-34 re-plan, which adds M-20 and M-21; 154 after the KI-060-33 re-plan, which moves M-05 to Sprint 061; 155 after the round 63 fixes, which add Q-27; 154 after the round 62 fixes, which add Q-26; 153 after the KI-060-31 re-plan, which adds Q-20..Q-25; 147 after the round 60 fixes, which add M-19, RV-283; 146 after the KI-060-30 re-plan; `grep -c` reproduces it); `Q<n>` =
 the same plan file of sprint `05<n>-core-pipeline`.
 
 | Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
