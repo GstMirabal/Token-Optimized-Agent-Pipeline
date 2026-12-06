@@ -2,7 +2,7 @@
 
 The ``Repro:`` trailer on a ``fix(`` commit is only a claim (``hooks/on_commit.py``).
 This script observes it: for each ``fix(`` commit that touches a source file it
-creates a temporary worktree at the parent and at the commit, copies the
+creates a temporary clone at the parent and at the commit, copies the
 commit's version of the named test files into each, runs pytest, and requires
 exit code EXACTLY 1 on the parent and 0 at the commit. A collection or usage
 error on the parent (pytest exit 2/3/4/5) is not a reproduction.
@@ -12,7 +12,7 @@ JS/TS test ids (``.js .jsx .ts .tsx .mjs .cjs``) are replayed the same way with
 the JUnit XML: a ``<failure>`` is a reproduction; an ``<error>``, a missing or
 unreadable report, or no executed testcase is a setup error (``WRONG_FAILURE``
 on the parent). The main checkout's ``node_modules`` is symlinked into the
-worktree; without it, or without ``pnpm`` on PATH, the verdict is
+temporary clone; without it, or without ``pnpm`` on PATH, the verdict is
 ``UNREPLAYED`` naming the missing piece. The nucleus ships no JS dependency.
 
 Verdicts: OK, MANUAL, MISSING_TRAILER, UNREPLAYED, PASSES_ON_PARENT,
@@ -102,7 +102,7 @@ def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
     """Run git in ``repo`` and capture text output.
 
     Args:
-        repo: Repository (or worktree) directory used as cwd.
+        repo: Repository (or temporary clone) directory used as cwd.
         *args: Arguments after ``git``.
 
     Returns:
@@ -172,46 +172,48 @@ def parse_trailers(message: str) -> list[str]:
     return [c.claim for c in _parse_claims(message)]
 
 
-class WorktreeError(RuntimeError):
-    """``git worktree add`` was refused; carries the first stderr line."""
+class CloneError(RuntimeError):
+    """``git clone`` or the detached checkout was refused; carries the first stderr line."""
 
 
 @contextlib.contextmanager
-def worktree(repo: Path, rev: str) -> Iterator[Path]:
-    """Provide a detached temporary worktree, always removed afterwards.
+def temp_clone(repo: Path, rev: str) -> Iterator[Path]:
+    """Provide a detached temporary clone, always removed afterwards.
+
+    The clone shares the repository's objects (``git clone --shared``), so
+    nothing is written under the repository's ``.git``.
 
     Args:
         repo: Repository directory.
         rev: Revision to check out detached.
 
     Yields:
-        The worktree directory.
+        The clone directory.
 
     Raises:
-        WorktreeError: If the worktree cannot be created.
+        CloneError: If the clone or the checkout cannot be created.
     """
     base = Path(tempfile.mkdtemp(prefix="fix-repro-"))
     path = base / "wt"
     try:
-        added = _git(repo, "worktree", "add", "--detach", str(path), rev)
-        if added.returncode != 0:
-            lines = added.stderr.strip().splitlines()
-            raise WorktreeError(lines[0] if lines else f"exit {added.returncode}")
+        cloned = _git(repo, "clone", "--shared", "--no-checkout", "--quiet", str(repo), str(path))
+        if cloned.returncode == 0:
+            cloned = _git(path, "checkout", "--detach", "--quiet", rev)
+        if cloned.returncode != 0:
+            lines = cloned.stderr.strip().splitlines()
+            raise CloneError(lines[0] if lines else f"exit {cloned.returncode}")
         yield path
     finally:
-        _git(repo, "worktree", "remove", "--force", str(path))
-        _git(repo, "worktree", "prune")
-        try:
-            base.rmdir()
-        except OSError as exc:
-            LOG.warning("temporary directory %s not removed: %s", base, exc)
+        shutil.rmtree(base, ignore_errors=True)
+        if base.exists():
+            LOG.warning("temporary directory %s not removed", base)
 
 
 def run_pytest(cwd: Path, test_ids: list[str]) -> tuple[int, int]:
     """Run pytest on the given ids and return its exit code and error count.
 
     Args:
-        cwd: Worktree used as working directory.
+        cwd: Temporary clone used as working directory.
         test_ids: Pytest node ids or file paths.
 
     Returns:
@@ -278,12 +280,12 @@ def runner_problem(interpreter: str) -> str | None:
 
 
 def _copy_tests(repo: Path, commit: str, wt: Path, test_ids: list[str]) -> None:
-    """Copy the commit's version of each named test file into a worktree.
+    """Copy the commit's version of each named test file into a temporary clone.
 
     Args:
         repo: Repository directory.
         commit: Commit supplying the file contents.
-        wt: Destination worktree.
+        wt: Destination temporary clone.
         test_ids: Test ids from the trailers.
 
     Raises:
@@ -299,18 +301,18 @@ def _copy_tests(repo: Path, commit: str, wt: Path, test_ids: list[str]) -> None:
 
 
 def replay(repo: Path, commit: str, rev: str, test_ids: list[str]) -> tuple[int, int]:
-    """Run the commit's tests inside a worktree at ``rev``.
+    """Run the commit's tests inside a temporary clone at ``rev``.
 
     Args:
         repo: Repository directory.
         commit: Commit whose version of the test files is copied in.
-        rev: Revision checked out in the worktree.
+        rev: Revision checked out in the temporary clone.
         test_ids: Test ids from the trailers.
 
     Returns:
         The ``(exit_code, errors)`` pair from ``run_pytest``.
     """
-    with worktree(repo, rev) as wt:
+    with temp_clone(repo, rev) as wt:
         _copy_tests(repo, commit, wt, test_ids)
         return run_pytest(wt, test_ids)
 
@@ -319,7 +321,7 @@ def run_vitest(cwd: Path, test_ids: list[str]) -> tuple[int, int]:
     """Run vitest once per id and count failing and erroring testcases.
 
     Args:
-        cwd: Worktree (with ``node_modules`` linked) used as working directory.
+        cwd: Temporary clone (with ``node_modules`` linked) used as working directory.
         test_ids: ``path[::name]`` ids of JS/TS tests.
 
     Returns:
@@ -381,18 +383,18 @@ def vitest_problem(repo: Path) -> str | None:
 
 
 def replay_vitest(repo: Path, commit: str, rev: str, test_ids: list[str]) -> tuple[int, int]:
-    """Run the commit's JS/TS tests inside a worktree at ``rev``.
+    """Run the commit's JS/TS tests inside a temporary clone at ``rev``.
 
     Args:
         repo: Repository directory; its ``node_modules`` is symlinked in.
         commit: Commit whose version of the test files is copied in.
-        rev: Revision checked out in the worktree.
+        rev: Revision checked out in the temporary clone.
         test_ids: JS/TS test ids from the trailers.
 
     Returns:
         The ``(failures, errors)`` pair from ``run_vitest``.
     """
-    with worktree(repo, rev) as wt:
+    with temp_clone(repo, rev) as wt:
         _copy_tests(repo, commit, wt, test_ids)
         (wt / "node_modules").symlink_to(repo / "node_modules", target_is_directory=True)
         return run_vitest(wt, test_ids)
@@ -625,7 +627,7 @@ def main(argv: list[str] | None = None) -> int:
         violations = _replay(repo, fixes)
     except Exception as exc:  # noqa: BLE001 - fault boundary: a failure is a non-verdict, not a traceback
         LOG.error("replay aborted: %s", exc)
-        label = "git worktree add refused" if isinstance(exc, WorktreeError) else type(exc).__name__
+        label = "git clone refused" if isinstance(exc, CloneError) else type(exc).__name__
         print(f"ERROR: {label}: {exc}", file=sys.stderr)
         return 2
     print(f"{len(fixes)} fix( commits in range, {violations} violation(s)")
