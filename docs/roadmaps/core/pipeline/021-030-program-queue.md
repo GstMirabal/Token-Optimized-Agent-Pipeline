@@ -392,7 +392,8 @@ Five routing entries decided at the Sprint 057 close extract (2026-10-27, human-
 
 | # | Finding | Proposed destination |
 | :--- | :--- | :--- |
-| `KI-057-1` | Tests against a local database cannot run in the template sandbox: TCP to `127.0.0.1` measured denied (M1, CLI 2.1.119, `SANDBOX_DB_MEASUREMENT.md`); `.env.agent` readability (M2) is feasible but unused until a database route exists. Units W02-W06 skipped by abort criterion 1 | **Closed as a decision in Sprint 059**: ADR-0019 D4 (`71d2ad6`) records that no local database route is approved, so unit D-04 is `RECORD`; database tests stay manual. Unblock to reopen: a measured end-to-end route (ADR-0019 D4 lists the unmeasured members) |
+| `KI-057-1` | Tests against a local database cannot run in the template sandbox: TCP to `127.0.0.1` measured denied (M1, CLI 2.1.119, `SANDBOX_DB_MEASUREMENT.md`); `.env.agent` readability (M2) is feasible but unused until a database route exists. Units W02-W06 skipped by abort criterion 1 | **Closed as a decision: human-run, ADR-0029** (`3026b55`). Sprint 060 unit T-01 (`09d7086`) measured the routes (R1 refused, R2 reached with the bridge agent-writable, R3 does not start); T-02 `3026b55` created `docs/decisions/ADR-0029-local-database-route.md`, branch 2: no route is approved, the tests of a host whose `ADR-0016` deviation requires a real engine are human-run and the Tester records them as `RECORD` of class `testifying` (`RA-17`); `ADR-0019` D4 carries `Amended by ADR-0029`. Unblock to reopen: a measured end-to-end route (ADR-0019 D4 lists the unmeasured members) |
+| `KI-060-08` | Plan D6 and unit A-08 assumed a tag path in `scripts/install.py` that does not exist; it only runs `git remote get-url origin` and `git rev-parse HEAD`, so a host that runs `git submodule update` by hand and then `install.py` installs an unverified commit; only `scripts/sync_agents_pin.py` checks out a tag (A-07 `9d5d319`). A-08 closed without change, D6 narrowed to `sync_agents_pin.py` (human decision 2026-11-22) | **Routed** from Sprint 060. Unblock: a Design row for an install-time check that the submodule HEAD is a tag signed against `config/allowed_signers` |
 | `KI-057-2` | Defect E: `SessionEnd` can suspend a session other than the one ending, because the anchor records no harness `session_id` (`claim` mints its own id); not reproducible as specified (W13) | **Closed in Sprint 059** (`c10f8bd`: `suspend` acts only when the hook `session_id` matches the anchor; `tests/test_session_end_hook.py`) |
 | `KI-057-3` | The naive `split("\|")` cell parsing fixed in `scripts/check_task_scope.py` (B-3, `a4db5df`) remains in `scripts/check_forge_ladder.py`, `scripts/check_gate_log.py` and `scripts/detect_new_models.py` | A later core-pipeline sprint |
 | `KI-057-4` | The `F-107-N1` closure in `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` says `scripts/check_role_artifact.py` moved off `SubagentStop`, but `claude/settings.hooks.json` still runs it `--from-hook` on every subagent stop (S2, instructing) | A later core-pipeline sprint; tell host H1 with the B-7 verdict |
@@ -1846,6 +1847,20 @@ hours, 90% above 150k of context.**
 tier**. Across four consecutive host sprints every central defect was found by a gate and nothing
 else, and several had survived their author's verification. Cheapening the reviewer is the first
 thing a budget attacks and the last thing that helps.
+
+---
+
+## Appendix — Sprint 061, proposed
+
+Items routed out of Sprint 060 with a human decision each. Order of the rows is the order of work.
+
+| # | Item | Decision |
+| :--- | :--- | :--- |
+| 1 | Framework format analysis: which format is right for each artifact type (Markdown, JSON, HTML or other), measured and decided | First unit of the sprint (human decision 2026-11-21) |
+| 2 | `KI-060-14`: cost of the rule audit loop and size of `task_scope.md` (at `dd88cf1` the file had 2059 lines, 539453 bytes and 45 round headings; round 43 took about 284 minutes, 125 tool calls, 284026 subagent tokens) | Sprint 061 scope, after the format analysis (human decision 2026-11-26) |
+| 3 | `KI-060-23`: trusted installer for `venv_skillopt` (the gates' interpreter), which is in the sandbox `denyWrite` under `RA-19` (3) and today only updates outside the sandbox; measured 2026-11-26: `pytest 9.1.1` installed against the `9.2.0` pin of `requirements-test.txt` | Sprint 061 scope with the broker as model: a process outside the sandbox that installs only from hash-pinned requirements (human decision 2026-11-26) |
+| 4 | `KI-060-30`: user-scope registration of the `agents-graph` MCP server and the graph A/B (`GRAPH_AB_MEASUREMENT.md`, D14 criterion at least 30 % fewer `fresh` tokens). `install_broker.py` installs only from a signed tag or a `main` commit | Sprint 061 scope: the human installs with M-18 from the 060 tag and registers the server, then a 061 unit creates the A/B with `session_cost.py` under the sandbox (human decision 2026-11-29) |
+| 5 | `KI-060-33` (former M-05): remove the project-scope `graphify` entry from `claude/mcp.json` after `claude mcp list` shows `agents-graph` | Sprint 061 scope, after the registration of row 4 (human decision 2026-11-29, option A) |
 
 ---
 
