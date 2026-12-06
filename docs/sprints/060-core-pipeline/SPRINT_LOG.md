@@ -103,6 +103,7 @@ escape token: write the literal lowercase word `escape` in the Notes cell of a
 
 | Gate | Round | Verdict | Class | Severity | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
+| QA | 1 | REJECTED | instructing | S2 | check_fix_reproduces exit 2 in repo (worktree add refused), rerun from a $TMPDIR clone with --repo/--python: exit 0, 15 fix(, 0 violations; check_remediation_chain 0 (chains: 0); graph_battery 0; ruff 0; quality-audit 0; make verify 0 (2312 passed); task_scope/sprint_refs/gate_log 0. Findings: R1-01 S2, R1-02 S2, R1-03 S3, R1-04 S3. |
 
 The Notes cell holds at most 400 characters: commands and exits, finding ids,
 counts. Each S0-S2 finding gets one row below, whose `Check` is the command that
@@ -113,6 +114,10 @@ cited finding id with no row.
 
 | Round | ID | Severity | File:line | Check |
 | :--- | :--- | :--- | :--- | :--- |
+| 1 | R1-01 | S2 | agents/agent_orchestrator.md:4 | `grep -n "^tools:\|capability_usage" agents/agent_orchestrator.md` (line 24 requires `capability_usage.py` evidence; line 4 grants no Bash) |
+| 1 | R1-02 | S2 | agents/qa_agent.md:20 | `python3 scripts/check_fix_reproduces.py --range 435281e..HEAD` exits 2 with `ERROR: git worktree add refused` in a sandboxed session; the profile names only a bad range or no repository as causes |
+| 1 | R1-03 | S3 | docs/sprints/060-core-pipeline/SPRINT_LOG.md:159 | `grep -c '^## Appendix — Sprint 061' docs/roadmaps/core/pipeline/021-030-program-queue.md` prints 1 (Z-05/Z-06 subagent faults corrected before commit; orchestrator has no Bash) |
+| 1 | R1-04 | S3 | docs/sprints/060-core-pipeline/SPRINT_LOG.md:159 | `grep -rnoE ".{0,160}worktree.{0,160}" docs/sprints/060-core-pipeline/SPRINT_LOG.md` exits 2 (ugrep rejects bounded repetition; environment limit) |
 
 ### Remediation notes
 
