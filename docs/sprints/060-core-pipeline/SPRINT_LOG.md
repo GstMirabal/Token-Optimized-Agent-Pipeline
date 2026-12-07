@@ -108,6 +108,7 @@ escape token: write the literal lowercase word `escape` in the Notes cell of a
 | QA | 1 | REJECTED | instructing | S2 | check_fix_reproduces exit 2 in repo (worktree add refused), rerun from a $TMPDIR clone with --repo/--python: exit 0, 15 fix(, 0 violations; check_remediation_chain 0 (chains: 0); graph_battery 0; ruff 0; quality-audit 0; make verify 0 (2312 passed); task_scope/sprint_refs/gate_log 0. Findings: R1-01 S2, R1-02 S2, R1-03 S3, R1-04 S3. |
 | QA | 2 | APPROVED |  | none | Scope 63411e9..cde48ca + R1-01/R1-02 fixes. check_fix_reproduces --range 435281e..HEAD 0 in repo, sandboxed (16 fix(, 0 violations, no ERROR); check_remediation_chain 0 (chains: 0); graph_battery 0; pytest test_check_fix_reproduces 0 (46 passed); ruff 0; quality-audit 0; make verify 0 (2313 passed); task_scope/sprint_refs/gate_log 0. No findings. |
 | Tester | 1 | REJECTED | instructing | S2 | make verify 0 (2313 passed); full_suite_command of config/blast_radius.json:9 exit 1 (2306 passed, 7 errors, FILTER_REPO_BIN unset, RV-396); check_fix_reproduces 0 (16 fix(, 0 violations); check_remediation_chain 0; graph_battery 0; check_dependency_advisories 0; check_forge_ladder 0; audit_plan 0. Findings: T1-01 S2, T1-02 S3. |
+| Tester | 2 | RECORD | testifying | S3 | Scope 44c8c58..10dad39 + T1-01 fix. full_suite_command 0 (2314 passed); make verify 0 (2314 passed); FILTER_REPO_BIN=/nonexistent make verify 2; test_token_saver_auditor 0 (34 passed); check_changelog_tags 0; audit_plan 0; check_gate_log 0; check_sprint_refs 0; check_task_scope 0. T1-01, T1-02 closed. Findings: T2-01 S3. |
 
 The Notes cell holds at most 400 characters: commands and exits, finding ids,
 counts. Each S0-S2 finding gets one row below, whose `Check` is the command that
@@ -124,6 +125,7 @@ cited finding id with no row.
 | 1 | R1-04 | S3 | docs/sprints/060-core-pipeline/SPRINT_LOG.md:159 | `grep -rnoE ".{0,160}worktree.{0,160}" docs/sprints/060-core-pipeline/SPRINT_LOG.md` exits 2 (ugrep rejects bounded repetition; environment limit) |
 | 1 | T1-01 | S2 | config/blast_radius.json:9 | `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` exits 1 (2306 passed, 7 errors in tests/test_rewrite_host_terms.py: FILTER_REPO_BIN unset); R-5 (`rules/qa_and_testing.md:72`) names it the full suite and plan Verification row 410 expects `0`; only `make verify` (Makefile:72) and CI set FILTER_REPO_BIN |
 | 1 | T1-02 | S3 | docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md:409 | `FILTER_REPO_BIN=/nonexistent make verify` exits 2 (make status for a failed recipe); the Positive control cell says `→ 1` |
+| 2 | T2-01 | S3 | docs/sprints/060-core-pipeline/SPRINT_LOG.md:149 | `git grep -n 'FILTER_REPO_BIN=/nonexistent make verify' e841be1 -- docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md` prints line 415; the Remediation notes row cites row 409 (its line at 44c8c58, before c37d980) |
 
 ### Remediation notes
 
