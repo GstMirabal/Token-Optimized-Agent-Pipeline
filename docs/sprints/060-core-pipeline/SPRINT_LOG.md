@@ -143,6 +143,13 @@ Leave it with **no data rows** until a gate emits a REJECTED round.
 | QA | 1 | `python3 scripts/check_task_scope.py --current-sprint` | 0 |
 | QA | 1 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 | QA | 1 | `python3 scripts/check_gate_log.py --current-sprint` | 0 |
+| Tester | 1 | `FILTER_REPO_BIN="$PWD/venv_skillopt/bin/git-filter-repo" venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` (the `full_suite_command` after Q-31 `e8642c5`, from the repository root; 2314 passed, at `f2f80a9`) | 0 |
+| Tester | 1 | `make verify` (2314 passed, before `e67934a`) | 0 |
+| Tester | 1 | `python3 scripts/check_fix_reproduces.py --range d54c6e4..HEAD` (1 fix( commit, `e8642c5`, 0 violations) | 0 |
+| Tester | 1 | `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md` (row 409 positive control `→ 2`, T1-02) | 0 |
+| Tester | 1 | `python3 scripts/check_changelog_tags.py` | 0 |
+| Tester | 1 | `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| Tester | 1 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 ---
 
