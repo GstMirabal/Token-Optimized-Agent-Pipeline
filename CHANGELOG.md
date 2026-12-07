@@ -32,11 +32,13 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 - **Governance text**: `agents.md` is trimmed to 19998 bytes with no rule, key, row or pointer removed (`63eb04c`); `rules/skills_and_integrations.md` states what `mass-standardizer` writes (`8e05751`).
 - **Cost scripts**: `scripts/unit_cost.py` reads only backticked tokens that resolve as a commit from status cells (`43cc032`); `scripts/prompt_count.py` prints the human command and exits 2 on EPERM (`bcc6769`).
 - **`agents/agent_orchestrator.md`** states that the dispatching session runs `scripts/capability_usage.py` and passes its output in the dispatch prompt, because the profile has no `Bash` (`1993785`; `KI-060-42`, QA Gate 1 round 1 finding R1-01).
+- **`rules/qa_and_testing.md`** R-5 repeats the new `full_suite_command` of `config/blast_radius.json`, with `FILTER_REPO_BIN` (`9a177b5`; `KI-060-43`).
 
 ### Fixed
 - **`scripts/detect_new_models.py --check`** fails closed when the snapshot CLI differs from the installed CLI (`d86e699`).
 - **`skills/skillopt` runner**: `scripts/train_runner.py` no longer imports `dotenv` unpinned (`eca55eb`).
 - **`scripts/check_fix_reproduces.py`** replays fix commits from a temporary `git clone --shared` instead of `git worktree add`, so the QA Gate 1 first check writes nothing under the repository `.git` and runs from a sandboxed session (`83b7316`; `KI-060-42`, QA Gate 1 round 1 finding R1-02).
+- **`config/blast_radius.json`**: `full_suite_command` sets `FILTER_REPO_BIN`, so the R-5 full-suite command exits 0 in the nucleus (`e8642c5`; `KI-060-43`).
 
 ### Removed
 - `scripts/publish_github_release.py` (`0880400`) and `scripts/ci_gate.py` (`c8f2e53`), replaced by broker operations.
