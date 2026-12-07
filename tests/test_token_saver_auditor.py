@@ -230,8 +230,13 @@ def test_sprint_054_plan_passes_the_new_checks() -> None:
 
 # --- R-5 blast radius (Sprint 058, B-08) ---------------------------------
 
-SUITE = "venv_skillopt/bin/python -m pytest -q -p no:cacheprovider"
+BLAST_RADIUS = REPO / "config" / "blast_radius.json"
+SUITE = json.loads(BLAST_RADIUS.read_text(encoding="utf-8"))["full_suite_command"]
 SHARED = "scripts/_root.py"
+
+
+def test_nucleus_full_suite_command_sets_filter_repo_bin() -> None:
+    assert SUITE.startswith('FILTER_REPO_BIN="$PWD/venv_skillopt/bin/git-filter-repo" ')
 
 
 def _blast_plan(tmp_path: Path, file_cell: str, command: str) -> Path:
@@ -300,9 +305,19 @@ def test_missing_list_skips_with_note(tmp_path: Path) -> None:
     assert audit_plan.load_blast_radius(tmp_path, tmp_path / "absent.json") is None
 
 
-def test_sprint_058_plan_exits_0() -> None:
+def test_sprint_058_plan_exits_0(tmp_path: Path) -> None:
     target = REPO / "docs" / "sprints" / "058-core-pipeline" / "IMPLEMENTATION_PLAN.md"
-    result = _run(target)
+    shared = json.loads(BLAST_RADIUS.read_text(encoding="utf-8"))["shared_globs"]
+    (tmp_path / ".agents-blast-radius.json").write_text(
+        json.dumps(
+            {
+                "full_suite_command": "venv_skillopt/bin/python -m pytest -q -p no:cacheprovider",
+                "shared_globs": shared,
+            }
+        ),
+        encoding="utf-8",
+    )
+    result = _run_in(target, tmp_path)
     assert result.returncode == 0, result.stderr
 
 
