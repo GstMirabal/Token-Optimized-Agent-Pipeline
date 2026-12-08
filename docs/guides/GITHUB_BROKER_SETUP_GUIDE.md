@@ -103,7 +103,7 @@ The human creates `~/.config/agents-broker/config.json` as a JSON object with th
 | Destination | `~/.config/agents-broker/` (file `github_broker.py`) |
 | Exit `0` | The file was copied |
 | Exit `2` | The tag has no valid signature or is invalid; or the commit is not an ancestor of the local `main` ref |
-| Graph server (unit M-18) | The same invocation also installs `graph_mcp.py`, `graph_query.py`, `graph_battery.py` and `_root.py`, flat, into `$AGENTS_GRAPH_HOME` or `~/.config/agents-graph` (not `~/.config/agents-broker/`), read from the same validated ref with the same verification. After success it prints `[install_broker] register it (run this yourself):` and the `claude mcp add` line for `agents-graph`; it never runs that line |
+| Graph server (unit M-18) | The same invocation also installs `graph_mcp.py`, `graph_query.py`, `graph_battery.py`, `graph_first_guard.py` and `_root.py`, flat, into `$AGENTS_GRAPH_HOME` or `~/.config/agents-graph` (not `~/.config/agents-broker/`), read from the same validated ref with the same verification. After success it prints `[install_broker] register it (run this yourself):` and the `claude mcp add` line for `agents-graph`; it never runs that line |
 
 | # | Operation | Target | Done-criterion |
 | :--- | :--- | :--- | :--- |
@@ -130,6 +130,7 @@ This section runs in Sprint 061, after installing from the signed 060 tag (secti
 | 1 | Run `test -f ~/.config/agents-graph/graph_mcp.py; echo $?` (or the same path under `$AGENTS_GRAPH_HOME` when set; precondition: the file installed by `install_broker.py` per M-18) | Installed server file | Prints `0`; if it prints `1`, stop: re-run section 3.5 step 2 |
 | 2 | Run the `claude mcp add --scope user agents-graph -- python3 <graph dir>/graph_mcp.py --root <repository root>` line that `install_broker.py` printed after `[install_broker] register it (run this yourself):` | User-scope registration `agents-graph` with `--root <repository root>` | Exit `0` |
 | 3 | Run `claude mcp list` | Registered servers | The output contains a line for `agents-graph` |
+| 4 | From the nucleus checkout root, run `python3 scripts/install.py` (host form: `python3 .agents/scripts/install.py`, `agents.md` section 0, Command paths). Then restart Claude Code, as in section 3.6 step 5 | Registration of the `graph_first_guard.py` hook in `.claude/settings.json`. In the nucleus, `install.py` writes the hook entry (`PreToolUse`, matcher `Grep\|Bash`) only when `graph_first_guard.py` exists under `$AGENTS_GRAPH_HOME` or `~/.config/agents-graph` at that moment (`nucleus_settings_block`), so step 1 comes first. In a host, the entry comes from the template `claude/settings.hooks.json` | `grep -c graph_first_guard .claude/settings.json` prints `1` |
 
 Arguments and environment of this server are fixed by `scripts/graph_mcp.py` (unit M-04).
 
