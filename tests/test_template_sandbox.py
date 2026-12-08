@@ -171,3 +171,21 @@ def test_no_hook_invokes_check_role_artifact(template: dict[str, Any]) -> None:
         for hook in matcher.get("hooks", [])
     ]
     assert not [c for c in commands if "check_role_artifact.py" in c]
+
+
+def test_pre_tool_use_holds_graph_first_guard_entry(template: dict[str, Any]) -> None:
+    """hooks.PreToolUse holds the Grep|Bash graph_first_guard.py entry (D31).
+
+    Args:
+        template: Parsed settings template.
+    """
+    command = (
+        "if [ -f .agents/scripts/graph_first_guard.py ]; then "
+        "python3 -I .agents/scripts/graph_first_guard.py; fi"
+    )
+    entries = [
+        entry for entry in template["hooks"]["PreToolUse"]
+        if entry.get("matcher") == "Grep|Bash"
+    ]
+    assert len(entries) == 1
+    assert entries[0]["hooks"] == [{"type": "command", "command": command}]

@@ -241,6 +241,7 @@ class TestShippedHooksReplaced:
     """The merge itself (the install path) replaces shipped hook commands once."""
 
     ON_COMMIT = "if [ -f .agents/hooks/on_commit.py ]; then python3 .agents/hooks/on_commit.py; fi"
+    GUARD = "if [ -f .agents/scripts/graph_first_guard.py ]; then python3 -I .agents/scripts/graph_first_guard.py; fi"
 
     def _commands(self, settings: dict, event: str) -> list[str]:
         return [h["command"] for m in settings["hooks"][event] for h in m["hooks"]]
@@ -249,7 +250,7 @@ class TestShippedHooksReplaced:
         dest = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
             {"type": "command", "command": "python3 .agents/hooks/on_commit.py"}]}]}}
         merged = merge(dest, _real_settings_template())
-        assert self._commands(merged, "PreToolUse") == [self.ON_COMMIT]
+        assert self._commands(merged, "PreToolUse") == [self.ON_COMMIT, self.GUARD]
 
     def test_changed_matcher_shape_does_not_duplicate_shipped_command(self):
         old_shape = {"matcher": "Bash|Edit", "hooks": [
