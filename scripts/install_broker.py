@@ -14,7 +14,8 @@ unset (the same rule as `scripts/github_broker.py`). Only `github_broker.py` is
 written there; `keys/` and `config.json` are never touched.
 
 The same run installs the graph server with its import closure
-(`graph_mcp.py`, `graph_query.py`, `graph_battery.py`, `_root.py`), read from
+(`graph_mcp.py`, `graph_query.py`, `graph_battery.py`,
+`graph_first_guard.py`, `_root.py`), read from
 the same ref, flat (no `scripts/` subdirectory) into `$AGENTS_GRAPH_HOME`, or
 `~/.config/agents-graph` when unset. Every source is read before any file is
 written. On success the script prints the user-scope registration command for
@@ -55,6 +56,7 @@ GRAPH_SOURCES = (
     "scripts/graph_mcp.py",
     "scripts/graph_query.py",
     "scripts/graph_battery.py",
+    "scripts/graph_first_guard.py",
     "scripts/_root.py",
 )
 GRAPH_SERVER_NAME = "agents-graph"  # equals SERVER_NAME of scripts/graph_mcp.py

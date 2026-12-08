@@ -19,7 +19,13 @@ pytestmark = pytest.mark.skipif(
 )
 
 SRC = "scripts/github_broker.py"
-GRAPH_FILES = ("graph_mcp.py", "graph_query.py", "graph_battery.py", "_root.py")
+GRAPH_FILES = (
+    "graph_mcp.py",
+    "graph_query.py",
+    "graph_battery.py",
+    "graph_first_guard.py",
+    "_root.py",
+)
 
 
 def _git(root: Path, *args: str) -> str:
