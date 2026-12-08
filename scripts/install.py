@@ -57,6 +57,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 import json
 
 from _mode import is_nucleus
+from install_broker import graph_home
 from merge_json import RETIRED_VALUES, merge
 
 BRIDGE_WRITE_DENIED = 3
@@ -691,7 +692,9 @@ def nucleus_settings_block(root: Path) -> dict:
     Holds the sandbox flags, the `sandbox` and `permissions` keys of the
     template (minus the host-only submodule `denyWrite` paths), the nucleus
     `denyWrite` entries and the platform `env` pair. The template `hooks` block
-    is never included: its paths are host-relative.
+    is never included (its paths are host-relative), with one exception: when
+    `graph_first_guard.py` exists under `graph_home()` at install time, a single
+    `hooks.PreToolUse` entry (matcher `Grep|Bash`) runs that copy (D31).
 
     Args:
         root: Nucleus root holding `claude/settings.hooks.json`.
@@ -706,14 +709,20 @@ def nucleus_settings_block(root: Path) -> dict:
     deny_write = block["sandbox"].setdefault("filesystem", {}).setdefault("denyWrite", [])
     deny_write[:] = [e for e in deny_write if e not in HOST_ONLY_DENY_WRITE]
     deny_write.extend(e for e in NUCLEUS_DENY_WRITE if e not in deny_write)
-    return merge(block, platform_env_block())
+    block = merge(block, platform_env_block())
+    guard = graph_home() / "graph_first_guard.py"
+    if guard.is_file():
+        command = f"if [ -f {guard} ]; then python3 -I {guard}; fi"
+        block["hooks"] = {"PreToolUse": [
+            {"matcher": "Grep|Bash", "hooks": [{"type": "command", "command": command}]}]}
+    return block
 
 
 def merge_nucleus_sandbox(root: Path) -> None:
     """Merge the nucleus settings block into `.claude/settings.json`.
 
-    Writes the fragment of `nucleus_settings_block` (D12, plan D59): no hook and
-    no `sandbox.excludedCommands`. Existing keys are kept, retired entries are
+    Writes the fragment of `nucleus_settings_block` (D12, plan D59): no hook
+    except the installed graph-first guard (D31), and no `sandbox.excludedCommands`. Existing keys are kept, retired entries are
     pruned by the shared merge, and a second run changes nothing.
 
     Args:
@@ -746,7 +755,8 @@ def merge_nucleus_sandbox(root: Path) -> None:
 def install_nucleus_bridge() -> int:
     """Minimal self-bridge for the nucleus repo itself: commands + agents +
     constitution import + the sandbox/permissions settings block, so `/agents:*` works
-    while developing the framework. No hooks (paths are host-relative), no
+    while developing the framework. No template hooks (paths are host-relative; the one exception is the
+    graph-first guard entry of `nucleus_settings_block`, D31), no
     skills links, no MCP, no scaffolding — nucleus_neutrality governs
     structure, not tooling access."""
     print(f"🧬 Nucleus detected — installing minimal self-bridge into {AGENTS_DIR / '.claude'} ...")

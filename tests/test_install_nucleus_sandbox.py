@@ -34,6 +34,9 @@ def install(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     (tmp_path / "claude").mkdir()
     shutil.copy(REPO / "claude" / "settings.hooks.json", tmp_path / "claude" / "settings.hooks.json")
     monkeypatch.setattr(module.sys, "platform", "linux")
+    graph_dir = tmp_path / "graph_home"
+    graph_dir.mkdir()
+    monkeypatch.setenv("AGENTS_GRAPH_HOME", str(graph_dir))
     return module
 
 
@@ -154,6 +157,15 @@ def test_nucleus_deny_write_has_nucleus_paths_and_no_host_paths(install, tmp_pat
 def test_nucleus_never_gets_template_hooks(install, tmp_path: Path) -> None:
     install.install_nucleus_bridge()
     assert "hooks" not in _read(tmp_path)
+    guard = tmp_path / "graph_home" / "graph_first_guard.py"
+    guard.write_text("")
+    install.install_nucleus_bridge()
+    first = _settings(tmp_path).read_text()
+    command = f"if [ -f {guard} ]; then python3 -I {guard}; fi"
+    assert _read(tmp_path)["hooks"] == {"PreToolUse": [
+        {"matcher": "Grep|Bash", "hooks": [{"type": "command", "command": command}]}]}
+    install.install_nucleus_bridge()
+    assert _settings(tmp_path).read_text() == first
 
 
 def test_nucleus_env_on_darwin(install, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
