@@ -255,7 +255,7 @@ with `<bool>` replaced by the real value. No HTTP in `make verify`.
 | Q-35 | `python-quality-auditor` | N/A | P1 hit (D31): `fix` of a stdlib script with a paired test, as Q-28 |
 | Q-36 | `python-quality-auditor` | N/A | P1 hit (D31): one tuple entry and a docstring of a stdlib script with a paired test, as M-18 |
 | Q-37 | `python-quality-auditor` | N/A | P1 hit (D31): one function of a stdlib script with a paired test, as Q-26; it writes a hook entry, never a secret, so `env-shielding-auditor` is not assigned |
-| Q-38 | none | N/A | P1: one entry of the JSON template with its paired test (D31), as Q-21 and C6 (`none`); `json.tool`, the paired test and `make verify` are the checks |
+| Q-38 | none | N/A | P1: one entry of the JSON template with its two companion tests, `tests/test_template_sandbox.py` and `tests/test_merge_json.py` (D31, KI-060-45), as Q-21 and C6 (`none`); `json.tool`, the two tests and `make verify` are the checks |
 | Q-39 | none | N/A | P1: a new ADR from the template (D31), as L-07; `test -s`, `grep` and `make verify` are the checks |
 | Q-40 | none | N/A | P1: one sentence in a rule file (D31), as Q-32 |
 | Q-41 | none | N/A | P1: one table row and one step of a guide (D31), as M-19 |
