@@ -27,18 +27,22 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
   - **Sandbox and database route, waves H, T, V**: `docs/sprints/060-core-pipeline/SANDBOX_REMEASUREMENT.md` (`d65865c`) and the `Measuring CLI` row (`5eef2cf`); `scripts/verify_sandbox_cli.py` (`d4cd48a`) run at boot (`55d847d`); `docs/sprints/060-core-pipeline/DB_ROUTE_MEASUREMENT.md` (`09d7086`), `ADR-0029-local-database-route.md` (`3026b55`), `rules/qa_and_testing.md` (`44e4ccc`) and `agents/tester_agent.md` (`e96a154`).
   - **Renames under `RA-06`, wave I** (`D10`): architecture, contract and audit documents are renamed with their references (`54bd8b3`, `7fdf828`, `9dd2245`, `289fb29`, `a6fa485`, `40d47cf`, `26bdb7a`, `8def7c1`).
   - **Sprint records, wave O, Z**: `agent_assignment.md` and `skill_assignment.md` (`5fb6368`, `8ddef36`, `024598e`, `466044e`), `agents/implementer_agent.md` (`c83d8b5`), `SPRINT_LOG.md` (`4cb4570`) and `task_scope.md` (`8304051`); `docs/roadmaps/core/pipeline/021-030-program-queue.md` closes `KI-057-1` as a decision under `ADR-0029`, routes `KI-060-08` and proposes the Sprint 061 appendix (`3bd345a`).
+  - **Graph-first guard, wave Q** (`KI-060-44`, `D31`, `ADR-0034`): `scripts/graph_first_guard.py` is a deny-only `PreToolUse` hook, with `tests/test_graph_first_guard.py` (`f8c5fe3`); `docs/decisions/ADR-0034-graph-first-guard-hook.md` amends `ADR-0019` D5 for that hook only (`c3eb609`).
 
 ### Changed
 - **Governance text**: `agents.md` is trimmed to 19998 bytes with no rule, key, row or pointer removed (`63eb04c`); `rules/skills_and_integrations.md` states what `mass-standardizer` writes (`8e05751`).
 - **Cost scripts**: `scripts/unit_cost.py` reads only backticked tokens that resolve as a commit from status cells (`43cc032`); `scripts/prompt_count.py` prints the human command and exits 2 on EPERM (`bcc6769`).
 - **`agents/agent_orchestrator.md`** states that the dispatching session runs `scripts/capability_usage.py` and passes its output in the dispatch prompt, because the profile has no `Bash` (`1993785`; `KI-060-42`, QA Gate 1 round 1 finding R1-01).
 - **`rules/qa_and_testing.md`** R-5 repeats the new `full_suite_command` of `config/blast_radius.json`, with `FILTER_REPO_BIN` (`9a177b5`; `KI-060-43`).
+- **Graph-first guard installation** (`KI-060-44`, `D31`): `scripts/install_broker.py` installs the guard with the graph server (`a84212b`); `scripts/install.py` registers it in the nucleus only when the installed copy exists (`2e8b072`); the host template carries its `PreToolUse` entry (`246ceef`).
+- **Graph-first guard documents** (`KI-060-44`, `D31`): `rules/graphify.md` line 28 (`d5da68d`), the broker setup guide (`e8470ee`), the sandbox setup guide nucleus row (`39a138f`), the slash commands guide (`3ab089f`), the `graph_usage_check` row of `workflows/close_workflow.md` (`6bfb711`) and the Sprint 061 roadmap row (`4668ef9`) name the guard.
 
 ### Fixed
 - **`scripts/detect_new_models.py --check`** fails closed when the snapshot CLI differs from the installed CLI (`d86e699`).
 - **`skills/skillopt` runner**: `scripts/train_runner.py` no longer imports `dotenv` unpinned (`eca55eb`).
 - **`scripts/check_fix_reproduces.py`** replays fix commits from a temporary `git clone --shared` instead of `git worktree add`, so the QA Gate 1 first check writes nothing under the repository `.git` and runs from a sandboxed session (`83b7316`; `KI-060-42`, QA Gate 1 round 1 finding R1-02).
 - **`config/blast_radius.json`**: `full_suite_command` sets `FILTER_REPO_BIN`, so the R-5 full-suite command exits 0 in the nucleus (`e8642c5`; `KI-060-43`).
+- **`scripts/check_graph_usage.py`** judges with the guard's `classify()` and the entry cwd, skips a truncated transcript of another branch, judges a branch transcript whose only unreadable line is the last, and prints a final `guard:` line (`d163fd7`; `KI-060-44`, `D31`).
 
 ### Removed
 - `scripts/publish_github_release.py` (`0880400`) and `scripts/ci_gate.py` (`c8f2e53`), replaced by broker operations.
