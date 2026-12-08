@@ -144,6 +144,27 @@ def classify(name: str, tool_input: dict, cwd: str) -> str:
     return "other"
 
 
+def tool_calls(entry: object) -> list[tuple[str, dict]]:
+    """List the `tool_use` blocks of one parsed transcript entry.
+
+    Args:
+        entry: One parsed transcript line.
+
+    Returns:
+        list[tuple[str, dict]]: `(name, tool_input)` pairs; a non-object
+        input becomes an empty dict.
+    """
+    message = entry.get("message") if isinstance(entry, dict) else None
+    content = message.get("content") if isinstance(message, dict) else None
+    calls: list[tuple[str, dict]] = []
+    for block in content if isinstance(content, list) else []:
+        if not isinstance(block, dict) or block.get("type") != "tool_use":
+            continue
+        tool_input = block.get("input")
+        calls.append((str(block.get("name")), tool_input if isinstance(tool_input, dict) else {}))
+    return calls
+
+
 def queried_before(transcript: Path, cwd: str) -> bool:
     """Tell whether a transcript holds a graph query.
 
@@ -158,21 +179,14 @@ def queried_before(transcript: Path, cwd: str) -> bool:
         OSError: The transcript cannot be read.
         ValueError: The transcript is not valid UTF-8.
     """
+    calls: list[tuple[str, dict]] = []
     for line in transcript.read_text(encoding="utf-8").splitlines():
         try:
             entry = json.loads(line)
         except ValueError:
             continue
-        message = entry.get("message") if isinstance(entry, dict) else None
-        content = message.get("content") if isinstance(message, dict) else None
-        for block in content if isinstance(content, list) else []:
-            if not isinstance(block, dict) or block.get("type") != "tool_use":
-                continue
-            tool_input = block.get("input")
-            call = tool_input if isinstance(tool_input, dict) else {}
-            if classify(str(block.get("name")), call, cwd) == "query":
-                return True
-    return False
+        calls.extend(tool_calls(entry))
+    return any(classify(name, call, cwd) == "query" for name, call in calls)
 
 
 def decide(raw: str) -> int:
