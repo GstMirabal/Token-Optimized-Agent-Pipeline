@@ -15,16 +15,24 @@ judges only entries whose `timestamp` is after the commit date of the commit tha
 adds this script (`git log --diff-filter=A --format=%cI`). `--since <ISO 8601>`
 sets that bound instead. An empty bound under `--current-sprint` exits `2`.
 
-**Classification.** A text search is a `Grep` or `Glob` tool call, or a
-`Bash`/`bash` call whose command, case-insensitive, starts with `grep`, `rg` or
-`find`. A graph query is a `Bash`/`bash` call whose command runs
-`scripts/graph_query.py`, or a tool named `mcp__<SERVER_NAME>__*` with
-`SERVER_NAME` imported from `scripts/graph_mcp.py`. A transcript with a text
-search and no graph query before it is a violation.
+**Classification.** `classify(name, tool_input, cwd)` of
+`scripts/graph_first_guard.py` decides each tool call (`search`, `query` or
+`other`); its docstring holds the rules, shared with the `PreToolUse` hook. `cwd`
+is the `cwd` field of the transcript entry. A transcript with a text search and
+no graph query before it is a violation.
+
+**Unreadable lines.** Without `--current-sprint` an unreadable line exits `2`.
+Under `--current-sprint` a transcript whose readable lines carry no sprint branch
+is skipped; in a transcript of the branch an unreadable last line (a transcript
+still being written) is skipped, the other lines are judged and stderr prints
+`<path> partial`; an unreadable line before the last exits `2`.
 
 **Output.** One line per violation: the transcript path relative to the project
 directory, the tool name and the `timestamp`. Never a tool input or result,
-because the transcript holds every prompt and tool result. Writes no file.
+because the transcript holds every prompt and tool result. Writes no file. The
+last stdout line is `guard: registered` when the project `.claude/settings.json`
+holds a `PreToolUse` command containing `graph_first_guard.py`, else
+`guard: not registered`; it is printed only when the judgement completed.
 
 invoked_by: workflows/close_workflow.md.
 
@@ -50,14 +58,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _root import agents_root
-from graph_mcp import SERVER_NAME
+from graph_first_guard import classify
 from session_cost import PROJECTS, project_slug
 
 SCRIPT_REL = "scripts/check_graph_usage.py"
-SHELL_TOOLS = ("Bash", "bash")
-SEARCH_TOOLS = ("Grep", "Glob")
-SEARCH_PREFIXES = ("grep", "rg", "find")
-QUERY_MARKER = "scripts/graph_query.py"
+GUARD_SCRIPT = "graph_first_guard.py"
 
 
 def parse_timestamp(text: str) -> datetime:
@@ -76,74 +81,58 @@ def parse_timestamp(text: str) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
-def read_entries(path: Path) -> list[dict]:
+def read_entries(path: Path) -> tuple[list[dict], list[tuple[bool, Exception]]]:
     """Read the JSON object of every non-blank line of a transcript.
 
     Args:
         path: A `.jsonl` transcript.
 
     Returns:
-        list[dict]: One dict per entry, in file order.
+        tuple[list[dict], list[tuple[bool, Exception]]]: The readable entries in
+            file order, and one `(is_last_line, error)` per unreadable line
+            (not JSON: `ValueError`; JSON but not an object: `TypeError`).
 
     Raises:
         OSError: The file cannot be read.
-        ValueError: A line is not JSON.
-        TypeError: A line is JSON but not an object.
+        ValueError: The file is not valid UTF-8.
     """
+    lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     entries: list[dict] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        if not line.strip():
+    errors: list[tuple[bool, Exception]] = []
+    for position, line in enumerate(lines):
+        try:
+            entry = json.loads(line)
+        except ValueError as exc:
+            errors.append((position == len(lines) - 1, exc))
             continue
-        entry = json.loads(line)
-        if not isinstance(entry, dict):
-            raise TypeError("transcript line is not a JSON object")
-        entries.append(entry)
-    return entries
+        if isinstance(entry, dict):
+            entries.append(entry)
+        else:
+            errors.append((position == len(lines) - 1, TypeError("transcript line is not a JSON object")))
+    return entries, errors
 
 
-def tool_calls(entry: dict) -> Iterator[tuple[str, str]]:
-    """Yield `(tool name, shell command or "")` for each tool call of an entry.
+def tool_calls(entry: dict) -> Iterator[tuple[str, dict, str]]:
+    """Yield `(tool name, tool input, cwd)` for each tool call of an entry.
 
     Args:
         entry: One transcript entry.
 
     Yields:
-        tuple[str, str]: Tool name and, for a shell tool, its command text.
+        tuple[str, dict, str]: Tool name, its input object (empty when the
+            input is not an object) and the entry's `cwd` (`.` when absent).
     """
     message = entry.get("message")
     content = message.get("content") if isinstance(message, dict) else None
     if not isinstance(content, list):
         return
+    cwd = entry.get("cwd")
+    cwd = cwd if isinstance(cwd, str) and cwd else "."
     for block in content:
         if not isinstance(block, dict) or block.get("type") != "tool_use":
             continue
-        name = block.get("name")
         tool_input = block.get("input")
-        command = tool_input.get("command") if isinstance(tool_input, dict) else None
-        yield str(name), command if isinstance(command, str) else ""
-
-
-def classify(name: str, command: str) -> str:
-    """Classify a tool call as `search`, `query` or `other`.
-
-    Args:
-        name: Tool name.
-        command: Shell command text, empty for a non-shell tool.
-
-    Returns:
-        str: `search`, `query` or `other`.
-    """
-    if name.startswith(f"mcp__{SERVER_NAME}__"):
-        return "query"
-    if name in SEARCH_TOOLS:
-        return "search"
-    if name not in SHELL_TOOLS:
-        return "other"
-    if QUERY_MARKER in command:
-        return "query"
-    if command.strip().lower().startswith(SEARCH_PREFIXES):
-        return "search"
-    return "other"
+        yield str(block.get("name")), tool_input if isinstance(tool_input, dict) else {}, cwd
 
 
 def after_bound(entry: dict, bound: datetime | None) -> bool:
@@ -179,7 +168,7 @@ def first_violation(entries: list[dict], bound: datetime | None) -> tuple[str, s
     for entry in entries:
         if not after_bound(entry, bound):
             continue
-        kinds = [(classify(name, command), name) for name, command in tool_calls(entry)]
+        kinds = [(classify(name, tool_input, cwd), name) for name, tool_input, cwd in tool_calls(entry)]
         decisive = next(((kind, name) for kind, name in kinds if kind != "other"), None)
         if decisive is None:
             continue
@@ -279,6 +268,34 @@ def resolve_bound(args: argparse.Namespace, root: Path) -> datetime | None:
     return parse_timestamp(text)
 
 
+def select_entries(
+    path: Path, branch: str | None
+) -> tuple[list[dict] | None, bool]:
+    """Read a transcript and decide whether it is judged.
+
+    Args:
+        path: A `.jsonl` transcript.
+        branch: Sprint branch under `--current-sprint`, else `None`.
+
+    Returns:
+        tuple[list[dict] | None, bool]: The entries to judge (`None` when the
+            transcript is skipped) and whether an unreadable last line was left out.
+
+    Raises:
+        OSError: The transcript cannot be read.
+        ValueError: An unreadable line that may not be skipped (any line without
+            a branch filter; a line before the last in a transcript of the branch).
+        TypeError: Same, for a line that is JSON but not an object.
+    """
+    entries, errors = read_entries(path)
+    if branch is not None and not has_branch(entries, branch):
+        return None, False
+    blocking = [exc for is_last, exc in errors if branch is None or not is_last]
+    if blocking:
+        raise blocking[0]
+    return entries, bool(errors)
+
+
 def check(directory: Path, project: Path, args: argparse.Namespace, bound: datetime | None) -> int:
     """Judge every selected transcript and print one line per violation.
 
@@ -298,14 +315,52 @@ def check(directory: Path, project: Path, args: argparse.Namespace, bound: datet
     branch = sprint_branch(project) if args.current_sprint else None
     status = 0
     for path in transcripts_of(directory):
-        entries = read_entries(path)
-        if branch is not None and not has_branch(entries, branch):
+        entries, partial = select_entries(path, branch)
+        if entries is None:
             continue
+        if partial:
+            print(f"{path.relative_to(directory)} partial", file=sys.stderr)
         found = first_violation(entries, bound)
         if found is not None:
             print(f"{path.relative_to(directory)} {found[0]} {found[1]}")
             status = 2
     return status
+
+
+def hook_commands(settings: object) -> list[str]:
+    """List the `PreToolUse` hook commands of a parsed settings file.
+
+    Args:
+        settings: The parsed `.claude/settings.json`.
+
+    Returns:
+        list[str]: Each `command` string; malformed shapes contribute nothing.
+    """
+    hooks = settings.get("hooks") if isinstance(settings, dict) else None
+    groups = hooks.get("PreToolUse") if isinstance(hooks, dict) else None
+    groups = groups if isinstance(groups, list) else []
+    inner = [g.get("hooks") for g in groups if isinstance(g, dict)]
+    flat = [h for item in inner if isinstance(item, list) for h in item if isinstance(h, dict)]
+    return [h["command"] for h in flat if isinstance(h.get("command"), str)]
+
+
+def guard_line(project: Path) -> str:
+    """Build the `guard:` line from the project's `.claude/settings.json`.
+
+    Args:
+        project: Project root.
+
+    Returns:
+        str: `guard: registered` when a `PreToolUse` command contains
+            `graph_first_guard.py`, else `guard: not registered` (a missing or
+            unreadable file included).
+    """
+    try:
+        settings = json.loads((project / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return "guard: not registered"
+    registered = any(GUARD_SCRIPT in command for command in hook_commands(settings))
+    return "guard: registered" if registered else "guard: not registered"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -327,7 +382,9 @@ def main(argv: list[str] | None = None) -> int:
         if not directory.is_dir():
             raise OSError("project transcript directory is missing")
         bound = resolve_bound(args, agents_root())
-        return check(directory, project, args, bound)
+        status = check(directory, project, args, bound)
+        print(guard_line(project))
+        return status
     except Exception as exc:  # noqa: BLE001 - fault boundary: any failure exits 2
         print(f"check_graph_usage: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
