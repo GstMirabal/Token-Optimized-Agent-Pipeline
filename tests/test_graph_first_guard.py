@@ -280,6 +280,7 @@ def test_query_form_as_earlier_call_allows(tmp_path: Path, command: str) -> None
         'python3 scripts/graph_query.py impact "x',
         "python3 scripts/check_x.py scripts/graph_query.py",
         "cd /x && python3 scripts/graph_query.py impact a.py",
+        'python3 scripts/graph_query.py "impact\n"',
     ],
 )
 def test_non_query_form_as_earlier_call_denies(tmp_path: Path, command: str) -> None:

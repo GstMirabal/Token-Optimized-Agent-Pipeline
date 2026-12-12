@@ -57,7 +57,7 @@ SERVER_NAME = "agents-graph"
 SHELL_TOOLS = ("Bash", "bash")
 QUERY_FORM = re.compile(
     r"(?:python|python3|python3\.[0-9]+)\x00(?:-[IBEsSu]+\x00)*"
-    r"(?:\.agents/)?scripts/graph_query\.py\x00(?:callers|callees|dependents|impact|path)(?:\x00|$)"
+    r"(?:\.agents/)?scripts/graph_query\.py\x00(?:callers|callees|dependents|impact|path)(?:\x00|\Z)"
 )
 GRAPH_REL = "graphify-out/graph.json"
 LONG_RECURSIVE = ("--recursive", "--dereference-recursive")
