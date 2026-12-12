@@ -5,5 +5,5 @@
   "source": "graphify-out/graph.json",
   "sprint": 60,
   "built_at_commit": "934e756",
-  "note": "Counts from make graphify-rebuild (venv_skillopt/bin/python -I scripts/graph_update.py --force, AST, no LLM, 905 files) at HEAD 934e756, session 136. Previous snapshot is Sprint 059's (17320/25284/1210, graphifyy 0.8.30). The drop follows L-04 (b983d3e), which bumped graphifyy to 0.9.121 for GHSA-pcc4-rvhr-2pr8; scripts/graph_battery.py after the rebuild: exit 0, 14 cases equal the AST, 0 inverted edges. graph_reconcile.py: 86 tracked files unmapped, all data or config files (JSON, SVG, Makefile, dotfiles)."
+  "note": "Counts from make graphify-rebuild (venv_skillopt/bin/python -I scripts/graph_update.py --force, AST, no LLM, 905 files) at HEAD 934e756, session 136. Previous snapshot is Sprint 059's (17320/25284/1210, graphifyy 0.8.30). The drop follows K-01 (b983d3e), which bumped graphifyy to 0.9.121 for GHSA-pcc4-rvhr-2pr8; scripts/graph_battery.py after the rebuild: exit 0, 14 cases equal the AST, 0 inverted edges. graph_reconcile.py: 86 tracked files unmapped, all data or config files (JSON, SVG, Makefile, dotfiles)."
 }

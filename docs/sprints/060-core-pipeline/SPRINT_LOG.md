@@ -219,6 +219,69 @@ until close.
 
 | Section | Row | Check | Result |
 | :--- | :--- | :--- | :--- |
+| Tests | 1 | detect_new_models.py --check exits 2 with no catalogue and a CLI version mismatch (RV-231) | `pytest tests/test_detect_new_models.py` exit 0, 19 passed (holds `test_check_fails_closed_without_catalogue`); `detect_new_models.py --check` exit 0 with equal versions (B-01 `d86e699`). Session 136. |
+| Tests | 2 | check_task_scope.py --current-sprint exits 0 with the 060 anchor (Q-03) | `python3 scripts/check_task_scope.py --current-sprint` exit 0, `[OK]` (Q-03 `950cd2e`). Session 136. |
+| Tests | 3 | Five consecutive runs of tests/test_installer.sh in a hotfix/H009 clone exit 0 (Q-04) | Not re-run at close: needs a clone of `hotfix/H009`. Q-04 sealed `435281e`; `bash tests/test_installer.sh` inside `make verify` exit 0 at `62cf608`. |
+| Tests | 4 | Narrowing the except clauses of github_broker.py makes tests/test_github_broker.py fail (Q-08) | `pytest tests/test_github_broker.py` exit 0, 75 passed on the unmodified tree; the mutation cases are the Q-08 tests (`435281e`). Session 136. |
+| Tests | 5 | unit_cost.py --sprint-dir docs/sprints/059-core-pipeline exits 0 | `python3 scripts/unit_cost.py --sprint-dir docs/sprints/059-core-pipeline` exit 0 (was `2`, unresolved SHA of R-24); one unattributed id `Z-04`. Session 136. |
+| Tests | 6 | prompt_count.py --session --json under the sandbox prints the command for the human | `python3 scripts/prompt_count.py --session <session 136 id> --json` exit 0, JSON printed (the transcript is readable in this sandbox, so the human-command branch was not exercised). Session 136. |
+| Tests | 7 | grep -c '^graphifyy==0.8' requirements-core.txt returns 0 | `grep -c '^graphifyy==0.8' requirements-core.txt` prints `0` (grep exit 1); line 12 is `graphifyy==0.9.121` (K-01 `b983d3e`). Session 136. |
+| Tests | 8 | OSV returns GHSA-pcc4-rvhr-2pr8 for graphifyy 0.8.30 | Not re-run at close: the pin is 0.9.121, so 0.8.30 is no longer installed; `api.osv.dev` is reachable since L-04 `6535fdf` (boot of session 136: `source: osv`). |
+| Tests | 9 | wc -c of agents.md is below 20000 | `wc -c agents.md` prints `19996` (F-01 `63eb04c`). Session 136. |
+| Tests | 10 | test_missing_candidates_table_fails: a sprint >= 60 without a Candidates table exits 2 | `pytest tests/test_check_forge_ladder.py::test_missing_candidates_table_fails` exit 0, 1 passed (O-07 `677ef09`). Session 136. |
+| Tests | 11 | check_task_scope.py exits 2 when a plan Work row is missing from task_scope.md (KI-060-02) | `pytest tests/test_check_task_scope.py` exit 0, 90 passed. Session 136. |
+| Tests | 12 | make verify | `make verify` exit 0, 2387 passed, at `62cf608` (Remediation notes QA round 4). Session 136. |
+| Tests | 13 | FILTER_REPO_BIN=/nonexistent make verify prints the install instruction (D26) | `grep -c 'install requirements-history.txt into venv_skillopt' Makefile` prints `1` (X-02 `466b55a`); the run itself is recorded in Tester Gate 2 round 2: exit `2` with the instruction. |
+| Tests | 14 | test_rewrite_host_terms.py is skipped in a host with 'nucleus-only tool (D-14)' (X-03) | `FILTER_REPO_BIN=<venv git-filter-repo> pytest -rs tests/test_rewrite_host_terms.py` exit 0, 24 passed, the host case included (X-03 `9772b7c`); without the variable: exit 1, 7 errors (T1-01 class). Session 136. |
+| Tests | 15 | check_host_terms.py --history origin/main exits 0 (D23) | Not re-run at close: exit `0` needs the history rewrite of D-15 at the 060 deployment (human push). Baseline exit `2`, 23 lines in 11 commits (D-04 `84240f4`). |
+| Tests | 16 | tests/test_rewrite_host_terms.py | Same run as Tests row 14: exit 0, 24 passed with `FILTER_REPO_BIN` set (D-13 `2a88fe4`). Session 136. |
+| Tests | 17 | test_cli_advisory_cleared_by_verified_record: a verified record clears the CLI advisory (D24) | `pytest tests/test_session_start.py::test_cli_advisory_cleared_by_verified_record` exit 0, 1 passed (V-02 `55d847d`); the boot of session 136 has no `is not the measuring CLI` line. |
+| Tests | 18 | check_dependency_advisories.py names a source that answered when api.osv.dev is refused (D25 a) | `pytest tests/test_check_dependency_advisories.py` exit 0, 31 passed (W-01 `a93b26a`); live refusal not reproduced: OSV answered in session 136 (`source: osv`). |
+| Tests | 19 | check_dependency_advisories.py without a CA store prints 'ca: certifi' and the GitHub fallback answers (D27) | Live run in session 136 prints `ca: certifi`, `source: osv`, exit 2 on the orjson advisories (Out of scope row, Sprint 061); GitHub fallback covered by the 31 passed tests (Y-01 `5f0ab20`). |
+| Tests | 20 | grep -c '^filelock==4.3.0' requirements-skillopt.txt returns 1 (D28) | `grep -c '^filelock==4.3.0' requirements-skillopt.txt` prints `1` (Y-02 `f316c8d`). Session 136. |
+| Tests | 21 | check_fix_reproduces.py --range 435281e..HEAD exits 0 with no ERROR line under the sandbox (D29) | `python3 scripts/check_fix_reproduces.py --range 435281e..HEAD` exit 0, 21 fix( commits, 0 violations, no `ERROR:` line, sandboxed (Q-28 `83b7316`). Session 136. |
+| Tests | 22 | grep -c 'dispatching session runs' agents/agent_orchestrator.md returns 1 (D29) | `grep -c 'dispatching session runs' agents/agent_orchestrator.md` prints `1` (Q-29 `1993785`). Session 136. |
+| Tests | 23 | Short SHAs of the Q-28 and Q-29 commits appear under [Unreleased] of CHANGELOG.md and resolve to commits (D29) | `83b7316` and `1993785` are in `[Unreleased]` and `git merge-base --is-ancestor <sha> HEAD` exits 0 for both (Q-30 `b7c6289`). Session 136. |
+| Tests | 24 | full_suite_command of config/blast_radius.json carries FILTER_REPO_BIN and exits 0 (D30) | `FILTER_REPO_BIN="$PWD/venv_skillopt/bin/git-filter-repo" venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` exit 0, 2387 passed, at `62cf608` (Q-31 `e8642c5`). |
+| Tests | 25 | grep -c 'FILTER_REPO_BIN=' rules/qa_and_testing.md returns 1 (D30) | `grep -c 'FILTER_REPO_BIN=' rules/qa_and_testing.md` prints `1` (Q-32 `9a177b5`). Session 136. |
+| Tests | 26 | check_graph_usage.py tolerates another branch's transcript with a cut last line (D31) | `pytest tests/test_check_graph_usage.py` exit 0, 29 passed (Q-35 `d163fd7`); the live run at `b0ee8e2` has no `JSONDecodeError`. Session 136. |
+| Tests | 27 | check_graph_usage.py --current-sprint prints a final 'guard: registered' or 'guard: not registered' line (D31) | `python3 scripts/check_graph_usage.py --current-sprint` exit 2, 75 violation lines, last line `guard: not registered` at `b0ee8e2` (KI-060-44 baseline; Q-35 `d163fd7`). |
+| Tests | 28 | test_graph_first_guard, test_install_nucleus_sandbox, test_template_sandbox and test_merge_json cover the guard entry (D31) | `pytest` on the four files exit 0, 135 passed (Q-34 `f8c5fe3`, Q-37 `2e8b072`, Q-38 `246ceef`, Q-52 `2d5d7a2`). Session 136. |
+| Tests | 29 | Guard command runs with a space in AGENTS_GRAPH_HOME, and grep -rn scripts/graph_query.py . exits 2 (D32) | Both cases inside the Tests row 28 run, exit 0; `check_fix_reproduces.py` replays both on their parents (Q-47 `a18de65`, Q-48 `7da21e8`). Session 136. |
+| Tests | 30 | A subagent call is blocked by the guard when the main session queried the graph and the subagent did not (D31) | Not measurable in 060: the guard is installed only from `v4.43.0`; measured in Sprint 061 (Q-43 `4668ef9`, `## Out of scope`). |
+| Tests | 31 | The boot names the template domain the sandbox refuses (D25 b) | `pytest tests/test_session_start.py -k domain` exit 0, 9 passed (W-02 `b7374b7`); the boot of session 136 prints no refusal line because no template domain was refused. |
+| Tests | 32 | tests/test_verify_sandbox_cli.py | `pytest tests/test_verify_sandbox_cli.py` exit 0, 11 passed (V-01 `d4cd48a`). Session 136. |
+| Tests | 33 | tests/test_github_broker.py, tests/test_install_broker.py, tests/test_check_host_terms.py | `pytest` on the three files exit 0, 179 passed (A-03 `172c145`, A-04 `17b3d2c`, D-01 `a3f46de`). Session 136. |
+| Verification | 1 | make verify; echo $? | `0`, 2387 passed, at `62cf608` (Remediation notes QA round 4). Session 136. |
+| Verification | 2 | Full suite with FILTER_REPO_BIN set to the venv git-filter-repo binary | `0`, 2387 passed, at `62cf608`; Tester Gate 2 round 4 APPROVED (Q-31 `e8642c5`). |
+| Verification | 3 | python3 scripts/detect_new_models.py --check | Exit 0 (snapshot CLI 2.1.323 equals the installed CLI), session 136 (B-01 `d86e699`). |
+| Verification | 4 | python3 scripts/unit_cost.py --sprint-dir docs/sprints/059-core-pipeline | Exit 0, session 136 (expected `0`). |
+| Verification | 5 | wc -c < agents.md (expected < 20000) | `19996` (F-01 `63eb04c`). Session 136. |
+| Verification | 6 | grep -c excludedCommands claude/settings.hooks.json (expected 0) | Prints `0` (grep exit 1). Session 136. |
+| Verification | 7 | grep -c agents-broker claude/mcp.json (expected 0) | Prints `0` (grep exit 1). Session 136. |
+| Verification | 8 | audit_plan.py on docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md | Exit 0, `[OK] audit_plan` at `934e756`. Session 136. |
+| Verification | 9 | python3 scripts/check_sprint_refs.py --current-sprint | Exit 0, `[OK]`. Session 136. |
+| Verification | 10 | python3 scripts/graph_battery.py | Exit 0, 14 cases equal the AST, 0 inverted edges, before and after `make graphify-rebuild` (M-01 `811952e`). Session 136. |
+| Verification | 11 | python3 scripts/check_forge_ladder.py --sprint-dir docs/sprints/060-core-pipeline | Exit 0, `[OK]` (O-07 `677ef09`). Session 136. |
+| Verification | 12 | BROKER_MEASUREMENT.md M5: push, PR, merge, tag and Release by the agent through the broker | Not run before the deployment: M5 is A-15 at the 060 deployment; M1-M4 recorded (Abort Criteria criterion 1 row at `b0ee8e2`, 4 sections). |
+| Verification | 13 | python3 scripts/check_host_terms.py --history origin/main after history_host_rewrite | Not run before the deployment: needs the D-15 rewrite (destructive, human push); baseline exit `2`, 23 lines in 11 commits (D-04 `84240f4`). |
+| Verification | 14 | session_start.py briefing: count of 'is not the measuring CLI' lines (expected 0) | `0` in the briefing and the boot of session 136 (V-02 `55d847d`). |
+| Verification | 15 | check_dependency_advisories.py with api.osv.dev refused: one 'source: github-advisories' line | Refusal not reproduced: OSV answered in session 136 (`source: osv`, exit 2 on orjson, Out of scope row); the refused path is covered by `tests/test_check_dependency_advisories.py`, 31 passed (W-01 `a93b26a`). |
+| Verification | 16 | check_dependency_advisories.py without SSL_CERT_FILE: count of '^ca: certifi' lines (expected 1) | `1` (`ca: certifi`), session 136 (Y-01 `5f0ab20`). |
+| Verification | 17 | Installed filelock version in venv_skillopt (expected 4.3.0) | `importlib.metadata.version('filelock')` prints `4.3.0` (Y-02 `f316c8d`). Session 136. |
+| Verification | 18 | python3 scripts/check_fix_reproduces.py --range 435281e..HEAD from a sandboxed session | Exit 0, 21 fix( commits, 0 violations, no `ERROR:` line (Q-28 `83b7316`). Session 136. |
+| Verification | 19 | 'dispatching session runs' and the tools line in agents/agent_orchestrator.md (expected 1 and 1) | `grep -c 'dispatching session runs'` prints `1`; line 4 is `tools: Read, Glob, Grep, Write, Edit` (Q-29 `1993785`). Session 136. |
+| Verification | 20 | Q-28 and Q-29 SHAs in [Unreleased]: cat-file, merge-base --is-ancestor, check_changelog_tags.py | `83b7316`, `1993785` in `[Unreleased]`, both ancestors (exit 0); `check_changelog_tags.py` exit 0. Session 136. |
+| Verification | 21 | grep -c FILTER_REPO_BIN= in config/blast_radius.json and rules/qa_and_testing.md (expected 1 and 1) | `1` and `1` (Q-31 `e8642c5`, Q-32 `9a177b5`). Session 136. |
+| Verification | 22 | Q-31 and Q-32 SHAs in [Unreleased]: cat-file, merge-base --is-ancestor, check_changelog_tags.py | `e8642c5`, `9a177b5` in `[Unreleased]`, both ancestors (exit 0); `check_changelog_tags.py` exit 0. Session 136. |
+| Verification | 23 | pytest on the graph-guard, graph-usage, install-broker, nucleus-sandbox, template-sandbox and merge_json tests | Exit 0: the four guard files 135 passed, `test_check_graph_usage.py` 29 passed, `test_install_broker.py` inside the 179 passed run. Session 136. |
+| Verification | 24 | python3 scripts/check_graph_usage.py --current-sprint (060 baseline) | Exit 2, 75 violation lines, last line `guard: not registered`, no `JSONDecodeError`, at `b0ee8e2` (KI-060-44 baseline; exit 0 is measured in Sprint 061). |
+| Verification | 25 | graph_first_guard in rules/graphify.md, close_workflow.md, ADR-0019 and the 021-030 program queue (1 each) | `1`, `1`, `1`, `1` (`grep -c` per file). Session 136. |
+| Verification | 26 | graph_first_guard in SANDBOX_SETUP_GUIDE.md and AGENTS_SLASH_COMMANDS_GUIDE.md (expected 1 and 1) | `1` and `1` (Q-45 `39a138f`, Q-46 `3ab089f`). Session 136. |
+| Verification | 27 | pytest on test_install_nucleus_sandbox, test_graph_first_guard and test_check_graph_usage | Exit 0 (inside the 135 and 29 passed runs of Verification row 23). Session 136. |
+| Verification | 28 | Four write probes of Q-43 on ~/.config/agents-graph/ from a sandboxed shell | Not measurable in 060: the installed copy exists only after the install from `v4.43.0`; measured in Sprint 061 (`## Out of scope`). |
+| Verification | 29 | Q-34..Q-43, Q-45, Q-46 SHAs in [Unreleased]: cat-file, merge-base --is-ancestor, check_changelog_tags.py | The 12 SHAs `f8c5fe3`..`3ab089f` are in `[Unreleased]` and ancestors (exit 0); `check_changelog_tags.py` exit 0. Session 136. |
+| Verification | 30 | session_start.py briefing: 'refuses template domain' lines while api.osv.dev and skills.sh are refused | Refusal not reproduced: no template domain was refused in session 136, so the boot prints none; `pytest tests/test_session_start.py -k domain` exit 0, 9 passed (W-02 `b7374b7`). |
 
 ---
 
