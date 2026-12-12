@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import importlib
 import json
+import shlex
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -161,11 +163,32 @@ def test_nucleus_never_gets_template_hooks(install, tmp_path: Path) -> None:
     guard.write_text("")
     install.install_nucleus_bridge()
     first = _settings(tmp_path).read_text()
-    command = f"if [ -f {guard} ]; then python3 -I {guard}; fi"
+    q = shlex.quote(str(guard))
+    command = f"if [ -f {q} ]; then python3 -I {q}; fi"
     assert _read(tmp_path)["hooks"] == {"PreToolUse": [
         {"matcher": "Grep|Bash", "hooks": [{"type": "command", "command": command}]}]}
     install.install_nucleus_bridge()
     assert _settings(tmp_path).read_text() == first
+
+
+def test_nucleus_hook_runs_guard_when_graph_home_has_space(
+        install, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    home = tmp_path / "graph home"
+    home.mkdir()
+    shutil.copy(SCRIPTS / "graph_first_guard.py", home / "graph_first_guard.py")
+    monkeypatch.setenv("AGENTS_GRAPH_HOME", str(home))
+    install.install_nucleus_bridge()
+    command = _read(tmp_path)["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+    work = tmp_path / "work"
+    (work / "graphify-out").mkdir(parents=True)
+    (work / "graphify-out" / "graph.json").write_text("{}")
+    transcript = tmp_path / "transcript.jsonl"
+    transcript.write_text("")
+    payload = json.dumps({"tool_name": "Grep", "tool_input": {"pattern": "x"},
+                          "transcript_path": str(transcript)})
+    result = subprocess.run(["sh", "-c", command], input=payload, cwd=work,
+                            capture_output=True, text=True, check=False)
+    assert result.returncode == 2, result.stderr
 
 
 def test_nucleus_env_on_darwin(install, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

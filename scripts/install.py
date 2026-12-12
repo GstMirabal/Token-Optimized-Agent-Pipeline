@@ -44,6 +44,7 @@ import argparse
 import errno
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -712,7 +713,8 @@ def nucleus_settings_block(root: Path) -> dict:
     block = merge(block, platform_env_block())
     guard = graph_home() / "graph_first_guard.py"
     if guard.is_file():
-        command = f"if [ -f {guard} ]; then python3 -I {guard}; fi"
+        q = shlex.quote(str(guard))
+        command = f"if [ -f {q} ]; then python3 -I {q}; fi"
         block["hooks"] = {"PreToolUse": [
             {"matcher": "Grep|Bash", "hooks": [{"type": "command", "command": command}]}]}
     return block
