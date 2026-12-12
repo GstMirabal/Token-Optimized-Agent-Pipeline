@@ -36,6 +36,8 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 - **`rules/qa_and_testing.md`** R-5 repeats the new `full_suite_command` of `config/blast_radius.json`, with `FILTER_REPO_BIN` (`9a177b5`; `KI-060-43`).
 - **Graph-first guard installation** (`KI-060-44`, `D31`): `scripts/install_broker.py` installs the guard with the graph server (`a84212b`); `scripts/install.py` registers it in the nucleus only when the installed copy exists (`2e8b072`); the host template carries its `PreToolUse` entry (`246ceef`).
 - **Graph-first guard documents** (`KI-060-44`, `D31`): `rules/graphify.md` line 28 (`d5da68d`), the broker setup guide (`e8470ee`), the sandbox setup guide nucleus row (`39a138f`), the slash commands guide (`3ab089f`), the `graph_usage_check` row of `workflows/close_workflow.md` (`6bfb711`) and the Sprint 061 roadmap row (`4668ef9`) name the guard.
+- **`scripts/check_graph_usage.py`** Classification docstring states that `classify()` reads the filesystem at audit time, not at call time (`0325cc8`; `KI-060-46`, `D32`, QA3-03).
+- **`rules/graphify.md`** line 28 states that a query behind `cd ... &&`, an assignment or a pipe is not a query (`4d029a5`; `KI-060-46`, `D32`, RV-516).
 
 ### Fixed
 - **`scripts/detect_new_models.py --check`** fails closed when the snapshot CLI differs from the installed CLI (`d86e699`).
@@ -43,6 +45,8 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 - **`scripts/check_fix_reproduces.py`** replays fix commits from a temporary `git clone --shared` instead of `git worktree add`, so the QA Gate 1 first check writes nothing under the repository `.git` and runs from a sandboxed session (`83b7316`; `KI-060-42`, QA Gate 1 round 1 finding R1-02).
 - **`config/blast_radius.json`**: `full_suite_command` sets `FILTER_REPO_BIN`, so the R-5 full-suite command exits 0 in the nucleus (`e8642c5`; `KI-060-43`).
 - **`scripts/check_graph_usage.py`** judges with the guard's `classify()` and the entry cwd, skips a truncated transcript of another branch, judges a branch transcript whose only unreadable line is the last, and prints a final `guard:` line (`d163fd7`; `KI-060-44`, `D31`).
+- **`scripts/install.py`** quotes the `graph_first_guard.py` copy path with `shlex.quote` in the nucleus `PreToolUse` hook command (`a18de65`; `KI-060-46`, `D32`, QA3-01).
+- **`scripts/graph_first_guard.py`** `classify_shell` decides by the first token and returns `query` only for the exact `python3 graph_query.py` subcommand form (`7da21e8`; `KI-060-46`, `D32`, QA3-02).
 
 ### Removed
 - `scripts/publish_github_release.py` (`0880400`) and `scripts/ci_gate.py` (`c8f2e53`), replaced by broker operations.
