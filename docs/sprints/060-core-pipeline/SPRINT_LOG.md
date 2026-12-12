@@ -17,10 +17,90 @@
 ## 🏁 Sprint Progression
 Tracking of atomic goals achieved during the session.
 
-- [ ] **Objective 1**: Wave A — GitHub App broker (`IMPLEMENTATION_PLAN.md` D1-D6, units A-01…A-14)
-- [ ] **Objective 2**: Wave B — model detector fails closed and the snapshot is refreshed (D8, B-01, B-02)
-- [ ] **Objective 3**: Waves C-J — Sprint 059 residue (units C-01…J-02)
-- [ ] **Objective 4**: Wave Z — closeout artifacts (`RA-05`)
+- [x] **Objective 1**: Wave A — GitHub App broker (`IMPLEMENTATION_PLAN.md` D1-D6, units A-01…A-14)
+- [x] **Objective 2**: Wave B — model detector fails closed and the snapshot is refreshed (D8, B-01, B-02)
+- [x] **Objective 3**: Waves C-J — Sprint 059 residue (units C-01…J-02)
+- [x] **Objective 4**: Wave Z — closeout artifacts (`RA-05`)
+- [x] **Phase 8 (Sprint Closeout)** (`/agents:close`, session 136, 2026-12-12, Phase 2.5 confirmed by the human on 2026-12-12): Abort Criteria rows `25ff675`, `934e756`; `graph_stats.json` and MODEL_LEDGER `9b07eb5` (13105/22311/965); Plan Results `c5f499b` (`check_plan_closure.py` exit 0); program queue `13fe90b`, Z-08 `843a4e5`, `a63c727`; `docs_freshness_check . 60` WARN only, no BLOCK; `rules_optimization` skipped: skillopt stack absent; `readme_counts` 0; repo docs present, none invalidated by this sprint, `NOTICE.md` present; `memory_index.json` `a63c727` (S601, S602; one nucleus-class finding routed to Sprint 061 appendix row 8, two discarded), `memory/telemetry/` wiped; `session_probe.py --force-platform` exit 0; `host_term_scan` exit 0, result `ok` (0 findings in 931 files, 2 terms derived); `prompt_count` exit 0 (623 tool uses, 45 approved by the user); `check_task_scope`, `check_gate_log` and `check_plan_closure` exit 0; `unit_cost` exit 0, advisory (31 units unattributed); `check_graph_usage.py --current-sprint` exit 2, 76 violation lines, last line `guard: not registered`, recorded and not stopping the close (`close_workflow.md` `graph_usage_check`; the guard is registered by the human at A-15, `KI-060-44`):
+    ```text
+    018e87c7-4ef9-4a14-91e3-43023eae587c/subagents/agent-acfce46ab7e4f44cf.jsonl Bash 2026-12-05T21:02:31.435Z
+    018e87c7-4ef9-4a14-91e3-43023eae587c.jsonl Bash 2026-12-05T18:47:37.192Z
+    01c837c5-3a98-4060-b315-d7b941bb5453/subagents/agent-aac5a2b1e04ca258b.jsonl Grep 2026-12-06T07:28:50.511Z
+    01c837c5-3a98-4060-b315-d7b941bb5453/subagents/agent-ab0121f32ad159629.jsonl Grep 2026-12-06T07:56:30.839Z
+    01c837c5-3a98-4060-b315-d7b941bb5453/subagents/agent-ac5a6306b3e8c82de.jsonl Bash 2026-12-06T07:20:41.128Z
+    01c837c5-3a98-4060-b315-d7b941bb5453.jsonl Bash 2026-12-06T07:57:44.146Z
+    039d08ce-7a3f-4eed-b86f-20cf3f520276/subagents/agent-a4468af25a8e20340.jsonl Bash 2026-11-30T11:55:35.960Z
+    039d08ce-7a3f-4eed-b86f-20cf3f520276/subagents/agent-ae2f43228b3a3e96a.jsonl Grep 2026-11-30T16:07:13.797Z
+    039d08ce-7a3f-4eed-b86f-20cf3f520276/subagents/agent-afb1d5e1285460038.jsonl Bash 2026-11-30T10:01:51.262Z
+    039d08ce-7a3f-4eed-b86f-20cf3f520276.jsonl Bash 2026-11-30T09:49:36.554Z
+    0dc33e69-615d-44a1-ad9c-49cf66cf5161/subagents/agent-a852dc0a40eb3b89d.jsonl Bash 2026-12-07T06:04:29.915Z
+    0dc33e69-615d-44a1-ad9c-49cf66cf5161/subagents/agent-ac9e9cf55a3e90c9f.jsonl Bash 2026-12-06T11:55:15.025Z
+    0dc33e69-615d-44a1-ad9c-49cf66cf5161/subagents/agent-afcdcb03f67e73fca.jsonl Bash 2026-12-06T12:00:47.542Z
+    0dc33e69-615d-44a1-ad9c-49cf66cf5161.jsonl Bash 2026-12-06T12:07:34.611Z
+    12270a30-6d50-4362-99ab-5c9b0f56dc51/subagents/agent-aae73123b02b2626f.jsonl Bash 2026-12-07T10:08:50.018Z
+    12270a30-6d50-4362-99ab-5c9b0f56dc51.jsonl Bash 2026-12-07T08:25:50.658Z
+    32d37c98-34ff-4376-9564-34a3a510b1ff/subagents/agent-a75290866678657b4.jsonl Bash 2026-11-29T20:42:32.821Z
+    32d37c98-34ff-4376-9564-34a3a510b1ff/subagents/agent-aa03f3adf006adb34.jsonl Bash 2026-11-30T09:24:46.386Z
+    32d37c98-34ff-4376-9564-34a3a510b1ff.jsonl Bash 2026-11-30T07:36:36.969Z
+    3728d760-5a76-49db-b80d-6850181c1053.jsonl Bash 2026-12-05T13:10:39.752Z
+    58b3089b-0922-4825-8811-25c82d490a9f.jsonl Bash 2026-12-05T13:46:42.045Z
+    62544a79-4b7d-49f3-8f7c-0f3e8ce78e05.jsonl Bash 2026-12-05T09:35:47.076Z
+    70254d89-d3bf-4c54-98ee-493aecffe54f/subagents/agent-a263ff76ba898f5b5.jsonl Bash 2026-11-30T18:10:00.609Z
+    70254d89-d3bf-4c54-98ee-493aecffe54f/subagents/agent-a3fcbe4544c9cacfe.jsonl Bash 2026-11-30T19:31:50.265Z
+    70254d89-d3bf-4c54-98ee-493aecffe54f/subagents/agent-a6cb54e16244d82d7.jsonl Bash 2026-11-30T21:10:15.782Z
+    70254d89-d3bf-4c54-98ee-493aecffe54f/subagents/agent-a7b7eab1eee78e3bc.jsonl Bash 2026-11-30T19:17:36.432Z
+    70254d89-d3bf-4c54-98ee-493aecffe54f/subagents/agent-ab608d8700babdf2c.jsonl Bash 2026-11-30T17:44:52.357Z
+    70254d89-d3bf-4c54-98ee-493aecffe54f/subagents/agent-ad44f18413e9783a5.jsonl Bash 2026-11-30T17:33:05.498Z
+    70254d89-d3bf-4c54-98ee-493aecffe54f/subagents/agent-ada0773c1fa6e7e10.jsonl Bash 2026-11-30T21:18:33.341Z
+    70254d89-d3bf-4c54-98ee-493aecffe54f.jsonl Bash 2026-11-30T16:58:25.631Z
+    77bf906e-54e1-4a7f-a15a-ac84233cd262/subagents/agent-a3664991cc55f09bd.jsonl Grep 2026-11-29T19:10:09.476Z
+    77bf906e-54e1-4a7f-a15a-ac84233cd262/subagents/agent-a37142b979db2818f.jsonl Grep 2026-11-29T19:05:46.287Z
+    77bf906e-54e1-4a7f-a15a-ac84233cd262/subagents/agent-a48878c61dd3b7e61.jsonl Bash 2026-11-29T19:27:32.462Z
+    77bf906e-54e1-4a7f-a15a-ac84233cd262/subagents/agent-a9ca6ceb5c2c85ad0.jsonl Grep 2026-11-29T19:10:00.921Z
+    77bf906e-54e1-4a7f-a15a-ac84233cd262/subagents/agent-aa061fe9fca73f3c3.jsonl Grep 2026-11-29T19:05:40.741Z
+    77bf906e-54e1-4a7f-a15a-ac84233cd262/subagents/agent-aacd271c1358de0b8.jsonl Bash 2026-11-29T19:37:30.541Z
+    77bf906e-54e1-4a7f-a15a-ac84233cd262/subagents/agent-abc8d5c2df916091e.jsonl Grep 2026-11-29T19:05:35.725Z
+    77bf906e-54e1-4a7f-a15a-ac84233cd262/subagents/agent-aca197a9ba0ac64d3.jsonl Grep 2026-11-29T19:05:51.250Z
+    77bf906e-54e1-4a7f-a15a-ac84233cd262.jsonl Bash 2026-11-29T19:19:45.034Z
+    7a6ac395-de17-4fd5-912e-2bf47f0b02d3/subagents/agent-a0d0bb9fb8c0712b7.jsonl Grep 2026-12-05T21:51:17.490Z
+    7a6ac395-de17-4fd5-912e-2bf47f0b02d3.jsonl Bash 2026-12-05T21:50:41.397Z
+    7f2ee4be-6994-480f-a3e2-d58ca062b511/subagents/agent-ade39182f42e5b95e.jsonl Bash 2026-12-07T11:03:22.523Z
+    8f557f24-12e1-4cb3-b0bf-690231276a45/subagents/agent-a81cefc9de7524c7d.jsonl Bash 2026-12-05T14:33:35.059Z
+    8f557f24-12e1-4cb3-b0bf-690231276a45/subagents/agent-a8b9d515367af9383.jsonl Bash 2026-12-05T14:26:15.362Z
+    a8c1bafa-d2ee-4d28-9d55-d729dd6508b3/subagents/agent-ab7dda8cf71b7edc3.jsonl Bash 2026-12-05T17:19:28.321Z
+    a8c1bafa-d2ee-4d28-9d55-d729dd6508b3.jsonl Bash 2026-12-05T15:09:49.011Z
+    a8c4b7be-2db6-4913-b1cc-04750bb06191/subagents/agent-a18bb76fbe53a2694.jsonl Bash 2026-12-12T12:50:06.544Z
+    a8c4b7be-2db6-4913-b1cc-04750bb06191/subagents/agent-ac0f88ca75b3635d3.jsonl Bash 2026-12-12T10:22:48.527Z
+    a8c4b7be-2db6-4913-b1cc-04750bb06191.jsonl Bash 2026-12-12T09:30:28.591Z
+    d98832d6-82d9-4da8-bc64-5af3eeb4001a/subagents/agent-a177a00eb89e02a33.jsonl Bash 2026-12-12T08:35:17.928Z
+    d98832d6-82d9-4da8-bc64-5af3eeb4001a/subagents/agent-a3f287b4ff53c74ff.jsonl Bash 2026-12-12T06:26:02.625Z
+    d98832d6-82d9-4da8-bc64-5af3eeb4001a/subagents/agent-a8299eedf66e3628a.jsonl Bash 2026-12-12T06:16:10.988Z
+    d98832d6-82d9-4da8-bc64-5af3eeb4001a/subagents/agent-aa768c181047c22e4.jsonl Bash 2026-12-11T06:16:31.460Z
+    d98832d6-82d9-4da8-bc64-5af3eeb4001a/subagents/agent-ab063df69bf79a7ea.jsonl Bash 2026-12-11T06:46:09.490Z
+    d98832d6-82d9-4da8-bc64-5af3eeb4001a/subagents/agent-ab8c4298bb5d49592.jsonl Bash 2026-12-12T06:08:32.266Z
+    d98832d6-82d9-4da8-bc64-5af3eeb4001a/subagents/agent-ae68e841b3307bdb9.jsonl Bash 2026-12-12T06:38:42.213Z
+    d98832d6-82d9-4da8-bc64-5af3eeb4001a.jsonl Bash 2026-12-11T05:55:48.909Z
+    e15221f0-7edc-4a11-b698-8bebabe20d51/subagents/agent-a727719d3aee164a6.jsonl Bash 2026-12-05T06:19:59.878Z
+    e15221f0-7edc-4a11-b698-8bebabe20d51/subagents/agent-aa9cc29c3a0dfb34b.jsonl Grep 2026-12-05T09:15:17.295Z
+    e15221f0-7edc-4a11-b698-8bebabe20d51/subagents/agent-ade91a8fa650027a1.jsonl Bash 2026-12-05T07:04:04.421Z
+    edc34ae6-bb30-40e8-9d6f-77d7ee3ffdd6/subagents/agent-a7d944c00446d461d.jsonl Bash 2026-12-01T00:00:51.908Z
+    edc34ae6-bb30-40e8-9d6f-77d7ee3ffdd6/subagents/agent-a81becd2627cb61cd.jsonl Bash 2026-12-01T05:09:53.953Z
+    edc34ae6-bb30-40e8-9d6f-77d7ee3ffdd6/subagents/agent-aa0ceaba8be61ba4c.jsonl Bash 2026-12-01T07:11:08.710Z
+    edc34ae6-bb30-40e8-9d6f-77d7ee3ffdd6/subagents/agent-ad015428520402656.jsonl Bash 2026-12-01T08:31:10.904Z
+    edc34ae6-bb30-40e8-9d6f-77d7ee3ffdd6/subagents/agent-ad0ffe3a29c94cb35.jsonl Bash 2026-12-01T08:21:58.158Z
+    edc34ae6-bb30-40e8-9d6f-77d7ee3ffdd6/subagents/agent-adeec82fe56f6cbd2.jsonl Bash 2026-11-30T21:43:44.019Z
+    edc34ae6-bb30-40e8-9d6f-77d7ee3ffdd6/subagents/agent-ae21590f8b6b8b6f9.jsonl Bash 2026-12-01T06:53:40.371Z
+    edc34ae6-bb30-40e8-9d6f-77d7ee3ffdd6/subagents/agent-ae898a7fedfc237c1.jsonl Bash 2026-12-01T08:02:13.870Z
+    edc34ae6-bb30-40e8-9d6f-77d7ee3ffdd6.jsonl Bash 2026-11-30T21:43:50.015Z
+    f2b50d0f-b61c-4373-a5c6-5a1052a57fe0/subagents/agent-a085c3b8f85ace767.jsonl Grep 2026-12-08T09:11:27.871Z
+    f2b50d0f-b61c-4373-a5c6-5a1052a57fe0/subagents/agent-a91d58ca0a0bcfbb4.jsonl Bash 2026-12-08T05:31:51.935Z
+    f2b50d0f-b61c-4373-a5c6-5a1052a57fe0.jsonl Bash 2026-12-08T05:27:31.030Z
+    f3bef675-75af-46c5-b69a-3a1e6d7ec5ef.jsonl Bash 2026-11-30T09:41:45.471Z
+    fa31af86-981a-46d9-9bef-52d6231757e3/subagents/agent-ade3a698b1fdcfa78.jsonl Bash 2026-12-05T21:37:52.175Z
+    fa31af86-981a-46d9-9bef-52d6231757e3.jsonl Bash 2026-12-05T21:41:39.303Z
+    ffd4e3fd-6671-4943-a3cb-ef5672346c92.jsonl Bash 2026-11-29T20:04:47.066Z
+    guard: not registered
+    ```
 
 ---
 
