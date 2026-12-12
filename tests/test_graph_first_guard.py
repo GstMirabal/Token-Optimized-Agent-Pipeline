@@ -234,3 +234,57 @@ def test_flat_copy_runs_as_repo_copy(tmp_path: Path) -> None:
     for name, tool_input in (("Grep", {"pattern": "foo"}), ("Bash", {"command": "grep foo x"})):
         payload = hook(name, tool_input, cwd, transcript)
         assert run(flat, payload).returncode == run(GUARD, payload).returncode
+
+
+def test_grep_naming_graph_query_is_not_a_query(tmp_path: Path) -> None:
+    """Repro: a recursive grep that names graph_query.py is a search and exits 2."""
+    cwd = make_cwd(tmp_path)
+    transcript = write_transcript(tmp_path, [])
+    command = "grep -rn scripts/graph_query.py ."
+    result = run(GUARD, hook("Bash", {"command": command}, cwd, transcript))
+    assert graph_first_guard.classify("Bash", {"command": command}, str(cwd)) == "search"
+    assert result.returncode == 2
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "python3 -I scripts/graph_query.py callers a b",
+        "venv_skillopt/bin/python scripts/graph_query.py impact x",
+        "Python3 scripts/graph_query.py impact x",
+    ],
+)
+def test_query_form_as_earlier_call_allows(tmp_path: Path, command: str) -> None:
+    """An earlier call in the exact query form lets a later search exit 0."""
+    cwd = make_cwd(tmp_path)
+    transcript = write_transcript(tmp_path, [{"name": "Bash", "input": {"command": command}}])
+    assert graph_first_guard.classify("Bash", {"command": command}, str(cwd)) == "query"
+    assert run(GUARD, hook("Grep", {"pattern": "foo"}, cwd, transcript)).returncode == 0
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "grep -n foo scripts/graph_query.py",
+        "echo scripts/graph_query.py",
+        "python3 -m py_compile scripts/graph_query.py",
+        "python3 -Ic scripts/graph_query.py",
+        "python3 -V scripts/graph_query.py",
+        "python3 -W error scripts/graph_query.py a",
+        "python3 - scripts/graph_query.py",
+        "python3 myscripts/graph_query.py impact x",
+        "python3-config scripts/graph_query.py",
+        "python3/ scripts/graph_query.py impact x",
+        "python3. scripts/graph_query.py impact x",
+        "python3 scripts/graph_query.py --help",
+        'python3 scripts/graph_query.py impact "x',
+        "python3 scripts/check_x.py scripts/graph_query.py",
+        "cd /x && python3 scripts/graph_query.py impact a.py",
+    ],
+)
+def test_non_query_form_as_earlier_call_denies(tmp_path: Path, command: str) -> None:
+    """An earlier call outside the exact query form is `other`; a later search exits 2."""
+    cwd = make_cwd(tmp_path)
+    transcript = write_transcript(tmp_path, [{"name": "Bash", "input": {"command": command}}])
+    assert graph_first_guard.classify("Bash", {"command": command}, str(cwd)) == "other"
+    assert run(GUARD, hook("Grep", {"pattern": "foo"}, cwd, transcript)).returncode == 2

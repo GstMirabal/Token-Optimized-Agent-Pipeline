@@ -17,13 +17,19 @@ Standard library only and no import from the repository, so it runs as
   case-insensitive, is `grep` or `egrep` with a recursive flag (`-r`, `-R`, a
   short-flag cluster holding one, `--recursive`, `--dereference-recursive`),
   `rg`, or `git grep`, unless its last operand is an existing file.
-- `query`: a `Bash`/`bash` command containing `scripts/graph_query.py`, or a
+- `query`: a `Bash`/`bash` command whose tokens match exactly: base name of the
+  first token (text after the last `/`), lowercased, is `python`, `python3` or
+  `python3.N`; then zero or more `-[IBEsSu]+` tokens; then `scripts/graph_query.py`
+  or `.agents/scripts/graph_query.py`; then one of `callers`, `callees`,
+  `dependents`, `impact`, `path` (later tokens are free: the form decides, not
+  the result). A command that `shlex.split` cannot parse is never `query`. Or a
   tool named `mcp__agents-graph__*`.
 - `other`: everything else, including a `Grep` with a file `path`.
 
-Relative paths resolve against `cwd`. The class of a shell command is decided by
-its first token only: `cd scripts && grep -r foo .` is `other`, so the guard
-enforces the protocol only for commands that start with those tokens.
+Relative paths resolve against `cwd`. The first token decides all three classes
+of a shell command: a search token gives `search` or `other`, never `query`, and
+any other first token gives `query` only in the form above. `cd scripts && grep
+-r foo .` and `cd /x && python3 scripts/graph_query.py impact a.py` are `other`.
 
 `main()` exits `0` without classifying when `graphify-out/graph.json` does not
 exist under `cwd`, because the protocol applies only where a graph exists.
@@ -42,13 +48,17 @@ Exit codes:
 from __future__ import annotations
 
 import json
+import re
 import shlex
 import sys
 from pathlib import Path
 
 SERVER_NAME = "agents-graph"
 SHELL_TOOLS = ("Bash", "bash")
-QUERY_MARKER = "scripts/graph_query.py"
+QUERY_FORM = re.compile(
+    r"(?:python|python3|python3\.[0-9]+)\x00(?:-[IBEsSu]+\x00)*"
+    r"(?:\.agents/)?scripts/graph_query\.py\x00(?:callers|callees|dependents|impact|path)(?:\x00|$)"
+)
 GRAPH_REL = "graphify-out/graph.json"
 LONG_RECURSIVE = ("--recursive", "--dereference-recursive")
 
@@ -87,6 +97,24 @@ def has_recursive_flag(tokens: list[str]) -> bool:
     return False
 
 
+def is_query_form(tokens: list[str]) -> bool:
+    """Tell whether tokens are the exact `python graph_query.py <subcommand>` form.
+
+    Args:
+        tokens: Shell tokens of one command.
+
+    Returns:
+        bool: True when the tokens match `QUERY_FORM` (later tokens are free).
+    """
+    if not tokens:
+        return False
+    base = tokens[0].rsplit("/", 1)[-1].lower()
+    if any("\x00" in token for token in tokens):
+        return False
+    joined = "\x00".join([base, *tokens[1:]])
+    return QUERY_FORM.match(joined) is not None
+
+
 def classify_shell(command: str, cwd: str) -> str:
     """Classify a shell command by its first token.
 
@@ -97,12 +125,12 @@ def classify_shell(command: str, cwd: str) -> str:
     Returns:
         str: `search`, `query` or `other`.
     """
-    if QUERY_MARKER in command:
-        return "query"
     try:
         tokens = shlex.split(command)
+        parsed = True
     except ValueError:
         tokens = command.split()
+        parsed = False
     if not tokens:
         return "other"
     first = tokens[0].lower()
@@ -113,7 +141,7 @@ def classify_shell(command: str, cwd: str) -> str:
     else:
         found = first == "git" and len(tokens) > 1 and tokens[1].lower() == "grep"
     if not found:
-        return "other"
+        return "query" if parsed and is_query_form(tokens) else "other"
     last = tokens[-1]
     if len(tokens) > 1 and not last.startswith("-") and resolve(last, cwd).is_file():
         return "other"
