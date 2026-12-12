@@ -47,6 +47,7 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 - **`scripts/check_graph_usage.py`** judges with the guard's `classify()` and the entry cwd, skips a truncated transcript of another branch, judges a branch transcript whose only unreadable line is the last, and prints a final `guard:` line (`d163fd7`; `KI-060-44`, `D31`).
 - **`scripts/install.py`** quotes the `graph_first_guard.py` copy path with `shlex.quote` in the nucleus `PreToolUse` hook command (`a18de65`; `KI-060-46`, `D32`, QA3-01).
 - **`scripts/graph_first_guard.py`** `classify_shell` decides by the first token and returns `query` only for the exact `python3 graph_query.py` subcommand form (`7da21e8`; `KI-060-46`, `D32`, QA3-02).
+- **`scripts/graph_first_guard.py`** anchors the end of `QUERY_FORM` with `\Z` instead of `$`, so a subcommand token with a trailing newline such as `impact\n` is no longer a query (`2d5d7a2`; `KI-060-47`, `D33`, T3-01).
 
 ### Removed
 - `scripts/publish_github_release.py` (`0880400`) and `scripts/ci_gate.py` (`c8f2e53`), replaced by broker operations.
