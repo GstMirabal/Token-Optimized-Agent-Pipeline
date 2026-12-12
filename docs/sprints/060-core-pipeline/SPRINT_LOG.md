@@ -157,6 +157,11 @@ Leave it with **no data rows** until a gate emits a REJECTED round.
 | QA | 2 | `python3 scripts/graph_battery.py` (same note) | 0 |
 | QA | 2 | `venv_skillopt/bin/ruff check .` (same note) | 0 |
 | QA | 2 | `make verify` (2366 passed, at `d8bcc4a` with the round 3 transcription stashed; same note) | 0 |
+| QA | 3 | `python3 scripts/check_fix_reproduces.py --range e8bb05e..HEAD` (3 fix(: `d163fd7`, `a18de65`, `7da21e8` OK, 0 violations; at `59fc2bf`, session 136, before the round 4 dispatch) | 0 |
+| QA | 3 | `python3 scripts/check_remediation_chain.py --range e8bb05e..HEAD` (`chains: 0`; same note) | 0 |
+| QA | 3 | `python3 scripts/graph_battery.py` (14 cases, 0 inverted edges; same note) | 0 |
+| QA | 3 | `venv_skillopt/bin/ruff check .` (same note) | 0 |
+| QA | 3 | `make verify` (2386 passed, quality_audit 0 violations; same note) | 0 |
 | Tester | 1 | `FILTER_REPO_BIN="$PWD/venv_skillopt/bin/git-filter-repo" venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` (the `full_suite_command` after Q-31 `e8642c5`, from the repository root; 2314 passed, at `f2f80a9`) | 0 |
 | Tester | 1 | `make verify` (2314 passed, before `e67934a`) | 0 |
 | Tester | 1 | `python3 scripts/check_fix_reproduces.py --range d54c6e4..HEAD` (1 fix( commit, `e8642c5`, 0 violations) | 0 |
