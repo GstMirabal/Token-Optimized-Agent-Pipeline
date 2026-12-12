@@ -200,13 +200,13 @@ row per criterion. Leave it with **no data rows** until the first measurement.
 
 | Criterion | Command | Exit | Observation |
 | :--- | :--- | :--- | :--- |
-| 1 Broker (M1-M5) | `test -f docs/sprints/060-core-pipeline/BROKER_MEASUREMENT.md; echo $?` | 1 | Phase 4 → 5 boundary, 2026-11-22: not reached, A-10 runs in Phase 6 |
-| 2 Graph as brain (D14) | `test -f scripts/graph_battery.py; echo $?` | 1 | Phase 4 → 5 boundary, 2026-11-22: not reached, M-01 runs in Phase 6 |
-| 2 Graph as brain (D14) | `venv_skillopt/bin/python -I scripts/graph_battery.py` | 0 | Phase 7 → 8 boundary, 2026-12-07 (session 132, HEAD `b5637e2`): `OK 14 cases equal the AST, 0 inverted edges` |
-| 2 Graph as brain (D14) | `python3 scripts/check_graph_usage.py --current-sprint` | 2 | Phase 7 → 8 boundary, 2026-12-07 (session 132, HEAD `b5637e2`): FAILED. 99 violation lines (main and subagent transcripts, 2026-11-29 to 2026-12-07), then `JSONDecodeError` on a truncated subagent transcript; sprint returns to Phase 1 (KI-060-44) |
-| 1 Broker (M1-M5) | `grep -c "^## M[1-4] " docs/sprints/060-core-pipeline/BROKER_MEASUREMENT.md` | 0 | Phase 7 → 8 boundary, 2026-12-12 (session 136, HEAD `b0ee8e2`): prints `4`, M1-M4 recorded by A-10; M3 rows 2 and 4 are recorded in that file as not measurable from the sandbox; M5 is measured by A-15 at the 060 deployment |
-| 2 Graph as brain (D14) | `venv_skillopt/bin/python -I scripts/graph_battery.py` | 0 | Phase 7 → 8 boundary, 2026-12-12 (session 136, HEAD `b0ee8e2`): `OK 14 cases equal the AST, 0 inverted edges` |
-| 2 Graph as brain (D14) | `python3 scripts/check_graph_usage.py --current-sprint` | 2 | Phase 7 → 8 boundary, 2026-12-12 (session 136, HEAD `b0ee8e2`): baseline per KI-060-44 (D31, RV-503), Q-34..Q-46 and Q-47..Q-53 closed with gates APPROVED; 75 violation lines (`\| grep -c jsonl`), no `JSONDecodeError`, last line `guard: not registered`; exit `0` with `guard: registered` is measured in Sprint 061 after the install from `v4.43.0` (`## Out of scope`) |
+| 1 | `test -f docs/sprints/060-core-pipeline/BROKER_MEASUREMENT.md; echo $?` | 1 | Phase 4 → 5 boundary, 2026-11-22: not reached, A-10 runs in Phase 6 |
+| 2 | `test -f scripts/graph_battery.py; echo $?` | 1 | Phase 4 → 5 boundary, 2026-11-22: not reached, M-01 runs in Phase 6 |
+| 2 | `venv_skillopt/bin/python -I scripts/graph_battery.py` | 0 | Phase 7 → 8 boundary, 2026-12-07 (session 132, HEAD `b5637e2`): `OK 14 cases equal the AST, 0 inverted edges` |
+| 2 | `python3 scripts/check_graph_usage.py --current-sprint` | 2 | Phase 7 → 8 boundary, 2026-12-07 (session 132, HEAD `b5637e2`): FAILED. 99 violation lines (main and subagent transcripts, 2026-11-29 to 2026-12-07), then `JSONDecodeError` on a truncated subagent transcript; sprint returns to Phase 1 (KI-060-44) |
+| 1 | `grep -c "^## M[1-4] " docs/sprints/060-core-pipeline/BROKER_MEASUREMENT.md` | 0 | Phase 7 → 8 boundary, 2026-12-12 (session 136, HEAD `b0ee8e2`): prints `4`, M1-M4 recorded by A-10; M3 rows 2 and 4 are recorded in that file as not measurable from the sandbox; M5 is measured by A-15 at the 060 deployment |
+| 2 | `venv_skillopt/bin/python -I scripts/graph_battery.py` | 0 | Phase 7 → 8 boundary, 2026-12-12 (session 136, HEAD `b0ee8e2`): `OK 14 cases equal the AST, 0 inverted edges` |
+| 2 | `python3 scripts/check_graph_usage.py --current-sprint` | 2 | Phase 7 → 8 boundary, 2026-12-12 (session 136, HEAD `b0ee8e2`): baseline per KI-060-44 (D31, RV-503), Q-34..Q-46 and Q-47..Q-53 closed with gates APPROVED; 75 violation lines (`\| grep -c jsonl`), no `JSONDecodeError`, last line `guard: not registered`; exit `0` with `guard: registered` is measured in Sprint 061 after the install from `v4.43.0` (`## Out of scope`) |
 
 ---
 
