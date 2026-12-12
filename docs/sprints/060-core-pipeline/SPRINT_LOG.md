@@ -168,6 +168,10 @@ Leave it with **no data rows** until a gate emits a REJECTED round.
 | Tester | 1 | `python3 scripts/check_fix_reproduces.py --range d54c6e4..HEAD` (1 fix( commit, `e8642c5`, 0 violations) | 0 |
 | Tester | 1 | `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md` (row 409 positive control `→ 2`, T1-02) | 0 |
 | Tester | 1 | `python3 scripts/check_changelog_tags.py` | 0 |
+| Tester | 2 | `FILTER_REPO_BIN="$PWD/venv_skillopt/bin/git-filter-repo" venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` (2386 passed, at `909b2e9`, session 136, before the Tester round 3 dispatch) | 0 |
+| Tester | 2 | `python3 scripts/check_fix_reproduces.py --range 10dad39..HEAD` (3 fix(: `d163fd7`, `a18de65`, `7da21e8` OK, 0 violations; same note) | 0 |
+| Tester | 2 | `python3 scripts/check_changelog_tags.py` (same note) | 0 |
+| Tester | 2 | `make verify` (2386 passed, at `59fc2bf`; the later commits change only `SPRINT_LOG.md` and `IMPLEMENTATION_PLAN.md`) | 0 |
 | Tester | 1 | `python3 scripts/check_task_scope.py --current-sprint` | 0 |
 | Tester | 1 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
