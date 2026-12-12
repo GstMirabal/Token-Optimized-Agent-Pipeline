@@ -18,8 +18,11 @@ sets that bound instead. An empty bound under `--current-sprint` exits `2`.
 **Classification.** `classify(name, tool_input, cwd)` of
 `scripts/graph_first_guard.py` decides each tool call (`search`, `query` or
 `other`); its docstring holds the rules, shared with the `PreToolUse` hook. `cwd`
-is the `cwd` field of the transcript entry. A transcript with a text search and
-no graph query before it is a violation.
+is the `cwd` field of the transcript entry. `classify()` resolves the `path` of a
+`Grep` and the last operand of a `Bash` search against the filesystem at
+audit time, not at call time, in both directions: a file renamed or deleted
+after the call gives `search`, and a file created after the call gives `other`.
+A transcript with a text search and no graph query before it is a violation.
 
 **Unreadable lines.** Without `--current-sprint` an unreadable line exits `2`.
 Under `--current-sprint` a transcript whose readable lines carry no sprint branch
