@@ -424,6 +424,8 @@ Staffing of J-03..J-36 (D11 re-plan; J-26 added by the round 90 fixes, RV-476; J
 | Z-16 | `scripts/branch_sovereignty.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | Z-17 | `workflows/close_workflow.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | Z-18 | `CHANGELOG.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| Z-19 | `tests/test_session_protocol.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| Z-20 | `tests/test_branch_sovereignty.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 
 ## Candidates
 
