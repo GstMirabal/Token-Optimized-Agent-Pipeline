@@ -22,7 +22,7 @@ The GitHub broker is a stdio MCP server (`scripts/github_broker.py`, JSON-RPC by
 ## 2. Context & Scope
 | Aspect | Value |
 | :--- | :--- |
-| **Upstream dependencies** | GitHub REST API (App installation on the nucleus repository only; permissions Contents RW, Pull requests RW, Metadata R, Dependabot alerts R (`ADR-0031`); no Administration); `openssl` (App JWT signing); `git` (branch and tag push, SSH tag signing); Claude Code MCP stdio launch (`claude mcp add --scope user`); `config/allowed_signers` (signer principal `agents-broker`); `docs/sprints/060-core-pipeline/BROKER_MEASUREMENT.md` M1-M5 |
+| **Upstream dependencies** | GitHub REST API (App installation on the nucleus repository only; permissions Contents RW, Pull requests RW, Metadata R, Dependabot alerts R (`ADR-0031`), Workflows RW (`ADR-0035`); no Administration); `openssl` (App JWT signing); `git` (branch and tag push, SSH tag signing); Claude Code MCP stdio launch (`claude mcp add --scope user`); `config/allowed_signers` (signer principal `agents-broker`); `docs/sprints/060-core-pipeline/BROKER_MEASUREMENT.md` M1-M5 |
 | **Downstream consumers** | `workflows/deployment_workflow.md` (push, PR, merge, tag, Release; A-11); `agents/devops_agent.md` (GitHub operations through the MCP tools; A-12); `scripts/install.py` and `scripts/sync_agents_pin.py` (tag-signature check against `config/allowed_signers`; A-07, A-08); `scripts/graph_mcp.py` (installed by the same installer; M-04, M-18) |
 
 Out of scope: the human's own setup steps (`docs/guides/GITHUB_BROKER_SETUP_GUIDE.md`, A-09); the closure of `F-055-N1` (ADR-0025 §1, Open finding).
@@ -119,7 +119,7 @@ Flow 3 — First bootstrap: as Flow 2, with the source being a `main` commit the
 | Installation never uses the working tree | `pytest tests/test_install_broker.py` → exit `0`, including "modified working tree is not installed" |
 | A tag without a valid signature is rejected by the host tooling | `pytest tests/test_sync_agents_pin.py tests/test_install.py` → exit `0` with a "tag without signature" case |
 | `config/allowed_signers` holds the signer line | `grep -c "^agents-broker namespaces=\"git\"" config/allowed_signers` → `1` |
-| The App holds no Administration permission | Human setup step (A-09); permissions Contents RW, Pull requests RW, Metadata R, Dependabot alerts R (`ADR-0031`) |
+| The App holds no Administration permission | Human setup step (A-09); permissions Contents RW, Pull requests RW, Metadata R, Dependabot alerts R (`ADR-0031`), Workflows RW (`ADR-0035`) |
 | Push, PR, merge, signed tag and Release are executed by the agent through the broker | `BROKER_MEASUREMENT.md` M5 with the GitHub ID of each operation (A-15) |
 | If any of M1-M5 fails, execution stops and the sprint returns to Phase 1 | Plan Abort criterion 1 |
 
