@@ -204,6 +204,7 @@ escape token: write the literal lowercase word `escape` in the Notes cell of a
 | Tester | 2 | RECORD | testifying | S3 | Scope 44c8c58..10dad39 + T1-01 fix. full_suite_command 0 (2314 passed); make verify 0 (2314 passed); FILTER_REPO_BIN=/nonexistent make verify 2; test_token_saver_auditor 0 (34 passed); check_changelog_tags 0; audit_plan 0; check_gate_log 0; check_sprint_refs 0; check_task_scope 0. T1-01, T1-02 closed. Findings: T2-01 S3. |
 | Tester | 3 | RECORD | testifying | S3 | Scope 10dad39..31fa9d6. full_suite_command 0 (2386 passed); make verify 0; check_fix_reproduces 0 (3 fix(, 0 violations); changed-file tests 0 (185 passed); ruff 0; check_changelog_tags 0; graph_battery 0; task_scope/sprint_refs/gate_log 0. Findings: T3-01 S3 (QUERY_FORM `$` accepts a trailing newline token). |
 | Tester | 4 | APPROVED |  | none | Scope d3661df..3dd62b4 (Q-52, Q-53). full_suite_command 0 (2387 passed); make verify 0; check_fix_reproduces 0 (2d5d7a2 OK); graph tests 0 (87 passed); ruff 0; check_changelog_tags 0; gate_log/task_scope 0; hook probe 46 cases at HEAD as expected, 5 bypasses on 2d5d7a2^. T3-01 closed. No findings. |
+| Tester | 5 | RECORD | testifying | S2 | Scope a94db91..378651a (Z-13..Z-18). full_suite_command 0 (2397 passed); make verify 0; check_fix_reproduces 0 (bca15f2 OK); check_changelog_tags 0; changed-file tests 0 (138 passed); branch_sovereignty audit 0; prune/order probes 0 (behaviour correct). Findings: T5-01 S2, T5-02 S3, T5-03 S2, T5-04 S3. |
 
 The Notes cell holds at most 400 characters: commands and exits, finding ids,
 counts. Each S0-S2 finding gets one row below, whose `Check` is the command that
@@ -229,6 +230,10 @@ cited finding id with no row.
 | 6 | QA6-02 | S2 | workflows/close_workflow.md:38 | `grep -n 'the cause is usually transient' workflows/close_workflow.md scripts/branch_sovereignty.py`: the row tells every undetermined branch to re-run, against its own non-retryable refusal sentence and the script's `if any(retryable ...)` at line 387 |
 | 6 | QA6-03 | S3 | graphify-out/graph.json | `python3 scripts/graph_query.py impact tests/test_branch_sovereignty.py` exits 2 (`unknown file`): the graph was not rebuilt after `bca15f2` |
 | 7 | QA7-01 | S3 | scripts/branch_sovereignty.py:16 | `sed -n '16,18p;48,50p' scripts/branch_sovereignty.py`: "Integration is proven by the signals numbered below", but item 3 (`Carried`) reports a branch as not yet integrated (`audit` prints `carried by ai-sprint/060, integrated when it is`) |
+| 5 | T5-01 | S2 | tests/test_session_protocol.py:808 | change the stub to `(bs.NO, "", False)` and run `test_prune_deletes_a_squash_merged_branch_when_a_merged_pr_exists`: it still passes, because the equal-content signal (`scripts/branch_sovereignty.py:323`) decides first; no test covers `merged_pr_exists` `YES` authorising the delete |
+| 5 | T5-02 | S3 | tests/test_branch_sovereignty.py:183 | `"refused" in result.stderr` also matches the header "the seal is refused" (`scripts/branch_sovereignty.py:381`); the mixed case does not assert the call count `4` |
+| 5 | T5-03 | S2 | scripts/branch_sovereignty.py:496 | `grep -rln prune tests/` lists no test that runs `prune` with a carried branch; the Z-13 promise "`prune` does not delete it" has no test |
+| 5 | T5-04 | S3 | scripts/branch_sovereignty.py:323 | no test separates equal content from carried for a branch that is both (a probe classes it integrated, as specified) |
 
 ### Remediation notes
 
