@@ -38,7 +38,7 @@ A path that does not exist on the machine is never passed in `SSL_CERT_FILE`. Me
 | # | Operation | Target | Done-criterion |
 | :--- | :--- | :--- | :--- |
 | 1 | Create a GitHub App under the owner account (GitHub Settings, Developer settings, GitHub Apps, New GitHub App) | The App named by the human | The App's settings page opens |
-| 2 | Set Repository permissions: **Contents** = Read and write; **Pull requests** = Read and write; **Metadata** = Read-only; **Dependabot alerts** = Read-only (ADR-0031) | App permissions | The permissions list shows exactly these four entries |
+| 2 | Set Repository permissions: **Contents** = Read and write; **Pull requests** = Read and write; **Metadata** = Read-only; **Dependabot alerts** = Read-only (ADR-0031); **Workflows** = Read and write (ADR-0035) | App permissions | The permissions list shows exactly these five entries |
 | 3 | Leave **Administration** (and every permission not listed in step 2) at "No access" | App permissions | `Administration` is absent from the permissions list |
 | 4 | Install the App on the nucleus repository only (installation target "Only select repositories", one repository) | Nucleus repository | The installation page lists one repository, the nucleus |
 | 5 | Copy the **App ID** from the App's settings page and the **installation ID** from the installation page URL | `app_id`, `installation_id` for step 3.4 | Both are numbers held by the human, not pasted into chat |
@@ -49,6 +49,13 @@ For an App that already exists (created before ADR-0031), the human adds the new
 | :--- | :--- | :--- | :--- |
 | 1 | In the App's settings page, under Repository permissions, set **Dependabot alerts** = Read-only and save (ADR-0031 section 2.1, row "Permission") | App permissions | The App's permissions list shows **Dependabot alerts** = Read-only |
 | 2 | Accept the permission request on the installation (the installation page of the nucleus repository; ADR-0031 section 3, negative consequences) | Installation | The installation's permission list shows **Dependabot alerts**: Read-only |
+
+For an App that already exists (created before ADR-0035), the human adds the Workflows permission instead of creating the App:
+
+| # | Operation | Target | Done-criterion |
+| :--- | :--- | :--- | :--- |
+| 1 | In the App's settings page, under Repository permissions, set **Workflows** = Read and write and save (ADR-0035 section 2.1, row "Permission") | App permissions | The App's permissions list shows **Workflows** = Read and write |
+| 2 | Accept the permission request on the installation (the installation page of the nucleus repository; ADR-0035 section 3, negative consequences) | Installation | The installation's permission list shows **Workflows**: Read and write |
 
 ### 3.2 Place the App private key (path read by the broker: `keys/app_private_key.pem`, `scripts/github_broker.py` line 253)
 
