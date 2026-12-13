@@ -13,11 +13,11 @@ five pull requests were integrated.
 
 `git cherry` is better but not sufficient either: it compares per-commit
 patch-ids, so it recognises a fast-forward, a rebase or a cherry-pick, and
-still misses a multi-commit branch collapsed into one. The authoritative signal
-for a squash workflow is the pull request state, so that is consulted first and
-`git cherry` is the offline fallback. Anything neither can prove is reported,
-not assumed — and a false positive is answered with a recorded waiver rather
-than by weakening the check.
+still misses a multi-commit branch collapsed into one. Integration is proven by
+the signals numbered below, in that order; the pull request state
+is the last of them. Anything none of them can prove is reported, not assumed —
+and a false positive is answered with a recorded waiver rather than by
+weakening the check.
 
 **That promise used to be broken by this file's own code.** The pull-request
 lookup returned a plain bool and mapped any non-zero exit to `False`, so
@@ -217,7 +217,7 @@ def _one_pr_lookup(branch: str) -> tuple[str | None, str, bool]:
 def merged_pr_exists(branch: str) -> tuple[str, str, bool]:
     """Whether a merged pull request exists for `branch` — or that it is unknown.
 
-    Authoritative for a squash workflow, and the only signal that recognises one.
+    Authoritative for a squash workflow.
     Returns a **three-valued** answer rather than a bool, because the two things
     this used to conflate are not the same fact: "no merged PR exists" is a
     finding about the repository, while "the lookup failed" is a finding about
