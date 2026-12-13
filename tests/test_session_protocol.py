@@ -805,9 +805,36 @@ def test_prune_deletes_a_squash_merged_branch_when_a_merged_pr_exists(
         repo, monkeypatch):
     """merged-PR state, not `git branch --merged`, authorises the delete."""
     _squash_feature_onto_main(repo, "feature")
-    monkeypatch.setattr(bs, "merged_pr_exists", lambda _: (bs.YES, "", False))
+    (repo / "f.txt").write_text("three\n")
+    subprocess.run(["git", "commit", "-aqm", "three"], check=True)
+    calls: list[str] = []
+
+    def stub(branch: str) -> tuple[str, str, bool]:
+        calls.append(branch)
+        return (bs.YES, "", False)
+
+    monkeypatch.setattr(bs, "merged_pr_exists", stub)
     bs.prune("main")
+    assert len(calls) == 1
     assert "feature" not in _heads()
+
+
+def test_prune_keeps_a_squash_merged_branch_when_no_merged_pr_exists(
+        repo, monkeypatch):
+    """A `NO` from the merged-PR lookup leaves the branch; the lookup is reached."""
+    _squash_feature_onto_main(repo, "feature")
+    (repo / "f.txt").write_text("three\n")
+    subprocess.run(["git", "commit", "-aqm", "three"], check=True)
+    calls: list[str] = []
+
+    def stub(branch: str) -> tuple[str, str, bool]:
+        calls.append(branch)
+        return (bs.NO, "", False)
+
+    monkeypatch.setattr(bs, "merged_pr_exists", stub)
+    bs.prune("main")
+    assert len(calls) == 1
+    assert "feature" in _heads()
 
 
 def _bare_origin(repo: Path, tmp_path: Path) -> Path:
