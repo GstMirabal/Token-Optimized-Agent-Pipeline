@@ -64,6 +64,16 @@ class Repo:
         return subprocess.run([sys.executable, str(SCRIPT), "audit"], cwd=self.path,
                               env=self.env, capture_output=True, text=True, check=False)
 
+    def prune(self) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, str(SCRIPT), "prune"], cwd=self.path,
+                              env=self.env, capture_output=True, text=True, check=False)
+
+    def branches(self) -> list[str]:
+        out = subprocess.run(["git", "branch", "--list", "--format=%(refname:short)"],
+                             cwd=self.path, env=self.env, capture_output=True,
+                             text=True, check=True).stdout
+        return out.split()
+
     def calls(self) -> int:
         if not self.counter.exists():
             return 0
@@ -127,6 +137,32 @@ def test_branch_contained_in_checked_out_sprint_branch_is_carried(tmp_path: Path
     assert "feat" in result.stdout and "carried by ai-sprint/x" in result.stdout
 
 
+def test_prune_keeps_a_carried_branch(tmp_path: Path) -> None:
+    repo = Repo(tmp_path)
+    feature_branch(repo)
+    repo.git("checkout", "feat")
+    repo.git("checkout", "-b", "ai-sprint/x")
+    result = repo.prune()
+    assert result.returncode == 0, result.stderr
+    assert "feat" in repo.branches()
+
+
+def test_equal_content_wins_over_carried(tmp_path: Path) -> None:
+    repo = Repo(tmp_path)
+    feature_branch(repo)
+    repo.git("merge", "--squash", "feat")
+    repo.git("commit", "-m", "squash feat")
+    repo.git("checkout", "feat")
+    repo.git("checkout", "-b", "ai-sprint/x")
+    result = repo.audit()
+    assert result.returncode == 0, result.stderr
+    assert "feat — work is in main" in result.stdout
+    assert "carried by" not in result.stdout
+    pruned = repo.prune()
+    assert pruned.returncode == 0, pruned.stderr
+    assert "feat" not in repo.branches()
+
+
 def test_branch_is_not_carried_under_a_scratch_branch(tmp_path: Path) -> None:
     repo = Repo(tmp_path)
     feature_branch(repo)
@@ -180,5 +216,6 @@ def test_mixed_refusal_and_plain_failure_advises_a_rerun(tmp_path: Path) -> None
     repo.git("checkout", "main")
     result = repo.audit()
     assert result.returncode == 2
-    assert "refused" in result.stderr and "flaky" in result.stderr
+    assert "operation not permitted" in result.stderr and "flaky" in result.stderr
     assert "usually transient" in result.stderr
+    assert repo.calls() == 4
