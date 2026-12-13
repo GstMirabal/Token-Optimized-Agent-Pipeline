@@ -656,7 +656,7 @@ def test_a_transient_failure_is_undetermined_not_a_verdict(repo, gh_installed, m
     """HTTP 503 says nothing about whether a pull request was merged."""
     monkeypatch.setattr(bs.subprocess, "run",
                         _gh_returning(1, "HTTP 503: No server is currently available"))
-    assert bs.merged_pr_exists("feature") == bs.UNKNOWN
+    assert bs.merged_pr_exists("feature")[0] == bs.UNKNOWN
 
 
 def _transient_then_success(cmd: list[str], attempt: int) -> subprocess.CompletedProcess:
@@ -686,7 +686,7 @@ def test_a_transient_failure_is_retried_before_giving_up(repo, gh_installed, mon
         return _transient_then_success(cmd, len(calls))
 
     monkeypatch.setattr(bs.subprocess, "run", run)
-    assert bs.merged_pr_exists("feature") == bs.YES
+    assert bs.merged_pr_exists("feature")[0] == bs.YES
     assert len(calls) == bs.ATTEMPTS
 
 
@@ -698,12 +698,12 @@ def test_no_github_side_is_a_definitive_no(repo, gh_installed, monkeypatch):
     one, which is strictly worse. Retrying cannot conjure a remote either.
     """
     monkeypatch.setattr(bs.subprocess, "run", _gh_returning(1, "no git remotes found"))
-    assert bs.merged_pr_exists("feature") == bs.NO
+    assert bs.merged_pr_exists("feature")[0] == bs.NO
 
 
 def test_missing_gh_is_declared_rather_than_assumed(repo, monkeypatch):
     monkeypatch.setattr(bs.shutil, "which", lambda _: None)
-    assert bs.merged_pr_exists("feature") == bs.UNKNOWN
+    assert bs.merged_pr_exists("feature")[0] == bs.UNKNOWN
 
 
 def test_a_negative_lookup_does_not_read_as_integrated(repo, monkeypatch):
@@ -718,10 +718,10 @@ def test_a_negative_lookup_does_not_read_as_integrated(repo, monkeypatch):
     (repo / "f.txt").write_text("changed\n")
     subprocess.run(["git", "commit", "-aqm", "work"], check=True)
     subprocess.run(["git", "checkout", "-q", "main"], check=True)
-    monkeypatch.setattr(bs, "merged_pr_exists", lambda _: bs.NO)
-    integrated, unintegrated, indeterminate, _ = bs.classify("main")
+    monkeypatch.setattr(bs, "merged_pr_exists", lambda _: (bs.NO, "", False))
+    integrated, unintegrated, indeterminate, *_ = bs.classify("main")
     assert unintegrated == ["feature"]
-    assert integrated == [] and indeterminate == []
+    assert integrated == [] and indeterminate == {}
 
 
 def test_undetermined_is_reported_as_such_and_offered_no_waiver(repo, capsys, monkeypatch):
@@ -735,7 +735,7 @@ def test_undetermined_is_reported_as_such_and_offered_no_waiver(repo, capsys, mo
     (repo / "f.txt").write_text("changed\n")
     subprocess.run(["git", "commit", "-aqm", "work"], check=True)
     subprocess.run(["git", "checkout", "-q", "main"], check=True)
-    monkeypatch.setattr(bs, "merged_pr_exists", lambda _: bs.UNKNOWN)
+    monkeypatch.setattr(bs, "merged_pr_exists", lambda _: (bs.UNKNOWN, "", False))
 
     assert bs.audit("main") == 2
     err = capsys.readouterr().err
@@ -750,7 +750,7 @@ def test_prune_never_deletes_an_undetermined_branch(repo, monkeypatch):
     (repo / "f.txt").write_text("changed\n")
     subprocess.run(["git", "commit", "-aqm", "work"], check=True)
     subprocess.run(["git", "checkout", "-q", "main"], check=True)
-    monkeypatch.setattr(bs, "merged_pr_exists", lambda _: bs.UNKNOWN)
+    monkeypatch.setattr(bs, "merged_pr_exists", lambda _: (bs.UNKNOWN, "", False))
 
     bs.prune("main")
     branches = REAL_RUN(
@@ -805,7 +805,7 @@ def test_prune_deletes_a_squash_merged_branch_when_a_merged_pr_exists(
         repo, monkeypatch):
     """merged-PR state, not `git branch --merged`, authorises the delete."""
     _squash_feature_onto_main(repo, "feature")
-    monkeypatch.setattr(bs, "merged_pr_exists", lambda _: bs.YES)
+    monkeypatch.setattr(bs, "merged_pr_exists", lambda _: (bs.YES, "", False))
     bs.prune("main")
     assert "feature" not in _heads()
 

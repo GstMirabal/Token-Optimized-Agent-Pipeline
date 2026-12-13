@@ -38,6 +38,20 @@ which is the same defect inverted. What changes is that the report names the
 cause. A retry with backoff makes the state rare; the third value makes it
 honest.
 
+**Signals, in the order `classify` asks them for each branch** (KI-060-50, D36):
+
+1. `git cherry` — every commit has a patch-id equivalent in the base.
+2. Equal content — the paths the branch changed since its merge-base with the
+   base (`git diff --name-only --no-renames -z`) are a non-empty set and none of
+   them still differs between the base and the branch. This is what recognises a
+   multi-commit branch squash-merged into the base without the network.
+3. Carried — the branch tip is an ancestor of `HEAD` and `HEAD` is a checked-out
+   `ai-sprint/*` or `hotfix/*` branch, the branches `deployment_workflow.md`
+   merges. Reported with that branch name; it neither blocks nor is pruned.
+4. Merged pull request state (`gh`), three-valued. A refusal with
+   `operation not permitted` is not retried, and its report omits the advice
+   that the cause is usually transient.
+
 invoked_by: close_workflow.md#branch_audit (audit), close_workflow.md#local_prune
 (prune), deployment_workflow.md#local_prune (prune after merge). Close runs
 prune *before* the branch is integrated, so it cannot delete the branch just
@@ -54,12 +68,14 @@ Exit codes:
 """
 
 import argparse
+import fnmatch
 import json
 import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _root import agents_root
@@ -74,6 +90,14 @@ WAIVERS = agents_root() / "config" / "abandoned_branches.json"
 # Three answers, because two cannot express doubt. The whole finding behind this
 # file's second docstring paragraph is that `NO` and `UNKNOWN` were the same value.
 YES, NO, UNKNOWN = "yes", "no", "unknown"
+
+# A fourth state that is not an answer about the pull request: the branch's work
+# is inside the branch the session is carrying to deployment.
+CARRIED = "carried"
+CARRIER_PATTERNS = ("ai-sprint/*", "hotfix/*")
+
+# Sandboxed `gh` cannot read its configuration; retrying cannot change that.
+REFUSAL_MARKER = "operation not permitted"
 
 # A transient API failure is common enough to be worth retrying and rare enough
 # that three attempts collapse it: 2-in-12 per call becomes roughly 1-in-200.
@@ -184,10 +208,13 @@ def _one_pr_lookup(branch: str) -> tuple[str | None, str, bool]:
         return NO, "", False
 
     error = stderr.splitlines()[0][:120] if stderr else f"exit {result.returncode}"
+    if REFUSAL_MARKER in stderr.lower():
+        refused = f"{error} (the sandbox denies the read of the gh configuration)"
+        return None, refused, False
     return None, error, True
 
 
-def merged_pr_exists(branch: str) -> str:
+def merged_pr_exists(branch: str) -> tuple[str, str, bool]:
     """Whether a merged pull request exists for `branch` — or that it is unknown.
 
     Authoritative for a squash workflow, and the only signal that recognises one.
@@ -201,32 +228,37 @@ def merged_pr_exists(branch: str) -> str:
         branch: local branch name, used as the pull request's head ref.
 
     Returns:
-        str: `YES`, `NO`, or `UNKNOWN`. `NO` also covers every state in which no
-            GitHub repository can be reached at all (see `NO_GITHUB_SIDE`), since
-            no pull request can exist there. `UNKNOWN` covers `gh` being absent,
-            a request that kept failing, and unparseable output — each logged
-            with its cause rather than silently folded into a verdict
-            (`agents.md §1 exception_handling`).
+        tuple: `(state, cause, retryable)`. `state` is `YES`, `NO`, or
+            `UNKNOWN`. `NO` also covers every state in which no GitHub
+            repository can be reached at all (see `NO_GITHUB_SIDE`), since no
+            pull request can exist there. `UNKNOWN` covers `gh` being absent, a
+            refusal, a request that kept failing, and unparseable output — each
+            logged with its cause rather than silently folded into a verdict
+            (`agents.md §1 exception_handling`). `cause` is `""` unless the
+            state is `UNKNOWN`. `retryable` is True only when `gh` exited
+            non-zero with a message that is neither the refusal nor a
+            no-GitHub state; absent `gh`, a refusal and unparseable output are
+            not retryable.
     """
     if not shutil.which("gh"):
         print(f"   ℹ️  {branch}: `gh` is not installed, so pull request state "
               f"cannot be read here.", file=sys.stderr)
-        return UNKNOWN
+        return UNKNOWN, "`gh` is not installed", False
 
-    last_error = ""
+    cause, retryable, calls = "", False, 0
     for attempt in range(1, ATTEMPTS + 1):
-        verdict, error, retryable = _one_pr_lookup(branch)
+        calls = attempt
+        verdict, cause, retryable = _one_pr_lookup(branch)
         if verdict is not None:
-            return verdict
-        last_error = error
+            return verdict, "", False
         if not retryable:
             break
         if attempt < ATTEMPTS:
             time.sleep(BACKOFF_SECONDS * attempt)
 
-    print(f"   ⚠️  {branch}: pull request state undetermined after {ATTEMPTS} "
-          f"attempt(s) — {last_error}", file=sys.stderr)
-    return UNKNOWN
+    print(f"   ⚠️  {branch}: pull request state undetermined after {calls} "
+          f"attempt(s) — {cause}", file=sys.stderr)
+    return UNKNOWN, cause, retryable
 
 
 def content_is_integrated(branch: str, base: str) -> bool:
@@ -241,12 +273,76 @@ def content_is_integrated(branch: str, base: str) -> bool:
     return not any(line.startswith("+") for line in result.stdout.splitlines())
 
 
-def classify(base: str) -> tuple[list[str], list[str], list[str], dict[str, str]]:
-    """Split local branches into integrated, unintegrated, indeterminate and waived.
+def _changed_paths(old: str, new: str) -> set[str] | None:
+    """Paths that differ between two revisions, or None when git cannot say.
 
-    The two signals are asked in cost order: `git cherry` is local and free, so a
-    branch it can already prove never reaches the network. Only what it cannot
-    prove — every squash-merged branch — costs a pull request lookup.
+    `-z` and `--no-renames` make every path appear as its own entry, so a rename
+    contributes both its old and its new path.
+    """
+    result = git("diff", "--name-only", "--no-renames", "-z", old, new)
+    if result.returncode != 0:
+        return None
+    return {path for path in result.stdout.split("\0") if path}
+
+
+def equal_content_integrated(branch: str, base: str) -> bool:
+    """True when the base already holds every path the branch changed.
+
+    A = paths changed between the merge-base and the branch; B = paths that still
+    differ between the base and the branch. Integrated when A is not empty and
+    A and B share no path. An empty A, a failing `git merge-base` or a failing
+    `git diff` proves nothing, so the answer is False. Recognises a squash merge
+    of a multi-commit branch, which `git cherry` cannot.
+    """
+    merge_base = git("merge-base", base, branch)
+    if merge_base.returncode != 0:
+        return False
+    changed = _changed_paths(merge_base.stdout.strip(), branch)
+    differing = _changed_paths(base, branch)
+    if not changed or differing is None:
+        return False
+    return not changed & differing
+
+
+def is_carried(branch: str, head: str | None) -> bool:
+    """True when `branch` is inside a checked-out `ai-sprint/*` or `hotfix/*`.
+
+    Args:
+        branch: local branch name.
+        head: the checked-out branch name, None on a detached HEAD.
+    """
+    if head is None:
+        return False
+    if not any(fnmatch.fnmatchcase(head, pattern) for pattern in CARRIER_PATTERNS):
+        return False
+    return git("merge-base", "--is-ancestor", branch, "HEAD").returncode == 0
+
+
+def _state_of(branch: str, base: str, head: str | None) -> tuple[str, str, bool]:
+    """Ask the signals in order and return `(state, cause, retryable)`."""
+    if content_is_integrated(branch, base) or equal_content_integrated(branch, base):
+        return YES, "", False
+    if is_carried(branch, head):
+        return CARRIED, "", False
+    return merged_pr_exists(branch)
+
+
+class Classification(NamedTuple):
+    """The result of `classify`; `indeterminate` maps branch to `(cause, retryable)`."""
+
+    integrated: list[str]
+    unintegrated: list[str]
+    indeterminate: dict[str, tuple[str, bool]]
+    carried: list[str]
+    waivers: dict[str, str]
+
+
+def classify(base: str) -> Classification:
+    """Split local branches into integrated, unintegrated, indeterminate, carried and waived.
+
+    The signals are asked in cost order (see the module docstring): the local
+    ones first, so a branch they can already prove never reaches the network.
+    Only what they cannot prove costs a pull request lookup.
 
     **The condition is spelled out rather than chained**, because the previous
     `content_is_integrated(...) or merged_pr_exists(...)` cannot survive a
@@ -255,23 +351,50 @@ def classify(base: str) -> tuple[list[str], list[str], list[str], dict[str, str]
     this gate is worse than the flakiness it replaces.
 
     Returns:
-        tuple: (integrated, unintegrated, indeterminate, waivers).
+        Classification: the five groups; `indeterminate` keeps the cause and the
+            retryable flag of each branch for `audit`.
     """
     waivers = load_waivers()
-    integrated, unintegrated, indeterminate = [], [], []
+    integrated, unintegrated, carried = [], [], []
+    indeterminate: dict[str, tuple[str, bool]] = {}
     # A dict dispatch, not `if state == YES: ... elif ...: ... else: ...`:
     # the elif chain nests one `If` inside another in the AST, pushing the
     # final `else` branch to depth 4. `.get` keeps every branch at depth 2.
-    buckets = {YES: integrated, NO: unintegrated, UNKNOWN: indeterminate}
+    buckets = {YES: integrated, NO: unintegrated, CARRIED: carried}
+    head = current_branch()
     for branch in local_branches(base):
         if branch in waivers:
             continue
-        if content_is_integrated(branch, base):
-            integrated.append(branch)
-            continue
-        state = merged_pr_exists(branch)
-        buckets.get(state, indeterminate).append(branch)
-    return integrated, unintegrated, indeterminate, waivers
+        state, cause, retryable = _state_of(branch, base, head)
+        bucket = buckets.get(state)
+        if bucket is None:
+            indeterminate[branch] = (cause, retryable)
+        else:
+            bucket.append(branch)
+    return Classification(integrated, unintegrated, indeterminate, carried, waivers)
+
+
+def _report_indeterminate(indeterminate: dict[str, tuple[str, bool]]) -> None:
+    """Name each undetermined branch; advise a re-run only when one is retryable."""
+    print(
+        f"\n⚠️  {len(indeterminate)} branch(es) could NOT be determined; "
+        f"the seal is refused because unproven is not the same as clean:",
+        file=sys.stderr,
+    )
+    for branch in indeterminate:
+        print(f"   • {branch}", file=sys.stderr)
+    rerun = ""
+    if any(retryable for _, retryable in indeterminate.values()):
+        rerun = "Re-run this check: the cause is usually transient. "
+    print(
+        "\n   This is not an accusation. `git cherry` cannot see a squash "
+        "merge, and the pull request lookup did not answer — so nothing "
+        "here says the work is missing, only that it is unproven.\n"
+        f"   {rerun}Do NOT record "
+        "a waiver for these — a waiver is permanent and would silence a "
+        "branch that may be perfectly integrated.",
+        file=sys.stderr,
+    )
 
 
 def audit(base: str) -> int:
@@ -283,12 +406,14 @@ def audit(base: str) -> int:
     network and has a different remedy — retry — so offering the waiver there
     would invite disabling the check for a branch that was never at fault.
     """
-    integrated, unintegrated, indeterminate, waivers = classify(base)
+    integrated, unintegrated, indeterminate, carried, waivers = classify(base)
 
     for branch, reason in waivers.items():
         print(f"⚪ {branch} — waived: {reason}")
     for branch in integrated:
         print(f"✅ {branch} — work is in {base}")
+    for branch in carried:
+        print(f"🔗 {branch} — carried by {current_branch()}, integrated when it is")
 
     if unintegrated:
         print(
@@ -309,22 +434,7 @@ def audit(base: str) -> int:
         )
 
     if indeterminate:
-        print(
-            f"\n⚠️  {len(indeterminate)} branch(es) could NOT be determined; "
-            f"the seal is refused because unproven is not the same as clean:",
-            file=sys.stderr,
-        )
-        for branch in indeterminate:
-            print(f"   • {branch}", file=sys.stderr)
-        print(
-            "\n   This is not an accusation. `git cherry` cannot see a squash "
-            "merge, and the pull request lookup did not answer — so nothing "
-            "here says the work is missing, only that it is unproven.\n"
-            "   Re-run this check: the cause is usually transient. Do NOT record "
-            "a waiver for these — a waiver is permanent and would silence a "
-            "branch that may be perfectly integrated.",
-            file=sys.stderr,
-        )
+        _report_indeterminate(indeterminate)
 
     if unintegrated or indeterminate:
         return 2
@@ -377,12 +487,14 @@ def prune(base: str) -> int:
     `git remote prune origin` then drops leftover tracking refs; it cannot
     delete a live origin head, which is why origin survived PRs #51 and #52.
     """
-    integrated, unintegrated, indeterminate, _ = classify(base)
+    integrated, unintegrated, indeterminate, carried, _ = classify(base)
     for branch in integrated:
         delete_origin_head(branch)
         result = git("branch", "-D", branch)
         print(f"🧹 deleted {branch}" if result.returncode == 0 else f"⚠️  {branch}: {result.stderr.strip()}")
     git("remote", "prune", "origin")
+    if carried:
+        print(f"⚠️  Left untouched (carried by {current_branch()}): {', '.join(carried)}")
     if unintegrated:
         print(f"⚠️  Left untouched (not integrated): {', '.join(unintegrated)}")
     if indeterminate:
