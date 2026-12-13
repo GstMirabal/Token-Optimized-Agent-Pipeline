@@ -40,7 +40,7 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 - **`scripts/check_graph_usage.py`** Classification docstring states that `classify()` reads the filesystem at audit time, not at call time (`0325cc8`; `KI-060-46`, `D32`, QA3-03).
 - **`rules/graphify.md`** line 28 states that a query behind `cd ... &&`, an assignment or a pipe is not a query (`4d029a5`; `KI-060-46`, `D32`, RV-516).
 - **Broker permission documents**: section 3.1 of the broker setup guide (`09a7127`) and the permission lists of the broker Blueprint (`1776c95`) name the Workflows = Read and write permission of `ADR-0035` (`KI-060-49`, `D35`).
-- **`workflows/close_workflow.md`** the `branch_audit` row of step 5.5 states the three integration signals in order, the `carried` state and the non-retryable sandbox refusal (`d2a05d4`; `KI-060-50`, `D36`).
+- **`workflows/close_workflow.md`** the `branch_audit` row of step 5.5 states the three integration signals in order, the `carried` state and the non-retryable sandbox refusal (`d2a05d4`, `ae3de39`; `KI-060-50`, `KI-060-51`, `D36`, `D37`).
 
 ### Fixed
 - **`scripts/detect_new_models.py --check`** fails closed when the snapshot CLI differs from the installed CLI (`d86e699`).
@@ -51,7 +51,7 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 - **`scripts/install.py`** quotes the `graph_first_guard.py` copy path with `shlex.quote` in the nucleus `PreToolUse` hook command (`a18de65`; `KI-060-46`, `D32`, QA3-01).
 - **`scripts/graph_first_guard.py`** `classify_shell` decides by the first token and returns `query` only for the exact `python3 graph_query.py` subcommand form (`7da21e8`; `KI-060-46`, `D32`, QA3-02).
 - **`scripts/graph_first_guard.py`** anchors the end of `QUERY_FORM` with `\Z` instead of `$`, so a subcommand token with a trailing newline such as `impact\n` is no longer a query (`2d5d7a2`; `KI-060-47`, `D33`, T3-01).
-- **`scripts/branch_sovereignty.py`** proves a squash-merged branch by equal content on the base, reports a branch whose tip is an ancestor of the checked-out sprint or hotfix branch as `carried` (it does not block the seal and `prune` keeps it), and does not retry a `gh` lookup refused with `operation not permitted` under the sandbox (`bca15f2`; `KI-060-50`, `D36`).
+- **`scripts/branch_sovereignty.py`** proves a squash-merged branch by equal content on the base, reports a branch whose tip is an ancestor of the checked-out sprint or hotfix branch as `carried` (it does not block the seal and `prune` keeps it), and does not retry a `gh` lookup refused with `operation not permitted` under the sandbox (`bca15f2`, `6f69a9b`; `KI-060-50`, `KI-060-51`, `D36`, `D37`).
 
 ### Removed
 - `scripts/publish_github_release.py` (`0880400`) and `scripts/ci_gate.py` (`c8f2e53`), replaced by broker operations.
