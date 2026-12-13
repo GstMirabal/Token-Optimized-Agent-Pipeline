@@ -28,6 +28,7 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
   - **Renames under `RA-06`, wave I** (`D10`): architecture, contract and audit documents are renamed with their references (`54bd8b3`, `7fdf828`, `9dd2245`, `289fb29`, `a6fa485`, `40d47cf`, `26bdb7a`, `8def7c1`).
   - **Sprint records, wave O, Z**: `agent_assignment.md` and `skill_assignment.md` (`5fb6368`, `8ddef36`, `024598e`, `466044e`), `agents/implementer_agent.md` (`c83d8b5`), `SPRINT_LOG.md` (`4cb4570`) and `task_scope.md` (`8304051`); `docs/roadmaps/core/pipeline/021-030-program-queue.md` closes `KI-057-1` as a decision under `ADR-0029`, routes `KI-060-08` and proposes the Sprint 061 appendix (`3bd345a`).
   - **Graph-first guard, wave Q** (`KI-060-44`, `D31`, `ADR-0034`): `scripts/graph_first_guard.py` is a deny-only `PreToolUse` hook, with `tests/test_graph_first_guard.py` (`f8c5fe3`); `docs/decisions/ADR-0034-graph-first-guard-hook.md` amends `ADR-0019` D5 for that hook only (`c3eb609`).
+- **`docs/decisions/ADR-0035-broker-workflows-permission.md`** amends `ADR-0025` D4 by adding the broker GitHub App repository permission Workflows = Read and write, so the broker can push and merge branches that change `.github/workflows/` (`1decf06`; `KI-060-49`, `D35`).
 
 ### Changed
 - **Governance text**: `agents.md` is trimmed to 19998 bytes with no rule, key, row or pointer removed (`63eb04c`); `rules/skills_and_integrations.md` states what `mass-standardizer` writes (`8e05751`).
@@ -38,6 +39,7 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 - **Graph-first guard documents** (`KI-060-44`, `D31`): `rules/graphify.md` line 28 (`d5da68d`), the broker setup guide (`e8470ee`), the sandbox setup guide nucleus row (`39a138f`), the slash commands guide (`3ab089f`), the `graph_usage_check` row of `workflows/close_workflow.md` (`6bfb711`) and the Sprint 061 roadmap row (`4668ef9`) name the guard.
 - **`scripts/check_graph_usage.py`** Classification docstring states that `classify()` reads the filesystem at audit time, not at call time (`0325cc8`; `KI-060-46`, `D32`, QA3-03).
 - **`rules/graphify.md`** line 28 states that a query behind `cd ... &&`, an assignment or a pipe is not a query (`4d029a5`; `KI-060-46`, `D32`, RV-516).
+- **Broker permission documents**: section 3.1 of the broker setup guide (`09a7127`) and the permission lists of the broker Blueprint (`1776c95`) name the Workflows = Read and write permission of `ADR-0035` (`KI-060-49`, `D35`).
 
 ### Fixed
 - **`scripts/detect_new_models.py --check`** fails closed when the snapshot CLI differs from the installed CLI (`d86e699`).
