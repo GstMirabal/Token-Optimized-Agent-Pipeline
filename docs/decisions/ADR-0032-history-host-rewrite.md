@@ -59,7 +59,7 @@ Abbreviations: plan = `docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md` (d
 | The deployment measures the result: new-clone scan exit `0`, backup-bundle control exit `2`, tag counts, protection state before and after | D-15 | `docs/sprints/060-core-pipeline/HISTORY_REWRITE_MEASUREMENT.md` |
 | A backup bundle with all references (`git bundle create ... --all`) is written in `$TMPDIR` before the rewrite and checked with `git bundle verify` | D-14 (a) | `bundle verify` → exit `0` |
 | No tag signature is lost today: 0 of 59 annotated tags carry one | D-15 | `git cat-file -p v4.43.0 \| grep -c 'BEGIN SSH SIGNATURE'` → `1` after the broker signs the new tag |
-| The human reads the state of `main` protection and of the `version-tags` ruleset, disables both, pushes, restores both and reads the state again; the two states must be identical (`diff` → `0`) | D-14 (b), D-15 | `protection-before.json` and `protection-after.json` compared by the human |
+| The human reads the state of `main` protection and of the `version-tags` ruleset, disables both, pushes, restores both and reads the state again; the two states must be identical (`diff` → `0`). Amended by ADR-0036 | D-14 (b), D-15 | `protection-before.json` and `protection-after.json` compared by the human |
 | The human edits the Releases whose `CHANGELOG.md` sections contained a name, with the rewritten text the agent prepares (the broker only creates Releases) | D-14 (e) | The count is recorded in D-15 as stated by the human |
 | The human asks GitHub Support to purge cached views and `refs/pull/*`, with a text without names that the agent prepares | D-14 (e) | Recorded in D-15 as stated by the human |
 | The human re-points the `.agents` submodule of each host to the new SHA | D-14 (e) | The count is recorded in D-15 as stated by the human |
@@ -72,7 +72,7 @@ Negative consequences:
 | Earlier clones and forks keep the name; the plan does not reach them | Plan D23 |
 | A host commit that points to an old nucleus SHA stops resolving its submodule in a new clone until the host re-points it | Plan D23 |
 | GitHub may keep cached views and `refs/pull/*`; the purge depends on GitHub Support and its effect is not measured (`Not measured` row of D-15) | Plan D-15 |
-| `main` protection and the `version-tags` ruleset are disabled for the span between steps (b6) and (b8) of D-14; a tag force-push is rejected while the ruleset is active | Plan D-14 (b), RV-395 |
+| `main` protection and the `version-tags` ruleset are disabled for the span between steps (b6) and (b8) of D-14; a tag force-push is rejected while the ruleset is active. Amended by ADR-0036 | Plan D-14 (b), RV-395 |
 | The human runs the steps (b1) to (b9) of D-14 outside the sandbox with their credentials, so the deployment cannot complete without the human | Section 2.1, rows H3 and H4 |
 | Binaries, encoded forms, author names and text outside git are not scanned | Section 2.2 |
 
