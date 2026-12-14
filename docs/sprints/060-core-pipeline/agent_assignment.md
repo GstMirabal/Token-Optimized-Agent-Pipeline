@@ -431,7 +431,7 @@ Staffing of J-03..J-36 (D11 re-plan; J-26 added by the round 90 fixes, RV-476; J
 | Z-23 | `scripts/rewrite_host_terms.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | Z-24 | `CHANGELOG.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | Z-25 | `workflows/deployment_workflow.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
-| Z-26 | `docs/decisions/ADR-0032-history-host-rewrite.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| Z-26 | `docs/decisions/ADR-0036-history-rewrite-active-rulesets.md` | create | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | Z-27 | `CHANGELOG.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 
 ## Candidates

@@ -289,7 +289,7 @@ with `<bool>` replaced by the real value. No HTTP in `make verify`.
 | Z-23 | none | N/A | P1: script fix with its paired test (D40), as Z-13; `check_fix_reproduces.py` and `make verify` are the checks |
 | Z-24 | none | N/A | P1: changelog line (D40), as Z-22; `git cat-file`, `check_changelog_tags.py` and `make verify` are the checks |
 | Z-25 | none | N/A | P1: workflow row edit (D41), as Z-17; `grep -c` and `make verify` are the checks |
-| Z-26 | none | N/A | P1: ADR consequence rows (D41); `grep -c` and `make verify` are the checks |
+| Z-26 | none | N/A | P1: new ADR amending another (D41), as the `ADR-0035` unit; `test -s`, `grep -c` and `make verify` are the checks |
 | Z-27 | none | N/A | P1: changelog line (D41), as Z-24; `git cat-file`, `check_changelog_tags.py` and `make verify` are the checks |
 
 `Destination` for a forged skill: `host:.claude/skills/<name>/` (default),
