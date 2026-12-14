@@ -787,11 +787,12 @@ def rescan(job: Job) -> None:
     print(f"re-scan: 0 findings in {len(tips)} tip(s) of main and tags")
 
 
-def run_make_verify(directory: Path) -> int:
+def run_make_verify(directory: Path, filter_bin: str) -> int:
     """Run `make verify` in a clone and discard its output.
 
     Args:
         directory: A non-bare clone.
+        filter_bin: The `git-filter-repo` path handed to `make` as `FILTER_REPO_BIN`.
 
     Returns:
         The exit code of `make`.
@@ -800,10 +801,11 @@ def run_make_verify(directory: Path) -> int:
         RewriteError: When `make` cannot run or exceeds the timeout.
     """
     command = [*MAKE_COMMAND, "-C", str(directory), "verify"]
+    env = {**os.environ, "FILTER_REPO_BIN": filter_bin}
     try:
         done = subprocess.run(
             command, cwd=directory, capture_output=True, check=False,
-            timeout=MAKE_TIMEOUT_SECONDS,
+            timeout=MAKE_TIMEOUT_SECONDS, env=env,
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise RewriteError(f"make verify could not finish: {type(exc).__name__}") from exc
@@ -820,7 +822,7 @@ def check_verify(job: Job, clone: CloneState) -> None:
     Raises:
         RewriteError: When either run exits non-zero.
     """
-    code = run_make_verify(clone.path)
+    code = run_make_verify(clone.path, job.filter_bin)
     print(f"make verify (rewritten clone): exit {code}")
     if code != 0:
         raise RewriteError("make verify failed in the rewritten clone")
@@ -828,7 +830,7 @@ def check_verify(job: Job, clone: CloneState) -> None:
         return
     control = job.workdir / "control"
     run_git(job.workdir, ["clone", "-q", str(job.control_bundle), str(control)])
-    code = run_make_verify(control)
+    code = run_make_verify(control, job.filter_bin)
     print(f"make verify (control clone): exit {code}")
     if code != 0:
         raise RewriteError("make verify failed in the control clone")

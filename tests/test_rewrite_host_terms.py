@@ -32,7 +32,7 @@ import json, os, sys
 log = os.environ["FAKE_MAKE_LOG"]
 codes = os.environ.get("FAKE_MAKE_CODES", "").split(",")
 seen = len(open(log).read().splitlines()) if os.path.exists(log) else 0
-record = {{"args": sys.argv[1:], "dir": sys.argv[2], "git_is_dir": os.path.isdir(os.path.join(sys.argv[2], ".git"))}}
+record = {{"args": sys.argv[1:], "dir": sys.argv[2], "git_is_dir": os.path.isdir(os.path.join(sys.argv[2], ".git")), "filter_bin": os.environ.get("FILTER_REPO_BIN")}}
 with open(log, "a") as handle:
     handle.write(json.dumps(record) + "\\n")
 sys.exit(int(codes[seen]) if seen < len(codes) and codes[seen] else 0)
@@ -223,6 +223,18 @@ def make_calls(tmp_path: Path) -> list[dict[str, object]]:
     return [json.loads(line) for line in log.read_text().splitlines()]
 
 
+def test_run_make_verify_passes_the_filter_repo_binary(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("FILTER_REPO_BIN", raising=False)
+    clone = tmp_path / "clone"
+    clone.mkdir()
+    binary = str(tmp_path / "bin" / "git-filter-repo")
+    assert rht.run_make_verify(clone, binary) == 0
+    calls = make_calls(tmp_path)
+    assert [c["filter_bin"] for c in calls] == [binary]
+
+
 def test_non_bare_repository_exits_2(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -396,6 +408,7 @@ def test_real_filter_repo_rewrites_and_leaves_the_scan_at_zero(
     assert [c["git_is_dir"] for c in calls] == [True, True]
     assert all(c["args"][0] == "-C" and c["args"][2] == "verify" for c in calls)
     assert calls[0]["dir"] != calls[1]["dir"]
+    assert [c["filter_bin"] for c in calls] == [str(Path(filter_repo).resolve())] * 2
     assert list(sandboxed.iterdir()) == []
 
 
