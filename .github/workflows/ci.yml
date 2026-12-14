@@ -46,6 +46,7 @@ jobs:
         with:
           files: '["**/*_BLUEPRINT.md"]'
           fail_on_error: false
+          version: 3.17.1
 
   # OSV advisory scan of the exact pins (L-01, D13). Stdlib only, so no pip install.
   # A non-zero exit of the script fails the job (fail-closed).
