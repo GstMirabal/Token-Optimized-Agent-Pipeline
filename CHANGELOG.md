@@ -56,6 +56,7 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 - **`scripts/branch_sovereignty.py`** proves a squash-merged branch by equal content on the base, reports a branch whose tip is an ancestor of the checked-out sprint or hotfix branch as `carried` (it does not block the seal and `prune` keeps it), and does not retry a `gh` lookup refused with `operation not permitted` under the sandbox (`bca15f2`, `6f69a9b`; `KI-060-50`, `KI-060-51`, `D36`, `D37`).
 - **`.github/workflows/ci.yml`**: the Diátaxis prose lint step pins Vale to `3.17.1`, because the `latest` release `3.31.0` failed the `audit` check with a Vale runtime error (`eadff77`; `KI-060-53`, `D39`).
 - **`scripts/rewrite_host_terms.py`** passes its `--filter-repo` binary as `FILTER_REPO_BIN` to `make verify` in the rewritten and control clones, which failed in a fresh clone without `venv_skillopt` (`f1aaca0`; `KI-060-54`, `D40`, Z-23).
+- **`workflows/deployment_workflow.md`** `history_host_rewrite` step (b) lists every active ruleset with `gh api` and backs up, disables, re-enables and diffs each one, after the `main` branch ruleset rejected the force-push (`9d2361b`; `KI-060-55`, `D41`, `ADR-0036`, Z-25).
 
 ### Removed
 - `scripts/publish_github_release.py` (`0880400`) and `scripts/ci_gate.py` (`c8f2e53`), replaced by broker operations.
