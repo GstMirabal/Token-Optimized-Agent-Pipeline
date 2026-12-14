@@ -19,7 +19,10 @@ def session_start(monkeypatch: pytest.MonkeyPatch):
     """Import session_start with scripts/ on sys.path."""
     monkeypatch.syspath_prepend(str(SCRIPTS))
     sys.modules.pop("session_start", None)
-    return importlib.import_module("session_start")
+    module = importlib.import_module("session_start")
+    # No test reaches the network: the domain probe (W-02) is stubbed to "reached".
+    monkeypatch.setattr(module, "_open_domain", lambda domain: None)
+    return module
 
 
 def _write_minimal_root(root: Path, *, upstream_body: str | None = None) -> Path:
@@ -885,14 +888,41 @@ def _boot_with_cli(
         int: The boot exit code.
     """
     root = _write_minimal_root(tmp_path / "repo")
+    (root / "scripts" / "verify_sandbox_cli.py").write_text("", encoding="utf-8")
     if rules_text is not None:
         (root / "rules").mkdir(exist_ok=True)
         (root / "rules" / "project_topology.md").write_text(rules_text, encoding="utf-8")
     monkeypatch.setattr(session_start, "repo_root", lambda: root)
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: True)
     monkeypatch.setattr(session_start, "_run_script", lambda *a, **k: 0)
     monkeypatch.setattr(session_start, "_run_install_lock", lambda r: 0)
+    monkeypatch.setattr(session_start, "_sandbox_domain_notes", lambda r: [])
     monkeypatch.setattr(session_start.subprocess, "run", run)
     return session_start.main(["--boot", "--tool", "terminal"])
+
+
+def _cli_and_verifier(version_line: str, verifier, calls: list[list[str]] | None = None):
+    """Stub subprocess.run: `claude --version` prints a version, V-01 is `verifier`.
+
+    Args:
+        version_line: Stdout of the stubbed `claude --version`.
+        verifier: Callable returning a CompletedProcess for the V-01 argv.
+        calls: Optional list collecting (argv, kwargs) of each V-01 call.
+
+    Returns:
+        A callable standing in for subprocess.run.
+    """
+    def run(argv, **kwargs):
+        if argv[0] == "claude":
+            return subprocess.CompletedProcess(argv, 0, stdout=version_line, stderr="")
+        if calls is not None:
+            calls.append([argv, kwargs])
+        return verifier(argv)
+    return run
+
+
+def _verifier_result(code: int, out: str):
+    return lambda argv: subprocess.CompletedProcess(argv, code, stdout=out, stderr="")
 
 
 def _claude_prints(version_line: str, calls: list[list[str]] | None = None):
@@ -930,15 +960,109 @@ def test_boot_mismatched_cli_version_names_both_matrices(
     session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
 ) -> None:
     """D17: a different CLI version is advisory, names both versions and both matrices."""
+    verifier = _verifier_result(1, "controls valid on Claude Code 2.2.0\nS-1: match\nS-3a: DIFFERS (exit 0)\nLOCAL: DIFFERS (exit 0)\n")
     rc = _boot_with_cli(session_start, monkeypatch, tmp_path, MEASURING_ROW,
-                        _claude_prints("2.2.0 (Claude Code)\n"))
+                        _cli_and_verifier("2.2.0 (Claude Code)\n", verifier))
     out = capsys.readouterr().out
     assert rc == 0
     note = [line for line in out.splitlines() if "re-measure" in line]
     assert len(note) == 1
     assert "2.2.0" in note[0] and "2.1.119" in note[0]
+    assert "differing: S-3a, LOCAL" in note[0]
     assert "docs/sprints/056-core-pipeline/SANDBOX_ENUMERATION.md" in note[0]
     assert "docs/sprints/055-core-pipeline/SANDBOX_MEASUREMENT.md" in note[0]
+
+
+def test_cli_advisory_cleared_by_verified_record(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+) -> None:
+    """D24 (RV-443): CLI differs from the row, V-01 exits 0: no advisory, one info line.
+
+    The briefing without `--boot` runs the check too (RV-435).
+    """
+    calls: list[list[str]] = []
+    run = _cli_and_verifier("2.2.0\n", _verifier_result(0, "recorded 2.2.0\n"), calls)
+    root = _write_minimal_root(tmp_path / "repo")
+    (root / "scripts" / "verify_sandbox_cli.py").write_text("", encoding="utf-8")
+    (root / "rules").mkdir()
+    (root / "rules" / "project_topology.md").write_text(MEASURING_ROW, encoding="utf-8")
+    monkeypatch.setattr(session_start, "repo_root", lambda: root)
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: True)
+    monkeypatch.setattr(session_start.subprocess, "run", run)
+    assert session_start.main([]) == 0
+    out = capsys.readouterr().out
+    assert "is not the measuring CLI" not in out
+    info = [ln for ln in out.splitlines() if "unsandboxed column last measured on 2.1.119" in ln]
+    assert len(info) == 1 and "2.2.0" in info[0]
+    assert calls[0][0][-2:] == ["--record", session_start.CLI_VERIFIED_RECORD]
+    assert calls[0][1]["timeout"] == session_start.ADVISORY_CHECK_TIMEOUT_SECONDS
+
+
+@pytest.mark.parametrize(
+    ("code", "out", "reason"),
+    [(2, "not measurable: invalid control SBX0\n", "invalid control SBX0")],
+)
+def test_cli_verifier_exit_2_is_not_measurable_with_reason(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys,
+    code: int, out: str, reason: str,
+) -> None:
+    """D24: V-01 exit 2 yields `not measurable` and its reason, not a pass."""
+    rc = _boot_with_cli(session_start, monkeypatch, tmp_path, MEASURING_ROW,
+                        _cli_and_verifier("2.2.0\n", _verifier_result(code, out)))
+    text = capsys.readouterr().out
+    assert rc == 0
+    note = [ln for ln in text.splitlines() if "not measurable" in ln]
+    assert len(note) == 1 and reason in note[0]
+
+
+def test_cli_verifier_timeout_is_not_measurable(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+) -> None:
+    """D24: a V-01 timeout is advisory `not measurable`; the boot still exits 0."""
+    def verifier(argv):
+        raise subprocess.TimeoutExpired(argv, 60)
+
+    rc = _boot_with_cli(session_start, monkeypatch, tmp_path, MEASURING_ROW,
+                        _cli_and_verifier("2.2.0\n", verifier))
+    text = capsys.readouterr().out
+    assert rc == 0
+    note = [ln for ln in text.splitlines() if "not measurable" in ln]
+    assert len(note) == 1 and "TimeoutExpired" in note[0]
+
+
+def test_cli_version_already_recorded_skips_the_verifier(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D24: a version in `.agent_state/sandbox_cli_verified.json` runs nothing and says nothing."""
+    calls: list[list[str]] = []
+    root = _write_minimal_root(tmp_path / "repo")
+    (root / "rules").mkdir()
+    (root / "rules" / "project_topology.md").write_text(MEASURING_ROW, encoding="utf-8")
+    (root / ".agent_state").mkdir()
+    (root / session_start.CLI_VERIFIED_RECORD).write_text(
+        json.dumps({"2.2.0": {"date": "2026-12-05", "cases": ["S-1"]}}), encoding="utf-8"
+    )
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: True)
+    monkeypatch.setattr(
+        session_start.subprocess, "run",
+        _cli_and_verifier("2.2.0\n", _verifier_result(0, ""), calls),
+    )
+    assert session_start._cli_version_notes(root) == []
+    assert calls == []
+
+
+def test_briefing_over_the_cap_keeps_the_cli_line(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D24 (RV-445): the line sits right after the title, so the line cap never cuts it."""
+    root = _write_minimal_root(tmp_path / "repo", upstream_body="\n".join(f"line {i}" for i in range(300)))
+    monkeypatch.setattr(session_start, "section_drift", lambda r: [f"drift {i}" for i in range(120)])
+    monkeypatch.setattr(session_start, "_cli_version_notes", lambda r: ["CLI re-measure: kept"])
+    full = session_start.build_briefing(root)
+    assert len(full) > session_start.LINE_CAP
+    capped = session_start.apply_line_cap(full)
+    assert capped[:2] == ["# /start briefing", "CLI re-measure: kept"]
+    assert capped[-1] == session_start.TRUNCATION_MARK
 
 
 def test_boot_missing_claude_binary_says_so_once(
@@ -1049,3 +1173,241 @@ def test_refresh_bridge_lock_denied_for_cursor_names_the_installer(
     err = capsys.readouterr().err
     assert "SessionStart hook" not in err
     assert "scripts/install.py --target cursor" in err
+
+
+def _advisory_root(tmp_path: Path, *, with_script: bool = True) -> Path:
+    """Minimal root, optionally holding a stub `check_dependency_advisories.py`."""
+    root = _write_minimal_root(tmp_path / "repo")
+    if with_script:
+        (root / "scripts" / "check_dependency_advisories.py").write_text("", encoding="utf-8")
+    return root
+
+
+def _boot_with_advisories(session_start, monkeypatch: pytest.MonkeyPatch, root: Path, run) -> int:
+    """Boot against `root` with only the advisory check's subprocess stubbed."""
+    monkeypatch.setattr(session_start, "repo_root", lambda: root)
+    monkeypatch.setattr(session_start, "_run_script", lambda *a, **k: 0)
+    monkeypatch.setattr(session_start, "_run_install_lock", lambda r: 0)
+    monkeypatch.setattr(session_start, "_cli_version_notes", lambda r: [])
+    monkeypatch.setattr(session_start.subprocess, "run", run)
+    return session_start.main(["--boot", "--tool", "terminal"])
+
+
+def test_boot_advisory_check_exit_0_prints_the_ok_line(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+) -> None:
+    """D13: exit 0 yields one ok line and a bounded subprocess timeout."""
+    calls: list[tuple[list[str], dict]] = []
+
+    def run(argv, **kwargs):
+        calls.append((argv, kwargs))
+        return subprocess.CompletedProcess(argv, 0, stdout="[OK] 3 pins\n", stderr="")
+
+    root = _advisory_root(tmp_path)
+    assert _boot_with_advisories(session_start, monkeypatch, root, run) == 0
+    out = capsys.readouterr().out
+    assert "Dependency advisories: none found" in out
+    assert "(advisory): dependency advisories" not in out
+    assert calls[0][1]["timeout"] == session_start.ADVISORY_CHECK_TIMEOUT_SECONDS
+    assert calls[0][0][1:3] == [str(root / "scripts" / "check_dependency_advisories.py"), "--check"]
+
+
+def test_boot_advisory_check_exit_2_warns_with_script_output_and_keeps_exit_code(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+) -> None:
+    """D13: exit 2 is a warning carrying the script's lines; the boot still exits 0."""
+    def run(argv, **kwargs):
+        return subprocess.CompletedProcess(
+            argv, 2, stdout="[FAIL] requests==1.0 GHSA-xxxx\n", stderr="osv unreachable\n"
+        )
+
+    root = _advisory_root(tmp_path)
+    assert _boot_with_advisories(session_start, monkeypatch, root, run) == 0
+    out = capsys.readouterr().out
+    assert "Readiness finding (advisory): dependency advisories — exit 2:" in out
+    assert "[FAIL] requests==1.0 GHSA-xxxx" in out
+    assert "osv unreachable" in out
+
+
+def test_boot_advisory_check_timeout_is_a_warning(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+) -> None:
+    """D13: a timeout is a warning naming the failure; the boot still exits 0."""
+    def run(argv, **kwargs):
+        raise subprocess.TimeoutExpired(argv, kwargs["timeout"])
+
+    root = _advisory_root(tmp_path)
+    assert _boot_with_advisories(session_start, monkeypatch, root, run) == 0
+    out = capsys.readouterr().out
+    assert "check did not complete (TimeoutExpired" in out
+
+
+def test_advisory_check_missing_script_is_a_warning(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D13: an absent script is a warning, never an exception."""
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: True)
+    note = " ".join(session_start._dependency_advisory_notes(tmp_path))
+    assert "is missing" in note and "(advisory)" in note
+
+
+def test_advisory_check_runs_the_framework_script_in_host_mode(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D13: a host checks the framework's pins, so the script resolves under .agents/scripts/."""
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: False)
+    agents = tmp_path / "host" / ".agents"
+    (agents / "scripts").mkdir(parents=True)
+    (agents / "scripts" / "check_dependency_advisories.py").write_text("", encoding="utf-8")
+    seen: list[list[str]] = []
+
+    def run(argv, **kwargs):
+        seen.append(argv)
+        return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(session_start.subprocess, "run", run)
+    session_start._dependency_advisory_notes(agents)
+    assert seen[0][1] == str(agents / "scripts" / "check_dependency_advisories.py")
+    assert ".agents/scripts/check_dependency_advisories.py" in seen[0][1]
+    assert seen[0][-1] == str(agents)
+
+
+DOMAINS = ["api.github.com", "api.osv.dev", "skills.sh"]
+REFUSAL = OSError("Tunnel connection failed: 403 host is not on the allow list")
+
+
+def _domain_root(tmp_path: Path, domains: list[str] | object = None) -> Path:
+    """Root holding `claude/settings.hooks.json` with the given `allowedDomains`."""
+    root = _write_minimal_root(tmp_path / "repo")
+    (root / "claude").mkdir()
+    body = {"sandbox": {"network": {"allowedDomains": DOMAINS if domains is None else domains}}}
+    (root / "claude" / "settings.hooks.json").write_text(json.dumps(body), encoding="utf-8")
+    return root
+
+
+def _user_settings(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, text: str | None) -> None:
+    """Point `Path.home()` at a temporary HOME, optionally holding `.claude/settings.json`."""
+    home = tmp_path / "home"
+    (home / ".claude").mkdir(parents=True)
+    if text is not None:
+        (home / ".claude" / "settings.json").write_text(text, encoding="utf-8")
+    monkeypatch.setenv("HOME", str(home))
+
+
+def _opener(monkeypatch: pytest.MonkeyPatch, session_start, outcomes: dict[str, Exception]) -> list[str]:
+    """Stub `_open_domain`: raise the mapped exception, else succeed; returns the call log."""
+    calls: list[str] = []
+
+    def fake(domain: str) -> None:
+        calls.append(domain)
+        if domain in outcomes:
+            raise outcomes[domain]
+
+    monkeypatch.setattr(session_start, "_open_domain", fake)
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: True)
+    return calls
+
+
+def test_domain_refused_without_user_scope_list(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D25 b: a proxy 403 on CONNECT yields the refusal line, in template order, no addendum."""
+    _user_settings(monkeypatch, tmp_path, None)
+    calls = _opener(monkeypatch, session_start, {"api.osv.dev": REFUSAL, "skills.sh": REFUSAL})
+    lines = session_start._sandbox_domain_notes(_domain_root(tmp_path))
+    assert calls == DOMAINS
+    assert lines == [
+        "Readiness finding (advisory): sandbox refuses template domain api.osv.dev.",
+        "Readiness finding (advisory): sandbox refuses template domain skills.sh.",
+    ]
+
+
+def test_domain_refused_with_user_list_lacking_it_adds_the_addendum(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D25 b: a user-scope list without the domain is named; one that has it is not."""
+    own = {"sandbox": {"network": {"allowedDomains": ["api.github.com", "skills.sh"]}}}
+    _user_settings(monkeypatch, tmp_path, json.dumps(own))
+    _opener(monkeypatch, session_start, {"api.osv.dev": REFUSAL, "skills.sh": REFUSAL})
+    lines = session_start._sandbox_domain_notes(_domain_root(tmp_path))
+    assert len(lines) == 2
+    assert "template domain api.osv.dev — absent from the user-scope allowedDomains in ~/.claude/settings.json" in lines[0]
+    assert lines[1].endswith("template domain skills.sh.")
+    assert "precedence" not in " ".join(lines)
+
+
+def test_domain_all_reached_prints_nothing(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D25 b: every domain reached means no line, and the user file is never read."""
+    _user_settings(monkeypatch, tmp_path, "not json")
+    _opener(monkeypatch, session_start, {})
+    assert session_start._sandbox_domain_notes(_domain_root(tmp_path)) == []
+
+
+def test_domain_http_and_tls_errors_count_as_reached(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """KI-060-39: HTTPError and a TLS verification error mean the tunnel opened."""
+    import ssl
+    import urllib.error
+
+    _user_settings(monkeypatch, tmp_path, None)
+    tls = urllib.error.URLError(ssl.SSLCertVerificationError("certificate verify failed"))
+    http = urllib.error.HTTPError("https://x/", 403, "Forbidden", {}, None)  # type: ignore[arg-type]
+    _opener(monkeypatch, session_start, {"api.github.com": tls, "api.osv.dev": http})
+    assert session_start._sandbox_domain_notes(_domain_root(tmp_path)) == []
+
+
+def test_domain_timeout_is_not_measurable(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D25 b: a timeout names the domain and the reason, and is not a refusal."""
+    _user_settings(monkeypatch, tmp_path, None)
+    _opener(monkeypatch, session_start, {"skills.sh": TimeoutError("timed out")})
+    lines = session_start._sandbox_domain_notes(_domain_root(tmp_path))
+    assert len(lines) == 1
+    assert "not measurable for skills.sh" in lines[0] and "timed out" in lines[0]
+    assert "refuses" not in lines[0]
+
+
+@pytest.mark.parametrize("template", ["{broken", '{"sandbox": {}}'])
+def test_domain_invalid_template_is_not_measurable(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, template: str
+) -> None:
+    """D25 b: unreadable or malformed template yields one not-measurable line, no probe."""
+    _user_settings(monkeypatch, tmp_path, None)
+    calls = _opener(monkeypatch, session_start, {})
+    root = _domain_root(tmp_path)
+    (root / "claude" / "settings.hooks.json").write_text(template, encoding="utf-8")
+    lines = session_start._sandbox_domain_notes(root)
+    assert len(lines) == 1 and "not measurable" in lines[0]
+    assert calls == []
+
+
+def test_domain_invalid_user_json_is_not_measurable(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D25 b: a refusal plus an unparsable user file prints both, with no addendum."""
+    _user_settings(monkeypatch, tmp_path, "{broken")
+    _opener(monkeypatch, session_start, {"api.osv.dev": REFUSAL})
+    lines = session_start._sandbox_domain_notes(_domain_root(tmp_path))
+    assert any("not measurable for ~/.claude/settings.json" in ln for ln in lines)
+    refusal = [ln for ln in lines if "refuses template domain api.osv.dev" in ln]
+    assert len(refusal) == 1 and "absent from" not in refusal[0]
+
+
+def test_briefing_over_the_cap_keeps_the_domain_line(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D25 b (RV-445): the line sits right after the title, so the line cap never cuts it."""
+    _user_settings(monkeypatch, tmp_path, None)
+    _opener(monkeypatch, session_start, {"api.osv.dev": REFUSAL})
+    root = _domain_root(tmp_path)
+    monkeypatch.setattr(session_start, "section_drift", lambda r: [f"drift {i}" for i in range(120)])
+    monkeypatch.setattr(session_start, "_cli_version_notes", lambda r: [])
+    full = session_start.build_briefing(root)
+    assert len(full) > session_start.LINE_CAP
+    capped = session_start.apply_line_cap(full)
+    assert capped[0] == "# /start briefing"
+    assert capped[1] == "Readiness finding (advisory): sandbox refuses template domain api.osv.dev."

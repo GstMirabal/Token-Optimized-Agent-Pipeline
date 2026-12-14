@@ -67,9 +67,10 @@ def _identify_modified_skills(staged_files: list[str]) -> set[Path]:
         path = Path(file_path)
         if "skills/" not in file_path:
             continue
-        # skills/skill-name/... -> skill-name is at index 1 (flat topology)
+        # skills/skill-name/<file> -> skill-name is at index 1 (flat topology);
+        # a file directly under skills/ (two parts) belongs to no skill root.
         parts = path.parts
-        if len(parts) < 2 or parts[0] != "skills":
+        if len(parts) < 3 or parts[0] != "skills":
             continue
         modified_skills.add(Path(*parts[:2]))
     return modified_skills

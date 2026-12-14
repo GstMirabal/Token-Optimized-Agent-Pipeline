@@ -1,6 +1,6 @@
 {
   "version": "1.3.0",
-  "updated_at": "2026-08-23",
+  "updated_at": "2026-11-26",
   "_generated_by": "skills/mass-standardizer/scripts/generate_manifest.py — do not edit by hand",
   "skills": [
     {
@@ -30,7 +30,7 @@
     {
       "name": "compliance-checker",
       "path": "compliance-checker",
-      "description": "Compliance engine that scans plans, roadmaps, and code for governance rule violations before they reach execution, and synthesizes rule amendments to agents.md from recurring friction found in /memory/ logs.",
+      "description": "Telemetry skill with two commands: scripts/distill.py counts recurring pipeline errors in memory/telemetry/raw_errors.json and writes memory/telemetry/proposals.md, and scripts/apply_rule_amendments.py appends the promoted clauses of that file to agents.md. It accepts no file argument.",
       "category": "Governance",
       "tags": [
         "audit",

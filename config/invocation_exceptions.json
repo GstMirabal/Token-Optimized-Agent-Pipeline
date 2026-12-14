@@ -52,7 +52,7 @@
     {
       "path": "skills/python-quality-auditor",
       "reason": "model-invoked",
-      "note": "Named by rules/code_craft.md §8 (linter_command, max_indentation, max_lines_per_func). Corrected at Sprint 049 (F-049-7): its script shells to ruff/mypy/bandit/radon and prints a pass/fail line per tool; it computes no numeric score, never checks indentation or function length, and never exits non-zero. `ruff check .` remains the real deterministic linter for Python. The exception is kept, not withdrawn: this skill stays a model-invoked helper — Sprint 050 delivered the deterministic instrument for function length and nesting depth as `scripts/quality_audit.py` (invoked via `make quality-audit`), not as a replacement for this skill."
+      "note": "Named by rules/code_craft.md §8 (linter_command, max_indentation, max_lines_per_func). Corrected at Sprint 049 (F-049-7): its script shells to ruff/mypy/bandit/radon and prints a pass/fail line per tool; it computes no numeric score, never checks indentation or function length, and (since Sprint 060 unit S-03, `517b553`) exits 1 when a tool is missing or reports a finding; before S-03 it never exited non-zero. `ruff check .` remains the real deterministic linter for Python. The exception is kept, not withdrawn: this skill stays a model-invoked helper — Sprint 050 delivered the deterministic instrument for function length and nesting depth as `scripts/quality_audit.py` (invoked via `make quality-audit`), not as a replacement for this skill."
     },
     {
       "path": "skills/js-standardizer",

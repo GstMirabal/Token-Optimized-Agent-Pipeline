@@ -6,7 +6,8 @@ the rule P of section 6.2 with batch pooling. Cost is in `fresh` tokens
 because it scales with the context size, not with the difficulty of the unit.
 
 * Units are the Work rows of `<sprint-dir>/task_scope.md` whose Status is committed;
-  every short SHA in the Status cell is one commit of the unit. The `Est. cost`
+  every backticked token of the Status cell that resolves as a commit is one commit
+  of the unit (other hex tokens, such as ruleset ids, are ignored). The `Est. cost`
   column, when present, is read for the comparison.
 * Sprint commits: `git rev-list --reverse --topo-order <tip> --not <base>`, where
   `<tip>` is the unit SHA with the latest commit time.
@@ -63,7 +64,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_task_scope
 from session_cost import FIELDS, PROJECTS, SYNTHETIC, project_slug
 
-SHA = re.compile(r"\b[0-9a-f]{7,40}\b")
+# The table reader strips backticks at both ends of a cell, so the closing one of the
+# last token of a Status cell may be gone: accept the end of the cell in its place.
+SHA = re.compile(r"`([0-9a-f]{7,40})(?:`|$)")
 MAX_TRANSCRIPT_BYTES = 1 << 30
 
 
@@ -144,20 +147,31 @@ def unit_shas(units: list[CostUnit]) -> list[tuple[str, str]]:
     return [(unit.id, sha) for unit in units for sha in unit.shas]
 
 
+def _commit_of(project: Path, sha: str) -> tuple[str, int] | None:
+    """(full SHA, commit time) of `sha` when it is a commit, else None."""
+    try:
+        out = git(project, "show", "-s", "--format=%H %ct", f"{sha}^{{commit}}")
+    except UnitCostError:
+        return None
+    full, stamp = out.split()
+    return full, int(stamp)
+
+
 def resolve(project: Path, units: list[CostUnit]) -> dict[str, tuple[str, int]]:
-    """Full SHA and commit time of every short SHA of the units.
+    """Full SHA and commit time of every backticked token of the units that is a commit.
+
+    A token that resolves to no commit (a ruleset id, a PR number) is ignored. A unit
+    whose tokens all fail to resolve is still an error, so a mistyped SHA is not silent.
 
     Raises:
-        UnitCostError: a SHA resolves to no commit.
+        UnitCostError: a unit has backticked SHA-like tokens and none is a commit.
     """
     resolved: dict[str, tuple[str, int]] = {}
-    for unit_id, sha in unit_shas(units):
-        try:
-            out = git(project, "show", "-s", "--format=%H %ct", f"{sha}^{{commit}}")
-        except UnitCostError as error:
-            raise UnitCostError(f"unresolved SHA {sha} of unit {unit_id}") from error
-        full, stamp = out.split()
-        resolved[sha] = (full, int(stamp))
+    for unit in units:
+        hits = {sha: _commit_of(project, sha) for sha in unit.shas}
+        resolved.update({sha: hit for sha, hit in hits.items() if hit is not None})
+        if hits and all(hit is None for hit in hits.values()):
+            raise UnitCostError(f"unresolved SHA {unit.shas[0]} of unit {unit.id}")
     return resolved
 
 
@@ -309,7 +323,7 @@ def measure(
     in_chain = {full for full, _ in commits}
     units_of: dict[str, list[str]] = collections.defaultdict(list)
     for unit_id, sha in unit_shas(units):
-        if resolved[sha][0] in in_chain:
+        if sha in resolved and resolved[sha][0] in in_chain:
             units_of[resolved[sha][0]].append(unit_id)
     result = attribute(commits, units_of, read_turns(directory))
     rows = []

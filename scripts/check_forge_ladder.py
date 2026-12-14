@@ -17,7 +17,16 @@ Exit codes:
         and the forged file exists on disk
     2 — empty destination, submodule contamination, missing forged file,
         host destination on nucleus without ``.claude/agents/``, or a skill
-        forge claim without a P3 miss trail (RA-11: only 2 blocks)
+        forge claim without a P3 miss trail (RA-11: only 2 blocks), or — for a
+        sprint directory whose name starts with a number >= 60 — an existing
+        assignment file with no ``## Candidates`` table (ADR-0028, D17) or a
+        Candidates row with an empty ``Evidence`` or ``Decision`` cell.
+
+Candidates check scope (subset, not a claim of full forge-decision validity):
+only presence of the table and non-empty Evidence/Decision cells are checked;
+the Decision value is not restricted to an enumerated set. The sprint number is
+the leading digits of the directory name (``060-core-pipeline`` -> 60); a
+directory without a numeric prefix, or a number below 60, is not checked.
 """
 
 from __future__ import annotations
@@ -33,6 +42,8 @@ from _md_table import split_cells
 from _mode import is_nucleus
 from _root import agents_root
 
+CANDIDATES_FROM_SPRINT = 60
+SPRINT_PREFIX_RE = re.compile(r"^(\d+)-")
 FORGE_HOST = "host:.claude/agents/"
 FORGE_NUCLEUS = "nucleus:PR"
 AGENT_TARGET_RE = re.compile(
@@ -332,6 +343,99 @@ def check_skill_assignment(text: str) -> list[str]:
     return findings
 
 
+def sprint_number(sprint_dir: Path) -> int | None:
+    """Return the sprint number from the directory-name prefix, or None.
+
+    Args:
+        sprint_dir: Sprint directory such as ``060-core-pipeline``.
+
+    Returns:
+        int | None: the leading digits of the directory name; None when the
+            name does not start with ``digits-``.
+    """
+    match = SPRINT_PREFIX_RE.match(sprint_dir.name)
+    return int(match.group(1)) if match else None
+
+
+def _candidates_section(text: str) -> list[str] | None:
+    """Return the lines under the ``## Candidates`` heading, or None if absent.
+
+    Args:
+        text: Full assignment document.
+
+    Returns:
+        list[str] | None: lines after the heading up to the next ``## `` heading.
+    """
+    lines = text.splitlines()
+    starts = [i for i, line in enumerate(lines) if line.strip().lower() == "## candidates"]
+    if not starts:
+        return None
+    body = lines[starts[0] + 1 :]
+    ends = [i for i, line in enumerate(body) if line.startswith("## ")]
+    return body[: ends[0]] if ends else body
+
+
+def _empty_cell_findings(
+    header: list[str], rows: list[list[str]], label: str
+) -> list[str]:
+    """List one finding per empty Evidence or Decision cell.
+
+    Args:
+        header: Header cells of the Candidates table.
+        rows: Body rows of that table.
+        label: File name used in findings.
+    """
+    findings: list[str] = []
+    for row in rows:
+        name = _col(header, row, "Candidate") or "?"
+        empty = [c for c in ("Evidence", "Decision") if not _col(header, row, c).strip()]
+        findings.extend(f"{label}: candidate {name!r} has empty {c}" for c in empty)
+    return findings
+
+
+def check_candidates(text: str, label: str) -> list[str]:
+    """Validate the ``## Candidates`` table of one assignment file (ADR-0028).
+
+    Args:
+        text: Full assignment document.
+        label: File name used in findings.
+
+    Returns:
+        list[str]: findings; empty when the table exists and every row has a
+            non-empty Evidence and Decision cell.
+    """
+    section = _candidates_section(text)
+    if section is None:
+        return [f"{label}: no '## Candidates' section"]
+    tables = [t for t in _tables("\n".join(section)) if {"Evidence", "Decision"} <= set(t[0])]
+    if not tables:
+        return [f"{label}: '## Candidates' has no table with Evidence and Decision columns"]
+    findings: list[str] = []
+    for header, rows in tables:
+        findings.extend(_empty_cell_findings(header, rows, label))
+    return findings
+
+
+def _candidate_findings(sprint_dir: Path, paths: list[Path]) -> list[str]:
+    """Run the Candidates check on existing files of a sprint numbered >= 60.
+
+    Args:
+        sprint_dir: Sprint directory whose name carries the sprint number.
+        paths: Assignment files to inspect (absent files are skipped).
+
+    Returns:
+        list[str]: findings; empty for sprints below 60 or without a number.
+    """
+    number = sprint_number(sprint_dir)
+    if number is None or number < CANDIDATES_FROM_SPRINT:
+        return []
+    findings: list[str] = []
+    for path in paths:
+        if path.is_file():
+            findings.extend(check_candidates(path.read_text(encoding="utf-8"), path.name))
+    return findings
+
+
 def check(sprint_dir: Path) -> int:
     """Audit one sprint directory. Returns the process exit code."""
     agent_path = sprint_dir / "agent_assignment.md"
@@ -341,6 +445,7 @@ def check(sprint_dir: Path) -> int:
         findings.extend(check_agent_assignment(agent_path.read_text(encoding="utf-8")))
     if skill_path.is_file():
         findings.extend(check_skill_assignment(skill_path.read_text(encoding="utf-8")))
+    findings.extend(_candidate_findings(sprint_dir, [agent_path, skill_path]))
     if not findings:
         print(f"[OK] check_forge_ladder: {sprint_dir}")
         return 0

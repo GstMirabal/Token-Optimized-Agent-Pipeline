@@ -1,6 +1,6 @@
 ---
 name: compliance-checker
-description: Compliance engine that scans plans, roadmaps, and code for governance rule violations before they reach execution, and synthesizes rule amendments to agents.md from recurring friction found in /memory/ logs.
+description: Telemetry skill with two commands: scripts/distill.py counts recurring pipeline errors in memory/telemetry/raw_errors.json and writes memory/telemetry/proposals.md, and scripts/apply_rule_amendments.py appends the promoted clauses of that file to agents.md. It accepts no file argument.
 ---
 
 # 🛠️ Local Skill: Compliance Checker (v1.0.0)
@@ -12,22 +12,20 @@ description: Compliance engine that scans plans, roadmaps, and code for governan
 - **Sovereignty:** `local` (Project-Specific)
 
 ## Technical Logic
-This skill provides the **Compliance Engine** for the framework. It enables a subagent to proactively scan workspace artifacts (plans, roadmaps, code) to detect and block governance rule violations before they reach the execution phase.
+This skill provides two telemetry commands and nothing else. `scripts/distill.py` counts recurring errors recorded by pipeline hooks; `scripts/apply_rule_amendments.py` appends the clauses promoted by `distill.py` to `agents.md`. Both ignore `argv`: the skill accepts no file and emits no compliance verdict.
 
 ## Procedures
 
-### 1. Compliance Scanning (Pre-Execution Audit)
-- **Restricted Pattern Detection**: Scan for "Negative Restrictions" defined in `agents.md` (e.g., absolute paths, Spanish in code, global variable injections).
-- **Halt Trigger**: If a violation is found in an `implementation_plan.md`, the agent must throw a **HALT** state and provide a specific logic-violation report.
+### 1. Telemetry Distillation (`scripts/distill.py`)
+- **Input**: reads `memory/telemetry/raw_errors.json` at the host root; if the file is absent or empty it prints a message and writes nothing.
+- **Output**: counts each (hook, error type) pair and rewrites `memory/telemetry/proposals.md` with a frequency table; a pair seen 5 or more times becomes a promoted clause, a pair seen 3 or 4 times becomes a proposal.
 
-### 2. Pattern Synthesis (Rule Amendments)
-- **Friction Extraction**: Analyze `/memory/` logs to identify recurring technical friction or workflow bottlenecks.
-- **Amendment Draft**: Propose formal amendments to `agents.md` formulated as technical clauses that provide a definitive solution to the identified friction.
-- **Automation**: `scripts/distill.py` runs frequency analysis over `memory/telemetry/raw_errors.json` and drafts proposal clauses; `scripts/apply_rule_amendments.py` parses approved clauses from `memory/telemetry/proposals.md` into `agents.md` Section 7. Both require explicit human approval before any write to `agents.md`.
+### 2. Pattern Synthesis (`scripts/apply_rule_amendments.py`)
+- **Input**: reads the `### Clause RA-NN` blocks of `memory/telemetry/proposals.md`.
+- **Output**: appends each clause not already in `agents.md` to the end of `agents.md`, then clears `raw_errors.json` and `proposals.md`. The script asks for no confirmation: run it only after the human has approved the clauses.
 
-### 3. State Integrity Verification
-- **Coordinate Audit**: Verify that `active_state.json` is healthy and that its `current_sprint_id` matches the task headers.
+### 3. Invocation
+- **No file argument**: both scripts ignore `argv`; the skill cannot be pointed at a plan, roadmap, source file or state file.
 
 ## Governance Audit
-- **Sovereignty Policy:** This skill has final authority on code compliance; its findings must be respected by all Dev and Orchestration nodes.
 - **Language Guard:** All audit reports and amendment proposals MUST be in Technical English.

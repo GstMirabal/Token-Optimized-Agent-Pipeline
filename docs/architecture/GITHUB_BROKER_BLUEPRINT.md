@@ -13,7 +13,7 @@ arc42-lite (`rules/documentation_standard.md §5`) — Reference only. This docu
 Implementation status: `scripts/github_broker.py` and `tests/test_github_broker.py` are implemented. No row below is measured yet. Measurement instrument: `docs/sprints/060-core-pipeline/BROKER_MEASUREMENT.md` M1-M5, which A-10 creates and A-15 extends; it does not exist yet. `scripts/install_broker.py` exists on `ai-sprint/060` and reaches `main` with the Sprint 060 deployment.
 
 ## 1. Introduction & Goals
-The GitHub broker is a stdio MCP server (`scripts/github_broker.py`, JSON-RPC by lines, Python standard library only) that executes a closed list of GitHub operations (`push_branch`, `open_pr`, `merge_pr`, `push_tag`, `create_release`, `pr_status`) on behalf of an agent running under the sandbox. It authenticates as a GitHub App: it signs an App JWT with `openssl`, exchanges it for a one-hour installation token, and keeps that token in process memory only. A second script (`scripts/install_broker.py`) lets the human install the broker into `~/.config/agents-broker/` from a signed tag or a named `main` commit.
+The GitHub broker is a stdio MCP server (`scripts/github_broker.py`, JSON-RPC by lines, Python standard library only) that executes a closed list of GitHub operations (`push_branch`, `open_pr`, `merge_pr`, `push_tag`, `create_release`, `pr_status`, `dependabot_alert`) on behalf of an agent running under the sandbox. It authenticates as a GitHub App: it signs an App JWT with `openssl`, exchanges it for a one-hour installation token, and keeps that token in process memory only. A second script (`scripts/install_broker.py`) lets the human install the broker into `~/.config/agents-broker/` from a signed tag or a named `main` commit.
 
 | Goal | Done-criterion (ADR-0025 §1) |
 | :--- | :--- |
@@ -22,7 +22,7 @@ The GitHub broker is a stdio MCP server (`scripts/github_broker.py`, JSON-RPC by
 ## 2. Context & Scope
 | Aspect | Value |
 | :--- | :--- |
-| **Upstream dependencies** | GitHub REST API (App installation on the nucleus repository only; permissions Contents RW, Pull requests RW, Metadata R; no Administration); `openssl` (App JWT signing); `git` (branch and tag push, SSH tag signing); Claude Code MCP stdio launch (`claude mcp add --scope user`); `config/allowed_signers` (signer principal `agents-broker`); `docs/sprints/060-core-pipeline/BROKER_MEASUREMENT.md` M1-M5 |
+| **Upstream dependencies** | GitHub REST API (App installation on the nucleus repository only; permissions Contents RW, Pull requests RW, Metadata R, Dependabot alerts R (`ADR-0031`), Workflows RW (`ADR-0035`); no Administration); `openssl` (App JWT signing); `git` (branch and tag push, SSH tag signing); Claude Code MCP stdio launch (`claude mcp add --scope user`); `config/allowed_signers` (signer principal `agents-broker`); `docs/sprints/060-core-pipeline/BROKER_MEASUREMENT.md` M1-M5 |
 | **Downstream consumers** | `workflows/deployment_workflow.md` (push, PR, merge, tag, Release; A-11); `agents/devops_agent.md` (GitHub operations through the MCP tools; A-12); `scripts/install.py` and `scripts/sync_agents_pin.py` (tag-signature check against `config/allowed_signers`; A-07, A-08); `scripts/graph_mcp.py` (installed by the same installer; M-04, M-18) |
 
 Out of scope: the human's own setup steps (`docs/guides/GITHUB_BROKER_SETUP_GUIDE.md`, A-09); the closure of `F-055-N1` (ADR-0025 §1, Open finding).
@@ -37,7 +37,7 @@ Components:
 
 | Component | Path | Role (as designed) | Plan row |
 | :--- | :--- | :--- | :--- |
-| Broker server | `scripts/github_broker.py` | stdio MCP server; reads JSON-RPC messages line by line; exposes the six operations; applies the D4 refusals; mints and holds the installation token in memory | A-03 |
+| Broker server | `scripts/github_broker.py` | stdio MCP server; reads JSON-RPC messages line by line; exposes the seven operations; applies the D4 refusals; mints and holds the installation token in memory | A-03 |
 | Installer | `scripts/install_broker.py` | Run by the human; verifies the tag signature, then copies the broker file from `git show <tag>:` into `~/.config/agents-broker/` | A-04 |
 | Key store | `~/.config/agents-broker/keys/` | App private key and SSH tag-signing key; in `sandbox.filesystem.denyRead`; `permissions.deny` `Read`/`Edit`/`Write` on `~/.config/agents-broker/**` and `~/.claude.json` | A-05 (deny lists), A-09 (human key generation) |
 | Signer list | `config/allowed_signers` | One line `agents-broker namespaces="git" <public key>`; the public-key value is pasted by the human | A-06 |
@@ -55,6 +55,7 @@ Contracts (formal interfaces this module exposes). No `docs/contracts/GITHUB_BRO
 | `push_tag` | MCP tool (function) | same, D4 |
 | `create_release` | MCP tool (function) | same, D4 |
 | `pr_status` | MCP tool (function) | same, D4 |
+| `dependabot_alert` | MCP tool (function); input `number` (positive integer, otherwise `BrokerRefusal`); `GET /repos/{repository}/dependabot/alerts/{number}` with the installation token; returns the response JSON; no write | `docs/decisions/ADR-0031-broker-dependabot-alert-operation.md` D4-add (amends D4) |
 | Any other operation | Refused with an error | same, D4 |
 | `scripts/install_broker.py --tag vX.Y.Z` | CLI (human-run) | same, D5 |
 
@@ -68,6 +69,7 @@ Operation refusals (D4):
 | `push_tag` | Tag is `vX.Y.Z`; it points at a commit of `main`; the broker signs it over SSH | Any other tag name; a commit not on `main` |
 | `create_release` | Listed in D4 with no further condition stated | Not stated in D4 beyond the closed operation list |
 | `pr_status` | Listed in D4 with no further condition stated | Not stated in D4 beyond the closed operation list |
+| `dependabot_alert` | `number` is a positive integer; read-only, no write (`ADR-0031`) | `number` is not a positive integer (`BrokerRefusal`) |
 
 Data model (summary only):
 - Installation token: GitHub App installation token valid 1 hour; minted by the broker; held in process memory only; never written to a file, the environment, MCP output or `ps`.
@@ -112,12 +114,12 @@ Flow 3 — First bootstrap: as Flow 2, with the source being a `main` commit the
 | The installation token never leaves the broker process | `BROKER_MEASUREMENT.md` M3: environment of sandbox processes, files under `~/.config/agents-broker/`, MCP output to the transcript and `ps` → 0 findings; claim limited to that set |
 | The broker is not registered in agent-writable files | `grep -c agents-broker claude/mcp.json` → `0` |
 | Keys are unreadable and uneditable from the sandbox | `BROKER_MEASUREMENT.md` M1 (exit codes only, no content printed) and M2 (installed broker not editable): `cat`, `Read`, `Edit` from the sandbox → denied |
-| Only the six D4 operations run, with the D4 refusals | `pytest tests/test_github_broker.py` → exit `0`, one rejection case per operation; `BROKER_MEASUREMENT.md` M4 (refusals observed live) |
+| Only the seven D4 operations run, with the D4 refusals | `pytest tests/test_github_broker.py` → exit `0`, one rejection case per operation; `BROKER_MEASUREMENT.md` M4 (refusals observed live) |
 | `main` is never a push target and `--force` is never used | `pytest tests/test_github_broker.py` → exit `0` (`push_branch` rejection case) |
 | Installation never uses the working tree | `pytest tests/test_install_broker.py` → exit `0`, including "modified working tree is not installed" |
 | A tag without a valid signature is rejected by the host tooling | `pytest tests/test_sync_agents_pin.py tests/test_install.py` → exit `0` with a "tag without signature" case |
 | `config/allowed_signers` holds the signer line | `grep -c "^agents-broker namespaces=\"git\"" config/allowed_signers` → `1` |
-| The App holds no Administration permission | Human setup step (A-09); permissions Contents RW, Pull requests RW, Metadata R |
+| The App holds no Administration permission | Human setup step (A-09); permissions Contents RW, Pull requests RW, Metadata R, Dependabot alerts R (`ADR-0031`), Workflows RW (`ADR-0035`) |
 | Push, PR, merge, signed tag and Release are executed by the agent through the broker | `BROKER_MEASUREMENT.md` M5 with the GitHub ID of each operation (A-15) |
 | If any of M1-M5 fails, execution stops and the sprint returns to Phase 1 | Plan Abort criterion 1 |
 

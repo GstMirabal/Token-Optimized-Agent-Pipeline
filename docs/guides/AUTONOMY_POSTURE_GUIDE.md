@@ -38,7 +38,7 @@ Binding rule: a control whose only instance is `settings.json` is not admitted a
 | Claude hook / key | Cursor counterpart |
 | :--- | :--- |
 | `PreCompact` | After compaction (or when context feels lost): `python3 .agents/scripts/persist_session_context.py`, then re-read `docs/active_state.json` and the printed `task_scope.md` |
-| `SubagentStop` | No subagent primitive — run `make role-artifacts ROLE="<registry role>" SPRINT_DIR=docs/sprints/[ID]-[Stack]-[Layer]` at phase boundaries; close Phase 2.6 still refuses missing required artifacts |
+| `SubagentStop` | No subagent primitive — run `make role-artifacts ROLE="<registry role>" SPRINT_DIR=docs/sprints/[ID]-[Layer]-[App]` at phase boundaries; close Phase 2.6 still refuses missing required artifacts |
 | `SessionEnd` → suspend | `python3 .agents/scripts/session_state.py suspend` (never `release` mid-session) |
 | `hard_deny` / sandbox / bypass lock | Git hooks + human `destructive_flags`; no Cursor equivalent for classifier or sandbox — declared gap, not silent omission |
 | Effectiveness (`auto`) | Not portable — Cursor keeps its own approval UX |

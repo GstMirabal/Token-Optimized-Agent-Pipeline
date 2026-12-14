@@ -306,6 +306,17 @@ def test_unresolved_sha_is_an_error(
     assert "unresolved SHA deadbee of unit U1" in err and err.count("\n") == 1
 
 
+def test_non_commit_hex_in_status_is_ignored(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    repo, shas = make_repo(tmp_path, [("s", 50), ("a", 100)])
+    status = f"✅ `{shas['a']}` ruleset `27267601` and bare deadbee0"
+    write_scope(tmp_path / "sprint", [("U1", "-", status)])
+    write_transcripts(tmp_path / "projects", repo, "main", [record(70, "t", input_tokens=3)])
+    code, out, err = run(repo, tmp_path, monkeypatch=monkeypatch, capsys=capsys)
+    assert code == 0, err
+    assert "U1" in out and "unresolved SHA" not in err
+
+
 def test_unresolved_base_is_a_git_failure(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     repo = scenario(tmp_path, [("a", 100)], {"U1": ("-", "a")}, [record(70, "t", input_tokens=3)])

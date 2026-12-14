@@ -291,7 +291,7 @@ def _audited_root(candidates: list[Path]) -> Path:
 def sprint_dir_from_anchor(
     anchor: Path | None = None, audited_paths: list[Path] | None = None
 ) -> Path | None:
-    """Derive ``docs/sprints/[ID]-[Stack]-[Layer]`` from the audited anchor.
+    """Derive ``docs/sprints/[ID]-[Layer]-[App]`` from the audited anchor.
 
     Args:
         anchor: Explicit path to ``active_state.json``, overriding root
@@ -683,7 +683,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--sprint-dir",
         type=Path,
-        help="Path to docs/sprints/[ID]-[Stack]-[Layer]/",
+        help="Path to docs/sprints/[ID]-[Layer]-[App]/",
     )
     parser.add_argument(
         "--owner-commit",

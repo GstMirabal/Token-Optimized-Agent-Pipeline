@@ -3,7 +3,14 @@
 This document asserts the governance laws when researching, registering, or escalating new operational tools or libraries within the host project.
 
 ## 1. Skill Discovery Escalation 
-Agents requiring functions not natively available in standard language libraries must strictly follow this search protocol:
+The ladder below runs once per candidate (`ADR-0028` section 2; canonical source of the criterion). A candidate is mandatory when either condition holds:
+
+| Condition | Text |
+| :--- | :--- |
+| (a) Repetition | The same operation on the same class of subject appears in 3 or more plan units, or in 2 or more of the previous 5 sprints |
+| (b) Uncited rule | The unit's subject is governed by a `rules/` file that the assigned profile does not cite |
+
+Each candidate ends in a recorded decision `forge`, `reuse` or `none`, with evidence. A decision for which no skill packages the operation is written `none`, never as `reuse` of the closest skill. A candidate is forged only if its A/B measures 30 % or more fewer `fresh` tokens over its units (threshold of plan decision D14). Agents follow this search protocol for each candidate:
 - **Priority 1 (Manifest Check)**: Query `skills/manifest_skills.json` locally to check if a previously approved script exists.
 - **Priority 2 (The Local Bridge)**: Evaluate the locally downloaded bridge `skills/autoskills-3rd/` before going outside the workspace.
 - **Priority 3 (External Discovery)**: If local tools fail, agents must query `https://skills.sh/`. Explicit human authorization under technical debate is mandatory before registering any new external elements.
@@ -41,4 +48,4 @@ Skills flat inside `skills/`. Sub-layers (`core/`, `local/`) PROHIBITED. Illustr
 
 ### enforcement
 
-The official auditor for Three-File-Standard adherence is `skills/topology-monitor/scripts/legacy_app_auditor.py` (`workflows/audit_workflow.md` `skill_standard_check`, `Makefile` `verify`). `mass-standardizer` regenerates `skills/manifest_skills.json` — it is the manifest generator, not the adherence auditor.
+The official auditor for Three-File-Standard adherence is `skills/topology-monitor/scripts/legacy_app_auditor.py` (`workflows/audit_workflow.md` `skill_standard_check`, `Makefile` `verify`). `mass-standardizer` regenerates `skills/manifest_skills.json` and creates missing `SKILL.md` (executable skills: also `README.md`, `scripts/__init__.py`) — it is the manifest generator and scaffolder, not the adherence auditor.

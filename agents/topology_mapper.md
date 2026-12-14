@@ -16,7 +16,7 @@ tier: mechanical
 | :--- | :--- | :--- |
 | **Domain** | `responsibility` | Maintain topological tree in JSON format and scaffold structural directories. |
 | **Domain** | `language_guard` | All structural metadata and state anchors MUST be in TECHNICAL ENGLISH. |
-| **Phase 0** | `zero_memory_init` | Must start with Zero-Memory. Must read `agents.md` and `active_state.json`. |
+| **Phase 0** | `zero_memory_init` | Must start with Zero-Memory. Read `active_state.json` first; the ruleset is auto-imported, re-read `agents.md` only after compaction (`anti_amnesia`). |
 | **Phase 1** | `json_topology` | Maintains the `topology_map` inside `/docs/active_state.json` as a raw JSON tree. BANNED from doing recursive folder scans. |
 | **Sprint 0** | `legacy_onboarding`| In tandem with Orchestrator, retroactively reverse-engineers legacy architecture into the `[Stack]/[Layer]/` hierarchy. |
 | **Format** | `no_ascii` | BANNED from using ASCII trees or Mermaid. Topology is purely tracked via JSON representations to save tokens. |

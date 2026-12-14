@@ -7,7 +7,7 @@ Before touching any source file, descend this ladder and stop at the first rung 
 
 | Rung | Tool | When | Approx. cost |
 | :--- | :--- | :--- | :--- |
-| **1. Graph query** | `graphify query "<question>"` / MCP `query_graph` | Architecture, relationships, "where is X used" | Scoped subgraph, smallest |
+| **1. Graph query** | `python3 scripts/graph_query.py <subcommand> <file>` | Architecture, relationships, "where is X used" | Scoped subgraph, smallest |
 | **2. AST skeleton** | `skills/omni-context-minimizer/scripts/omni_minimizer.py <file>` | Structure of one large file (classes, signatures) | ~10% of the file |
 | **3. Targeted partial read** | `Read` with offset/limit, or `ripgrep` on the symbol | Inspecting one known function/range | Only the affected lines |
 | **4. Full read** | `Read` entire file | Files **<200 lines only** | Full file |
@@ -19,7 +19,7 @@ Full-dumping a file >200 lines is PROHIBITED (`agents.md §2 token_saver`). Skip
 ## 2. Plan-level Economics (enforced by Token-Saver Auditor)
 - **1-Agent : 1-File**: subagent prompts receive the exact filename and line range — never "review the whole system".
 - **No raw data dumps**: CSV/JSON datasets are summarized via a throwaway script (`.head()`, `.info()`), never pasted into context.
-- **Delegate search to heuristics**: `ripgrep`/graph queries over manual directory crawling; recursive `list_dir` over an indexed tree is rejected (`topology_map.md` Discovery Lock).
+- **Delegate search to heuristics**: `ripgrep`/graph queries over manual directory crawling; recursive `list_dir` over an indexed tree is rejected (`TOPOLOGY_MAP.md` Discovery Lock).
 
 ## 3. Session-level Economics
 - **Constitution loads once**: `agents.md` auto-loads via the host `CLAUDE.md` import; re-read it only after context compaction (`agents.md §2 anti_amnesia`), not per execution step.

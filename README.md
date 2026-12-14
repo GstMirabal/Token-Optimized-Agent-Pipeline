@@ -65,7 +65,7 @@ The Token-Optimized Agent Pipeline is an AI agent governance framework designed 
 ### At a Glance
 
 <!-- COUNTED_START -->
-| **Infrastructure** | 59 Python scripts in [`scripts/`](scripts/) · 12 JSON registries in [`config/`](config/) |
+| **Infrastructure** | 69 Python scripts in [`scripts/`](scripts/) · 12 JSON registries in [`config/`](config/) |
 <!-- COUNTED_END -->
 
 | | |
@@ -88,7 +88,7 @@ The Token-Optimized Agent Pipeline is an AI agent governance framework designed 
 ### Prerequisites
 
 *   **Git**: Required for submodule management and architectural inheritance.
-*   **Python 3.10+**: Required for the Omni-Minimizer, hooks, and governance scripts, which run on the standard library. The quality instruments behind `make verify` (`ruff` 0.16.3 and `tree-sitter` with its JavaScript/TypeScript grammars) are pinned in `requirements-quality.txt`; the session bootstrap installs them into `venv_skillopt` through `requirements-core.txt` (which also pins `graphifyy`), and CI installs them directly (`.github/workflows/ci.yml`). CI runs 3.12.
+*   **Python 3.10+**: Required for the Omni-Minimizer, hooks, and governance scripts, which run on the standard library. The quality instruments behind `make verify` (`ruff` 0.16.3, `tree-sitter` with its JavaScript/TypeScript grammars, `mypy` 2.4.1, `bandit` 1.9.4 and `radon` 6.0.1, with their transitive closure) are pinned with sha256 hashes in `requirements-quality.txt`; the session bootstrap installs them into `venv_skillopt` through `requirements-core.txt` (which also pins `graphifyy`), and CI installs them directly (`.github/workflows/ci.yml`). CI runs 3.12.
 *   **pnpm 11+** *(optional)*: Only for hosts managing JS/TS skills. `npm`/`yarn` are prohibited for installation, and `ignoreScripts: true` + `minimumReleaseAge: 1440` are mandatory in `pnpm-workspace.yaml` — pnpm 11+ does not read them from `.npmrc` (`agents.md §8`, `RA-10`).
 
 ### Installation & Configuration
@@ -211,7 +211,7 @@ This links Claude Code commands/agents under `.claude/` and materializes Cursor 
 
 ## License
 
-Distributed under the MIT License — see [`LICENSE.txt`](LICENSE.txt). A handful of vendored skills carry their own license instead; those are disclosed in [`NOTICE.md`](NOTICE.md), and skills whose provenance is still unverified are tracked in [`docs/audits/THIRD_PARTY_PROVENANCE_TODO.md`](docs/audits/THIRD_PARTY_PROVENANCE_TODO.md).
+Distributed under the MIT License — see [`LICENSE.txt`](LICENSE.txt). A handful of vendored skills carry their own license instead; those are disclosed in [`NOTICE.md`](NOTICE.md), and skills whose provenance is still unverified are tracked in [`docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md`](docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

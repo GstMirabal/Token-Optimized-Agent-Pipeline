@@ -153,3 +153,78 @@ def test_escaped_pipe_in_a_cell_does_not_shift_the_destination_column(forge_mod)
     header, rows = mod._tables(text)[0]
     assert mod._col(header, rows[0], "Operation") == "create | edit"
     assert mod._col(header, rows[0], "Destination") == "host:.claude/agents/"
+
+
+CANDIDATES_HEADER = (
+    "| Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |\n"
+    "| :--- | :--- | :--- | :--- | :--- | :--- |\n"
+)
+
+
+def _candidates_doc(row: str | None) -> str:
+    """Build an assignment document; `row` None omits the Candidates section."""
+    doc = "# Assignment fixture\n\nProse without forge claims.\n"
+    if row is None:
+        return doc
+    return doc + "\n## Candidates\n\n" + CANDIDATES_HEADER + row + "\n\n## Next\n"
+
+
+def _numbered_sprint(tmp_path: Path, name: str, row: str | None) -> Path:
+    sprint = tmp_path / name
+    sprint.mkdir()
+    (sprint / "agent_assignment.md").write_text(_candidates_doc(row), encoding="utf-8")
+    return sprint
+
+
+GOOD_ROW = "| Cand A | U-01 | a | 3 rows | reuse | gap is text |"
+
+
+def test_missing_candidates_table_fails(forge_mod, tmp_path: Path) -> None:
+    mod = forge_mod[0]
+    sprint = _numbered_sprint(tmp_path, "060-core-pipeline", None)
+    assert mod.check(sprint) == 2
+
+
+def test_complete_candidates_table_passes(forge_mod, tmp_path: Path) -> None:
+    mod = forge_mod[0]
+    sprint = _numbered_sprint(tmp_path, "060-core-pipeline", GOOD_ROW)
+    assert mod.check(sprint) == 0
+
+
+def test_empty_evidence_fails(forge_mod, tmp_path: Path) -> None:
+    mod = forge_mod[0]
+    sprint = _numbered_sprint(
+        tmp_path, "061-core-pipeline", "| Cand A | U-01 | a |  | reuse | gap |"
+    )
+    assert mod.check(sprint) == 2
+
+
+def test_empty_decision_fails(forge_mod, tmp_path: Path) -> None:
+    mod = forge_mod[0]
+    sprint = _numbered_sprint(
+        tmp_path, "061-core-pipeline", "| Cand A | U-01 | a | 3 rows |  | gap |"
+    )
+    assert mod.check(sprint) == 2
+
+
+def test_sprint_below_60_without_table_is_unaffected(forge_mod, tmp_path: Path) -> None:
+    mod = forge_mod[0]
+    sprint = _numbered_sprint(tmp_path, "059-core-pipeline", None)
+    assert mod.check(sprint) == 0
+
+
+def test_interim_decision_value_passes(forge_mod, tmp_path: Path) -> None:
+    mod = forge_mod[0]
+    row = "| Cand A | U-01 | a, b | 6 rows | `forge-pending-O-09` | gap |"
+    sprint = _numbered_sprint(tmp_path, "060-core-pipeline", row)
+    assert mod.check(sprint) == 0
+
+
+def test_skill_assignment_without_table_fails_for_sprint_60(
+    forge_mod, tmp_path: Path
+) -> None:
+    mod = forge_mod[0]
+    sprint = tmp_path / "060-core-pipeline"
+    sprint.mkdir()
+    (sprint / "skill_assignment.md").write_text(_candidates_doc(None), encoding="utf-8")
+    assert mod.check(sprint) == 2

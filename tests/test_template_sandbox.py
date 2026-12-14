@@ -120,6 +120,48 @@ def test_no_allow_mach_lookup(template: dict[str, Any]) -> None:
     assert "allowMachLookup" not in template["sandbox"].get("network", {})
 
 
+QUERY_ALLOW = [
+    "Bash(git status:*)",
+    "Bash(git log:*)",
+    "Bash(git diff:*)",
+    "Bash(git show:*)",
+    "Bash(git rev-parse:*)",
+    "Bash(git grep:*)",
+    "Bash(grep:*)",
+    "Bash(sed -n:*)",
+    "Bash(wc:*)",
+    "Bash(ls:*)",
+    "Bash(head:*)",
+    "Bash(tail:*)",
+    "mcp__agents-broker__pr_status",
+    "mcp__agents-broker__dependabot_alert",
+]
+
+
+def test_query_allow_entries_present(template: dict[str, Any]) -> None:
+    """Q-21: the 14 query-command allow entries are in permissions.allow.
+
+    Not a read-only claim (RV-294): `git grep -O`, `--output=` and `sed w`
+    write or run programs; the sandbox bounds them.
+    """
+    allow = template["permissions"]["allow"]
+    assert [e for e in QUERY_ALLOW if e not in allow] == []
+
+
+def test_no_mutating_allow_entries(template: dict[str, Any]) -> None:
+    """Q-21: no allow entry grants git add, commit, push or python."""
+    banned = ("Bash(git add", "Bash(git commit", "Bash(git push", "Bash(python")
+    allowed = [e for e in template["permissions"]["allow"] if e.startswith(banned)]
+    assert allowed == []
+
+
+def test_auto_mode_not_disabled_bypass_still_disabled(template: dict[str, Any]) -> None:
+    """Q-25 (ADR-0030): the template no longer sets disableAutoMode; bypass mode stays disabled."""
+    permissions = template["permissions"]
+    assert "disableAutoMode" not in permissions
+    assert permissions["disableBypassPermissionsMode"] == "disable"
+
+
 def test_no_hook_invokes_check_role_artifact(template: dict[str, Any]) -> None:
     """KI-057-4: check_role_artifact.py left SubagentStop (F-107-N1); its invoker is Phase 7."""
     commands = [
@@ -129,3 +171,21 @@ def test_no_hook_invokes_check_role_artifact(template: dict[str, Any]) -> None:
         for hook in matcher.get("hooks", [])
     ]
     assert not [c for c in commands if "check_role_artifact.py" in c]
+
+
+def test_pre_tool_use_holds_graph_first_guard_entry(template: dict[str, Any]) -> None:
+    """hooks.PreToolUse holds the Grep|Bash graph_first_guard.py entry (D31).
+
+    Args:
+        template: Parsed settings template.
+    """
+    command = (
+        "if [ -f .agents/scripts/graph_first_guard.py ]; then "
+        "python3 -I .agents/scripts/graph_first_guard.py; fi"
+    )
+    entries = [
+        entry for entry in template["hooks"]["PreToolUse"]
+        if entry.get("matcher") == "Grep|Bash"
+    ]
+    assert len(entries) == 1
+    assert entries[0]["hooks"] == [{"type": "command", "command": command}]

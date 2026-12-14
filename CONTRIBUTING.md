@@ -18,7 +18,7 @@ This repo governs its own development the same way it governs any host project �
 
 Use the `skill-creator` skill to scaffold the boilerplate (`SKILL.md`, `README.md`, `scripts/__init__.py` for executable skills — the "Three-File Skill Standard", `agents.md §3`). Register it in `skills/manifest_skills.json` by running `python3 skills/mass-standardizer/scripts/generate_manifest.py` — that file is generated, never hand-edited (CI enforces this).
 
-Vendoring an existing third-party skill? Suffix its directory name `-3rd` (e.g. `some-skill-3rd/`) and include real attribution (source URL, license) — see `NOTICE.md` for the pattern. Don't add a `-3rd`-suffixed skill without knowing its actual license; see `docs/audits/THIRD_PARTY_PROVENANCE_TODO.md` for what happens when that slips.
+Vendoring an existing third-party skill? Suffix its directory name `-3rd` (e.g. `some-skill-3rd/`) and include real attribution (source URL, license) — see `NOTICE.md` for the pattern. Don't add a `-3rd`-suffixed skill without knowing its actual license; see `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` for what happens when that slips.
 
 ## What does NOT belong in a PR to this repo
 

@@ -22,5 +22,5 @@ Phase 019 declared a single canonical one.
 
 ## Not the canonical path
 
-New sprints use `docs/sprints/[Sprint_ID]-[Stack]-[Layer]/`
+New sprints use `docs/sprints/[Sprint_ID]-[Layer]-[App]/`
 (`agents.md §5 mandatory_topology`). `024-core-pipeline/` is the first.

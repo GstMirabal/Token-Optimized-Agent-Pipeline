@@ -15,7 +15,9 @@ derived ledger, that evidence base is `make model-ledger` /
 ## 2. Prerequisites
 
 - `config/model_tiers.json` and `scripts/detect_new_models.py` are current
-  (`make verify` includes `--check`).
+  (`make verify` includes `--check`). "Current" includes
+  `catalog_snapshot.cli_version` equal to the installed `claude --version`;
+  section 7 gives the refresh.
 - ADR-0003: `qa_agent`, `tester_agent`, and `principal_agent` stay at the
   `gate` tier — a trial must not move them without a superseding ADR. ADR-0021
   was one, for `qa_agent` in Sprint 059; its return criterion fired and the move
@@ -121,7 +123,9 @@ grep -n "Gate .* round" docs/sprints/[ID]-*/SPRINT_LOG.md
 make model-ledger; test -f docs/audits/MODEL_LEDGER.md && echo LEDGER_OK
 ```
 
-Expected: exit `0` from `--check` (no retired tier models); SPRINT_LOG carries
+Expected: exit `0` from `--check` (no retired tier models). The gate also exits
+`2` when, in the nucleus under `session_tool: claude-code` with no catalogue on
+disk, `catalog_snapshot.cli_version` is not the installed CLI version; SPRINT_LOG carries
 round outcomes for the trial sprint; after 037, `MODEL_LEDGER.md` exists and
 lists the trial sprint row used for the promotion decision.
 
@@ -129,6 +133,7 @@ lists the trial sprint row used for the promotion decision.
 
 | Symptom | Likely cause | Fix |
 | :--- | :--- | :--- |
+| `--check` exits `2` with "not measurable" on stderr (snapshot differs from the installed CLI, the CLI fails, or the anchor is unreadable) | Nucleus only, under `session_tool: claude-code` with no catalogue on disk: the anchor `docs/active_state.json` resolves from the repository root and `catalog_snapshot.cli_version` differs from the first field of `claude --version` (RV-251, RV-254) | `token_economy_agent` proposes the values; the human confirms them in chat; `implementer_agent` edits `cli_version`, `captured_at`, `verified_at` and `verified_against` in `config/model_tiers.json` and commits `chore(config): ... #<sprint>`. A host never runs this: its gate reads no anchor (`.agents/` has no `docs/active_state.json`), so the comparison does not run; a host does not edit `config/model_tiers.json` and reports through `feedback_upstream` (`agents.md` §4) |
 | Gate quality collapses | Author tier too cheap for the work | Abort trial; restore prior `author` map; keep gates at `gate` |
 | Cursor rows show `haiku`/`sonnet` | Copied Claude aliases | Re-run `make cursor-tiers`; re-transcribe |
 | Trial mid-sprint | Cadence broken | Finish or suspend; trial starts on next sprint only |

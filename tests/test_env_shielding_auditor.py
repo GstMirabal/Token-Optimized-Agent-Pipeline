@@ -10,6 +10,7 @@ Loaded through importlib because the skill directory name is hyphenated and is
 therefore not a legal module path.
 """
 import importlib.util
+import subprocess
 import sys
 from pathlib import Path
 
@@ -112,3 +113,86 @@ def test_case_variants_are_scanned(tmp_path, name):
 def test_stock_manifests_are_not_reported(tmp_path, name, body):
     """Widening the file list must not turn legitimate config into findings."""
     assert not _scanned(tmp_path, name, body)
+
+
+# --- S-12: paths, exit codes and .gitignore verdict -------------------------
+# Fake keys are built at runtime so no secret-looking literal sits in this file.
+FAKE_KEY = "abcdef" + "0123456789" + "abcdef"
+FAKE_LINE = "API_" + "KEY=" + FAKE_KEY + "\n"
+
+
+def _run(capsys, *paths) -> tuple[int, str]:
+    """Runs auditor.main on `paths`; returns the exit code and all output."""
+    code = auditor.main([str(p) for p in paths])
+    captured = capsys.readouterr()
+    return code, captured.out + captured.err
+
+
+def _clean_dir(tmp_path, gitignore):
+    """Builds a leak-free directory; `gitignore` None means no file."""
+    (tmp_path / "app.py").write_text("x = 1\n", encoding="utf-8")
+    if gitignore is not None:
+        (tmp_path / ".gitignore").write_text(gitignore, encoding="utf-8")
+    return tmp_path
+
+
+def test_directory_with_fake_key_exits_1(tmp_path, capsys):
+    (tmp_path / ".gitignore").write_text(".env\n", encoding="utf-8")
+    (tmp_path / ".env").write_text(FAKE_LINE, encoding="utf-8")
+    code, _ = _run(capsys, tmp_path)
+    assert code == 1
+
+
+def test_clean_directory_with_env_ignored_exits_0(tmp_path, capsys):
+    code, _ = _run(capsys, _clean_dir(tmp_path, ".env\n"))
+    assert code == 0
+
+
+def test_clean_directory_gitignore_without_env_exits_1(tmp_path, capsys):
+    code, _ = _run(capsys, _clean_dir(tmp_path, "node_modules\n"))
+    assert code == 1
+
+
+def test_clean_directory_without_gitignore_exits_1(tmp_path, capsys):
+    code, _ = _run(capsys, _clean_dir(tmp_path, None))
+    assert code == 1
+
+
+def test_env_file_passed_as_path_exits_1(tmp_path, capsys):
+    target = tmp_path / ".env"
+    target.write_text(FAKE_LINE, encoding="utf-8")
+    (tmp_path / ".gitignore").write_text(".env\n", encoding="utf-8")
+    code, _ = _run(capsys, target)
+    assert code == 1
+
+
+def test_missing_path_exits_2(tmp_path, capsys):
+    code, _ = _run(capsys, tmp_path / "absent")
+    assert code == 2
+
+
+def test_directory_under_parent_named_agents_is_scanned(tmp_path, capsys):
+    root = tmp_path / ".agents" / "venv" / "proj"
+    root.mkdir(parents=True)
+    (root / ".gitignore").write_text(".env\n", encoding="utf-8")
+    (root / "app.py").write_text(FAKE_LINE, encoding="utf-8")
+    code, _ = _run(capsys, root)
+    assert code == 1
+
+
+def test_fake_key_never_appears_in_output(tmp_path, capsys):
+    (tmp_path / ".env").write_text(FAKE_LINE, encoding="utf-8")
+    _, output = _run(capsys, tmp_path)
+    assert FAKE_KEY not in output
+    assert ".env" in output
+
+
+def test_cli_without_arguments_exits_1_on_fake_key(tmp_path):
+    (tmp_path / ".gitignore").write_text(".env\n", encoding="utf-8")
+    (tmp_path / ".env").write_text(FAKE_LINE, encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, "-I", str(AUDITOR_PATH)],
+        cwd=tmp_path, capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 1
+    assert FAKE_KEY not in result.stdout + result.stderr

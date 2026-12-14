@@ -19,4 +19,4 @@ The skill MUST instantiate the following physical paths:
 ## 2. Integrity Signatures
 The skill is responsible for injecting the **Sync-Lock** verification signature.
 - **Trigger**: Successful tree injection.
-- **Action**: Update `docs/architecture/topology_map.md`.
+- **Action**: Update `docs/architecture/TOPOLOGY_MAP.md`.

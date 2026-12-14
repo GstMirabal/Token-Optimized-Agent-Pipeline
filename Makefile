@@ -20,8 +20,8 @@ PY_EXCLUDES := -not -path "*/.git/*" -not -path "*/node_modules/*" -not -path "*
 # system python3 (CI, which installs pytest into it and creates no venv). Only
 # the pytest step, the ruff step and the tree-sitter-backed quality audit (JS/TS
 # path, fails closed with exit 2 without `tree_sitter`) need third-party
-# packages (`requirements-quality.txt` pins ruff and tree-sitter); every other
-# step is stdlib-only.
+# packages (`requirements-quality.txt` pins ruff, tree-sitter, mypy, bandit and
+# radon with their closure); every other step is stdlib-only.
 VENV_PY := $(AGENTS_DIR)/venv_skillopt/bin/python3
 PY := $(if $(wildcard $(VENV_PY)),$(VENV_PY),python3)
 
@@ -65,8 +65,11 @@ graphify-deep:
 # The only CI step deliberately NOT here is the Vale prose lint: it is a GitHub
 # Action, not a command. Anything requiring network or credentials stays out of
 # this target by the same rule.
+# FILTER_REPO_BIN (plan D26, KI-060-38): the D-13 tests need the hash-pinned
+# git-filter-repo in venv_skillopt. `?=` lets an environment value (CI) win.
 # PYTHONDONTWRITEBYTECODE keeps verify from writing .pyc files in the tree (plan D41).
 verify: export PYTHONDONTWRITEBYTECODE := 1
+verify: export FILTER_REPO_BIN ?= $(AGENTS_DIR)/venv_skillopt/bin/git-filter-repo
 verify:
 	cd $(AGENTS_DIR) && python3 skills/slash-commander/scripts/verify_commands.py
 	cd $(AGENTS_DIR) && python3 scripts/py_compile_tree.py
@@ -84,6 +87,7 @@ verify:
 	cd $(AGENTS_DIR) && $(PY) scripts/detect_new_models.py --check
 	cd $(AGENTS_DIR) && python3 scripts/map_workflows.py --check
 	cd $(AGENTS_DIR) && python3 scripts/check_readme_counts.py
+	cd $(AGENTS_DIR) && python3 scripts/check_skill_dependencies.py
 	cd $(AGENTS_DIR) && python3 scripts/check_changelog_tags.py
 	cd $(AGENTS_DIR) && python3 scripts/check_manifest_parity.py
 	cd $(AGENTS_DIR) && python3 scripts/check_absolute_paths.py
@@ -103,6 +107,20 @@ verify:
 # on it is a guard that gets disabled rather than satisfied. Measured — the
 # first version of this check compared against HEAD and failed on its own
 # author's unstaged edits.
+# D26 / KI-060-38: in the nucleus (exit 0 of is_nucleus) the binary must be
+# executable before pytest; host (exit 3) skips it; any other exit fails closed.
+# Nothing here downloads: the human installs requirements-history.txt once.
+	@cd $(AGENTS_DIR) && python3 -I -c "import sys; sys.path.insert(0, 'scripts'); from _mode import is_nucleus; sys.exit(0 if is_nucleus() else 3)"; \
+	  rc=$$?; \
+	  if [ $$rc -eq 0 ]; then \
+	    if [ ! -x "$$FILTER_REPO_BIN" ]; then \
+	      echo "❌ FILTER_REPO_BIN not executable: install requirements-history.txt into venv_skillopt outside the sandbox: venv_skillopt/bin/python -m pip install --require-hashes --only-binary=:all: -r requirements-history.txt"; \
+	      exit 1; \
+	    fi; \
+	  elif [ $$rc -ne 3 ]; then \
+	    echo "❌ mode check failed"; \
+	    exit 1; \
+	  fi
 	cd $(AGENTS_DIR) && before=$$(git diff -- config/ hooks/ scripts/); \
 	  $(PY) -m pytest -p no:cacheprovider tests/ -q || exit 1; \
 	  bash tests/test_installer.sh || exit 1; \

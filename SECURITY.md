@@ -24,4 +24,4 @@ Only the latest tagged release receives security fixes. There is no backport pol
 
 In scope: `hooks/`, `scripts/install.sh`/`install.py`, the CI workflow, and anything in the core framework that could let untrusted input execute code or exfiltrate secrets from a host project.
 
-Out of scope: vulnerabilities in vendored third-party skills (`-3rd` suffix) — report those upstream to their original source instead. See `NOTICE.md` and `docs/audits/THIRD_PARTY_PROVENANCE_TODO.md` for what's vendored versus native.
+Out of scope: vulnerabilities in vendored third-party skills (`-3rd` suffix) — report those upstream to their original source instead. See `NOTICE.md` and `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` for what's vendored versus native.

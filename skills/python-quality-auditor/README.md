@@ -35,7 +35,7 @@ The **Python Quality Auditor** is the health-certification tool for Python proje
 ### Prerequisites
 
 *   **Python 3.x**: The auditor runs on a designated virtual environment interpreter (Rule 37).
-*   **Pip Dependencies**: Requires `ruff`, `mypy`, and `bandit` installed in the execution environment.
+*   **Pip Dependencies**: Requires `ruff`, `mypy`, `bandit`, and `radon` installed in the execution environment; `requirements-quality.txt` pins them. The auditor runs each one with `sys.executable -m` and exits `0` when all four pass, or `1` when one is missing or any reports a finding.
 
 ### Installation & Configuration
 

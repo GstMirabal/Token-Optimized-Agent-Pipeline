@@ -82,6 +82,25 @@ def test_unreadable_transcript_exits_2(tmp_path: Path, monkeypatch: pytest.Monke
     assert pc.main(["--session", "bad", "--project", str(tmp_path)]) == 2
 
 
+def test_eperm_prints_human_command(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                    capsys: pytest.CaptureFixture) -> None:
+    directory = tmp_path / session_cost.project_slug(tmp_path)
+    directory.mkdir()
+    write(directory / "sbx.jsonl", [tool_use("m1", "t1")])
+    monkeypatch.setattr(session_cost, "PROJECTS", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["scripts/prompt_count.py"])
+
+    def denied(self: Path, *args: object, **kwargs: object) -> str:
+        raise PermissionError(1, "Operation not permitted", str(self))
+
+    monkeypatch.setattr(Path, "read_text", denied)
+    args = ["--session", "sbx", "--project", str(tmp_path), "--json"]
+    assert pc.main(args) == 2
+    err = capsys.readouterr().err
+    assert "denyRead" in err
+    assert f"python3 scripts/prompt_count.py --session sbx --project {tmp_path} --json" in err
+
+
 def test_json_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
                      capsys: pytest.CaptureFixture) -> None:
     directory = tmp_path / session_cost.project_slug(tmp_path)

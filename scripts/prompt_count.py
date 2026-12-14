@@ -42,7 +42,10 @@ Usage:
 
 Exit codes:
     0 - counted
-    2 - transcript missing or unreadable
+    2 - transcript missing or unreadable; when the cause is a PermissionError
+        (EPERM/EACCES, the sandbox denyRead on ~/.claude/projects without an
+        allowRead entry for the project, KI-059-34) stderr also carries the
+        exact command the human runs outside the sandbox.
 """
 
 from __future__ import annotations
@@ -50,6 +53,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import shlex
 import sys
 from pathlib import Path
 
@@ -206,6 +210,25 @@ def render(result: dict) -> None:
         print(f"{key}: {value}")
 
 
+def _denied_message(error: PermissionError, args: list[str]) -> str:
+    """Message for a transcript read the sandbox denied, with the human command.
+
+    Args:
+        error: the `PermissionError` (EPERM or EACCES) raised by the read.
+        args: the arguments of this invocation, repeated verbatim in the command.
+
+    Returns:
+        str: the cause and the command the human runs outside the sandbox.
+    """
+    command = shlex.join(["python3", sys.argv[0], *args])
+    return (
+        f"Cannot read transcript: {error}\n"
+        "Cause: the sandbox denyRead covers ~/.claude/projects, and no allowRead "
+        "entry names this project's transcript directory.\n"
+        f"Run this outside the sandbox to get the count:\n    {command}"
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     """Count one session's recorded permission decisions.
 
@@ -213,7 +236,8 @@ def main(argv: list[str] | None = None) -> int:
         argv: arguments; defaults to `sys.argv[1:]`.
 
     Returns:
-        int: 0 counted, 2 transcript missing or unreadable.
+        int: 0 counted, 2 transcript missing or unreadable (including a
+        sandbox `PermissionError`, which also prints the human command).
     """
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--session", help="session UID; default is the newest")
@@ -227,6 +251,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"No transcript found for {target}.", file=sys.stderr)
             return 2
         result = count_transcript(transcript)
+    except PermissionError as error:
+        LOG.error("transcript read denied: %s", error)
+        print(_denied_message(error, sys.argv[1:] if argv is None else argv), file=sys.stderr)
+        return 2
     except Exception as error:  # noqa: BLE001 - total fault boundary: any failure is exit 2, logged
         LOG.error("cannot read transcript: %s", error)
         print(f"Cannot read transcript: {error}", file=sys.stderr)
