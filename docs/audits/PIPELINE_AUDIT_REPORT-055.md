@@ -75,7 +75,7 @@ Reproduce: `make docs-freshness-check SPRINT_ID=055`, and the window with
 `docs_freshness_check.graph_stats_snapshots(Path('.'))`, `node_delta` and
 `percentile`. The 055 snapshot is
 `docs/sprints/055-core-pipeline/graph_stats.json` (`nodes: 13240`,
-`edges: 18156`, `communities: 1059`, built at `807be46`; untracked at audit
+`edges: 18156`, `communities: 1059`, built at `44d2fb6`; untracked at audit
 time, `git status --porcelain` lists it).
 
 The content behind the delta is real. Sprint 055 recorded 45 task-scope units
@@ -98,7 +98,7 @@ delta `050 → 052` spans two sprint transitions.
 search tools only. The three Phase 1 instrument runs, `make verify` and the
 window figures are the principal's measurements, quoted; the arithmetic above
 was recomputed from the snapshot files and `percentile` was read at
-`scripts/docs_freshness_check.py:340-345`. `git diff --stat 16c3cca..HEAD` was
+`scripts/docs_freshness_check.py:340-345`. `git diff --stat f0ecaa1..HEAD` was
 not run; the changed-file set was taken from `task_scope.md` instead.
 
 ---
@@ -174,7 +174,7 @@ set plus `docs/standards/ skills/*/SKILL.md claude/ config/ scripts/install.py s
 | `precision_audit` | `venv_skillopt` lacks `scripts.train` and `skillopt` | `precision_audit skipped: skillopt stack absent`. Same skip as `-047.md` through `-053.md`; provisioning state unchanged |
 | `link_audit` | `python3 skills/slash-commander/scripts/verify_commands.py` | Exit `0` — 13 commands resolve (principal's run, quoted). Spot-check below |
 | Reference integrity | `python3 scripts/verify_references.py` | Exit `0` (principal's run, quoted) |
-| Framework self-check | `make verify` (Sprint 055 Quality Gate) | Exit `0`; 1081 passed; QA Gate 1 rounds 1-6 `REJECTED`, round 7 `RECORD`/`testifying`; Tester Gate 2 round 1 `RECORD`/`testifying` (`SPRINT_LOG.md`). `remediation_workflow.md` ran after round 4 and produced `RA-19` (`f8dc545`) |
+| Framework self-check | `make verify` (Sprint 055 Quality Gate) | Exit `0`; 1081 passed; QA Gate 1 rounds 1-6 `REJECTED`, round 7 `RECORD`/`testifying`; Tester Gate 2 round 1 `RECORD`/`testifying` (`SPRINT_LOG.md`). `remediation_workflow.md` ran after round 4 and produced `RA-19` (`4bce799`) |
 
 ### Link audit: Sprint 055 citations spot-checked
 
@@ -265,7 +265,7 @@ This report is the artifact `PIPELINE_AUDIT_REPORT-055.md` that
 `workflows/audit_workflow.md` Phase 3 `report` requires. It records that
 Phase 1 (`rule_introspection`, `skill_standard_check`, `federation_audit`) and
 Phase 2 (`nomenclature`, `precision_audit`, `link_audit`) ran against the
-Sprint 055 tree at `807be46`, with the instrument results above, and that each
+Sprint 055 tree at `44d2fb6`, with the instrument results above, and that each
 finding is routed. Advancing `docs/active_state.json`
 `current_sprint.last_audit_sprint` from `53` to `55` is a separate write, owed
 to whoever closes Sprint 055, not performed by this report itself (this

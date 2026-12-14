@@ -1,6 +1,6 @@
 # Sprint Log — 035 (`core-pipeline`)
 
-**Branch**: `ai-sprint/035` from `main` at `c93e851` (`v4.17.0`)
+**Branch**: `ai-sprint/035` from `main` at `c070bf5` (`v4.17.0`)
 **Status**: **SESSION LOCKED** — Sprint 035 sealed 2026-08-26; continuing
 `/agents:deployment` in the same turn.
 **Session**: `20260826T054105Z-79476` · tool `cursor` · `delegation_mode: sequential`
@@ -28,7 +28,7 @@
 
 ## Phase 3 — Roadmap extraction
 
-- Branch `ai-sprint/035` created from `main` @ `c93e851` (`RA-12`).
+- Branch `ai-sprint/035` created from `main` @ `c070bf5` (`RA-12`).
 - Plan at canonical path; committed before Phase 5 (`triple_lock` lock 1).
 
 ## Phase 4 — Assignment
@@ -41,7 +41,7 @@
 ## Phase 5 — Approval Gate
 
 - Human OK 2026-08-26 («phase 5 ok»). Lock 1 path:
-  `docs/sprints/035-core-pipeline/IMPLEMENTATION_PLAN.md` at `7bcd12b`.
+  `docs/sprints/035-core-pipeline/IMPLEMENTATION_PLAN.md` at `c516b35`.
   `audit_plan.py` exit 0 re-confirmed before the gate.
 
 ## Phase 6 — Execution
@@ -49,7 +49,7 @@
 All **17** Work units landed on `ai-sprint/035` (C/E/H/F). Status SHAs on
 `task_scope.md`. DAG honored: E6 before C5 and H2. Check letter for
 profile↔map is **(g)** (plan said `(f)`; `(f)` already owns living `file:line`
-from Sprint 029). Post-Work: `f57c4b1` refreshed step map + README script
+from Sprint 029). Post-Work: `413202a` refreshed step map + README script
 count (32).
 
 ## Phase 7 — Quality Gate

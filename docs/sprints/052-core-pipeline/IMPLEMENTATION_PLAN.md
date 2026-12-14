@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 052 — Session defects, the Python quality gate, and the open upstream register
 
 **Canonical path**: `docs/sprints/052-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/052` · **Base**: `main` at `ca70bfa`
+**Branch**: `ai-sprint/052` · **Base**: `main` at `a5775ce`
 **Mode**: nucleus (`.git` is a real directory — `scripts/_mode.py`)
 **Status**: `APPROVED`
 
@@ -13,7 +13,7 @@
 ## Context
 
 The human set the objective as *every remaining pending candidate*. Measured at
-`ca70bfa` (`v4.34.0`), those are:
+`a5775ce` (`v4.34.0`), those are:
 
 | # | Candidate | Measured state | Reproduce |
 | :--- | :--- | :--- | :--- |
@@ -58,16 +58,16 @@ paired tests where the fix is code.
 | ID | Decision | Chosen over | Why |
 | :--- | :--- | :--- | :--- |
 | `D1` | **Typed exclusion file** `config/quality_audit_exclusions.json` (`path`, `reason`, `provenance`); `quality_audit.py` skips listed paths and **exits `2` on an entry whose path no longer exists** (same shape as `RA-16`'s stale-exception check) | Refactoring vendored code to 0 violations | Human decision. Rewriting upstream code forks it on every future sync. The stale-entry check stops the list becoming a silent allowlist |
-| `D2` | `skills/skill-creator/scripts/` and `skills/skill-creator/eval-viewer/` enter the exclusion file **only after provenance is verified** against Anthropic's `skill-creator` (Apache-2.0, `skills/skill-creator/LICENSE.txt`). If it cannot be verified file by file, the unverified files join the refactor wave as contingency units `K1..Kn` | Excluding the whole skill | Commit `1457237` (#16) established that `SKILL.md` is first-party. Excluding by directory would exclude first-party code on an unverified claim |
+| `D2` | `skills/skill-creator/scripts/` and `skills/skill-creator/eval-viewer/` enter the exclusion file **only after provenance is verified** against Anthropic's `skill-creator` (Apache-2.0, `skills/skill-creator/LICENSE.txt`). If it cannot be verified file by file, the unverified files join the refactor wave as contingency units `K1..Kn` | Excluding the whole skill | Commit `afaaca1` (#16) established that `SKILL.md` is first-party. Excluding by directory would exclude first-party code on an unverified claim |
 | `D3` | **`artifact_registry.json` separates `owner` from `writer`** (`F-051-R1`). `principal_agent` stays owner of `IMPLEMENTATION_PLAN.md`, `PHASE_REGISTER.md` and `CHANGELOG.md`; the writer is a profile that holds `Write`. A test asserts that every `writer` declares `Write` in `agents/<writer>.md` `tools:` | Granting `principal_agent` `Write` | Human decision; same reasoning `ADR-0009` used to refuse `devops_agent` `Write` over `scripts/`. A tool grant cannot be path-scoped, a registry field can be tested. Recorded as `ADR-0015` |
 | `D4` | `F-051-R3`: `check_role_artifact.py` resolves the sprint directory against the **anchor of the repository the gate audits** (`git rev-parse --show-toplevel` of the audited path, falling back to cwd only when no path is given), never the session cwd alone | Suppressing the hook in nucleus clones | Suppression would hide a real missing row; resolving by anchor is `§3 jurisdiction`'s own definition |
 | `D5` | `REVDOC-G1`: new `scripts/graph_reconcile.py` compares `git ls-files` against the `source_file` set of `graphify-out/graph.json`, writes `graphify-out/unmapped_files.json`, prints the count, **exit `0` (advisory)**. Invoked by `Makefile` `graphify-update` and `graphify-rebuild` after the graph write | Patching `graphify` | Third-party cause (Sprint 051 verdict). The risk is the nucleus's (`§2 graph_sovereignty`), so the nucleus owns the reconciliation. Measured today: 730 tracked, 698 mapped, 32 unmapped (7 `.md`, 1 `.py`). Advisory, not blocking: `.txt`/`.svg`/`.yml` are legitimately unmapped |
 | `D6` | `ADR-0006`: `agents.md §3 local_testing` restated as *isolate the test database*; in-memory SQLite is the default, and a declared deviation (host ADR naming the fidelity requirement) is the sanctioned path. Recorded as `ADR-0016` | Leaving the rule and letting hosts deviate | Hosts already build the deviation path; the rule should name it rather than be broken silently |
 | `D7` | `ADR-0007`: `hooks/on_commit.py` refuses a `#[ID]` commit on `ai-sprint/[ID]` that stages any path **outside** `docs/sprints/[ID]-*/` while `docs/sprints/[ID]-*/task_scope.md` is absent. Sprint-directory-only commits (plan, log, the scope itself) pass | Prose reminder in `pipeline_workflow.md` | Sprint 051 produced `task_scope.md` only at Closeout, inside the repository that owns the rule. A reminder already existed and did not prevent it |
 | `D8` | `#13`: close by measurement. Sprint 050 defined executable lines and `ast`-ancestor nesting in `agents.md §1`. The residual question — decorators — is answered by the instrument (units are counted over `FunctionDef.body`; `decorator_list` is outside it). `§1` states it, and a test pins it | Reopening the definition | The definition exists. Only the decorator clause is unstated, and the instrument already answers it |
-| `D9` | `KI-048-1`: `check_invocation_coverage` gains the two trees with **typed tree rules**, not blanket exceptions: `tests/test_*.py` and `tests/conftest.py` resolve to invoker `make verify` (pytest collection, by filename pattern); `skills/<s>/scripts/*.py` resolves when named in `skills/<s>/SKILL.md` or `README.md`, or imported by a resolved module. The residue is declared in `config/invocation_exceptions.json` with a typed reason | Per-file `invoked_by:` in 84 files; one blanket exception per tree | Per-file declaration puts boilerplate in ordinary pytest suites. A blanket exception would pass a helper nothing calls, which `RA-16` forbids. A tree rule is a deterministic proof of invocation  **Amended at QA Gate 1 (`F-1`/`F-2`, `ef2b0bc`)**: "named" means a whole-token filename, skill-relative path or dotted module (`scripts.X`); "imported by a resolved module" is a fixpoint seeded only from directly resolved files, with imports resolved to real paths and `tests/` importers excluded; a Makefile recipe or an own `invoked_by:` also resolves (U19) |
+| `D9` | `KI-048-1`: `check_invocation_coverage` gains the two trees with **typed tree rules**, not blanket exceptions: `tests/test_*.py` and `tests/conftest.py` resolve to invoker `make verify` (pytest collection, by filename pattern); `skills/<s>/scripts/*.py` resolves when named in `skills/<s>/SKILL.md` or `README.md`, or imported by a resolved module. The residue is declared in `config/invocation_exceptions.json` with a typed reason | Per-file `invoked_by:` in 84 files; one blanket exception per tree | Per-file declaration puts boilerplate in ordinary pytest suites. A blanket exception would pass a helper nothing calls, which `RA-16` forbids. A tree rule is a deterministic proof of invocation  **Amended at QA Gate 1 (`F-1`/`F-2`, `c5882be`)**: "named" means a whole-token filename, skill-relative path or dotted module (`scripts.X`); "imported by a resolved module" is a fixpoint seeded only from directly resolved files, with imports resolved to real paths and `tests/` importers excluded; a Makefile recipe or an own `invoked_by:` also resolves (U19) |
 | `D10` | `S052-1`/`S052-2`: `session_start.py --boot` accepts `--session-id` and `--takeover` and forwards both to `claim`. The refusal message names the invocation valid for the **entry point that issued it** | Documenting a workaround | The flag the message recommends must exist where the user is told to use it |
-| `D11` | `S052-4`: `session_state.py open-sprint --id <N>` writes `current_sprint.{id,status: OPEN}` and keeps `layer`, `app` and `last_audit_sprint`. It refuses (exit `2`) while `status` is `IN_PROGRESS` for another sprint | Hand-editing the anchor | `§5 state_homologation`: the anchor has writers; this field had none  **Amended at QA Gate 1 (`F-3`, `dc38968`)**: the refusal was unreachable, because nothing writes `IN_PROGRESS` to `current_sprint.status`, and the top-level `status` is the session lock that `claim()` resets. `release()` now writes `current_sprint.status = CLOSED_SUCCESSFULLY`, and `open-sprint` refuses a different sprint unless that seal is present |
+| `D11` | `S052-4`: `session_state.py open-sprint --id <N>` writes `current_sprint.{id,status: OPEN}` and keeps `layer`, `app` and `last_audit_sprint`. It refuses (exit `2`) while `status` is `IN_PROGRESS` for another sprint | Hand-editing the anchor | `§5 state_homologation`: the anchor has writers; this field had none  **Amended at QA Gate 1 (`F-3`, `059ed9e`)**: the refusal was unreachable, because nothing writes `IN_PROGRESS` to `current_sprint.status`, and the top-level `status` is the session lock that `claim()` resets. `release()` now writes `current_sprint.status = CLOSED_SUCCESSFULLY`, and `open-sprint` refuses a different sprint unless that seal is present |
 | `D12` | Gate-agent final-message loss (`F-051-R3` related note): `agents/qa_agent.md` and `agents/tester_agent.md` require the **final message** to carry the full verdict register (Gate, Round, Verdict, Class, findings table) | Leaving it as a note | Six runs across three sprints delivered a one-line final message. A profile rule is the only lever on the agent's output. Whether the hook causes it stays unestablished; this makes the loss detectable |
 | `D13` | Order inside the sprint: behaviour changes before refactors; `Makefile` `verify` wiring (`U66`) **last**, so the gate measures the final tree | Refactor first | A refactor done before a feature lands in the same file is measured against code that is about to change |
 
@@ -129,7 +129,7 @@ full suite.
 
 ### Wave 6 — Refactor to zero (`R`, one file per unit)
 
-Functions named are those `quality_audit.py --report` flags at `ca70bfa`, with (lines, depth).
+Functions named are those `quality_audit.py --report` flags at `a5775ce`, with (lines, depth).
 
 | # | File | Functions | Risk | Assignee (proposed) | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -320,7 +320,7 @@ Decided before execution:
 | :--- | :--- |
 | **Approved by** | GstMirabal (chat: "aprobado, continua") |
 | **Date** | 2026-09-25 |
-| **Plan commit at approval** | `979af67` (Phase 4 records `06d6b36`) |
+| **Plan commit at approval** | `97d2ce9` (Phase 4 records `65db1e5`) |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

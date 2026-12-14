@@ -89,7 +89,7 @@ documentation consistent with its tree afterward. No new violation surfaced.
 The sprint's own Phase 7 Gate 1 caught two governance-file defects mid-sprint
 (`agents.md` overstating `make verify`'s reach; a function past the 50-line
 limit) — both confined to files this sprint itself introduced and remediated
-in round 2 (`1a45dbd`); neither recurs here.
+in round 2 (`9c3d20f`); neither recurs here.
 
 **One finding is carried, not fixed here**, because it is a framework
 mechanism gap and not a violation of the tree under audit — identical to the

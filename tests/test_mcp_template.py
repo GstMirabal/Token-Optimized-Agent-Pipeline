@@ -47,7 +47,7 @@ REVIEWED_TEMPLATE: dict[str, Any] = {
     },
 }
 
-# The template before H-007 (d463055), kept as a rejected case.
+# The template before H-007 (95642f0), kept as a rejected case.
 PRE_H007_SERVER: dict[str, Any] = {
     "command": "/bin/bash",
     "args": [".agents/mcp_servers/github_mcp/scripts/start_mcp.sh"],

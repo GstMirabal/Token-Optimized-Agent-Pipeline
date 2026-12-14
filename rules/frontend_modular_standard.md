@@ -8,7 +8,7 @@ remains the language-level rule for JS/TS regardless. Legacy citations `Rule 41`
 
 **Last Audit Sprint**: 046
 **Last Audit Date**: 2026-09-08
-**Last Audit Commit SHA**: 30d3835
+**Last Audit Commit SHA**: 5b31a17
 
 ---
 

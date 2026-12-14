@@ -13,7 +13,7 @@
 | **Strategic Goal** | Make three close-machinery controls return the verdict they claim to return |
 | **Intelligence State** | `CERTIFIED` — `make verify` green, 127 tests |
 | **Start Time** | 2026-08-16T20:16:40Z |
-| **Base** | `main` at `a3c6f5f`, tag `v4.4.0` |
+| **Base** | `main` at `860bcba`, tag `v4.4.0` |
 
 ---
 

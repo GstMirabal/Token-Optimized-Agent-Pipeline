@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 031 — gate-verdict-classes
 
 **Canonical path**: `docs/sprints/031-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/031` · **Base**: `main` at `85f338e` (`v4.13.1`)
+**Branch**: `ai-sprint/031` · **Base**: `main` at `fdab013` (`v4.13.1`)
 **Status**: `APPROVED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -17,8 +17,8 @@
 ## Context
 
 `F-093-G1`: el Double-Gate no tiene clase de severidad, así que un tope de
-rondas no puede disparar. Reproducido contra `85f338e` (`v4.13.1`) con los
-mismos comandos que el hallazgo contra `84201d2`.
+rondas no puede disparar. Reproducido contra `fdab013` (`v4.13.1`) con los
+mismos comandos que el hallazgo contra `ec82c23`.
 
 | Check | Resultado |
 | :--- | :--- |
@@ -274,7 +274,7 @@ es J1 de `021-030-program-queue.md`.
 | :--- | :--- |
 | **Approved by** | Gustavo (Human OK: "ok") |
 | **Date** | 2026-08-25 |
-| **Plan commit at approval** | `61581b6` |
+| **Plan commit at approval** | `8833b6f` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

@@ -2,16 +2,16 @@
 
 **Sprint**: 060
 **Unit**: M-02 (decision D14, `docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md`)
-**Measured on**: 2026-11-29, branch `ai-sprint/060`, working tree at `f17840e` plus untracked files of other units
+**Measured on**: 2026-11-29, branch `ai-sprint/060`, working tree at `7086e2b` plus untracked files of other units
 **Type**: Reference (measured facts, no rationale). Every row names its command and its result; `$TMPDIR` is the session scratch directory.
 
 ## 1. Battery baseline
 
-Battery: `scripts/graph_battery.py` (created by M-01 at `811952e`): 14 fixed cases compared with the Python AST, plus a scan for inverted edges. Exit 0 means every case equals the AST and 0 edges are inverted; exit 2 means a case differs or an edge is inverted.
+Battery: `scripts/graph_battery.py` (created by M-01 at `b92d9de`): 14 fixed cases compared with the Python AST, plus a scan for inverted edges. Exit 0 means every case equals the AST and 0 edges are inverted; exit 2 means a case differs or an edge is inverted.
 
 | Run | Graph | Command | Exit | Result |
 | :--- | :--- | :--- | :--- | :--- |
-| (a) current | `graphify-out/graph.json`, graphifyy 0.9.121, rebuilt after `811952e` (file mtime 2026-11-28 15:26; `git log -1 --format=%cI 811952e` = 2026-11-28T15:26:06+01:00) | `python3 scripts/graph_battery.py; echo $?` | 0 | `OK 14 cases equal the AST, 0 inverted edges` |
+| (a) current | `graphify-out/graph.json`, graphifyy 0.9.121, rebuilt after `b92d9de` (file mtime 2026-11-28 15:26; `git log -1 --format=%cI b92d9de` = 2026-11-28T15:26:06+01:00) | `python3 scripts/graph_battery.py; echo $?` | 0 | `OK 14 cases equal the AST, 0 inverted edges` |
 | (b) pre-K-01 | graphifyy 0.8.30 built in a scratch export of `HEAD` | `python3 scripts/graph_battery.py --root $TMPDIR/x830 --graph $TMPDIR/x830/graphify-out/graph.json; echo $?` | 2 | 12 `FAIL` lines, 0 `OK` line (14 cases; the 2 cases without a `FAIL` line print nothing) |
 | control | graphifyy 0.9.121 built the same way in a second scratch export of `HEAD` | same command with `--root $TMPDIR/x9121` | 0 | `OK 14 cases equal the AST, 0 inverted edges` |
 
@@ -48,13 +48,13 @@ Not diagnosed: why the 0.8.30 `calls` edges (3243) produce `found=[]` for the si
 
 | Step | Command | Result |
 | :--- | :--- | :--- |
-| Requirements of the K-01 parent | `git show b983d3e^:requirements-core.txt > $TMPDIR/req_old.txt`; `git show b983d3e^:requirements-quality.txt > $TMPDIR/requirements-quality.txt` (the core file holds `-r requirements-quality.txt`, line 474; the first `pip` call without the second file failed with `Could not open requirements file`) | 474 lines; pins `graphifyy==0.8.30` |
+| Requirements of the K-01 parent | `git show 9105bbd^:requirements-core.txt > $TMPDIR/req_old.txt`; `git show 9105bbd^:requirements-quality.txt > $TMPDIR/requirements-quality.txt` (the core file holds `-r requirements-quality.txt`, line 474; the first `pip` call without the second file failed with `Could not open requirements file`) | 474 lines; pins `graphifyy==0.8.30` |
 | Venv | `python3 -m venv $TMPDIR/g830/venv` | created |
 | Install | `$TMPDIR/g830/venv/bin/pip install --require-hashes --no-deps -r $TMPDIR/req_old.txt` | exit 0, `graphifyy-0.8.30` among 49 packages, 13.4 s wall |
 | Version check | `importlib.metadata.version("graphifyy")` in that venv and in `venv_skillopt` | `0.8.30` and `0.9.121` |
 | Export | `git archive HEAD \| tar -x -C $TMPDIR/x830` (and `$TMPDIR/x9121`) | tracked tree of `HEAD`; no `graphify-out/` |
 | Build with the `HEAD` `scripts/graph_update.py` | `cd $TMPDIR/x830 && $TMPDIR/g830/venv/bin/python -I scripts/graph_update.py` | exit 1; `graph_update: _rebuild_code returned False` and `[graphify watch] Rebuild failed: [Errno 1] Operation not permitted` (1.553 s). Cause stated in the `scripts/graph_update.py` docstring: 0.8.30 `_extract_parallel` raises under the sandbox |
-| Build with the pre-K-01 `scripts/graph_update.py` | `git show b983d3e^:scripts/graph_update.py > $TMPDIR/x830/scripts/graph_update.py`, then the same command | exit 0; `[graphify watch] Rebuilt: 12413 nodes, 18098 edges, 1047 communities` |
+| Build with the pre-K-01 `scripts/graph_update.py` | `git show 9105bbd^:scripts/graph_update.py > $TMPDIR/x830/scripts/graph_update.py`, then the same command | exit 0; `[graphify watch] Rebuilt: 12413 nodes, 18098 edges, 1047 communities` |
 
 (b) is measurable. The graph of (b) is built from the tracked tree of `HEAD`, the graph of (a) from the working directory, so node counts differ by files outside the export; the control row (0.9.121 on the same export: 11865 nodes, 19016 edges, 917 communities) isolates the version.
 
@@ -118,11 +118,11 @@ One run per version; no repetition, so no spread is stated. 0.9.121 reports `war
 
 | Bound | Command | Result |
 | :--- | :--- | :--- |
-| Start: first sprint-060 commit | `git log --reverse --format='%h %cI %s' --grep='#060' \| head -1` | `4cb4570 2026-11-21T22:51:22+01:00` |
-| End: Phase 5 approval commit of the plan | `git log --reverse --format='%h %cI %s' --grep='#060' \| grep -i 'phase 5'` | `7d8200e 2026-11-22T02:09:03+01:00` ("record the Phase 5 approval of the Sprint 060 plan") |
+| Start: first sprint-060 commit | `git log --reverse --format='%h %cI %s' --grep='#060' \| head -1` | `2bbb4dd 2026-11-21T22:51:22+01:00` |
+| End: Phase 5 approval commit of the plan | `git log --reverse --format='%h %cI %s' --grep='#060' \| grep -i 'phase 5'` | `c775429 2026-11-22T02:09:03+01:00` ("record the Phase 5 approval of the Sprint 060 plan") |
 | Window used | start and end above, timestamps compared as instants | 2026-11-21T21:51:22Z to 2026-11-22T01:09:03Z |
 
-Work before `4cb4570` (the previous commit is `0e08ee1`, 2026-11-21T22:29:28+01:00, a `#059` commit) is outside the window.
+Work before `2bbb4dd` (the previous commit is `cb556a3`, 2026-11-21T22:29:28+01:00, a `#059` commit) is outside the window.
 
 ### Sources
 

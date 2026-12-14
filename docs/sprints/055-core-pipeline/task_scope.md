@@ -29,51 +29,51 @@ or a `gate` profile.
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| U01 | `docs/sprints/055-core-pipeline/SANDBOX_MEASUREMENT.md` | create (transcribe human-reported matrix: command, exit, error signature per row; the human runs the commands in a `claude --settings claude/settings.hooks.json` session) | medium | `doc_orchestrator` | sonnet | medium | ✅ 27210b1 |
-| U02 | `scripts/with_env.py` | create: `feat(` D2/D3 wrapper; companion `tests/test_with_env.py` (allowlist, exit `2` off-allowlist, redaction, missing `.env` explicit error, `invoked_by:` docstring) | high | `implementer_agent` | sonnet | high | ✅ 6a090a4 |
-| U03 | `config/with_env_allowlist.json` | create (only `graphify`, D3) | medium | `implementer_agent` | sonnet | medium | ✅ 25dda50 |
+| U01 | `docs/sprints/055-core-pipeline/SANDBOX_MEASUREMENT.md` | create (transcribe human-reported matrix: command, exit, error signature per row; the human runs the commands in a `claude --settings claude/settings.hooks.json` session) | medium | `doc_orchestrator` | sonnet | medium | ✅ ad03c2f |
+| U02 | `scripts/with_env.py` | create: `feat(` D2/D3 wrapper; companion `tests/test_with_env.py` (allowlist, exit `2` off-allowlist, redaction, missing `.env` explicit error, `invoked_by:` docstring) | high | `implementer_agent` | sonnet | high | ✅ 7e4f245 |
+| U03 | `config/with_env_allowlist.json` | create (only `graphify`, D3) | medium | `implementer_agent` | sonnet | medium | ✅ 004e6bd |
 | U04 | `scripts/merge_json.py` | OMITTED: measured alternative made it unnecessary — keeping `./.env.*` in `denyRead` and adding a narrower `allowRead` for `.env.example`/`.env.sample`/`.env.template` was confirmed in a sandboxed session (`.env` and `.env.local` denied, `.env.example` readable), so no template value is retired and nothing needs pruning | medium | `implementer_agent` | sonnet | medium | ⏳ omitted |
-| U05 | `scripts/install.py` | modify: `fix(` D5 write probe, no traceback, host-form human command; companion `tests/test_install_permission.py` | medium | `implementer_agent` | sonnet | medium | ✅ f4986b5 |
-| U06 | `scripts/session_start.py` | modify: `fix(` bridge advisory by mode; companion `tests/test_session_start.py` | low | `implementer_agent` | sonnet | medium | ✅ 6773f34 |
-| U07 | `claude/settings.hooks.json` | modify (`denyRead`/`allowRead` D4, wrapper in `excludedCommands` D2, forms from U01 per D7) | high | `implementer_agent` | sonnet | high | ✅ 3ad277f |
-| U08 | `Makefile` | modify: `fix(` D9 `-m graphify` in `graphify-update`, new `graphify-deep` via `with_env.py`; companion `tests/test_makefile_graphify.py` | low | `implementer_agent` | sonnet | medium | ✅ ddd5bc7 |
-| U09 | `rules/project_topology.md` | modify (sandbox table, D8) | medium | `doc_orchestrator` | sonnet | medium | ✅ c716b7f |
-| U10 | `rules/qa_and_testing.md` | modify (browser verification under sandbox, branch A or B, D6) | medium | `doc_orchestrator` | sonnet | medium | ✅ d6b2649 |
-| U11 | `rules/graphify.md` | modify (key via `with_env.py`, `S-4`, measured 7-key list; carries the correction the omitted U12 would have made) | low | `doc_orchestrator` | sonnet | medium | ✅ f53b7fe |
+| U05 | `scripts/install.py` | modify: `fix(` D5 write probe, no traceback, host-form human command; companion `tests/test_install_permission.py` | medium | `implementer_agent` | sonnet | medium | ✅ 12e49b8 |
+| U06 | `scripts/session_start.py` | modify: `fix(` bridge advisory by mode; companion `tests/test_session_start.py` | low | `implementer_agent` | sonnet | medium | ✅ 26b5903 |
+| U07 | `claude/settings.hooks.json` | modify (`denyRead`/`allowRead` D4, wrapper in `excludedCommands` D2, forms from U01 per D7) | high | `implementer_agent` | sonnet | high | ✅ 62c4028 |
+| U08 | `Makefile` | modify: `fix(` D9 `-m graphify` in `graphify-update`, new `graphify-deep` via `with_env.py`; companion `tests/test_makefile_graphify.py` | low | `implementer_agent` | sonnet | medium | ✅ 6b66e3e |
+| U09 | `rules/project_topology.md` | modify (sandbox table, D8) | medium | `doc_orchestrator` | sonnet | medium | ✅ b7fa8c1 |
+| U10 | `rules/qa_and_testing.md` | modify (browser verification under sandbox, branch A or B, D6) | medium | `doc_orchestrator` | sonnet | medium | ✅ 264541b |
+| U11 | `rules/graphify.md` | modify (key via `with_env.py`, `S-4`, measured 7-key list; carries the correction the omitted U12 would have made) | low | `doc_orchestrator` | sonnet | medium | ✅ 3ab4234 |
 | U12 | `skills/graphify/SKILL.md` | OMITTED: judged vendored upstream material (`skill_assignment.md` §6; `rules/skills_and_integrations.md §3`); no file is touched, see note 1 below | low | `skill_architect` | sonnet | medium | ⏳ omitted |
-| U13 | `agents.md` | modify (`RA-09` and `§3 secret_sovereignty` name `with_env.py` as the sanctioned path, D2) | high | `rule_validator` | sonnet | high | ✅ e589f19 |
-| U14 | `workflows/pipeline_workflow.md` | modify (Phase 2 row: "export `.env`" -> `with_env.py`) | low | `doc_orchestrator` | sonnet | medium | ✅ 024ecd1 |
-| U15 | `workflows/deployment_workflow.md` | modify (unsandboxed steps reference the U09 table, `S-5`) | low | `doc_orchestrator` | sonnet | medium | ✅ 664c931 |
-| U16 | `workflows/repository_hardening_workflow.md` | modify (`gh` calls reference the U09 table, `S-5`) | low | `doc_orchestrator` | sonnet | medium | ✅ 30d0a50 |
+| U13 | `agents.md` | modify (`RA-09` and `§3 secret_sovereignty` name `with_env.py` as the sanctioned path, D2) | high | `rule_validator` | sonnet | high | ✅ b78e9ef |
+| U14 | `workflows/pipeline_workflow.md` | modify (Phase 2 row: "export `.env`" -> `with_env.py`) | low | `doc_orchestrator` | sonnet | medium | ✅ 092a67e |
+| U15 | `workflows/deployment_workflow.md` | modify (unsandboxed steps reference the U09 table, `S-5`) | low | `doc_orchestrator` | sonnet | medium | ✅ efc9cb7 |
+| U16 | `workflows/repository_hardening_workflow.md` | modify (`gh` calls reference the U09 table, `S-5`) | low | `doc_orchestrator` | sonnet | medium | ✅ b565abe |
 | U17 | `rules/LEGACY_RULE_CONCORDANCE.md` | modify (`Rule 66` row follows new `RA-09` text, `RA-14`) | low | `doc_orchestrator` | sonnet | medium | ✅ no change needed (Rule 66 row stays accurate after U13) |
-| U18 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify (close `F-115-N2`, row -> SHA, reproduced in U01) | low | `doc_orchestrator` | sonnet | medium | ✅ c8a4f8b |
-| U19 | `CHANGELOG.md` | modify (`[Unreleased]` entry naming each commit by short SHA) | low | `doc_orchestrator` | sonnet | medium | ✅ 739a750 |
-| U20 | `agents/devops_agent.md` | modify (`secret_sovereignty` row and `.env` export wording point to `scripts/with_env.py`; RA-14 propagation of U13) | low | `agent_orchestrator` | sonnet | medium | ✅ 056a5e3 |
-| U21 | `README.md` | modify (At a Glance counts: 44 scripts, 9 config registries after U02/U03; README drift check in `make verify`) | low | `doc_orchestrator` | sonnet | medium | ✅ e5532cc |
-| U22 | `scripts/merge_json.py` | modify (`feat(`: explicit `RETIRED_VALUES` table, empty today, pruned by the merge so a template entry the framework published and later retired leaves installed hosts; exact strings only, never host-added entries; pattern of `prune_deprecated_hooks`; paired `tests/test_merge_json.py`) | medium | `implementer_agent` | sonnet | medium | ✅ 90e4a16 |
+| U18 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify (close `F-115-N2`, row -> SHA, reproduced in U01) | low | `doc_orchestrator` | sonnet | medium | ✅ dce20df |
+| U19 | `CHANGELOG.md` | modify (`[Unreleased]` entry naming each commit by short SHA) | low | `doc_orchestrator` | sonnet | medium | ✅ eee45c8 |
+| U20 | `agents/devops_agent.md` | modify (`secret_sovereignty` row and `.env` export wording point to `scripts/with_env.py`; RA-14 propagation of U13) | low | `agent_orchestrator` | sonnet | medium | ✅ a8ae5c9 |
+| U21 | `README.md` | modify (At a Glance counts: 44 scripts, 9 config registries after U02/U03; README drift check in `make verify`) | low | `doc_orchestrator` | sonnet | medium | ✅ f2e6c22 |
+| U22 | `scripts/merge_json.py` | modify (`feat(`: explicit `RETIRED_VALUES` table, empty today, pruned by the merge so a template entry the framework published and later retired leaves installed hosts; exact strings only, never host-added entries; pattern of `prune_deprecated_hooks`; paired `tests/test_merge_json.py`) | medium | `implementer_agent` | sonnet | medium | ✅ d6fda06 |
 | U25 | `docs/sprints/055-core-pipeline/SANDBOX_MEASUREMENT.md` | measure before U23 (D1): absolute path syntax for `denyWrite`/`permissions.deny`, `settings.local.json` `excludedCommands` merge, absolute line reads the key, R2-1 impostor, parent-directory rename (plan Enmienda) | medium | principal | — | — | ✅ section 7 |
-| U23 | `scripts/install.py` | modify (`fix(`: render D2-R into `.claude/settings.local.json` by mode and U25 result; paired `tests/test_install_with_env_render.py`) | high | `implementer_agent` | sonnet | high | ✅ 55911a1 |
-| U24 | `claude/settings.hooks.json` | modify (remove the three relative `with_env.py` lines and `gh pr create *`, `gh release create *`; D2-R, D10) | high | `implementer_agent` | sonnet | medium | ✅ b5b3088 |
-| U26 | `scripts/merge_json.py` | modify (`fix(`: the five D11 values in `RETIRED_VALUES`, R2-8 in the comment; paired `tests/test_merge_json.py`) | medium | `implementer_agent` | sonnet | medium | ✅ e9dba4e |
-| U27 | `tests/test_template_sandbox.py` | create (R2-9: template carries no relative `with_env.py` line and no `gh * create`; `denyWrite` covers wrapper, allowlist, venv, `.env`) | low | `implementer_agent` | sonnet | medium | ✅ 17c67f8 |
-| U28 | `Makefile` | modify (`fix(`: `-I` in `GRAPHIFY`, R2-4; paired `tests/test_makefile_graphify.py`) | low | `implementer_agent` | sonnet | low | ✅ 88f5c90 |
-| U29 | twelve files (plan Enmienda U29), one commit per file | modify (RA-14 propagation of D2-R, D3-R, D10, R2-5, R2-7) | medium | `rule_validator` / `agent_orchestrator` / `implementer_agent` / `doc_orchestrator` | sonnet | medium | ✅ b68dbcc..032fcf6, CHANGELOG |
-| U30 | `claude/settings.hooks.json` | modify (remove `sandbox.excludedCommands`; add D13 `denyWrite`/`Edit` for `.agents/{hooks,scripts,config,skills,claude,venv_skillopt}`) | high | `implementer_agent` | sonnet | medium | ✅ fb23f31 |
-| U31 | `scripts/install.py` | modify (`fix(`: drop the render, prune render-owned lines from `.claude/settings.local.json`; paired `tests/test_install_with_env_render.py` rewritten) | high | `implementer_agent` | sonnet | high | ✅ 3fd788e |
-| U32 | `scripts/merge_json.py` | modify (`fix(`: the five gh inspection patterns in `RETIRED_VALUES`; paired `tests/test_merge_json.py`) | medium | `implementer_agent` | sonnet | medium | ✅ 7580443 |
-| U33 | `tests/test_template_sandbox.py` | modify (no `excludedCommands`; D13 denies) | low | `implementer_agent` | sonnet | medium | ✅ b1f246c |
+| U23 | `scripts/install.py` | modify (`fix(`: render D2-R into `.claude/settings.local.json` by mode and U25 result; paired `tests/test_install_with_env_render.py`) | high | `implementer_agent` | sonnet | high | ✅ 58d7ed9 |
+| U24 | `claude/settings.hooks.json` | modify (remove the three relative `with_env.py` lines and `gh pr create *`, `gh release create *`; D2-R, D10) | high | `implementer_agent` | sonnet | medium | ✅ 8fdc0b6 |
+| U26 | `scripts/merge_json.py` | modify (`fix(`: the five D11 values in `RETIRED_VALUES`, R2-8 in the comment; paired `tests/test_merge_json.py`) | medium | `implementer_agent` | sonnet | medium | ✅ bd3667e |
+| U27 | `tests/test_template_sandbox.py` | create (R2-9: template carries no relative `with_env.py` line and no `gh * create`; `denyWrite` covers wrapper, allowlist, venv, `.env`) | low | `implementer_agent` | sonnet | medium | ✅ c0b4d1b |
+| U28 | `Makefile` | modify (`fix(`: `-I` in `GRAPHIFY`, R2-4; paired `tests/test_makefile_graphify.py`) | low | `implementer_agent` | sonnet | low | ✅ 2a4f921 |
+| U29 | twelve files (plan Enmienda U29), one commit per file | modify (RA-14 propagation of D2-R, D3-R, D10, R2-5, R2-7) | medium | `rule_validator` / `agent_orchestrator` / `implementer_agent` / `doc_orchestrator` | sonnet | medium | ✅ ee6af35..f0358af, CHANGELOG |
+| U30 | `claude/settings.hooks.json` | modify (remove `sandbox.excludedCommands`; add D13 `denyWrite`/`Edit` for `.agents/{hooks,scripts,config,skills,claude,venv_skillopt}`) | high | `implementer_agent` | sonnet | medium | ✅ a2c0ecc |
+| U31 | `scripts/install.py` | modify (`fix(`: drop the render, prune render-owned lines from `.claude/settings.local.json`; paired `tests/test_install_with_env_render.py` rewritten) | high | `implementer_agent` | sonnet | high | ✅ 2cca8b1 |
+| U32 | `scripts/merge_json.py` | modify (`fix(`: the five gh inspection patterns in `RETIRED_VALUES`; paired `tests/test_merge_json.py`) | medium | `implementer_agent` | sonnet | medium | ✅ 7ba9f68 |
+| U33 | `tests/test_template_sandbox.py` | modify (no `excludedCommands`; D13 denies) | low | `implementer_agent` | sonnet | medium | ✅ 0291e00 |
 | U34 | `docs/sprints/055-core-pipeline/SANDBOX_MEASUREMENT.md` | measure (a)-(e) of plan *Enmienda 2* with the real installer | medium | principal | — | — | ✅ section 9 |
-| U35 | twelve files (plan *Enmienda 2* U35), one commit per file | modify (RA-14 propagation of D12, D13; N1/N3 precedent) | medium | `rule_validator` / `agent_orchestrator` / `implementer_agent` / `doc_orchestrator` | sonnet | medium | ✅ 952e47e..918e45a, CHANGELOG |
-| U36 | `agents.md` | modify (RA-09 per D14; name open vectors Q1-Q5) | medium | `rule_validator` | sonnet | medium | ✅ 8fd097f |
-| U37 | `rules/project_topology.md` | modify (sandbox table per D14; hooks row enumerates Q1-Q5 and routing) | medium | `doc_orchestrator` | sonnet | medium | ✅ e48c621 |
-| U38 | five files (plan *Enmienda 3* U38), one commit per file | modify (D14 wording) | low | `doc_orchestrator` / `agent_orchestrator` / `implementer_agent` | sonnet | low | ✅ 485dc39, 1efc190, dc72d78, e40c3e0, 6796e92 |
-| U39 | `Makefile` | modify (comment, D16 / Q6) | low | `implementer_agent` | sonnet | low | ✅ 52c6118 |
-| U40 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify (D15 open findings; N3 observation wording) | low | `doc_orchestrator` | sonnet | low | ✅ f09e148 |
-| U41 | `CHANGELOG.md` | modify (headline and Security per D14) | low | `doc_orchestrator` | sonnet | low | ✅ 584e003 |
-| U42 | seven files (plan *Enmienda 3a* U42), one commit per file | modify (D17 no git pre-check; D18 G5-2, R5-1, R5-2) | low | `rule_validator` / `agent_orchestrator` / `implementer_agent` / `doc_orchestrator` | sonnet | low | ✅ caa546f..5af9fea, de35d1e |
-| U43 | `CHANGELOG.md` | modify (D17, D18) | low | `doc_orchestrator` | sonnet | low | ✅ b508948 |
-| U44 | docs set (plan *Enmienda 3b* U44), one commit per file | modify (D19 single warning, zero procedures; D20 with_env scope; D21 R6 records) | medium | `doc_orchestrator` / `rule_validator` / `implementer_agent` | sonnet | medium | ✅ d077524..22e9670 |
-| U45 | `CHANGELOG.md` | modify (D19-D21) | low | `doc_orchestrator` | sonnet | low | ✅ 6a2b93c |
+| U35 | twelve files (plan *Enmienda 2* U35), one commit per file | modify (RA-14 propagation of D12, D13; N1/N3 precedent) | medium | `rule_validator` / `agent_orchestrator` / `implementer_agent` / `doc_orchestrator` | sonnet | medium | ✅ 7da227a..2274204, CHANGELOG |
+| U36 | `agents.md` | modify (RA-09 per D14; name open vectors Q1-Q5) | medium | `rule_validator` | sonnet | medium | ✅ 2f395b7 |
+| U37 | `rules/project_topology.md` | modify (sandbox table per D14; hooks row enumerates Q1-Q5 and routing) | medium | `doc_orchestrator` | sonnet | medium | ✅ 5019f89 |
+| U38 | five files (plan *Enmienda 3* U38), one commit per file | modify (D14 wording) | low | `doc_orchestrator` / `agent_orchestrator` / `implementer_agent` | sonnet | low | ✅ 0e95bc0, 2c6d057, 98fa54b, 78e4520, 9449021 |
+| U39 | `Makefile` | modify (comment, D16 / Q6) | low | `implementer_agent` | sonnet | low | ✅ 1cf5fb8 |
+| U40 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify (D15 open findings; N3 observation wording) | low | `doc_orchestrator` | sonnet | low | ✅ 813cccb |
+| U41 | `CHANGELOG.md` | modify (headline and Security per D14) | low | `doc_orchestrator` | sonnet | low | ✅ ccc6b6b |
+| U42 | seven files (plan *Enmienda 3a* U42), one commit per file | modify (D17 no git pre-check; D18 G5-2, R5-1, R5-2) | low | `rule_validator` / `agent_orchestrator` / `implementer_agent` / `doc_orchestrator` | sonnet | low | ✅ 071be43..b1629b8, 78e6269 |
+| U43 | `CHANGELOG.md` | modify (D17, D18) | low | `doc_orchestrator` | sonnet | low | ✅ 35f97d9 |
+| U44 | docs set (plan *Enmienda 3b* U44), one commit per file | modify (D19 single warning, zero procedures; D20 with_env scope; D21 R6 records) | medium | `doc_orchestrator` / `rule_validator` / `implementer_agent` | sonnet | medium | ✅ 4c96ae5..f15bf7b |
+| U45 | `CHANGELOG.md` | modify (D19-D21) | low | `doc_orchestrator` | sonnet | low | ✅ c8109b8 |
 
 Note 1 (U12): `check_task_scope.py` reads only `File`, `Operation`, `Risk`, `Assignee`,
 `Model`, `Effort`; it does not parse `Status`, so the row is kept with an Operation that

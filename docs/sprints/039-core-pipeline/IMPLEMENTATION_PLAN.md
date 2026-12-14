@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 039 — start-close-lifecycle
 
 **Canonical path**: `docs/sprints/039-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/039` · **Base**: `main` at `147868f` (`v4.21.0`)
+**Branch**: `ai-sprint/039` · **Base**: `main` at `61c4ca3` (`v4.21.0`)
 **Status**: `EXECUTING` (Phase 5 Human OK 2026-08-27)
 
 > Authored at Phase 1 (Planning) by `principal_agent`. Under `session_tool: cursor`,
@@ -18,14 +18,14 @@ queda algo desactualizado. La causa no es “olvidar un doc”: es **asimetría 
 ciclo de vida** entre tres capas (comando fino → workflow → scripts) y un
 baseline que el deploy squash **huérfana por construcción**.
 
-Medido 2026-08-26, sesión Cursor `20260826T165545Z-2268`, `HEAD` `147868f`
+Medido 2026-08-26, sesión Cursor `20260826T165545Z-2268`, `HEAD` `61c4ca3`
 (`v4.21.0`):
 
 | Fact | Measurement | Reproduce |
 | :--- | :--- | :--- |
-| `last_close_commit` | `caf3cc4` | `python3 -c "import json; print(json.load(open('docs/active_state.json'))['last_close_commit'][:12])"` |
-| Ancestro de `HEAD`? | **No** (exit 1) | `git merge-base --is-ancestor caf3cc4 HEAD; echo $?` |
-| Drift | exit `0`, veredicto S, aviso de baseline huérfano + merge-base `d969fec` | `python3 scripts/detect_drift.py; echo $?` |
+| `last_close_commit` | `ed5a15b` | `python3 -c "import json; print(json.load(open('docs/active_state.json'))['last_close_commit'][:12])"` |
+| Ancestro de `HEAD`? | **No** (exit 1) | `git merge-base --is-ancestor ed5a15b HEAD; echo $?` |
+| Drift | exit `0`, veredicto S, aviso de baseline huérfano + merge-base `0598749` | `python3 scripts/detect_drift.py; echo $?` |
 | Tags en mensaje S | lista empieza `v3.0.0, v3.1.0, v3.2.0` aunque el rango lo cubre `v4.21.0` | misma salida; `scripts/detect_drift.py` `report_sealed` usa `tags[:3]` |
 | `commands/start.md` | 2 pasos: briefing + handoff; **sin** claim/probes/sync/bridge | `wc -c commands/start.md`; leer cuerpo |
 | `session_start.py` | siempre `return 0` (no propaga drift 2) | `rg -n 'return 0' scripts/session_start.py` |
@@ -288,7 +288,7 @@ sigue pasando, y que drift 2 en boot no deja `status: IN_PROGRESS` nuevo.
 | :--- | :--- |
 | **Approved by** | Gustavo |
 | **Date** | 2026-08-27 |
-| **Plan commit at approval** | `06b45dc` |
+| **Plan commit at approval** | `23f27cc` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

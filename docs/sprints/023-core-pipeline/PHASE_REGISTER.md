@@ -17,7 +17,7 @@ of what was written, never whether the phase responsible for it ran.
 | 4.2 · Skill Assignment | `skill_assignment.md` | ✅ this directory |
 | 4.3 · Rule Audit | `task_scope.md` | ✅ this directory, versioned |
 | 5 · Approval Gate | Human authorisation, attended | ✅ granted before execution; **re-granted twice during the sprint** — for `C3.2` at the remediation halt, and for `C8`'s scope extension after the structural gate refused `F-023-S4` as undeclared |
-| 6 · Execution | Atomic commits on `ai-sprint/023` (`RA-08`) | ✅ 45 commits, `2821953` → `8dc400d`, plus `C8`'s two on `contrib/host-findings` |
+| 6 · Execution | Atomic commits on `ai-sprint/023` (`RA-08`) | ✅ 45 commits, `687636b` → `0bec45d`, plus `C8`'s two on `contrib/host-findings` |
 | 7 · Quality Gate | `make verify` green + per-unit Double Gate | ✅ 428 tests, installer sandbox, nucleus self-bridge, reference integrity, determinism scan, manifest parity, step-map regeneration, README counts |
 | 8 · Closeout | `CHANGELOG.md` `[Unreleased]`, roadmap updated, anchor synced, `graph_stats.json` persisted | ✅ this close |
 

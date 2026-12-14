@@ -11,7 +11,7 @@
 | **Strategic Goal** | `bi-harness-bridge-parity` — the portable boot maintains the bridge for whichever harness booted it, installs the mirror and git hooks when they are missing, and never damages the other harness's tree |
 | **Intelligence State** | Certified (`intelligence_certified: YES`) |
 | **Start Time** | 2026-08-30T16:16:44Z |
-| **Branch** | `ai-sprint/041` from `main` at `d258b43` |
+| **Branch** | `ai-sprint/041` from `main` at `5b591c5` |
 | **Session tool** | `claude-code` · delegation `native` |
 
 ---
@@ -25,7 +25,7 @@ Tracking of atomic goals achieved during the session.
 - [x] **Phase 2 — Environment Readiness**: `venv_skillopt/` and `installed.lock` present; no Docker/DB in scope; `.env` never read (`RA-09`)
 - [x] **Phase 3 — Roadmap Drafting**: sprint directory instantiated, branch `ai-sprint/041` created, plan committed
 - [x] **Phase 4 — Assignment**: `agent_assignment.md`, `skill_assignment.md`, `task_scope.md`; all three gates exit `0`
-- [x] **Phase 5 — Approval Gate**: attended human authorization, plan commit `3ec3d80`
+- [x] **Phase 5 — Approval Gate**: attended human authorization, plan commit `ace44d1`
 - [x] **Phase 6 — Execution**: **16 units** as atomic commits on `ai-sprint/041`
     - `[x]` U1–U9 the bridge parity core
     - `[x]` U10–U12 three artifacts that failed the gate consuming them, each found by following the artifact
@@ -44,7 +44,7 @@ Tracking of atomic goals achieved during the session.
 | QA Agent | 3 | RECORD | testifying | 7 `ruff` findings remain across the changed Python files; **all 7 predate the sprint** (`I001` + 3×`RUF100` in `install.py`, `RUF100` in `test_cursor_adapter.py`, 2×`FLY002` in `test_session_start.py`). The same file set measured **8** at `main`, so this sprint reduced the count by one and introduced none. Repo-wide there are 193 across 66 files. Not remediation: routed to Phase 8. |
 | QA Agent | 4 | RECORD | testifying | The `TODO`/`FIXME` scan matched once, in `task_scope.md`'s rule-audit row that *names* the markers. Prose citing a rule is not an ephemeral marker; no action. |
 | Tester Agent | 1 | APPROVED |  | `pytest tests/` → **647 passed**, 0 failed. `bash tests/test_installer.sh` → all six blocks pass. `make verify` → exit `0`, 15 green checks. |
-| Tester Agent | 2 | APPROVED |  | *Reproduce before repairing* honoured: the defect was measured on a clean clone of `d258b43` **before** any repair (`--tool claude-code`: 0 links, no lock, 0 hooks, exit `0`), and re-measured after (13 links, lock = `HEAD`, 3 hooks, second boot converges). `test_lock_matching_head_does_not_prove_the_mirror` fails against the pre-sprint tree by construction. |
+| Tester Agent | 2 | APPROVED |  | *Reproduce before repairing* honoured: the defect was measured on a clean clone of `5b591c5` **before** any repair (`--tool claude-code`: 0 links, no lock, 0 hooks, exit `0`), and re-measured after (13 links, lock = `HEAD`, 3 hooks, second boot converges). `test_lock_matching_head_does_not_prove_the_mirror` fails against the pre-sprint tree by construction. |
 | Tester Agent | 3 | RECORD | testifying | `tests/test_installer.sh` asserted the defect as intended behaviour (*"Claude default must write no bridge lock"*) on a premise U2 retires. Inverted with the expired premise recorded beside it — a record of what the sprint corrected, not an instruction outstanding. Its sibling isolation assertion was **passing without ever being exercised** — the directory was incidentally clean — and is now genuinely exercised. |
 | Tester Agent | 4 | RECORD | testifying | Coverage asymmetry that let this ship: all 10 pre-existing `test_session_start.py` cases were Cursor-shaped. Seven Claude-path cases added (U9); nine new `bridge_state` cases (U8); three render cases (U15). |
 

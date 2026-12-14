@@ -8,7 +8,7 @@ approved_at: "2026-08-17"
 
 # Implementation Plan: Sprint 024 - Close Machinery Verdicts
 
-**Branch:** `ai-sprint/024` · **Base:** `main` at `a3c6f5f`, tag `v4.4.0`
+**Branch:** `ai-sprint/024` · **Base:** `main` at `860bcba`, tag `v4.4.0`
 
 This is the first Implementation Plan the nucleus has kept under version control. Sprint `023`
 `C0` makes that a rule; this file establishes the path it will declare, four sprints early,
@@ -48,7 +48,7 @@ output**, and run the verdict logic from there.
 
 `git cat-file -e` cannot serve here: an orphaned commit still exists as a local object.
 
-**This ships before the close that would need it.** `last_close_commit` entered in `7ccbde6`
+**This ships before the close that would need it.** `last_close_commit` entered in `0599128`
 (Phase 019) and its only present value was set by hand during that phase's reconciliation, so no
 normal close has written one yet. This sprint's close would be the first.
 

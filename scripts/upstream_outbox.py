@@ -704,7 +704,7 @@ def cmd_deltas(args: argparse.Namespace) -> int:
         int: 0 once the outbox and every rule file are read (advisory, plan
         D4 element 6). An outbox or a rule file that is absent or cannot be
         decoded raises ``OutboxError``, which ``main`` turns into exit 2
-        (since ``8b751ed``).
+        (since ``9a561c5``).
     """
     status: dict[str, str] = {}
     for position, entry in enumerate(load_entries(Path(args.outbox)), start=1):

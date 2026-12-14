@@ -61,7 +61,7 @@ role appeared, three sprints before anything detected the previous five.
 | `scripts/check_task_scope.py` | `profile_tools` resolves `agents/[name].md` and `profiles/*/agents/[name].md` |
 | `tests/test_check_task_scope.py` | Three pinning tests, plus two fixtures corrected — they assigned `devops_agent` a `modify`, the exact defect |
 
-Branch/commit: `ai-sprint/034` → `3dc95db`. **Deviation from RA-03, stated
+Branch/commit: `ai-sprint/034` → `d5dd73a`. **Deviation from RA-03, stated
 rather than hidden**: there is no `hotfix/H-005` branch. This is a retrospective
 record of a defect found while auditing, not an emergency interrupting a sprint,
 and the fix is unit `I4` of the 034 plan. RA-03 exists to let emergency speed

@@ -14,8 +14,8 @@
 | Item | Fact | Source |
 | :--- | :--- | :--- |
 | A5 | ADR-0019 section 2.3 row A5 was open: the replacement for `Edit(~/**)`, which blocks project edits because the project is under `HOME` (A5-1), was not decided | ADR-0019 section 2.3, A5-1, F-10 |
-| A5 | Unit P-02 measured candidate sets C1 to C4 and the human chose C1 | `HARNESS_MEASUREMENT.md` (HM) section A5, sub-heading "A5 candidate rules naming HOME paths (unit P-02)", commit `e51109f`; `SPRINT_LOG.md` 2026-11-15 |
-| B7 | ADR-0019 section 2.3 row B7 requires "no auto mode for agents" without naming the key; unit P-01 found it | HM sub-heading "B7 key that disables auto mode (unit P-01)", commit `35ba2db` |
+| A5 | Unit P-02 measured candidate sets C1 to C4 and the human chose C1 | `HARNESS_MEASUREMENT.md` (HM) section A5, sub-heading "A5 candidate rules naming HOME paths (unit P-02)", commit `1b57aa4`; `SPRINT_LOG.md` 2026-11-15 |
+| B7 | ADR-0019 section 2.3 row B7 requires "no auto mode for agents" without naming the key; unit P-01 found it | HM sub-heading "B7 key that disables auto mode (unit P-01)", commit `0d33f80` |
 | D6 | ADR-0019 D6 recorded the GitHub App broker as a target with no sprint; plan D54 had set it aside and plan D55 reversed that | `IMPLEMENTATION_PLAN.md` D54, D55; `SPRINT_LOG.md` 2026-11-15 |
 | Immutability | An `Accepted` ADR is not edited in place; the in-place edit drafted by P-03 was discarded without a commit | `rules/documentation_standard.md §3`, plan D56 |
 

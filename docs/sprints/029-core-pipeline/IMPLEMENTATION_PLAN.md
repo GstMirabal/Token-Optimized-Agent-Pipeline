@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 029 — `documentation-truth`
 
 **Canonical path**: `docs/sprints/029-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/029` · **Base**: `main` at `84201d2`
+**Branch**: `ai-sprint/029` · **Base**: `main` at `ec82c23`
 **Status**: `APPROVED` — Phase 5 Human OK 2026-08-25 (`triple_lock` lock 1)
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -27,9 +27,9 @@
 | T1–T5 (apéndice 029) | **Dentro** — unidades de este plan |
 | `F-021-A2` | **Fuera** — rediseño del role-map implementer |
 | `F-026-A2` | **Fuera** — `tier_escalation` automático; candidato 030 |
-| `F-093-G1` | **Fuera** — Double-Gate sin clase de severidad; carried → `031` (`gate-verdict-classes`). Reproducido contra `84201d2` el 2026-08-25; **no parcheado**. Meterlo aquí sería el error de categoría de `F-023-S4` |
+| `F-093-G1` | **Fuera** — Double-Gate sin clase de severidad; carried → `031` (`gate-verdict-classes`). Reproducido contra `ec82c23` el 2026-08-25; **no parcheado**. Meterlo aquí sería el error de categoría de `F-023-S4` |
 
-**Mediciones contra `84201d2` (reproducidas en la sesión de Planning):**
+**Mediciones contra `ec82c23` (reproducidas en la sesión de Planning):**
 
 | Hecho | Comando / observación | Vs apéndice (stale) |
 | :--- | :--- | :--- |
@@ -64,8 +64,8 @@
 
 Conteo pinneado en el test:
 
-- `scripts/`: `scripts/*.py` (28 en `84201d2`). Fuera: `denylists/`, `install.sh`, `install_claude.sh`.
-- `config/`: `config/*.json` (6 en `84201d2`).
+- `scripts/`: `scripts/*.py` (28 en `ec82c23`). Fuera: `denylists/`, `install.sh`, `install_claude.sh`.
+- `config/`: `config/*.json` (6 en `ec82c23`).
 
 **D3 — T5 vive en el template + `documentation_standard.md`, no en `agents.md`.** J1: este sprint no crece la constitución.
 
@@ -73,7 +73,7 @@ Conteo pinneado en el test:
 
 **D5 — ADRs 0003–0007**, uno por decisión del apéndice. No se reabren `F-021-A2`, `F-026-A2` ni `F-093-G1`.
 
-**D6 — Intake de esta sesión en Ola 0.** El working tree traía el sello post-release `84201d2` y el registro de `F-093-G1`. Aterrizan en esta rama (RA-12: no a `main` durante Execution) como R0–R2, no como unidades de T1–T5.
+**D6 — Intake de esta sesión en Ola 0.** El working tree traía el sello post-release `ec82c23` y el registro de `F-093-G1`. Aterrizan en esta rama (RA-12: no a `main` durante Execution) como R0–R2, no como unidades de T1–T5.
 
 ---
 
@@ -85,14 +85,14 @@ Una fila = un commit atómico (`RA-08`) con **un fichero sujeto** (`jurisdiction
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| R0 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `governance_learner` | ✅ `08dbdb4` |
-| R1 | `CHANGELOG.md` | modify | low | `principal_agent` | ✅ `8d55f25` |
-| R2 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `orchestrator` | ✅ `fb97de5` |
+| R0 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `governance_learner` | ✅ `dcd7dc6` |
+| R1 | `CHANGELOG.md` | modify | low | `principal_agent` | ✅ `679150e` |
+| R2 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `orchestrator` | ✅ `0281fc3` |
 
 **Operaciones:**
 
 - **R0** — Entrada `F-093-G1` bajo *Reported by a host*; status 2026-08-25. Done: `grep F-093-G1 docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` no vacío; checkbox abierto.
-- **R1** — Asiento `[Unreleased]` del sello `84201d2`. Done: bullet nombra `84201d2` y PR #57/#58.
+- **R1** — Asiento `[Unreleased]` del sello `ec82c23`. Done: bullet nombra `ec82c23` y PR #57/#58.
 - **R2** — Línea Reconciled + carried `F-093-G1` → 031; tabla *The queue* marca 028 `✅` y 029 como **1st**. Done: fila 028 es `✅`; 029 no dice `3rd`.
 
 ### Ola 1 — T1 conjunto contado
@@ -104,7 +104,7 @@ Una fila = un commit atómico (`RA-08`) con **un fichero sujeto** (`jurisdiction
 | T1.2 | `README.md` | modify | medium | `doc_orchestrator` | ⏳ |
 | T1.3 | `workflows/close_workflow.md` | modify | low | `governance_learner` | ⏳ |
 
-- **T1.0** — Falla en `84201d2`: no hay check de `scripts/` ni `config/`.
+- **T1.0** — Falla en `ec82c23`: no hay check de `scripts/` ni `config/`.
 - **T1.1** — Dos CHECKS más + modo que reescribe un bloque `<!-- COUNTED_START -->…<!-- COUNTED_END -->`. `make verify` sigue llamando el script; drift = exit `2`.
 - **T1.2** — Insertar el bloque y badge Cursor en Built With (resto de T2).
 - **T1.3** — Phase 2 `readme_counts`: el texto deja de decir que solo hay cinco cifras.
@@ -252,12 +252,12 @@ Filter 5 (`token_economy_agent` `pre_approval_audit`): no se añade auditor-agen
 | :--- | :--- |
 | **Approved by** | Gustavo |
 | **Date** | 2026-08-25 |
-| **Plan commit at approval** | `2f7ec90` |
+| **Plan commit at approval** | `9908e22` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 Human draft OK 2026-08-25: *"ok"*, then *"no, seguimos así. Continua"* (`F-093-G1` stays out of 029).
-Phase 5 Human OK 2026-08-25: *"ok"* on committed plan `2f7ec90` after `make cursor-tiers`
-correction landed (`1ffff56` / `db9e7a1` / `da14cf5`).
+Phase 5 Human OK 2026-08-25: *"ok"* on committed plan `9908e22` after `make cursor-tiers`
+correction landed (`4162721` / `c0145e2` / `de75f6d`).
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an
 unattended `/loop` (`workflows/pipeline_workflow.md`, `rules/loop_governance.md`).*

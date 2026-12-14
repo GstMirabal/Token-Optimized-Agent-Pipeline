@@ -1,6 +1,6 @@
 # Task Scope — Sprint 036 (`core-pipeline`)
 
-**Branch**: `ai-sprint/036` · **Base**: `main` at `ba80a55` (`v4.18.0`)
+**Branch**: `ai-sprint/036` · **Base**: `main` at `abf5bf2` (`v4.18.0`)
 **Plan**: `docs/sprints/036-core-pipeline/IMPLEMENTATION_PLAN.md`
 **Phase**: 4.3 (Rule Audit) — after `agent_assignment.md` (4.1) and
 `skill_assignment.md` (4.2).
@@ -72,23 +72,23 @@ mechanical+high without keep/escalation note (`F-026-A2`).
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| L1 | `scripts/audit_cursor_era.py` | create | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `9f505f1` |
-| L2 | `tests/test_audit_cursor_era.py` | create | medium | `implementer_agent` | `composer-2.5` | `N/A` | ✅ `9f505f1` |
-| L3 | `Makefile` | modify | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `2879d58` |
+| L1 | `scripts/audit_cursor_era.py` | create | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `a1144f1` |
+| L2 | `tests/test_audit_cursor_era.py` | create | medium | `implementer_agent` | `composer-2.5` | `N/A` | ✅ `a1144f1` |
+| L3 | `Makefile` | modify | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `41cd1bc` |
 
 ## Work — Track M
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| M1 | `scripts/check_forge_ladder.py` | create | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `dafdf94` |
-| M2 | `tests/test_check_forge_ladder.py` | create | medium | `implementer_agent` | `composer-2.5` | `N/A` | ✅ `dafdf94` |
-| M3 | `agents/skill_architect.md` | modify | high | `agent_orchestrator` | `grok-4.5` | `high` | ✅ `73f9135` |
-| M4 | `docs/standards/templates/SKILL_ASSIGNMENT_TEMPLATE.md` | create | medium | `doc_orchestrator` | `grok-4.5` | `high` | ✅ `f2ac5e3` |
-| M5 | `workflows/pipeline_workflow.md` | modify | high | `orchestrator` | `grok-4.5` | `high` | ✅ `749e5aa` |
-| M6 | `tests/test_agent_profile_census.py` | create | medium | `implementer_agent` | `composer-2.5` | `N/A` | ✅ `87fe381` |
-| M7 | `agents/qa_agent.md` | modify | high | `agent_orchestrator` | `grok-4.5` | `high` | ✅ `18f9d49` |
-| M8 | `agents/tester_agent.md` | modify | high | `agent_orchestrator` | `grok-4.5` | `high` | ✅ `71bfb90` |
-| M9 | `agents/principal_agent.md` | modify | high | `agent_orchestrator` | `grok-4.5` | `high` | ✅ `2937615` |
+| M1 | `scripts/check_forge_ladder.py` | create | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `529a2c0` |
+| M2 | `tests/test_check_forge_ladder.py` | create | medium | `implementer_agent` | `composer-2.5` | `N/A` | ✅ `529a2c0` |
+| M3 | `agents/skill_architect.md` | modify | high | `agent_orchestrator` | `grok-4.5` | `high` | ✅ `ed021ed` |
+| M4 | `docs/standards/templates/SKILL_ASSIGNMENT_TEMPLATE.md` | create | medium | `doc_orchestrator` | `grok-4.5` | `high` | ✅ `f6f613e` |
+| M5 | `workflows/pipeline_workflow.md` | modify | high | `orchestrator` | `grok-4.5` | `high` | ✅ `3eede9b` |
+| M6 | `tests/test_agent_profile_census.py` | create | medium | `implementer_agent` | `composer-2.5` | `N/A` | ✅ `c1a6246` |
+| M7 | `agents/qa_agent.md` | modify | high | `agent_orchestrator` | `grok-4.5` | `high` | ✅ `ef9c35d` |
+| M8 | `agents/tester_agent.md` | modify | high | `agent_orchestrator` | `grok-4.5` | `high` | ✅ `5aa4a82` |
+| M9 | `agents/principal_agent.md` | modify | high | `agent_orchestrator` | `grok-4.5` | `high` | ✅ `9e7ea22` |
 
 ---
 

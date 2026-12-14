@@ -1,6 +1,6 @@
 # Sprint Log — 034 (`core-pipeline`)
 
-**Branch**: `ai-sprint/034` from `main` at `76ae9b3` (`v4.16.0`)
+**Branch**: `ai-sprint/034` from `main` at `298a6be` (`v4.16.0`)
 **Status**: **SESSION LOCKED** — Sprint 034 sealed 2026-08-26; continuing
 `/agents:deployment` in the same turn.
 **Session**: `20260825T182539Z-96538` · tool `cursor` · `delegation_mode: sequential`
@@ -16,7 +16,7 @@
 ## Phase 1 — Planning
 
 - `principal_agent` authored `docs/sprints/034-core-pipeline/IMPLEMENTATION_PLAN.md`.
-- Plan committed before Phase 5 (`ffd33e0` approve; `211ad3a` records the SHA).
+- Plan committed before Phase 5 (`5914476` approve; `51f333b` records the SHA).
 - Human authorization: 2026-08-26 «ok, comenzamos»; confirmed «phase 5 ok».
 
 ## Phase 2 — Environment
@@ -48,11 +48,11 @@
 
 ## Phase 6 — Execution
 
-Units that landed before Phase 4 artifacts: A1 `c15b4f5`, A2 `611da90`,
-B1+B2 `c2fc750`, P1+P2 `25b48af`, P3 `06a532a`, N1+N2 `676b72a`, N3 `89861df`,
-N4+N5 `7fb98cf`, N6 `8978a56`, I4+I5+K3+K5 `3dc95db`, I6 `18b78ab`,
-K1+K4 `9e8c0d3`, K2 `ca203ce`, I1 `306eba1`, I7 `3182b00`, I3 `d3f284d`,
-I2 `53c596d`. After the Phase 4 backfill: K6 `2a2dbc9`, J1 `c61dd89`.
+Units that landed before Phase 4 artifacts: A1 `cb7e778`, A2 `ed0f5d6`,
+B1+B2 `43a054a`, P1+P2 `9ad1713`, P3 `4c008f5`, N1+N2 `4ba873b`, N3 `a6fc615`,
+N4+N5 `3c8f840`, N6 `45869ad`, I4+I5+K3+K5 `d5dd73a`, I6 `5ce3b7d`,
+K1+K4 `2a1e20d`, K2 `631e4bd`, I1 `8951144`, I7 `1156af2`, I3 `32dde35`,
+I2 `7015dcb`. After the Phase 4 backfill: K6 `c828b87`, J1 `6bb8a61`.
 
 034 Work is complete. Tracks C/E/H/F → 035; M/L → 036; G → 037;
 family-trial → 038 (not this log).

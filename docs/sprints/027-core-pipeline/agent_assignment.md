@@ -1,7 +1,7 @@
 # Agent Assignment — Sprint 027 (`autonomy-posture`)
 
 Source: `docs/sprints/027-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`).
-Plan committed: `d874d7a`.
+Plan committed: `2183900`.
 Mode: **Cursor**, `delegation_mode: sequential` — no subagent dispatch. The
 `Assignee` column names which profile's ruleset the single session adopts for
 that write (`workflows/pipeline_workflow.md` Phase 4.1).

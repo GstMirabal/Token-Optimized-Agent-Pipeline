@@ -7,7 +7,7 @@ one question no other control asks: **did this phase actually happen?**
 | :--- | :--- | :--- |
 | 1 · Planning | `IMPLEMENTATION_PLAN.md` | ✅ this directory, committed `adc4162` **before** Phase 5 approved it (`triple_lock` lock 1). `audit_plan.py` exit `0` at Phase 1 and again after the Phase 3.5 Cost update |
 | 2 · Environment | `venv_skillopt/` present | ✅ Python 3.13.13, pytest 9.1.1. No Docker/DB in scope; `.env` never read (`RA-09`) |
-| 3 · Roadmap Drafting | `SPRINT_LOG.md` + branch `ai-sprint/042` | ✅ this directory; branch cut from `main` at `e29ac98` before any commit (`RA-12`), later rebased onto `hotfix/H-006` |
+| 3 · Roadmap Drafting | `SPRINT_LOG.md` + branch `ai-sprint/042` | ✅ this directory; branch cut from `main` at `df41522` before any commit (`RA-12`), later rebased onto `hotfix/H-006` |
 | 4.1 · Agent Assignment | `agent_assignment.md` | ✅ this directory; `check_forge_ladder.py` exit `0` |
 | 4.2 · Skill Assignment | `skill_assignment.md` | ✅ this directory; ladder terminates at P1, no skill forged |
 | 4.3 · Rule Audit | `task_scope.md` | ✅ this directory; `check_task_scope.py` exit `0` with Model/Effort |
@@ -57,7 +57,7 @@ checker would have permitted. That asymmetry is now written into
 **Hotfix `H-006`** (`docs/hotfixes/H-006-tests.md`). `make verify` and CI went red
 on `main` on 2026-09-01 with nothing committed: a test fixture written as an
 absolute instant, tested against a 7-day relative TTL. Repaired on `hotfix/H-006`
-(`ebcc15b` `dd9f2db` `8e05f00`), **not folded into this sprint as a rider**;
+(`67f0e28` `39266b1` `aa37486`), **not folded into this sprint as a rider**;
 `ai-sprint/042` was rebased onto it. Both Double-Gate agents had measured
 `make verify` at exit `0` earlier and were right when they measured.
 
@@ -68,4 +68,4 @@ absolute instant, tested against a 7-day relative TTL. Repaired on `hotfix/H-006
 | `docs_freshness_check` `BLOCK` at Phase 1 (delta `2662` vs p90 `2433`) | `/agents:audit` actually run — `docs/audits/PIPELINE_AUDIT_REPORT-042.md` — rather than incrementing `last_audit_sprint`, which no workflow owns. The nucleus asymmetry is routed as `T4` |
 | Hard token bound crossed (`15.3×`, cycle 4) | `IMPLEMENTATION_PLAN.md` `## Cost` updated before the close continued, as that section required of itself |
 | `docs/walkthroughs/` absent in the nucleus | Accepted gap recorded in `docs/active_state.json` `acknowledged_gaps.walkthroughs`, human-accepted 2026-09-02 |
-| Six Knowledge Items, all `nucleus`-class | Four written into `rules/` (`9e7c39c`); `K3` embodied in `ADR-0013`; `K6` drafted as `T4`. No `memory_index.json` entry — `index_update` indexes `host`-class only |
+| Six Knowledge Items, all `nucleus`-class | Four written into `rules/` (`ed5bd08`); `K3` embodied in `ADR-0013`; `K6` drafted as `T4`. No `memory_index.json` entry — `index_update` indexes `host`-class only |

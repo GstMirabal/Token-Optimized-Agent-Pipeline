@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 055 — sandbox-restrictions-and-secret-path
 
 **Canonical path**: `docs/sprints/055-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/055` · **Base**: `main` at `16c3cca`
+**Branch**: `ai-sprint/055` · **Base**: `main` at `f0ecaa1`
 **Status**: `APPROVED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -25,7 +25,7 @@ añade en la sesión de apertura de este sprint tres frentes:
 2. **Revisión de todas las restricciones del sandbox**, no solo de las ocho reportadas.
 3. **graphify no lee la API key del LLM si el entorno no se exportó antes de lanzar la sesión.**
 
-Medido en `16c3cca`:
+Medido en `f0ecaa1`:
 
 | Hecho | Comando que lo reproduce | Resultado |
 | :--- | :--- | :--- |
@@ -66,8 +66,8 @@ cada fila.
 | ID | Decisión | Elegida sobre | Razón |
 | :--- | :--- | :--- | :--- |
 | `D1` | **Medir antes de corregir.** `U01` reproduce la matriz completa en una sesión lanzada por el humano con `claude --settings claude/settings.hooks.json` desde el nucleus, y registra por fila: comando, exit, firma del error. Ninguna unidad de corrección empieza antes de que `U01` esté commiteada | Corregir según el reporte del host | Lo exige `F-115-N2` y varias filas son inferencias sobre la causa, no reproducciones. Además el nucleus no corre con su propia plantilla, así que sin `--settings` no hay sandbox que medir |
-| `D2` | **Vía sancionada para secretos (`S-3`, graphify): wrapper cerrado `scripts/with_env.py`** (decisión del humano, 2026-10-07; **revisada** tras QA Gate 1 rondas 1 y 2, decisión del humano 2026-10-10). Lee `.env` en su propio proceso, nunca lo imprime, acepta **un solo nombre** de la allowlist (`config/with_env_allowlist.json`, nunca un argv), exige `-I` y sale con `2` ante cualquier otra cosa. Enmascara con `***` las copias exactas de valores de 4 o más caracteres en stdout/stderr del hijo, y eso **no es una frontera** (`e68ac72`). La exclusión del sandbox **no** va en la plantilla con ruta relativa: `install.py` renderiza en `.claude/settings.local.json` la línea **absoluta** (`<python3 absoluto> -I <ruta absoluta del wrapper> <name>`) y el `denyWrite` absoluto que la protege (`D2-R`, sección *Enmienda*). Motivo: una ruta relativa al directorio actual ejecuta cualquier `.agents/scripts/with_env.py` que el agente escriba en un subdirectorio (R2-1, medido) | (b) siempre humano; (c) `credentials.envVars` en modo `mask` | (b) bloquea la autonomía en cada `graphify --mode deep`. (c) solo se honra desde user settings, exige `network.tlsTerminate` (experimental) y una versión de Claude Code que no está medida, así que la plantilla del nucleus no podría enviarlo |
-| `D3` | **Allowlist mínima y solo del nucleus** (revisada, decisión del humano 2026-10-10): tres nombres de graphify (`graphify-extract`, `graphify-extract-deep`, `graphify-label`). **Un host no la amplía**: vive dentro de `.agents/`, la plantilla la protege contra escritura y `§3 jurisdiction` / `submodule_purity` prohíben escribir ahí. Un host que necesite otro comando con secreto lo ejecuta como humano o lo propone al nucleus por `§4 feedback_upstream`. El flag `--allowlist <path>` de la versión original no existe (`e68ac72`) | Incluir `pytest` por defecto | Un comando excluido corre **sin sandbox**. `pytest` ejecuta código que escribió el agente, así que meterlo por defecto convierte el wrapper en una salida general del sandbox. graphify `update` solo parsea el AST, y `--mode deep` solo envía contenido al proveedor que elija el humano |
+| `D2` | **Vía sancionada para secretos (`S-3`, graphify): wrapper cerrado `scripts/with_env.py`** (decisión del humano, 2026-10-07; **revisada** tras QA Gate 1 rondas 1 y 2, decisión del humano 2026-10-10). Lee `.env` en su propio proceso, nunca lo imprime, acepta **un solo nombre** de la allowlist (`config/with_env_allowlist.json`, nunca un argv), exige `-I` y sale con `2` ante cualquier otra cosa. Enmascara con `***` las copias exactas de valores de 4 o más caracteres en stdout/stderr del hijo, y eso **no es una frontera** (`66328d7`). La exclusión del sandbox **no** va en la plantilla con ruta relativa: `install.py` renderiza en `.claude/settings.local.json` la línea **absoluta** (`<python3 absoluto> -I <ruta absoluta del wrapper> <name>`) y el `denyWrite` absoluto que la protege (`D2-R`, sección *Enmienda*). Motivo: una ruta relativa al directorio actual ejecuta cualquier `.agents/scripts/with_env.py` que el agente escriba en un subdirectorio (R2-1, medido) | (b) siempre humano; (c) `credentials.envVars` en modo `mask` | (b) bloquea la autonomía en cada `graphify --mode deep`. (c) solo se honra desde user settings, exige `network.tlsTerminate` (experimental) y una versión de Claude Code que no está medida, así que la plantilla del nucleus no podría enviarlo |
+| `D3` | **Allowlist mínima y solo del nucleus** (revisada, decisión del humano 2026-10-10): tres nombres de graphify (`graphify-extract`, `graphify-extract-deep`, `graphify-label`). **Un host no la amplía**: vive dentro de `.agents/`, la plantilla la protege contra escritura y `§3 jurisdiction` / `submodule_purity` prohíben escribir ahí. Un host que necesite otro comando con secreto lo ejecuta como humano o lo propone al nucleus por `§4 feedback_upstream`. El flag `--allowlist <path>` de la versión original no existe (`66328d7`) | Incluir `pytest` por defecto | Un comando excluido corre **sin sandbox**. `pytest` ejecuta código que escribió el agente, así que meterlo por defecto convierte el wrapper en una salida general del sandbox. graphify `update` solo parsea el AST, y `--mode deep` solo envía contenido al proveedor que elija el humano |
 | `D4` | **`S-2`** (revisada en ejecución tras la medición en sesión sandboxeada, `SPRINT_LOG.md` U04): **mantener** `./.env` y `./.env.*` en `denyRead` y reabrir `./.env.example`, `./.env.sample` y `./.env.template` con `filesystem.allowRead`; la regla más estrecha gana, y la medición lo confirmó. Ningún valor de la plantilla se retira, así que la poda dirigida en `merge_json.py` que preveía la versión original no hace falta (`U04` omitida). El mecanismo general de valores retirados queda en `U22`, con `RETIRED_VALUES` vacío | Sustituir `./.env.*` por patrones de nombres con secretos, más la poda (versión original de esta fila); dejar que el host lo sobrescriba | Un `allowRead` estrecho reabre solo las plantillas sin secretos y deja negado todo lo demás, incluidos nombres de `.env.*` que nadie listó. Sustituir el patrón por una lista de nombres habría abierto cualquier variante no listada (`.env.prod`, `.env.staging2`). Sobrescribir en el host no sirve: `merge` solo añade a las listas y `install.py` re-mergea en cada boot |
 | `D5` | **`S-1`**: `merge_into` comprueba la escritura antes de intentarla. Ante un `PermissionError` imprime el comando humano exacto **en forma host** (`bash .agents/scripts/install.sh --target claude`) y sale con un código documentado, sin traceback. `session_start.py:489` pasa a usar la forma según el modo | Permitir la ruta en la plantilla | La documentación lo prohíbe por diseño: `.claude/settings.json` es una *protected path* que no admite excepción |
 | `D6` | **Chromium (`S-7`)**: la decisión depende de `U01`. **Rama A**: si `network.allowMachLookup` existe en la CLI medida y Chromium arranca con ella (registrando su forma real, booleano o lista de servicios), se documenta como **opt-in** en `rules/qa_and_testing.md` y no va en la plantilla, porque amplía la superficie del sandbox para todos los hosts. **Rama B**: si no basta, se usa el protocolo humano de `S-7`: el agente prepara el comando y el resultado esperado, el humano lo ejecuta y el agente registra la salida como evidencia | Activarlo por defecto en la plantilla | La documentación no dice qué servicios Mach expone ni si la CLI `2.1.119` lo soporta; activarlo sin medir sería afirmar algo que nadie comprobó |
@@ -82,7 +82,7 @@ cada fila.
 | # | File | Operation | Risk | Assignee (proposed) | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `U01` | `docs/sprints/055-core-pipeline/SANDBOX_MEASUREMENT.md` | create — matriz `S-1`..`S-8` + Chromium/Playwright + graphify (`update` y `--mode deep` con key) + `docker`, `gh`, `git push`, `pnpm install`, `jest` con watchman, dev server en localhost, `open`, `allowMachLookup`; medida en una sesión lanzada por el humano con `claude --settings claude/settings.hooks.json`, con comando, exit y firma por fila | medium | `doc_orchestrator` (lanza el humano) | ⏳ |
-| `U02` | `scripts/with_env.py` | create (`feat(`) + `tests/test_with_env.py`: un nombre de la allowlist (nunca argv), `-I` obligatorio, exit `2` en cualquier rechazo, enmascarado de copias exactas (no es frontera), sin `.env` → error explícito, `invoked_by:` en el docstring (forma revisada en `e68ac72`) | high | `implementer_agent` | ⏳ |
+| `U02` | `scripts/with_env.py` | create (`feat(`) + `tests/test_with_env.py`: un nombre de la allowlist (nunca argv), `-I` obligatorio, exit `2` en cualquier rechazo, enmascarado de copias exactas (no es frontera), sin `.env` → error explícito, `invoked_by:` en el docstring (forma revisada en `66328d7`) | high | `implementer_agent` | ⏳ |
 | `U03` | `config/with_env_allowlist.json` | create — solo `graphify` (`D3`) | medium | `implementer_agent` | ⏳ |
 | `U04` | `scripts/merge_json.py` | **omitida en ejecución** (la medición mostró que basta `allowRead` estrecho, ver `D4` en `SPRINT_LOG.md`) — modify (`fix(`) + `tests/test_merge_json.py`: poda dirigida de valores retirados de la plantilla (`D4`, `T5`) | medium | `implementer_agent` | ⏳ |
 | `U05` | `scripts/install.py` | modify (`fix(`) + `tests/test_install_permission.py`: sondeo de escritura, sin traceback, comando humano en forma host, exit documentado (`D5`, `T6`) | medium | `implementer_agent` | ⏳ |
@@ -92,7 +92,7 @@ cada fila.
 | `U09` | `rules/project_topology.md` | modify — tabla de sandbox (`D8`) | medium | `doc_orchestrator` | ⏳ |
 | `U10` | `rules/qa_and_testing.md` | modify — verificación con navegador, rama A o B (`D6`) | medium | `doc_orchestrator` | ⏳ |
 | `U11` | `rules/graphify.md` | modify — key por `with_env.py`, `S-4` (walkers que fallan con `stat()`), lista de keys medida | low | `doc_orchestrator` | ⏳ |
-| `U12` | `skills/graphify/SKILL.md` | **omitida** (Fase 4.2: vendorizado, import `cde6a71`, línea 747 del autor upstream) — corregir la línea 238 a las 7 keys; **se omite** si el fichero está vendorizado (`rules/skills_and_integrations.md §3`), dejando constancia en `SPRINT_LOG.md` | low | `skill_architect` | ⏳ |
+| `U12` | `skills/graphify/SKILL.md` | **omitida** (Fase 4.2: vendorizado, import `1d3e22d`, línea 747 del autor upstream) — corregir la línea 238 a las 7 keys; **se omite** si el fichero está vendorizado (`rules/skills_and_integrations.md §3`), dejando constancia en `SPRINT_LOG.md` | low | `skill_architect` | ⏳ |
 | `U13` | `agents.md` | modify — reescribir `RA-09` y `§3 secret_sovereignty` con `with_env.py` como vía sancionada (`D2`) | high | `rule_validator` | ⏳ |
 | `U14` | `workflows/pipeline_workflow.md` | modify — Phase 2: "export `.env`" pasa a `with_env.py` | low | `doc_orchestrator` | ⏳ |
 | `U15` | `workflows/deployment_workflow.md` | modify — los pasos no sandboxeados se refieren a la tabla de `U09` (`S-5`) | low | `doc_orchestrator` | ⏳ |
@@ -145,15 +145,15 @@ solo transcribe estados en `task_scope.md`.
 
 | Check | Fails against the current tree? | Observed at base |
 | :--- | :--- | :--- |
-| `T1` `jq -e 'any(.sandbox.filesystem.allowRead[]?; . == "./.env.example")' claude/settings.hooks.json` (`D4` revisada: `./.env.*` sigue en `denyRead` y se reabre la plantilla con `allowRead`) | **Yes** — `S-2` | exit `1` en `16c3cca` (no hay `allowRead`) |
-| `T2` `grep -q 'venv_skillopt/bin/graphify$' Makefile` | **Yes** — `D9` | exit `0` en `16c3cca` (línea 16) |
-| `T3` `test -f scripts/with_env.py` | **Yes** — `S-3`/graphify, no hay vía sancionada | exit `1` en `16c3cca` |
-| `T4` `grep -q -i sandbox rules/project_topology.md` | **Yes** — `S-8` | exit `1` en `16c3cca` |
-| `T5` `venv_skillopt/bin/python -c` que llama a `merge(dest con un valor retirado, plantilla sin él)` y sale `0` si el valor desaparece y una entrada del host se conserva | **Yes** — `U22` (antes `D4`; con `D4` revisada `./.env.*` no se retira, así que el valor de prueba es uno inyectado en `RETIRED_VALUES` por el test) | exit `1` en `16c3cca` (el valor persiste: `merge` solo añade) |
-| `T6` `venv_skillopt/bin/python -c` que llama a `install.merge_into` sobre un `settings.json` con `chmod 444` en el scratchpad | **Yes** — `S-1` | exit `1` en `16c3cca`, `PermissionError: [Errno 13]` con traceback |
-| `T7` `grep -n 'bash scripts/install.sh' scripts/session_start.py` | **Yes** — advisory que no funciona en un host | exit `0` en `16c3cca` (línea 489) |
-| `T8` `jq -e '.sandbox.network.allowMachLookup' claude/settings.hooks.json` | **Yes** — `S-7` sin tratar (rama A o B se decide en `U01`) | exit `1` en `16c3cca` |
-| `T9` `make verify` | **No** — regresión a proteger | exit `0` en `16c3cca` |
+| `T1` `jq -e 'any(.sandbox.filesystem.allowRead[]?; . == "./.env.example")' claude/settings.hooks.json` (`D4` revisada: `./.env.*` sigue en `denyRead` y se reabre la plantilla con `allowRead`) | **Yes** — `S-2` | exit `1` en `f0ecaa1` (no hay `allowRead`) |
+| `T2` `grep -q 'venv_skillopt/bin/graphify$' Makefile` | **Yes** — `D9` | exit `0` en `f0ecaa1` (línea 16) |
+| `T3` `test -f scripts/with_env.py` | **Yes** — `S-3`/graphify, no hay vía sancionada | exit `1` en `f0ecaa1` |
+| `T4` `grep -q -i sandbox rules/project_topology.md` | **Yes** — `S-8` | exit `1` en `f0ecaa1` |
+| `T5` `venv_skillopt/bin/python -c` que llama a `merge(dest con un valor retirado, plantilla sin él)` y sale `0` si el valor desaparece y una entrada del host se conserva | **Yes** — `U22` (antes `D4`; con `D4` revisada `./.env.*` no se retira, así que el valor de prueba es uno inyectado en `RETIRED_VALUES` por el test) | exit `1` en `f0ecaa1` (el valor persiste: `merge` solo añade) |
+| `T6` `venv_skillopt/bin/python -c` que llama a `install.merge_into` sobre un `settings.json` con `chmod 444` en el scratchpad | **Yes** — `S-1` | exit `1` en `f0ecaa1`, `PermissionError: [Errno 13]` con traceback |
+| `T7` `grep -n 'bash scripts/install.sh' scripts/session_start.py` | **Yes** — advisory que no funciona en un host | exit `0` en `f0ecaa1` (línea 489) |
+| `T8` `jq -e '.sandbox.network.allowMachLookup' claude/settings.hooks.json` | **Yes** — `S-7` sin tratar (rama A o B se decide en `U01`) | exit `1` en `f0ecaa1` |
+| `T9` `make verify` | **No** — regresión a proteger | exit `0` en `f0ecaa1` |
 | `T10` Matriz de `U01` en sesión sandboxeada | **Yes** — los fallos reportados | `unverified` — requiere que el humano lance una sesión con `claude --settings claude/settings.hooks.json`, lo que es en sí el entregable de `U01` |
 
 ---
@@ -162,12 +162,12 @@ solo transcribe estados en `task_scope.md`.
 
 | Command | Expected | Dry run | Positive control |
 | :--- | :--- | :--- | :--- |
-| `make verify` | exit `0` | exit `0` en `16c3cca` | n/a (no es "no output") |
+| `make verify` | exit `0` | exit `0` en `f0ecaa1` | n/a (no es "no output") |
 | `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/055-core-pipeline/IMPLEMENTATION_PLAN.md` | exit `0` | `[OK]`, exit `0` sobre este borrador (2026-10-07) | n/a |
-| `jq -e 'any(.sandbox.filesystem.denyRead[]; . == "./.env.*") and any(.sandbox.filesystem.allowRead[]?; . == "./.env.example")' claude/settings.hooks.json` (`D4` revisada) | `true`, exit `0` | `false`, exit `1` en `16c3cca` (`denyRead` presente, `allowRead` ausente) | n/a |
-| `jq -e '(.sandbox.excludedCommands // []) == []' claude/settings.hooks.json` (sustituye a la fila original, que esperaba `with_env.py` en `excludedCommands`; ver *Enmienda 2*, `D12`) | `true`, exit `0` | `true`, exit `0` en `16c3cca` (la release no tenía `excludedCommands`) | n/a |
-| `grep -n 'venv_skillopt/bin/graphify$' Makefile` | no output, exit `1` | `16:GRAPHIFY := …/bin/graphify`, exit `0` | el mismo comando en `16c3cca` imprime la línea 16: observado |
-| `grep -n 'bash scripts/install.sh' scripts/session_start.py` | no output, exit `1` | `489`, exit `0` | el mismo comando en `16c3cca` imprime la línea 489: observado |
+| `jq -e 'any(.sandbox.filesystem.denyRead[]; . == "./.env.*") and any(.sandbox.filesystem.allowRead[]?; . == "./.env.example")' claude/settings.hooks.json` (`D4` revisada) | `true`, exit `0` | `false`, exit `1` en `f0ecaa1` (`denyRead` presente, `allowRead` ausente) | n/a |
+| `jq -e '(.sandbox.excludedCommands // []) == []' claude/settings.hooks.json` (sustituye a la fila original, que esperaba `with_env.py` en `excludedCommands`; ver *Enmienda 2*, `D12`) | `true`, exit `0` | `true`, exit `0` en `f0ecaa1` (la release no tenía `excludedCommands`) | n/a |
+| `grep -n 'venv_skillopt/bin/graphify$' Makefile` | no output, exit `1` | `16:GRAPHIFY := …/bin/graphify`, exit `0` | el mismo comando en `f0ecaa1` imprime la línea 16: observado |
+| `grep -n 'bash scripts/install.sh' scripts/session_start.py` | no output, exit `1` | `489`, exit `0` | el mismo comando en `f0ecaa1` imprime la línea 489: observado |
 | `venv_skillopt/bin/python -m pytest tests/test_with_env.py tests/test_merge_json.py tests/test_install_permission.py tests/test_session_start.py tests/test_makefile_graphify.py -q` | exit `0` | run at close — `test_with_env.py`, `test_install_permission.py` y `test_makefile_graphify.py` no existen hasta `U02`/`U05`/`U08` | n/a |
 | `python3 -I scripts/with_env.py curl` | exit `2`, `'curl' is not in config/with_env_allowlist.json` (forma revisada: sin `-I` el rechazo es `run as 'python3 -I …'`, también exit `2`) | run at close — el script no existe hasta `U02` | n/a |
 | Re-ejecutar la matriz de `SANDBOX_MEASUREMENT.md` con la plantilla corregida | cada fila en su forma sancionada pasa | run at close — requiere una sesión sandboxeada lanzada por el humano tras `U07` | n/a |
@@ -237,11 +237,11 @@ Veredicto de origen: `SPRINT_LOG.md` Quality Gate, QA ronda 2 (`REJECTED`, `char
 | `U26` | `scripts/merge_json.py` | modify (`fix(`) + `tests/test_merge_json.py`: los cinco valores de `D11` en `RETIRED_VALUES`; comentario con R2-8 | medium | `implementer_agent` | ⏳ |
 | `U27` | `tests/test_template_sandbox.py` | create — R2-9: la plantilla no tiene líneas relativas de `with_env.py` ni `gh * create`; `denyWrite` cubre wrapper, allowlist, venv y `.env` | low | `implementer_agent` | ⏳ |
 | `U28` | `Makefile` | modify (`fix(`) + `tests/test_makefile_graphify.py`: `-I` en `GRAPHIFY` (R2-4) | low | `implementer_agent` | ⏳ |
-| `U29` | `agents.md`, `agents/devops_agent.md`, `rules/project_topology.md`, `rules/graphify.md`, `workflows/pipeline_workflow.md`, `workflows/deployment_workflow.md`, `workflows/repository_hardening_workflow.md`, `docs/standards/templates/README_TEMPLATE.md`, `config/with_env_allowlist.json` (`_comment`), `scripts/with_env.py` (docstring), `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md:1649`, `CHANGELOG.md` | modify, **un commit por fichero** (`RA-14`): la forma absoluta renderizada y dónde leerla (`.claude/settings.local.json`), allowlist solo del nucleus (`D3-R`), `gh … create` lo ejecuta el humano (`D10`), etiqueta `graphify extract . --mode deep` (R2-5), fila S-3 de la auditoría con `e68ac72`/`cfe7950` y los nuevos SHAs (R2-7) | medium | `rule_validator` (`agents.md`), `agent_orchestrator` (`agents/devops_agent.md`), `implementer_agent` (`config/`, `scripts/`), `doc_orchestrator` (resto) | ⏳ |
+| `U29` | `agents.md`, `agents/devops_agent.md`, `rules/project_topology.md`, `rules/graphify.md`, `workflows/pipeline_workflow.md`, `workflows/deployment_workflow.md`, `workflows/repository_hardening_workflow.md`, `docs/standards/templates/README_TEMPLATE.md`, `config/with_env_allowlist.json` (`_comment`), `scripts/with_env.py` (docstring), `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md:1649`, `CHANGELOG.md` | modify, **un commit por fichero** (`RA-14`): la forma absoluta renderizada y dónde leerla (`.claude/settings.local.json`), allowlist solo del nucleus (`D3-R`), `gh … create` lo ejecuta el humano (`D10`), etiqueta `graphify extract . --mode deep` (R2-5), fila S-3 de la auditoría con `66328d7`/`60ca895` y los nuevos SHAs (R2-7) | medium | `rule_validator` (`agents.md`), `agent_orchestrator` (`agents/devops_agent.md`), `implementer_agent` (`config/`, `scripts/`), `doc_orchestrator` (resto) | ⏳ |
 
 **`§1 path_type`.** Ningún fichero versionado guarda una ruta absoluta: `install.py` la calcula al instalar y la escribe solo en `.claude/settings.local.json`, que `ensure_gitignore_entries` ya excluye de git y es propio de la máquina. El código, la plantilla y la allowlist siguen en rutas relativas.
 
-R2-6 (trailer de `1fa9608` con el padre equivocado) se registra en `SPRINT_LOG.md`; no se reescribe historia.
+R2-6 (trailer de `db481bb` con el padre equivocado) se registra en `SPRINT_LOG.md`; no se reescribe historia.
 
 Orden: `U25` → `U24`, `U26`, `U27`, `U28` → `U23` → re-medición de `U25` (d) y (e) con el render real → `U29` → QA Gate 1 ronda 3 (agente nuevo) → Tester Gate 2.
 
@@ -291,7 +291,7 @@ Las filas de Verification de la *Enmienda* que esperaban líneas renderizadas qu
 
 ## Enmienda 3 — recorte de alcance tras la remediación (decisión del humano, 2026-10-11)
 
-Origen: QA Gate 1 ronda 4 (`REJECTED`, `charter`; Q1-Q6) fue el cuarto rechazo consecutivo; `remediation_workflow.md` se ejecutó (Fases 1-3, `SPRINT_LOG.md`), produjo `RA-19` (`f8dc545`) y bloqueó la sesión. El humano elige la opción 1: recortar el alcance y cerrar.
+Origen: QA Gate 1 ronda 4 (`REJECTED`, `charter`; Q1-Q6) fue el cuarto rechazo consecutivo; `remediation_workflow.md` se ejecutó (Fases 1-3, `SPRINT_LOG.md`), produjo `RA-19` (`4bce799`) y bloqueó la sesión. El humano elige la opción 1: recortar el alcance y cerrar.
 
 | ID | Decisión | Elegida sobre | Razón |
 | :--- | :--- | :--- | :--- |
@@ -364,10 +364,10 @@ H1 fue la segunda etiqueta `remediation-regression` del sprint: el bloque "docum
 | :--- | :--- |
 | **Approved by** | GstMirabal (chat, Phase 5) |
 | **Date** | 2026-10-07 |
-| **Plan commit at approval** | `abf2928` |
-| **Amendment (Gate 1 round 2)** | Section *Enmienda* approved by GstMirabal (chat, 2026-10-10), including the `§1 path_type` reading (absolute paths only in the untracked `.claude/settings.local.json`); amendment commit `80dac85` |
-| **Amendment 2 (Gate 1 round 3)** | Section *Enmienda 2* approved by GstMirabal (chat, 2026-10-10); amendment commit `409da6e` |
-| **Amendment 3 (scope cut)** | Option 1 chosen by GstMirabal in chat (2026-10-11) after the remediation lock; formalized in section *Enmienda 3*, commit `c47f450`; addendum *Enmienda 3a* (QA round 5) chosen in chat the same day, commit `dc8185b`, its Verification grep narrowed in `63b6c2b` (the original pattern also matched agent-run purity checks; the narrowed row was dry-run before the units ran); addendum *Enmienda 3b* (QA round 6 re-plan, `rules/qa_and_testing.md` §4) chosen in chat the same day, commit `2f52524` |
+| **Plan commit at approval** | `c14eb67` |
+| **Amendment (Gate 1 round 2)** | Section *Enmienda* approved by GstMirabal (chat, 2026-10-10), including the `§1 path_type` reading (absolute paths only in the untracked `.claude/settings.local.json`); amendment commit `be862ee` |
+| **Amendment 2 (Gate 1 round 3)** | Section *Enmienda 2* approved by GstMirabal (chat, 2026-10-10); amendment commit `9dfc69a` |
+| **Amendment 3 (scope cut)** | Option 1 chosen by GstMirabal in chat (2026-10-11) after the remediation lock; formalized in section *Enmienda 3*, commit `19d5809`; addendum *Enmienda 3a* (QA round 5) chosen in chat the same day, commit `d6ba2fa`, its Verification grep narrowed in `df4c7ab` (the original pattern also matched agent-run purity checks; the narrowed row was dry-run before the units ran); addendum *Enmienda 3b* (QA round 6 re-plan, `rules/qa_and_testing.md` §4) chosen in chat the same day, commit `023e33d` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

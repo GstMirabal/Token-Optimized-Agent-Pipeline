@@ -16,11 +16,11 @@ Establish a rigorous "Heuristic Pulse" gate for session closures to ensure high-
 
 ## 🏁 Phase 1: Heuristic Pulse (Rigorous Handshake)
 - [x] **Task 1: Heuristic Gate Definition** - Refactor `close_workflow.md` to include a mandatory user confirmation step for any extracted KIs. Implemented as the new **"2.5 Heuristic Pulse Gate"** phase in `workflows/close_workflow.md` (v6.2.0), between `extract_handoff` and `memory_wipe` — blocks in interactive sessions, log-only under `/loop` (see Closure Note below for why).
-- [x] **Task 2: Telemetry Node Hardening** - Implementation of a unified error harvester in `memory/telemetry/`. **Already implemented** — `hooks/telemetry.py`'s `log_error()` auto-creates `memory/telemetry/raw_errors.json` and is wired into both `hooks/on_init.py` and `hooks/on_commit.py`. Confirmed working on a real host: commit `8bb7049` (#17) documents 7 real errors accumulated by this exact mechanism.
+- [x] **Task 2: Telemetry Node Hardening** - Implementation of a unified error harvester in `memory/telemetry/`. **Already implemented** — `hooks/telemetry.py`'s `log_error()` auto-creates `memory/telemetry/raw_errors.json` and is wired into both `hooks/on_init.py` and `hooks/on_commit.py`. Confirmed working on a real host: commit `c790dfd` (#17) documents 7 real errors accumulated by this exact mechanism.
 
 ## 🏁 Phase 2: Local Redundancy (Mirror Protocol)
-- [x] **Task 3: State Mirroring** - Create a shadow copy of `active_state.json` in `.agent_state/mirror.json` after every successful state change. **Already implemented** — `hooks/state_mirror.py`'s `mirror_active_state()`, introduced in commit `99e4ec1` (Sprint #032).
-- [x] **Task 4: Recovery Logic** - Update `start_workflow.md` to detect and recover from corrupted `active_state.json` using the local mirror. **Already implemented** — `workflows/start_workflow.md`'s "1. Collision Guard" phase reconciles a disagreeing mirror, anchor wins. Added in commit `d38982f` (#081).
+- [x] **Task 3: State Mirroring** - Create a shadow copy of `active_state.json` in `.agent_state/mirror.json` after every successful state change. **Already implemented** — `hooks/state_mirror.py`'s `mirror_active_state()`, introduced in commit `48361fc` (Sprint #032).
+- [x] **Task 4: Recovery Logic** - Update `start_workflow.md` to detect and recover from corrupted `active_state.json` using the local mirror. **Already implemented** — `workflows/start_workflow.md`'s "1. Collision Guard" phase reconciles a disagreeing mirror, anchor wins. Added in commit `e7091df` (#081).
 
 ## 🏁 Phase 3: Knowledge Consolidation
 - [x] **Task 5: Orphan Audit** - Finalize the audit of `memory_index.json` and prune defunct records. **Audit performed 2026-07-26**: all 6 entries in `memory_index.json` are distinct failure classes, none superseded — zero entries pruned. Documented as a real audit result, not inferred.

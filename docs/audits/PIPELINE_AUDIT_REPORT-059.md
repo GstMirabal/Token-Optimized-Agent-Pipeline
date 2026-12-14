@@ -11,7 +11,7 @@ Sprint 059's close because the `docs_freshness_gate` of `close_workflow.md`
 returned `[BLOCK] Structural change since last audit exceeds the p90 delta
 threshold — refresh anchors`. The last audited sprint is `057`
 (`docs/active_state.json` `current_sprint.last_audit_sprint`). The sweep reads
-the tree as it is at `HEAD` (`6070171`) on `ai-sprint/059`.
+the tree as it is at `HEAD` (`efeaa5c`) on `ai-sprint/059`.
 
 **Why this audit exists rather than a field being incremented.** Same
 reasoning as `PIPELINE_AUDIT_REPORT-057.md`: bumping `last_audit_sprint` from
@@ -86,7 +86,7 @@ No finding is "neutralized": none of A1-A4 has a fixing commit.
 ### Rule cross-reference performed (`rule_introspection`), scoped to this sprint's changes
 
 Method: `git` is not available to this role in this session (no shell), so
-`git diff --stat 08c669c..HEAD -- agents.md rules/` was not run. The changed
+`git diff --stat d66aa97..HEAD -- agents.md rules/` was not run. The changed
 surface was taken from the lead's list and read directly: `agents.md`,
 `rules/project_topology.md` §4-§6, `rules/qa_and_testing.md` §4,
 `rules/token_economy.md` §1-§4, `rules/code_craft.md` §6-§8,
@@ -208,7 +208,7 @@ candidates (`A5`) need the human's approval and do not gate the close.
 
 This report is the artifact `workflows/audit_workflow.md` Phase 3 `report`
 requires. It records that `rule_introspection` and `nomenclature` ran against
-the Sprint 059 tree at `HEAD` `6070171`, with the lead-measured instrument
+the Sprint 059 tree at `HEAD` `efeaa5c`, with the lead-measured instrument
 results above, and that each finding carries a disposition.
 `python3 scripts/session_state.py mark-audited --report docs/audits/PIPELINE_AUDIT_REPORT-059.md`
 then writes `current_sprint.last_audit_sprint: 59` (Phase 3 `record_audit`).
@@ -218,7 +218,7 @@ Sprint 058 has no report of its own; `59` supersedes `57` for both.
 
 | Limit | Effect |
 | :--- | :--- |
-| No shell for this role | `git diff --stat 08c669c..HEAD` and `git cat-file -e` were not run. Every commit SHA in this report is quoted from a repository file: `6070171` from the session's git context; none is cited as a fix |
+| No shell for this role | `git diff --stat d66aa97..HEAD` and `git cat-file -e` were not run. Every commit SHA in this report is quoted from a repository file: `efeaa5c` from the session's git context; none is cited as a fix |
 | `agents.md` size not measured | The 20000-byte cap has no instrument and was not counted here |
 | `skillopt` stack absent | `precision_audit` skipped, as recorded |
 | Cross-reference is by reading | The 14 subjects above are the ones the sprint changed; a coverage claim over "every rule pair" is not made (`agents.md §1 fail_closed_claims`) |

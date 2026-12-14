@@ -34,35 +34,35 @@ bug).
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| U1 | `agents.md` | modify | high | `rule_validator` | sonnet | medium | ✅ 8ccf8cb |
-| U2 | `rules/django_backend_standard.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ 06c076a |
-| U3 | `rules/LEGACY_RULE_CONCORDANCE.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 8ffcbd0 |
-| U4 | `workflows/audit_workflow.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ feee5a4 |
-| U5 | `rules/skills_and_integrations.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ 2524940 |
-| U6 | `workflows/close_workflow.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ 87211f1 |
-| U7 | `workflows/skill_forge_workflow.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 963b309 |
-| U8 | `workflows/reverse_documentation_workflow.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 77e64a7 |
-| U9 | `workflows/repository_hardening_workflow.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ 90c0268 |
-| U10 | `workflows/standardization_workflow.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ 35e625b |
-| U11 | `scripts/verify_references.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ 6125c5f |
-| U12 | `scripts/map_workflows.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ fcdbf28 |
-| U13 | `scripts/check_gate_log.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ 3441ac2 |
-| U14 | `scripts/session_start.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ 3e9a892 |
-| U15 | `scripts/detect_drift.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ d930e4a |
-| U16 | `scripts/_mode.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ 61e877c |
-| U17 | `scripts/submodule_purity.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ 55014c8 |
-| U18 | `tests/test_verify_references.py` | modify/create | medium | `implementer_agent` | sonnet | medium | ✅ 6125c5f |
-| U19 | `tests/test_map_workflows.py` | modify/create | medium | `implementer_agent` | sonnet | medium | ✅ fcdbf28 |
-| U20 | `tests/test_check_gate_log.py` | modify/create | medium | `implementer_agent` | sonnet | medium | ✅ 3441ac2 |
-| U21 | `tests/test_mode.py` | modify/create | medium | `implementer_agent` | sonnet | medium | ✅ 61e877c |
-| U22 | `tests/test_session_start.py` | modify/create | medium | `implementer_agent` | sonnet | medium | ✅ 3e9a892 |
-| U23 | `tests/test_submodule_purity.py` | modify/create | medium | `implementer_agent` | sonnet | medium | ✅ 55014c8 |
-| U24 | `config/invocation_exceptions.json` | modify | low | `rule_validator` | sonnet | medium | ✅ e0b7753 |
-| U25 | `workflows/pipeline_workflow.md` | modify | low | `rule_validator` | sonnet | medium | ✅ f3d11cd |
-| U26 | `rules/token_economy.md` | modify | low | `rule_validator` | sonnet | medium | ✅ eafc6c3 |
-| U27 | `workflows/standardization_workflow.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 5157086 |
-| U28 | `scripts/session_start.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ 17db62c |
-| U29 | `tests/test_session_start.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ 17db62c |
+| U1 | `agents.md` | modify | high | `rule_validator` | sonnet | medium | ✅ 087e3fe |
+| U2 | `rules/django_backend_standard.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ ec6b5be |
+| U3 | `rules/LEGACY_RULE_CONCORDANCE.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 31bce4d |
+| U4 | `workflows/audit_workflow.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ 6167612 |
+| U5 | `rules/skills_and_integrations.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ 9db48d7 |
+| U6 | `workflows/close_workflow.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ 4fb773e |
+| U7 | `workflows/skill_forge_workflow.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 7f5f7b0 |
+| U8 | `workflows/reverse_documentation_workflow.md` | modify | low | `rule_validator` | sonnet | medium | ✅ ecd3a07 |
+| U9 | `workflows/repository_hardening_workflow.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ c952970 |
+| U10 | `workflows/standardization_workflow.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ 843e159 |
+| U11 | `scripts/verify_references.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ 228a58c |
+| U12 | `scripts/map_workflows.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ 95c5ed7 |
+| U13 | `scripts/check_gate_log.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ 7571991 |
+| U14 | `scripts/session_start.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ b2edec8 |
+| U15 | `scripts/detect_drift.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ 73f19eb |
+| U16 | `scripts/_mode.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ 7b68322 |
+| U17 | `scripts/submodule_purity.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ 08836ca |
+| U18 | `tests/test_verify_references.py` | modify/create | medium | `implementer_agent` | sonnet | medium | ✅ 228a58c |
+| U19 | `tests/test_map_workflows.py` | modify/create | medium | `implementer_agent` | sonnet | medium | ✅ 95c5ed7 |
+| U20 | `tests/test_check_gate_log.py` | modify/create | medium | `implementer_agent` | sonnet | medium | ✅ 7571991 |
+| U21 | `tests/test_mode.py` | modify/create | medium | `implementer_agent` | sonnet | medium | ✅ 7b68322 |
+| U22 | `tests/test_session_start.py` | modify/create | medium | `implementer_agent` | sonnet | medium | ✅ b2edec8 |
+| U23 | `tests/test_submodule_purity.py` | modify/create | medium | `implementer_agent` | sonnet | medium | ✅ 08836ca |
+| U24 | `config/invocation_exceptions.json` | modify | low | `rule_validator` | sonnet | medium | ✅ 863b371 |
+| U25 | `workflows/pipeline_workflow.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 203c2b1 |
+| U26 | `rules/token_economy.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 8fa2a17 |
+| U27 | `workflows/standardization_workflow.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 61a7c00 |
+| U28 | `scripts/session_start.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ 8e9d514 |
+| U29 | `tests/test_session_start.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ 8e9d514 |
 
 > **U24 — discovered during U1 execution.** U1's `agents.md §1` rewrite dropped
 > the `python-doctor` / `react-doctor` names; the RA-14 sprint-artifact-set
@@ -134,9 +134,9 @@ exception classes**, both stated here rather than left to inference:
    same pattern `close_workflow.md` and `make verify` already assume.
 2. **Paired tests** (`rules/code_craft.md §6`) — a `fix(` commit must stage the
    test proving the bug in the same commit. Seven commits therefore carry a
-   script plus its regression test as one atomic unit: U16/U21 (`61e877c`),
-   U11/U18 (`6125c5f`), U12/U19 (`fcdbf28`), U13/U20 (`3441ac2`), U14/U22
-   (`3e9a892`), U17/U23 (`55014c8`), U28/U29 (`17db62c`). This superseded the
+   script plus its regression test as one atomic unit: U16/U21 (`7b68322`),
+   U11/U18 (`228a58c`), U12/U19 (`95c5ed7`), U13/U20 (`7571991`), U14/U22
+   (`b2edec8`), U17/U23 (`08836ca`), U28/U29 (`8e9d514`). This superseded the
    plan's original Wave-3-as-a-trailing-group design once execution hit the
    commit hook's test-with-fix requirement; recorded here, not by rewriting the
    locked plan.
@@ -146,9 +146,9 @@ target of two sequential, non-overlapping units — 29 units minus 3 re-targets 
 26 files):
 - `workflows/standardization_workflow.md` — U10, then **U27** (a second,
   later, independent unit: U10's own subtask was closed and committed
-  (`35e625b`) before U27 opened; not a simultaneous claim).
+  (`843e159`) before U27 opened; not a simultaneous claim).
 - `scripts/session_start.py` — U14, then **U28** (same pattern: U14 closed and
-  committed (`3e9a892`) before U28 opened, discovered by U15 as a distinct
+  committed (`b2edec8`) before U28 opened, discovered by U15 as a distinct
   defect in a different pair of call sites).
 - `tests/test_session_start.py` — U22, then **U29** (paired with U28, same
   pattern).
@@ -160,7 +160,7 @@ appears in the ledger only once across the sprint's whole history.
 ### `no_interference` (no target claimed by another active subtask)
 
 `docs/active_state.json` shows exactly one sprint IN_PROGRESS (`current_sprint.id`
-= 47). Sprints 021–046 are closed and deployed (HEAD `3dd8537`, Sprint 046 sealed
+= 47). Sprints 021–046 are closed and deployed (HEAD `a972868`, Sprint 046 sealed
 `v4.29.0`); their `task_scope.md` rows are all terminal. No target file of
 U1–U29 is listed by an in-progress subtask in any other `task_scope.md`.
 

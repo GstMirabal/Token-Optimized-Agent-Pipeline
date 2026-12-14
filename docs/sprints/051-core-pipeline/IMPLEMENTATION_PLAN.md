@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 051 — Host-reported defects and a register that stopped tracking them
 
 **Canonical path**: `docs/sprints/051-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/051` · **Base**: `main` at `753fbe1`
+**Branch**: `ai-sprint/051` · **Base**: `main` at `7ece16e`
 **Mode**: nucleus (`.git` is a real directory — `scripts/_mode.py`)
 
 > **Base note.** Sprint 050 is in progress and unpushed (`git ls-remote --heads origin`

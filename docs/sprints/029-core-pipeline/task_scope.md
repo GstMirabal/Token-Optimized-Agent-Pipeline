@@ -1,7 +1,7 @@
 # Task Scope — Sprint 029 (`documentation-truth`)
 
-**Branch**: `ai-sprint/029` · **Base**: `main` at `84201d2`
-**Plan**: `docs/sprints/029-core-pipeline/IMPLEMENTATION_PLAN.md` (committed `2f7ec90`)
+**Branch**: `ai-sprint/029` · **Base**: `main` at `ec82c23`
+**Plan**: `docs/sprints/029-core-pipeline/IMPLEMENTATION_PLAN.md` (committed `9908e22`)
 **Phase**: 4.3 (Rule Audit) — after `agent_assignment.md` (4.1) and
 `skill_assignment.md` (4.2).
 
@@ -17,7 +17,7 @@
 
 | What went wrong | Evidence | Correct owner / mechanism |
 | :--- | :--- | :--- |
-| **`make cursor-tiers` not run before this file landed** | First `task_scope.md` (`fb0598a`) wrote *"Carried from Sprint 027/028 … `make cursor-tiers` was not re-run"* | **`rule_validator`** MUST run `make cursor-tiers` in the same session immediately before writing or revising `Model`/`Effort` when `session_tool: cursor` (`agents/rule_validator.md` `tier_transcription`; Sprint 028 precedent) |
+| **`make cursor-tiers` not run before this file landed** | First `task_scope.md` (`3e86264`) wrote *"Carried from Sprint 027/028 … `make cursor-tiers` was not re-run"* | **`rule_validator`** MUST run `make cursor-tiers` in the same session immediately before writing or revising `Model`/`Effort` when `session_tool: cursor` (`agents/rule_validator.md` `tier_transcription`; Sprint 028 precedent) |
 | **Looked like Grok was a session default** | Many rows name `grok-4.6` because most units are **author** tier, not because one model runs the chat | **`token_economy_agent`** proposes from the live catalogue; human still picks `modelId` in the UI per unit |
 
 ---
@@ -136,7 +136,7 @@ Default by profile tier (`config/model_tiers.json` + accepted Cursor column):
 
 **2. Gate verdicts → Orchestrator transcription.** Registry precedent (027).
 
-**3. `CHANGELOG.md` twice (R1 then C1).** Same file, two commits, two subjects (`84201d2` seal vs sprint 029 entry). `no_interference` allows sequential units on one file when the prior row is `✅`.
+**3. `CHANGELOG.md` twice (R1 then C1).** Same file, two commits, two subjects (`ec82c23` seal vs sprint 029 entry). `no_interference` allows sequential units on one file when the prior row is `✅`.
 
 ---
 
@@ -144,48 +144,48 @@ Default by profile tier (`config/model_tiers.json` + accepted Cursor column):
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| R0 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `governance_learner` | `grok-4.6` | `high` | ✅ `08dbdb4` |
-| R1 | `CHANGELOG.md` | modify | low | `principal_agent` | log from disk | N/A | ✅ `8d55f25` |
-| R2 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `orchestrator` | `grok-4.6` | `high` | ✅ `fb97de5` |
+| R0 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `governance_learner` | `grok-4.6` | `high` | ✅ `dcd7dc6` |
+| R1 | `CHANGELOG.md` | modify | low | `principal_agent` | log from disk | N/A | ✅ `679150e` |
+| R2 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `orchestrator` | `grok-4.6` | `high` | ✅ `0281fc3` |
 
 ## Ola 1 — T1 counted set
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| T1.0 | `tests/test_check_readme_counts.py` | create | medium | `devops_agent` — deviation (tests/) | `composer-2.5` | N/A | ✅ `f424c7e` |
-| T1.1 | `scripts/check_readme_counts.py` | modify | high | `devops_agent` | `grok-4.6` | `high` | ✅ `6ab14f9` |
-| T1.2 | `README.md` | modify | medium | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `aa05938` |
-| T1.3 | `workflows/close_workflow.md` | modify | low | `governance_learner` | `grok-4.6` | `high` | ✅ `b16cdde` |
+| T1.0 | `tests/test_check_readme_counts.py` | create | medium | `devops_agent` — deviation (tests/) | `composer-2.5` | N/A | ✅ `93ccdc0` |
+| T1.1 | `scripts/check_readme_counts.py` | modify | high | `devops_agent` | `grok-4.6` | `high` | ✅ `abe18df` |
+| T1.2 | `README.md` | modify | medium | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `da464ed` |
+| T1.3 | `workflows/close_workflow.md` | modify | low | `governance_learner` | `grok-4.6` | `high` | ✅ `6583115` |
 
 ## Ola 2 — T3 guide + registry
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| G1 | `config/artifact_registry.json` | modify | medium | `devops_agent` | `composer-2.5` | N/A | ✅ `25b3ddf` |
-| G2 | `docs/guides/AGENTS_SLASH_COMMANDS_GUIDE.md` | modify | medium | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `1e84603` |
-| G3 | `skills/slash-commander/scripts/verify_commands.py` | modify | medium | `devops_agent` | `composer-2.5` | N/A | ✅ `a47e89a` |
+| G1 | `config/artifact_registry.json` | modify | medium | `devops_agent` | `composer-2.5` | N/A | ✅ `a3efd28` |
+| G2 | `docs/guides/AGENTS_SLASH_COMMANDS_GUIDE.md` | modify | medium | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `ba022f2` |
+| G3 | `skills/slash-commander/scripts/verify_commands.py` | modify | medium | `devops_agent` | `composer-2.5` | N/A | ✅ `26c2467` |
 
 ## Ola 3 — T4 ADRs
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| A3 | `docs/decisions/ADR-0003-gates-never-drop-tier.md` | create | low | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `e36a5ba` |
-| A4 | `docs/decisions/ADR-0004-no-model-selector-agent.md` | create | low | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `7d584eb` |
-| A5 | `docs/decisions/ADR-0005-prices-stay-out-of-config.md` | create | low | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `38afc82` |
-| A6 | `docs/decisions/ADR-0006-session-bound-before-tiering.md` | create | low | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `e9c5ba1` |
-| A7 | `docs/decisions/ADR-0007-cursor-without-api-delegation.md` | create | low | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `e9e46df` |
+| A3 | `docs/decisions/ADR-0003-gates-never-drop-tier.md` | create | low | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `e173b3f` |
+| A4 | `docs/decisions/ADR-0004-no-model-selector-agent.md` | create | low | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `f72c091` |
+| A5 | `docs/decisions/ADR-0005-prices-stay-out-of-config.md` | create | low | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `3d5ba3d` |
+| A6 | `docs/decisions/ADR-0006-session-bound-before-tiering.md` | create | low | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `68f0076` |
+| A7 | `docs/decisions/ADR-0007-cursor-without-api-delegation.md` | create | low | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `de8b3db` |
 
 ## Ola 4 — T5, J1, J6
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| P1 | `docs/standards/templates/IMPLEMENTATION_PLAN_TEMPLATE.md` | modify | medium | `governance_learner` | `grok-4.6` | `high` | ✅ `d98ddee` |
-| P2 | `rules/documentation_standard.md` | modify | medium | `governance_learner` | `grok-4.6` | `high` | ✅ `d70a599` |
-| J6.0 | `tests/test_verify_references.py` | modify/create | medium | `devops_agent` — deviation (tests/) | `composer-2.5` | N/A | ✅ `732e5b3` |
-| J6.1 | `scripts/verify_references.py` | modify | high | `devops_agent` | `grok-4.6` | `high` | ✅ `b2f2a09` |
+| P1 | `docs/standards/templates/IMPLEMENTATION_PLAN_TEMPLATE.md` | modify | medium | `governance_learner` | `grok-4.6` | `high` | ✅ `24670dd` |
+| P2 | `rules/documentation_standard.md` | modify | medium | `governance_learner` | `grok-4.6` | `high` | ✅ `9def676` |
+| J6.0 | `tests/test_verify_references.py` | modify/create | medium | `devops_agent` — deviation (tests/) | `composer-2.5` | N/A | ✅ `77dae8e` |
+| J6.1 | `scripts/verify_references.py` | modify | high | `devops_agent` | `grok-4.6` | `high` | ✅ `102ba76` |
 
 ## Ola 5 — Close ledger
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| C1 | `CHANGELOG.md` | modify | low | `principal_agent` | log from disk | N/A | ✅ `29198b5` |
+| C1 | `CHANGELOG.md` | modify | low | `principal_agent` | log from disk | N/A | ✅ `89f5f88` |

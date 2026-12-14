@@ -28,16 +28,16 @@ Status values: ⏳ pending. Risk `high` touches a gate, the sandbox template or 
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| W00 | `docs/guides/PROMPT_CRITERIA_GUIDE.md` | create | low | `doc_orchestrator` | sonnet | medium | ✅ `4869bc6` |
-| W07 | `rules/qa_and_testing.md` | modify (§4 scale S0-S3 and 5 convergence rules) | medium | `rule_validator` | sonnet | medium | ✅ `b063af1` |
-| W08 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify (Severity column, escape mark) | low | `doc_orchestrator` | sonnet | medium | ✅ `7d91479` |
-| W09 | `scripts/check_gate_log.py` | modify (count escape rows; paired test `tests/test_check_gate_log.py`) | low | `implementer_agent` | sonnet | medium | ✅ `e973077` |
+| W00 | `docs/guides/PROMPT_CRITERIA_GUIDE.md` | create | low | `doc_orchestrator` | sonnet | medium | ✅ `91cdec7` |
+| W07 | `rules/qa_and_testing.md` | modify (§4 scale S0-S3 and 5 convergence rules) | medium | `rule_validator` | sonnet | medium | ✅ `f724355` |
+| W08 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify (Severity column, escape mark) | low | `doc_orchestrator` | sonnet | medium | ✅ `e991ee6` |
+| W09 | `scripts/check_gate_log.py` | modify (count escape rows; paired test `tests/test_check_gate_log.py`) | low | `implementer_agent` | sonnet | medium | ✅ `2c382d4` |
 
 ### Wave B — S0 lane (W01 blocks W02-W06)
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| W01 | `docs/sprints/057-core-pipeline/SANDBOX_DB_MEASUREMENT.md` | create (M1-M3 literal output; `devops_agent` runs the at most 6 `claude -p` calls and hands the output over unaltered) | high | `doc_orchestrator` | sonnet | medium | ✅ `7eb188b` |
+| W01 | `docs/sprints/057-core-pipeline/SANDBOX_DB_MEASUREMENT.md` | create (M1-M3 literal output; `devops_agent` runs the at most 6 `claude -p` calls and hands the output over unaltered) | high | `doc_orchestrator` | sonnet | medium | ✅ `5d4ca8a` |
 | W02 | `claude/settings.hooks.json` | modify (allowRead and denyWrite of `./.env.agent`; test `tests/test_template_sandbox.py`) | high | `implementer_agent` | sonnet | medium | ⛔ abort criterion 1 (M1 denied) → KI-057-1 |
 | W03 | `scripts/env_agent_check.py` | create (test `tests/test_env_agent_check.py`) | high | `implementer_agent` | sonnet | medium | ⛔ abort criterion 1 → KI-057-1 |
 | W04 | `scripts/db_probe.py` | create (test `tests/test_db_probe.py`) | medium | `implementer_agent` | sonnet | medium | ⛔ abort criterion 1 → KI-057-1 |
@@ -48,41 +48,41 @@ Status values: ⏳ pending. Risk `high` touches a gate, the sandbox template or 
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| W10 | `scripts/session_state.py` | modify (fix: `require-released --hotfix`; test `tests/test_session_state.py`) | high | `implementer_agent` | sonnet | medium | ✅ `8352421` |
-| W11 | `workflows/deployment_workflow.md` | modify (Phase 0 hotfix route; C-5 squash body) | high | `doc_orchestrator` | sonnet | medium | ✅ `d0f332d` |
-| W12 | `scripts/session_state.py` | modify (fix: B-9 `suspend()`; test `tests/test_session_state.py`) | high | `implementer_agent` | sonnet | medium | ✅ `71a35c3` |
+| W10 | `scripts/session_state.py` | modify (fix: `require-released --hotfix`; test `tests/test_session_state.py`) | high | `implementer_agent` | sonnet | medium | ✅ `e3ef09c` |
+| W11 | `workflows/deployment_workflow.md` | modify (Phase 0 hotfix route; C-5 squash body) | high | `doc_orchestrator` | sonnet | medium | ✅ `8b9b6d7` |
+| W12 | `scripts/session_state.py` | modify (fix: B-9 `suspend()`; test `tests/test_session_state.py`) | high | `implementer_agent` | sonnet | medium | ✅ `a1b7a99` |
 | W13 | `scripts/session_end_hook.py` | modify (fix: E session_id; test `tests/test_session_end_hook.py`) | medium | `implementer_agent` | sonnet | medium | ⛔ not reproducible as specified → KI-057-2 |
-| W14 | `scripts/py_compile_tree.py` | modify (fix: C-3 cfile; test `tests/test_verify_py_compile.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `04b8fff` |
-| W15 | `scripts/_repro_grammar.py` | create (test `tests/test_repro_grammar.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `20d2013` |
-| W16 | `hooks/on_commit.py` | modify (fix: A-4, B-2, B-6; test `tests/test_on_commit.py`) | high | `implementer_agent` | sonnet | medium | ✅ `4785b1d` |
-| W17 | `scripts/check_fix_reproduces.py` | modify (fix: A-4, KI-056-2; test `tests/test_check_fix_reproduces.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `70faa66` |
-| W18 | `scripts/check_fix_reproduces.py` | modify (reproduce-first B-4, B-5; test `tests/test_check_fix_reproduces.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `a19ab8f` (B-4; B-5 not reproduced, M3) |
-| W19 | `scripts/check_task_scope.py` | modify (fix: B-3; test `tests/test_check_task_scope.py`) | low | `implementer_agent` | sonnet | medium | ✅ `a4db5df` |
-| W20 | `scripts/model_ledger.py` | modify (fix: B-8; test `tests/test_model_ledger.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `7705611` |
-| W21 | `scripts/detect_drift.py` | modify (reproduce-first C-1; test `tests/test_detect_drift.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `5a7ed6c` |
-| W22 | `workflows/reconciliation_workflow.md` | modify (reproduce-first C-2) | low | `doc_orchestrator` | sonnet | medium | ✅ `9246d60` |
-| W23 | `scripts/session_start.py` | modify (fix: C-4 and KI-056-4; test `tests/test_session_start.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `2ee3ded` |
-| W24 | `scripts/check_role_artifact.py` | modify (reproduce-first B-7; test `tests/test_check_role_artifact.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `4da3e2a` |
+| W14 | `scripts/py_compile_tree.py` | modify (fix: C-3 cfile; test `tests/test_verify_py_compile.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `de29a6c` |
+| W15 | `scripts/_repro_grammar.py` | create (test `tests/test_repro_grammar.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `ab45891` |
+| W16 | `hooks/on_commit.py` | modify (fix: A-4, B-2, B-6; test `tests/test_on_commit.py`) | high | `implementer_agent` | sonnet | medium | ✅ `143b24e` |
+| W17 | `scripts/check_fix_reproduces.py` | modify (fix: A-4, KI-056-2; test `tests/test_check_fix_reproduces.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `80a2317` |
+| W18 | `scripts/check_fix_reproduces.py` | modify (reproduce-first B-4, B-5; test `tests/test_check_fix_reproduces.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `6a7f830` (B-4; B-5 not reproduced, M3) |
+| W19 | `scripts/check_task_scope.py` | modify (fix: B-3; test `tests/test_check_task_scope.py`) | low | `implementer_agent` | sonnet | medium | ✅ `7ba6c33` |
+| W20 | `scripts/model_ledger.py` | modify (fix: B-8; test `tests/test_model_ledger.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `5fb640b` |
+| W21 | `scripts/detect_drift.py` | modify (reproduce-first C-1; test `tests/test_detect_drift.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `456520e` |
+| W22 | `workflows/reconciliation_workflow.md` | modify (reproduce-first C-2) | low | `doc_orchestrator` | sonnet | medium | ✅ `0212875` |
+| W23 | `scripts/session_start.py` | modify (fix: C-4 and KI-056-4; test `tests/test_session_start.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `b3356df` |
+| W24 | `scripts/check_role_artifact.py` | modify (reproduce-first B-7; test `tests/test_check_role_artifact.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `0798f3a` |
 | W25 | `scripts/session_state.py` | modify (reproduce-first C-9; branch B edits other files, see Audit 5) | low | `implementer_agent` | sonnet | medium | ⛔ RECORD: C-9 not reproduced in the nucleus (no reader, no prescription of the three fields) |
-| W26 | `scripts/extract_plan.py` | create (test `tests/test_extract_plan.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `7c6c2be` |
-| W27 | `workflows/pipeline_workflow.md` | modify (Phase 3 invokes `extract_plan.py`) | low | `doc_orchestrator` | sonnet | medium | ✅ `2db6c56` |
-| W28 | `scripts/session_state.py` | modify (subcommand `block --reason`; test `tests/test_session_state.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `b0cb9d9` |
-| W38 | `scripts/session_state.py` | modify (subcommand `unblock`: BLOCKED → OPEN, drops `blocked_reason`; test `tests/test_session_state.py`) — added in execution, human decision 2026-10-24 | medium | `implementer_agent` | sonnet | medium | ✅ `eec0001` |
-| W29 | `workflows/remediation_workflow.md` | modify (Phase 2, Phase 3, rule 3 of D6) | medium | `doc_orchestrator` | sonnet | medium | ✅ `61395e5` |
-| W30 | `scripts/merge_json.py` | modify (fix: KI-056-3 and H-007 residue; test `tests/test_merge_json.py`) | high | `implementer_agent` | sonnet | medium | ✅ `1474fa6` |
-| W31 | `scripts/check_changelog_tags.py` | create (test `tests/test_check_changelog_tags.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `f22a40e` |
-| W32 | `Makefile` | modify (`verify` runs `check_changelog_tags.py`) | low | `implementer_agent` | sonnet | medium | ✅ `58a6728` |
-| W39 | `.github/workflows/ci.yml` | modify (`fetch-depth: 0` on checkout so `make verify` sees tags for `check_changelog_tags.py` check 1) — added in execution, human decision 2026-10-24 | low | `implementer_agent` | sonnet | medium | ✅ `df50276` |
+| W26 | `scripts/extract_plan.py` | create (test `tests/test_extract_plan.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `aa7c048` |
+| W27 | `workflows/pipeline_workflow.md` | modify (Phase 3 invokes `extract_plan.py`) | low | `doc_orchestrator` | sonnet | medium | ✅ `bf7a470` |
+| W28 | `scripts/session_state.py` | modify (subcommand `block --reason`; test `tests/test_session_state.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `221c001` |
+| W38 | `scripts/session_state.py` | modify (subcommand `unblock`: BLOCKED → OPEN, drops `blocked_reason`; test `tests/test_session_state.py`) — added in execution, human decision 2026-10-24 | medium | `implementer_agent` | sonnet | medium | ✅ `bdb4cd3` |
+| W29 | `workflows/remediation_workflow.md` | modify (Phase 2, Phase 3, rule 3 of D6) | medium | `doc_orchestrator` | sonnet | medium | ✅ `56de747` |
+| W30 | `scripts/merge_json.py` | modify (fix: KI-056-3 and H-007 residue; test `tests/test_merge_json.py`) | high | `implementer_agent` | sonnet | medium | ✅ `6f73ff2` |
+| W31 | `scripts/check_changelog_tags.py` | create (test `tests/test_check_changelog_tags.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `ff05b73` |
+| W32 | `Makefile` | modify (`verify` runs `check_changelog_tags.py`) | low | `implementer_agent` | sonnet | medium | ✅ `b5c055d` |
+| W39 | `.github/workflows/ci.yml` | modify (`fetch-depth: 0` on checkout so `make verify` sees tags for `check_changelog_tags.py` check 1) — added in execution, human decision 2026-10-24 | low | `implementer_agent` | sonnet | medium | ✅ `4445360` |
 
 ### Wave D — S3 residues and documentation
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| W33 | `skills/mcp-registry/registry.json` | modify (pinned version in `pnpm dlx` text) | low | `skill_architect` | sonnet | medium | ✅ `4d7c91a` |
-| W34 | `tests/test_mcp_template.py` | modify (docstring) | low | `implementer_agent` | sonnet | medium | ✅ `1f84424` |
-| W35 | `memory_index.json` | modify (line 169 wording) | low | `governance_learner` | sonnet | medium | ✅ `396754e` |
-| W36 | `scripts/install.py` | modify (B5 message names `install.py`) | low | `implementer_agent` | sonnet | medium | ✅ `186ec42` |
-| W37 | `skills/env-shielding-auditor/README.md` | modify (badge) | low | `skill_architect` | sonnet | medium | ✅ `9a084b5` |
+| W33 | `skills/mcp-registry/registry.json` | modify (pinned version in `pnpm dlx` text) | low | `skill_architect` | sonnet | medium | ✅ `56e3ede` |
+| W34 | `tests/test_mcp_template.py` | modify (docstring) | low | `implementer_agent` | sonnet | medium | ✅ `c4b2070` |
+| W35 | `memory_index.json` | modify (line 169 wording) | low | `governance_learner` | sonnet | medium | ✅ `20ed020` |
+| W36 | `scripts/install.py` | modify (B5 message names `install.py`) | low | `implementer_agent` | sonnet | medium | ✅ `b060ddd` |
+| W37 | `skills/env-shielding-auditor/README.md` | modify (badge) | low | `skill_architect` | sonnet | medium | ✅ `b60334c` |
 
 ### Wave E — `install.sh` residue (`KI-057-5`, added in execution by human decision 2026-10-25)
 
@@ -90,72 +90,72 @@ Every row replaces a prescription to run the deprecated shim `install.sh` with `
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| W40 | `scripts/session_start.py` | modify (`_run_bridge_install` runs `install.py` with the running interpreter; message names `install.py`; test `tests/test_session_start.py`, incl. `:764` docstring) | medium | `implementer_agent` | sonnet | medium | ✅ `364df20` |
-| W41 | `scripts/bridge_state.py` | modify (docstring `:33`, `:226`) | low | `implementer_agent` | sonnet | medium | ✅ `bedf2da` |
-| W42 | `scripts/_root.py` | modify (comment `:71`) | low | `implementer_agent` | sonnet | medium | ✅ `027d439` |
-| W43 | `tests/test_root_resolution.py` | modify (docstring `:57`) | low | `implementer_agent` | sonnet | medium | ✅ `7245cdc` |
-| W44 | `scripts/merge_json.py` | modify (`DEPRECATED_HOOK_COMMANDS` gains the `SessionStart` command string W45 retires; its test `tests/test_merge_json.py::test_pre_install_py_session_start_command_is_replaced` landed with W45 in `3b35681`, because it reads the W45 template) | high | `implementer_agent` | sonnet | medium | ✅ `6296e09` |
-| W45 | `claude/settings.hooks.json` | modify (`:78` hook fallback message names `install.py`; carries W44's test `tests/test_merge_json.py::test_pre_install_py_session_start_command_is_replaced`, which pins that the retired command differs from the template's and is pruned on merge; no reviewed-copy test pins the new fallback text) | high | `implementer_agent` | sonnet | medium | ✅ `3b35681` |
-| W46 | `config/invocation_exceptions.json` | modify (note `:65`) | low | `implementer_agent` | sonnet | medium | ✅ `cabfa69` |
-| W47 | `.gitignore` | modify (comment `:101`) | low | `implementer_agent` | sonnet | medium | ✅ `2486161` |
-| W48 | `workflows/start_workflow.md` | modify (`:33` bridge_check) | low | `doc_orchestrator` | sonnet | medium | ✅ `0b110fc` |
-| W49 | `workflows/deployment_workflow.md` | modify (`:28` bridge_lock_refresh) | low | `doc_orchestrator` | sonnet | medium | ✅ `136b2e3` |
-| W50 | `rules/project_topology.md` | modify (`:34` S-1 row) | medium | `rule_validator` | sonnet | medium | ✅ `e3aef77` |
-| W51 | `docs/guides/AUTONOMY_POSTURE_GUIDE.md` | modify (`:12`, `:29`) | low | `doc_orchestrator` | sonnet | medium | ✅ `c04710f` |
-| W52 | `docs/guides/SELF_IMPROVEMENT_GUIDE.md` | modify (`:61`, `:92`) | low | `doc_orchestrator` | sonnet | medium | ✅ `379f9da` |
-| W53 | `docs/standards/templates/SYSTEM_OVERVIEW_TEMPLATE.md` | modify (`:41`) | low | `doc_orchestrator` | sonnet | medium | ✅ `36a6c7f` |
-| W54 | `docs/architecture/global_topology.md` | modify (`:53`) | low | `doc_orchestrator` | sonnet | medium | ✅ `3766aec` |
-| W55 | `docs/architecture/topology_map.md` | modify (`:17`, `:20`) | low | `doc_orchestrator` | sonnet | medium | ✅ `ad146ad` |
-| W56 | `profiles/example-project/README.md` | modify (`:20`, `:27`, `:29`) | low | `doc_orchestrator` | sonnet | medium | ✅ `0c0349a` |
-| W57 | `.github/ISSUE_TEMPLATE/bug_report.yml` | modify (`:26`) | low | `doc_orchestrator` | sonnet | medium | ✅ `231afdf` |
-| W58 | `skills/slash-commander/README.md` | modify (`:49`) | low | `skill_architect` | sonnet | medium | ✅ `9d32318` |
-| W59 | `skills/slash-commander/SKILL.md` | modify (`:12`, `:30`; own skill, not vendored) | low | `skill_architect` | sonnet | medium | ✅ `e9cc07a` |
+| W40 | `scripts/session_start.py` | modify (`_run_bridge_install` runs `install.py` with the running interpreter; message names `install.py`; test `tests/test_session_start.py`, incl. `:764` docstring) | medium | `implementer_agent` | sonnet | medium | ✅ `3143cf0` |
+| W41 | `scripts/bridge_state.py` | modify (docstring `:33`, `:226`) | low | `implementer_agent` | sonnet | medium | ✅ `02f2970` |
+| W42 | `scripts/_root.py` | modify (comment `:71`) | low | `implementer_agent` | sonnet | medium | ✅ `e7445cd` |
+| W43 | `tests/test_root_resolution.py` | modify (docstring `:57`) | low | `implementer_agent` | sonnet | medium | ✅ `709212a` |
+| W44 | `scripts/merge_json.py` | modify (`DEPRECATED_HOOK_COMMANDS` gains the `SessionStart` command string W45 retires; its test `tests/test_merge_json.py::test_pre_install_py_session_start_command_is_replaced` landed with W45 in `a709067`, because it reads the W45 template) | high | `implementer_agent` | sonnet | medium | ✅ `b87bef6` |
+| W45 | `claude/settings.hooks.json` | modify (`:78` hook fallback message names `install.py`; carries W44's test `tests/test_merge_json.py::test_pre_install_py_session_start_command_is_replaced`, which pins that the retired command differs from the template's and is pruned on merge; no reviewed-copy test pins the new fallback text) | high | `implementer_agent` | sonnet | medium | ✅ `a709067` |
+| W46 | `config/invocation_exceptions.json` | modify (note `:65`) | low | `implementer_agent` | sonnet | medium | ✅ `279fbfd` |
+| W47 | `.gitignore` | modify (comment `:101`) | low | `implementer_agent` | sonnet | medium | ✅ `05ff301` |
+| W48 | `workflows/start_workflow.md` | modify (`:33` bridge_check) | low | `doc_orchestrator` | sonnet | medium | ✅ `2457150` |
+| W49 | `workflows/deployment_workflow.md` | modify (`:28` bridge_lock_refresh) | low | `doc_orchestrator` | sonnet | medium | ✅ `fd4d863` |
+| W50 | `rules/project_topology.md` | modify (`:34` S-1 row) | medium | `rule_validator` | sonnet | medium | ✅ `83e7039` |
+| W51 | `docs/guides/AUTONOMY_POSTURE_GUIDE.md` | modify (`:12`, `:29`) | low | `doc_orchestrator` | sonnet | medium | ✅ `0bf6589` |
+| W52 | `docs/guides/SELF_IMPROVEMENT_GUIDE.md` | modify (`:61`, `:92`) | low | `doc_orchestrator` | sonnet | medium | ✅ `9c49480` |
+| W53 | `docs/standards/templates/SYSTEM_OVERVIEW_TEMPLATE.md` | modify (`:41`) | low | `doc_orchestrator` | sonnet | medium | ✅ `156de9b` |
+| W54 | `docs/architecture/global_topology.md` | modify (`:53`) | low | `doc_orchestrator` | sonnet | medium | ✅ `dd001ba` |
+| W55 | `docs/architecture/topology_map.md` | modify (`:17`, `:20`) | low | `doc_orchestrator` | sonnet | medium | ✅ `ae51ed6` |
+| W56 | `profiles/example-project/README.md` | modify (`:20`, `:27`, `:29`) | low | `doc_orchestrator` | sonnet | medium | ✅ `8bdfea0` |
+| W57 | `.github/ISSUE_TEMPLATE/bug_report.yml` | modify (`:26`) | low | `doc_orchestrator` | sonnet | medium | ✅ `e5c1c35` |
+| W58 | `skills/slash-commander/README.md` | modify (`:49`) | low | `skill_architect` | sonnet | medium | ✅ `daf3b62` |
+| W59 | `skills/slash-commander/SKILL.md` | modify (`:12`, `:30`; own skill, not vendored) | low | `skill_architect` | sonnet | medium | ✅ `00c683d` |
 
 ### Wave F — Gate 1 round 1 remediation (QA1-1..QA1-10, added by human decision 2026-10-26)
 
-QA Gate 1 round 1 rejected the sprint (`SPRINT_LOG.md` Quality Gate, `a9ae7f9`). Every finding is remediated, S3 included, by human decision. QA1-3 widened during scoping: `hooks/on_commit.py` and `scripts/check_fix_reproduces.py` also disagree on what a test path is (`tests.py`; a staged test file counts as source in the hook). W61, W62 and W64 therefore replace both classifications with one shared definition instead of adding `.json` to the hook's suffix list (`agents.md §1 fail_closed_claims`). Gate 1 round 2 reviews `a9ae7f9..HEAD`.
+QA Gate 1 round 1 rejected the sprint (`SPRINT_LOG.md` Quality Gate, `d01587d`). Every finding is remediated, S3 included, by human decision. QA1-3 widened during scoping: `hooks/on_commit.py` and `scripts/check_fix_reproduces.py` also disagree on what a test path is (`tests.py`; a staged test file counts as source in the hook). W61, W62 and W64 therefore replace both classifications with one shared definition instead of adding `.json` to the hook's suffix list (`agents.md §1 fail_closed_claims`). Gate 1 round 2 reviews `d01587d..HEAD`.
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| W60 | `scripts/session_state.py` | modify (QA1-1: `_hotfix_refusal` judges the deployed ref: the branch condition reads `--branch` when given and the `HEAD` branch only otherwise; the hotfix record must exist in the tip tree, not the working tree; test `tests/test_session_state.py` reproduces the round 1 case) | high | `implementer_agent` | sonnet | medium | ✅ `1d5313e` |
-| W61 | `scripts/_repro_grammar.py` | modify (QA1-3: add `is_test_path` and `is_source_path`, one definition for hook and replayer; `tests.py` is a test; test `tests/test_repro_grammar.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `698cc57` |
-| W62 | `scripts/check_fix_reproduces.py` | modify (QA1-3: import the W61 predicates, delete the local `is_test_path` and `NON_SOURCE_SUFFIXES`; existing tests unchanged) | medium | `implementer_agent` | sonnet | medium | ✅ `368f86c` |
-| W63 | `scripts/check_fix_reproduces.py` | modify (QA1-6: insert the script directory into `sys.path` before the sibling import, as `check_changelog_tags.py:54`; test `tests/test_check_fix_reproduces.py` runs the script under `python3 -I`) | low | `implementer_agent` | sonnet | medium | ✅ `87b8d84` |
-| W64 | `hooks/on_commit.py` | modify (QA1-3 + QA1-2: `audit_regression_test` uses the W61 predicates, deleting `TEST_PATH` and `SOURCE_SUFFIXES`; docstring and rejection text name `Repro: manual` as the route for an untestable fix; test `tests/test_on_commit.py`: a JSON-only `fix(` without trailer is rejected) | high | `implementer_agent` | sonnet | medium | ✅ `f782d37` |
-| W65 | `rules/code_craft.md` | modify (QA1-2: `:80` commit-time row states the test-or-`Repro: manual` alternative and the W61 source definition) | low | `rule_validator` | sonnet | medium | ✅ `7a22d85` |
-| W66 | `agents.md` | modify (QA1-2: `§2 jurisdictional_lock` companion clause says a paired test or a `Repro: manual` trailer) | medium | `rule_validator` | sonnet | medium | ✅ `e10809c` |
-| W67 | `scripts/install_claude.sh` | modify (QA1-4: deprecation message names `scripts/install.py`; `exec` target unchanged; test `tests/test_installer.sh` when it asserts the message) | low | `implementer_agent` | sonnet | medium | ✅ `d5d242f` |
-| W68 | `docs/sprints/057-core-pipeline/task_scope.md` | modify (QA1-5: W44/W45 rows state where the test landed and what it covers; QA1-4: drop `scripts/install_claude.sh` from the Wave E keep-list) | low | `orchestrator` | sonnet | medium | ✅ `5e0df70` |
-| W69 | `scripts/session_start.py` | modify (QA1-7: the lock permission-denied message names the SessionStart hook only for target `claude`; for any other target it names `install.py`'s `install_command`; test `tests/test_session_start.py`) | low | `implementer_agent` | sonnet | medium | ✅ `4dc9fbf` |
-| W70 | `scripts/check_changelog_tags.py` | modify (QA1-8: resolve `--changelog` against the invocation directory before `os.chdir`; test `tests/test_check_changelog_tags.py`) | low | `implementer_agent` | sonnet | medium | ✅ `b5f8d3e` |
-| W71 | `scripts/check_changelog_tags.py` | modify (QA1-9: Google-style `Args:`/`Returns:` at `:113`) | low | `implementer_agent` | sonnet | medium | ✅ `9104649` |
-| W72 | `scripts/py_compile_tree.py` | modify (QA1-9: Google-style `Args:`/`Returns:` at `:35`, `:45`) | low | `implementer_agent` | sonnet | medium | ✅ `7561d8a` |
-| W73 | `scripts/check_role_artifact.py` | modify (QA1-9: Google-style `Args:`/`Returns:` at `:300`, `:315`, `:325`) | low | `implementer_agent` | sonnet | medium | ✅ `2416fee` |
-| W74 | `workflows/pipeline_workflow.md` | modify (QA1-10: one path-form note under the title: commands are written in nucleus form, a host prefixes `.agents/`; version bump; regenerated step map as companion) | low | `doc_orchestrator` | sonnet | medium | ✅ `c240c91` |
-| W75 | `workflows/remediation_workflow.md` | modify (QA1-10: same note; version bump; regenerated step map as companion) | low | `doc_orchestrator` | sonnet | medium | ✅ `4661026` |
-| W76 | `workflows/deployment_workflow.md` | modify (`RA-14` companion of W60: `sprint_seal_gate` hotfix conditions (1) and (2) state the tip-tracked record and the deployed branch) — added in execution | low | `doc_orchestrator` | sonnet | medium | ✅ `493d300` |
+| W60 | `scripts/session_state.py` | modify (QA1-1: `_hotfix_refusal` judges the deployed ref: the branch condition reads `--branch` when given and the `HEAD` branch only otherwise; the hotfix record must exist in the tip tree, not the working tree; test `tests/test_session_state.py` reproduces the round 1 case) | high | `implementer_agent` | sonnet | medium | ✅ `8027c7e` |
+| W61 | `scripts/_repro_grammar.py` | modify (QA1-3: add `is_test_path` and `is_source_path`, one definition for hook and replayer; `tests.py` is a test; test `tests/test_repro_grammar.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `02fbf78` |
+| W62 | `scripts/check_fix_reproduces.py` | modify (QA1-3: import the W61 predicates, delete the local `is_test_path` and `NON_SOURCE_SUFFIXES`; existing tests unchanged) | medium | `implementer_agent` | sonnet | medium | ✅ `5eee957` |
+| W63 | `scripts/check_fix_reproduces.py` | modify (QA1-6: insert the script directory into `sys.path` before the sibling import, as `check_changelog_tags.py:54`; test `tests/test_check_fix_reproduces.py` runs the script under `python3 -I`) | low | `implementer_agent` | sonnet | medium | ✅ `4fdcefc` |
+| W64 | `hooks/on_commit.py` | modify (QA1-3 + QA1-2: `audit_regression_test` uses the W61 predicates, deleting `TEST_PATH` and `SOURCE_SUFFIXES`; docstring and rejection text name `Repro: manual` as the route for an untestable fix; test `tests/test_on_commit.py`: a JSON-only `fix(` without trailer is rejected) | high | `implementer_agent` | sonnet | medium | ✅ `38cc183` |
+| W65 | `rules/code_craft.md` | modify (QA1-2: `:80` commit-time row states the test-or-`Repro: manual` alternative and the W61 source definition) | low | `rule_validator` | sonnet | medium | ✅ `3e20fe0` |
+| W66 | `agents.md` | modify (QA1-2: `§2 jurisdictional_lock` companion clause says a paired test or a `Repro: manual` trailer) | medium | `rule_validator` | sonnet | medium | ✅ `09864f3` |
+| W67 | `scripts/install_claude.sh` | modify (QA1-4: deprecation message names `scripts/install.py`; `exec` target unchanged; test `tests/test_installer.sh` when it asserts the message) | low | `implementer_agent` | sonnet | medium | ✅ `2bba2b4` |
+| W68 | `docs/sprints/057-core-pipeline/task_scope.md` | modify (QA1-5: W44/W45 rows state where the test landed and what it covers; QA1-4: drop `scripts/install_claude.sh` from the Wave E keep-list) | low | `orchestrator` | sonnet | medium | ✅ `b157b43` |
+| W69 | `scripts/session_start.py` | modify (QA1-7: the lock permission-denied message names the SessionStart hook only for target `claude`; for any other target it names `install.py`'s `install_command`; test `tests/test_session_start.py`) | low | `implementer_agent` | sonnet | medium | ✅ `56b967b` |
+| W70 | `scripts/check_changelog_tags.py` | modify (QA1-8: resolve `--changelog` against the invocation directory before `os.chdir`; test `tests/test_check_changelog_tags.py`) | low | `implementer_agent` | sonnet | medium | ✅ `dc47a86` |
+| W71 | `scripts/check_changelog_tags.py` | modify (QA1-9: Google-style `Args:`/`Returns:` at `:113`) | low | `implementer_agent` | sonnet | medium | ✅ `985c203` |
+| W72 | `scripts/py_compile_tree.py` | modify (QA1-9: Google-style `Args:`/`Returns:` at `:35`, `:45`) | low | `implementer_agent` | sonnet | medium | ✅ `df6a2c0` |
+| W73 | `scripts/check_role_artifact.py` | modify (QA1-9: Google-style `Args:`/`Returns:` at `:300`, `:315`, `:325`) | low | `implementer_agent` | sonnet | medium | ✅ `1a2b93c` |
+| W74 | `workflows/pipeline_workflow.md` | modify (QA1-10: one path-form note under the title: commands are written in nucleus form, a host prefixes `.agents/`; version bump; regenerated step map as companion) | low | `doc_orchestrator` | sonnet | medium | ✅ `f40b14f` |
+| W75 | `workflows/remediation_workflow.md` | modify (QA1-10: same note; version bump; regenerated step map as companion) | low | `doc_orchestrator` | sonnet | medium | ✅ `ee1ac65` |
+| W76 | `workflows/deployment_workflow.md` | modify (`RA-14` companion of W60: `sprint_seal_gate` hotfix conditions (1) and (2) state the tip-tracked record and the deployed branch) — added in execution | low | `doc_orchestrator` | sonnet | medium | ✅ `a4b5b65` |
 
 Ordering: W61 before W62 and W64 (both import its predicates); W62 before W63 (same subject); W70 before W71 (same subject); W60 claims `scripts/session_state.py` after W38; W60 before W76. `fix(` units with paired test and `Repro:` trailer: W60, W63, W64, W69, W70 (W67 when `tests/test_installer.sh` asserts the message, else `Repro: manual`).
 
 
 ### Wave G — Gate 1 round 2 remediation (QA2-1..QA2-7, added by human decision 2026-10-26)
 
-QA Gate 1 round 2 rejected the remediation (`SPRINT_LOG.md` Quality Gate, `af071d9`). QA2-3 is the second occurrence of the QA1-2 family (an instructing text states the `fix(` paired test unconditionally, omitting the `Repro: manual` route), so `rules/qa_and_testing.md` §4 convergence rule 3 applies: W88 is a deterministic check that fails on every recorded instance. Instances found by `git grep -n -i -E "paired test|untestable|ships its (paired )?test|must stage the test|stage[sd]? (a|the|its) test"` outside `docs/sprints`, `docs/audits`, `CHANGELOG.md` and `tests`: W78-W82 and W83. Gate 1 round 3 reviews `af071d9..HEAD`.
+QA Gate 1 round 2 rejected the remediation (`SPRINT_LOG.md` Quality Gate, `c0419d8`). QA2-3 is the second occurrence of the QA1-2 family (an instructing text states the `fix(` paired test unconditionally, omitting the `Repro: manual` route), so `rules/qa_and_testing.md` §4 convergence rule 3 applies: W88 is a deterministic check that fails on every recorded instance. Instances found by `git grep -n -i -E "paired test|untestable|ships its (paired )?test|must stage the test|stage[sd]? (a|the|its) test"` outside `docs/sprints`, `docs/audits`, `CHANGELOG.md` and `tests`: W78-W82 and W83. Gate 1 round 3 reviews `c0419d8..HEAD`.
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| W77 | `tests/test_session_state.py` | modify (QA2-1: a test whose tip tracks the record, sits on `ai-sprint/059` with a subject that does not name the hotfix, run with `HEAD` on `hotfix/H-009`; it must fail when `session_state.py` reverts `on_branch` to `git_branch()`, proved by that mutation) | medium | `implementer_agent` | sonnet | medium | ✅ `75c6370` |
-| W78 | `agents/implementer_agent.md` | modify (QA2-3: `:3` and `:20` name the `Repro: manual` route beside the paired test) | low | `agent_orchestrator` | sonnet | medium | ✅ `e7759db` |
-| W79 | `agents/rule_validator.md` | modify (QA1-2 family: `:19` companion clause names the `Repro: manual` route) | low | `agent_orchestrator` | sonnet | medium | ✅ `bf16a70` |
-| W80 | `memory_index.json` | modify (QA2-2: `:89` replaces "must be committed as refactor(/build(/chore(" with the `Repro: manual` route) | low | `governance_learner` | sonnet | medium | ✅ `93689d0` |
-| W81 | `docs/standards/templates/IMPLEMENTATION_PLAN_TEMPLATE.md` | modify (QA1-2 family: `:43` a `fix(` unit names its paired test or its `Repro: manual` record) | low | `doc_orchestrator` | sonnet | medium | ✅ `0acbd55` |
-| W82 | `workflows/pipeline_workflow.md` | modify (QA1-2 family: `:24` companion clause names the `Repro: manual` route; `make verify` reported the step map current, so no regeneration) | low | `doc_orchestrator` | sonnet | medium | ✅ `51640bd` |
-| W83 | `hooks/on_commit.py` | modify (QA2-4: the docstring parity claim is narrowed to the files staged when the hook runs; QA2-5: the exemption comment says documentation and configuration suffixes; `:1080` comment names the `Repro: manual` route) | low | `implementer_agent` | sonnet | medium | ✅ `6d2a944` |
-| W84 | `scripts/_repro_grammar.py` | modify (QA2-5: module and `is_source_path` docstrings say the denylist holds documentation and `.yml`/`.yaml`/`.toml` configuration suffixes) | low | `implementer_agent` | sonnet | medium | ✅ `98825ae` |
-| W85 | `tests/test_check_changelog_tags.py` | modify (QA2-6: two blank lines around the W70 test) | low | `implementer_agent` | sonnet | medium | ✅ `da92b04` |
-| W86 | `docs/sprints/057-core-pipeline/agent_assignment.md` | modify (QA2-7: every `Ola` heading becomes `Wave`) | low | `orchestrator` | sonnet | medium | ✅ `8551086` |
-| W87 | `docs/sprints/057-core-pipeline/task_scope.md` | modify (QA2-7: every `Ola` heading and mention becomes `Wave`) | low | `orchestrator` | sonnet | medium | ✅ `3f4eb0a` |
-| W88 | `tests/test_fix_route_wording.py` | create (convergence rule 3 for the QA1-2 family: every line of `agents.md`, `agents/*.md`, `rules/*.md`, `workflows/*.md`, `docs/standards/templates/*.md`, `docs/guides/*.md` and `memory_index.json` matching the grep pattern in the Wave G paragraph above also names `Repro: manual`; the claim covers exactly those files and that pattern; proved failing on each W78-W82 instance at `af071d9`) | medium | `implementer_agent` | sonnet | medium | ✅ `381b6cb` |
+| W77 | `tests/test_session_state.py` | modify (QA2-1: a test whose tip tracks the record, sits on `ai-sprint/059` with a subject that does not name the hotfix, run with `HEAD` on `hotfix/H-009`; it must fail when `session_state.py` reverts `on_branch` to `git_branch()`, proved by that mutation) | medium | `implementer_agent` | sonnet | medium | ✅ `237e208` |
+| W78 | `agents/implementer_agent.md` | modify (QA2-3: `:3` and `:20` name the `Repro: manual` route beside the paired test) | low | `agent_orchestrator` | sonnet | medium | ✅ `b9c1e9e` |
+| W79 | `agents/rule_validator.md` | modify (QA1-2 family: `:19` companion clause names the `Repro: manual` route) | low | `agent_orchestrator` | sonnet | medium | ✅ `6a5ad23` |
+| W80 | `memory_index.json` | modify (QA2-2: `:89` replaces "must be committed as refactor(/build(/chore(" with the `Repro: manual` route) | low | `governance_learner` | sonnet | medium | ✅ `9c1d7bb` |
+| W81 | `docs/standards/templates/IMPLEMENTATION_PLAN_TEMPLATE.md` | modify (QA1-2 family: `:43` a `fix(` unit names its paired test or its `Repro: manual` record) | low | `doc_orchestrator` | sonnet | medium | ✅ `5adfd58` |
+| W82 | `workflows/pipeline_workflow.md` | modify (QA1-2 family: `:24` companion clause names the `Repro: manual` route; `make verify` reported the step map current, so no regeneration) | low | `doc_orchestrator` | sonnet | medium | ✅ `c517e0d` |
+| W83 | `hooks/on_commit.py` | modify (QA2-4: the docstring parity claim is narrowed to the files staged when the hook runs; QA2-5: the exemption comment says documentation and configuration suffixes; `:1080` comment names the `Repro: manual` route) | low | `implementer_agent` | sonnet | medium | ✅ `c725b31` |
+| W84 | `scripts/_repro_grammar.py` | modify (QA2-5: module and `is_source_path` docstrings say the denylist holds documentation and `.yml`/`.yaml`/`.toml` configuration suffixes) | low | `implementer_agent` | sonnet | medium | ✅ `a0743b8` |
+| W85 | `tests/test_check_changelog_tags.py` | modify (QA2-6: two blank lines around the W70 test) | low | `implementer_agent` | sonnet | medium | ✅ `c210c4f` |
+| W86 | `docs/sprints/057-core-pipeline/agent_assignment.md` | modify (QA2-7: every `Ola` heading becomes `Wave`) | low | `orchestrator` | sonnet | medium | ✅ `008fd84` |
+| W87 | `docs/sprints/057-core-pipeline/task_scope.md` | modify (QA2-7: every `Ola` heading and mention becomes `Wave`) | low | `orchestrator` | sonnet | medium | ✅ `78f5c8c` |
+| W88 | `tests/test_fix_route_wording.py` | create (convergence rule 3 for the QA1-2 family: every line of `agents.md`, `agents/*.md`, `rules/*.md`, `workflows/*.md`, `docs/standards/templates/*.md`, `docs/guides/*.md` and `memory_index.json` matching the grep pattern in the Wave G paragraph above also names `Repro: manual`; the claim covers exactly those files and that pattern; proved failing on each W78-W82 instance at `c0419d8`) | medium | `implementer_agent` | sonnet | medium | ✅ `0bf4993` |
 
 Ordering: W78-W82 before W88 (the check is green only once every instance is fixed); W86 and W87 last among the sprint records.
 
@@ -166,10 +166,10 @@ QA Gate 1 round 3 emitted RECORD (testifying, S2) and closed QA2-1..QA2-7. Every
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| W89 | `tests/test_code_craft_gates.py` | modify (QA3-1: end-to-end tests in a scratch repository whose `commit-msg` hook runs `hooks/on_commit_msg.py`: `git add <source> && git commit -m "fix(...)"` and `git commit -a -m "fix(...)"` without a test or trailer are refused at commit time) | medium | `implementer_agent` | sonnet | medium | ✅ `10e59c5` |
-| W90 | `hooks/on_commit.py` | modify (QA3-1: `audit_regression_test` docstring names both callers — the PreToolUse guard sees the index before the command runs; the `commit-msg` hook sees the index git commits — and cites the W89 tests) | low | `implementer_agent` | sonnet | medium | ✅ `ac3f8e1` |
-| W91 | `tests/test_session_state.py` | modify (QA3-2: two blank lines around the W77 test; `-> None` on it) | low | `implementer_agent` | sonnet | medium | ✅ `2e8b31d` |
-| W92 | `docs/sprints/057-core-pipeline/task_scope.md` | modify (QA3-3: the W82 row drops "regenerated step map"; the W88 row points at the grep pattern in the Wave G paragraph) | low | `orchestrator` | sonnet | medium | ✅ `319a3bf` |
+| W89 | `tests/test_code_craft_gates.py` | modify (QA3-1: end-to-end tests in a scratch repository whose `commit-msg` hook runs `hooks/on_commit_msg.py`: `git add <source> && git commit -m "fix(...)"` and `git commit -a -m "fix(...)"` without a test or trailer are refused at commit time) | medium | `implementer_agent` | sonnet | medium | ✅ `a81842f` |
+| W90 | `hooks/on_commit.py` | modify (QA3-1: `audit_regression_test` docstring names both callers — the PreToolUse guard sees the index before the command runs; the `commit-msg` hook sees the index git commits — and cites the W89 tests) | low | `implementer_agent` | sonnet | medium | ✅ `07d5402` |
+| W91 | `tests/test_session_state.py` | modify (QA3-2: two blank lines around the W77 test; `-> None` on it) | low | `implementer_agent` | sonnet | medium | ✅ `c5aa2a8` |
+| W92 | `docs/sprints/057-core-pipeline/task_scope.md` | modify (QA3-3: the W82 row drops "regenerated step map"; the W88 row points at the grep pattern in the Wave G paragraph) | low | `orchestrator` | sonnet | medium | ✅ `1cbfb17` |
 
 Ordering: W89 before W90 (the docstring cites the tests).
 
@@ -180,8 +180,8 @@ QA Gate 1 round 4 emitted RECORD (testifying, S2) and closed QA3-1..QA3-3. `RA-1
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| W93 | `hooks/on_commit.py` | modify (QA4-1: `_run_commit_message_guards` docstring states that `hooks/on_commit_msg.py` covers terminal and IDE commits, instead of "needs a `commit-msg` hook") | low | `implementer_agent` | sonnet | medium | ✅ `383dfb7` |
-| W94 | `tests/test_code_craft_gates.py` | modify (QA4-2: the W89 tests run git with `GIT_CONFIG_GLOBAL` set to an empty file and `GIT_CONFIG_NOSYSTEM=1`, proved by a global `core.hooksPath` that fails them before and not after; QA4-3: Google-style docstrings on `_install_commit_msg_hook` and `_shell`) | low | `implementer_agent` | sonnet | medium | ✅ `aab9a82` |
+| W93 | `hooks/on_commit.py` | modify (QA4-1: `_run_commit_message_guards` docstring states that `hooks/on_commit_msg.py` covers terminal and IDE commits, instead of "needs a `commit-msg` hook") | low | `implementer_agent` | sonnet | medium | ✅ `152d21c` |
+| W94 | `tests/test_code_craft_gates.py` | modify (QA4-2: the W89 tests run git with `GIT_CONFIG_GLOBAL` set to an empty file and `GIT_CONFIG_NOSYSTEM=1`, proved by a global `core.hooksPath` that fails them before and not after; QA4-3: Google-style docstrings on `_install_commit_msg_hook` and `_shell`) | low | `implementer_agent` | sonnet | medium | ✅ `840ecbe` |
 
 
 ### Wave J — Gate 1 round 5 record remediation (QA5-1..QA5-2, added by human decision 2026-10-26)
@@ -190,11 +190,11 @@ QA Gate 1 round 5 emitted RECORD (testifying, S2). QA5-1 is the fourth finding o
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| W95 | `hooks/on_commit_msg.py` | modify (QA5-1 gap: run `audit_task_scope_precondition`, so terminal and IDE sprint commits outside the sprint directory need `task_scope.md`; test `tests/test_code_craft_gates.py`) | high | `implementer_agent` | sonnet | medium | ✅ `7e77521` |
-| W96 | `hooks/on_commit.py` | modify (QA5-1: `MESSAGE_AUDITS`, the `(audit, log code)` pairs of Guards 3-5, iterated by `_run_commit_message_guards`; its docstring states Guards 2-5 and both paths) | medium | `implementer_agent` | sonnet | medium | ✅ `d288709` |
-| W97 | `hooks/on_commit_msg.py` | modify (QA5-1: iterate `MESSAGE_AUDITS` instead of naming audits) | medium | `implementer_agent` | sonnet | medium | ✅ `508a815` |
-| W98 | `tests/test_code_craft_gates.py` | modify (convergence rule 3: every module-level `audit_*` function of `hooks/on_commit.py` whose parameters are exactly `(message, staged)` is in `MESSAGE_AUDITS`, and `hooks/on_commit_msg.py` imports no `audit_*` name; the claim covers exactly those two properties) | medium | `implementer_agent` | sonnet | medium | ✅ `015a304` |
-| W99 | `tests/test_code_craft_gates.py` | modify (QA5-2: the W89 isolation also removes `GIT_CONFIG_COUNT` and `GIT_CONFIG_PARAMETERS`, proved by an injected `core.hooksPath` that fails the tests before and not after) | low | `implementer_agent` | sonnet | medium | ✅ `0580064` |
+| W95 | `hooks/on_commit_msg.py` | modify (QA5-1 gap: run `audit_task_scope_precondition`, so terminal and IDE sprint commits outside the sprint directory need `task_scope.md`; test `tests/test_code_craft_gates.py`) | high | `implementer_agent` | sonnet | medium | ✅ `bdc817c` |
+| W96 | `hooks/on_commit.py` | modify (QA5-1: `MESSAGE_AUDITS`, the `(audit, log code)` pairs of Guards 3-5, iterated by `_run_commit_message_guards`; its docstring states Guards 2-5 and both paths) | medium | `implementer_agent` | sonnet | medium | ✅ `337da98` |
+| W97 | `hooks/on_commit_msg.py` | modify (QA5-1: iterate `MESSAGE_AUDITS` instead of naming audits) | medium | `implementer_agent` | sonnet | medium | ✅ `6bd3a38` |
+| W98 | `tests/test_code_craft_gates.py` | modify (convergence rule 3: every module-level `audit_*` function of `hooks/on_commit.py` whose parameters are exactly `(message, staged)` is in `MESSAGE_AUDITS`, and `hooks/on_commit_msg.py` imports no `audit_*` name; the claim covers exactly those two properties) | medium | `implementer_agent` | sonnet | medium | ✅ `19920cd` |
+| W99 | `tests/test_code_craft_gates.py` | modify (QA5-2: the W89 isolation also removes `GIT_CONFIG_COUNT` and `GIT_CONFIG_PARAMETERS`, proved by an injected `core.hooksPath` that fails the tests before and not after) | low | `implementer_agent` | sonnet | medium | ✅ `4674292` |
 
 Ordering: W95 before W96 (the W96 docstring states that the `commit-msg` hook runs Guard 5); W96 before W97 and W98 (both read `MESSAGE_AUDITS`); W98 before W99 (same subject).
 
@@ -205,10 +205,10 @@ QA Gate 1 round 6 emitted RECORD (testifying, S3) and closed QA5-1 and QA5-2. Hu
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| W100 | `hooks/on_commit.py` | modify (QA6-1: the `MESSAGE_AUDITS` comment and the `_run_commit_message_guards` docstring drop the unchecked guard ranges and name the claim W98 checks — every `audit_*(message, staged)` function of the module; the telemetry code is the one the PreToolUse guard logs, while `hooks/on_commit_msg.py` logs `MESSAGE_GATE_VIOLATION`; E302 before `def main():`) | low | `implementer_agent` | sonnet | medium | ✅ `77f34fe` |
-| W101 | `CONTRIBUTING.md` | modify (QA6-2: `:8` and `:10` state that the message gates run in the PreToolUse guard and in the `commit-msg` hook `hooks/on_commit_msg.py`, so terminal and IDE commits are covered; `:11` says the `Repro: manual` route needs no staged test) | low | `doc_orchestrator` | sonnet | medium | ✅ `cae29a7` |
-| W102 | `tests/test_code_craft_gates.py` | modify (round 6 note: the W95 tests assert the refusal names `task_scope.md`, with type hints and docstrings) | low | `implementer_agent` | sonnet | medium | ✅ `6cbde0a` |
-| W103 | `tests/test_code_craft_gates.py` | modify (QA7-1, Gate 1 round 7 RECORD S3: the section header drops "Guard 5"; a one-line comment, reviewed in Gate 2's range without a further Gate 1 round, by the human decision to proceed to Gate 2 after round 7) | low | `implementer_agent` | sonnet | medium | ✅ `c48bc3c` |
+| W100 | `hooks/on_commit.py` | modify (QA6-1: the `MESSAGE_AUDITS` comment and the `_run_commit_message_guards` docstring drop the unchecked guard ranges and name the claim W98 checks — every `audit_*(message, staged)` function of the module; the telemetry code is the one the PreToolUse guard logs, while `hooks/on_commit_msg.py` logs `MESSAGE_GATE_VIOLATION`; E302 before `def main():`) | low | `implementer_agent` | sonnet | medium | ✅ `7516c85` |
+| W101 | `CONTRIBUTING.md` | modify (QA6-2: `:8` and `:10` state that the message gates run in the PreToolUse guard and in the `commit-msg` hook `hooks/on_commit_msg.py`, so terminal and IDE commits are covered; `:11` says the `Repro: manual` route needs no staged test) | low | `doc_orchestrator` | sonnet | medium | ✅ `6294c19` |
+| W102 | `tests/test_code_craft_gates.py` | modify (round 6 note: the W95 tests assert the refusal names `task_scope.md`, with type hints and docstrings) | low | `implementer_agent` | sonnet | medium | ✅ `a23fb2d` |
+| W103 | `tests/test_code_craft_gates.py` | modify (QA7-1, Gate 1 round 7 RECORD S3: the section header drops "Guard 5"; a one-line comment, reviewed in Gate 2's range without a further Gate 1 round, by the human decision to proceed to Gate 2 after round 7) | low | `implementer_agent` | sonnet | medium | ✅ `d12820f` |
 
 ### Wave L — closeout audit finding A1 (added by human decision 2026-10-27)
 
@@ -216,8 +216,8 @@ QA Gate 1 round 6 emitted RECORD (testifying, S3) and closed QA5-1 and QA5-2. Hu
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| W104 | `agents/qa_agent.md` | modify (A1: `:17` `verdict_routing` and `:22` `final_message_register` add Severity, the highest S0-S3 of the round or `none`, per `rules/qa_and_testing.md` §4) | low | `agent_orchestrator` | sonnet | medium | ✅ `58afa46` |
-| W105 | `agents/tester_agent.md` | modify (A1: same two lines for Gate 2) | low | `agent_orchestrator` | sonnet | medium | ✅ `aba5ca9` |
+| W104 | `agents/qa_agent.md` | modify (A1: `:17` `verdict_routing` and `:22` `final_message_register` add Severity, the highest S0-S3 of the round or `none`, per `rules/qa_and_testing.md` §4) | low | `agent_orchestrator` | sonnet | medium | ✅ `157fd7c` |
+| W105 | `agents/tester_agent.md` | modify (A1: same two lines for Gate 2) | low | `agent_orchestrator` | sonnet | medium | ✅ `5dc49aa` |
 
 ### Wave M — Gate 1 round 8 remediation (QA8-1..QA8-3, added by human decision 2026-10-27 to fix every finding)
 
@@ -225,23 +225,23 @@ QA Gate 1 round 8 emitted REJECTED (instructing, S2). QA8-1 is the second occurr
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| W106 | `agents/orchestrator.md` | modify (QA8-1: `:19` `gate_transcription` names the Severity cell, the highest S0-S3 of the round or `none`) | low | `agent_orchestrator` | sonnet | medium | ✅ `5650e98` |
-| W107 | `tests/test_gate_row_wording.py` | create (convergence rule 3 for the A1 family: every line of the scanned governance files that names both `Verdict` and `Class` and speaks of a row, register, transcription or the `Gate`/`Round` header also names `Severity`; must fail at the parent of W106) | low | `implementer_agent` | sonnet | medium | ✅ `7b1cee3` |
-| W108 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify (QA8-3: the `KI-056-3` row cites H-008 for its `git-sync-agent` half, as `c3cfdfe` (PR #92 squash on `main`; the hotfix branch commit `f98f4d2` is not reachable from the sprint branch)) | low | `doc_orchestrator` | sonnet | medium | ✅ `6b72d49` |
-| W109 | `CHANGELOG.md` | modify (QA8-2: `[Unreleased]` cites wave L, wave M and every later close commit, and replaces the "closed at round 7" claim with a pointer to the `SPRINT_LOG.md` gate table, which holds every round; QA9-1 corrected this wording) | low | `doc_orchestrator` | sonnet | medium | ✅ `cfe2330` |
+| W106 | `agents/orchestrator.md` | modify (QA8-1: `:19` `gate_transcription` names the Severity cell, the highest S0-S3 of the round or `none`) | low | `agent_orchestrator` | sonnet | medium | ✅ `e87e67b` |
+| W107 | `tests/test_gate_row_wording.py` | create (convergence rule 3 for the A1 family: every line of the scanned governance files that names both `Verdict` and `Class` and speaks of a row, register, transcription or the `Gate`/`Round` header also names `Severity`; must fail at the parent of W106) | low | `implementer_agent` | sonnet | medium | ✅ `e59bec8` |
+| W108 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify (QA8-3: the `KI-056-3` row cites H-008 for its `git-sync-agent` half, as `ab13d29` (PR #92 squash on `main`; the hotfix branch commit `4e29f84` is not reachable from the sprint branch)) | low | `doc_orchestrator` | sonnet | medium | ✅ `770904c` |
+| W109 | `CHANGELOG.md` | modify (QA8-2: `[Unreleased]` cites wave L, wave M and every later close commit, and replaces the "closed at round 7" claim with a pointer to the `SPRINT_LOG.md` gate table, which holds every round; QA9-1 corrected this wording) | low | `doc_orchestrator` | sonnet | medium | ✅ `49465c9` |
 
 ### Wave N — Gate 1 round 9 record remediation (QA9-3, added by human decision 2026-10-28)
 
-QA Gate 1 round 9 emitted RECORD (testifying, S3) and closed QA8-1..QA8-3; QA9-1 and QA9-2 were record text, corrected in `931cc1b`. Human decision 2026-10-28: fix all four QA9-3 lines, extend W107's check to the phrasing they use, then a short Gate 1 round 10 over the wave N diff.
+QA Gate 1 round 9 emitted RECORD (testifying, S3) and closed QA8-1..QA8-3; QA9-1 and QA9-2 were record text, corrected in `8b0ddca`. Human decision 2026-10-28: fix all four QA9-3 lines, extend W107's check to the phrasing they use, then a short Gate 1 round 10 over the wave N diff.
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| W110 | `docs/guides/MODEL_TIER_TRIAL_GUIDE.md` | modify (QA9-3: `:99` the recording row adds the severity S0-S3 per finding) | low | `doc_orchestrator` | sonnet | medium | ✅ `e10bb76` |
-| W111 | `agents/qa_agent.md` | modify (QA9-3: `:3` description names the severity beside the class) | low | `agent_orchestrator` | sonnet | medium | ✅ `571ebdf` |
-| W112 | `agents/tester_agent.md` | modify (QA9-3: `:3` description names the severity beside the class) | low | `agent_orchestrator` | sonnet | medium | ✅ `5beb03f` |
-| W113 | `agents.md` | modify (QA9-3: `RA-17` names the per-finding severity S0-S3 beside the class, pointing to `rules/qa_and_testing.md` §4) | medium | `rule_validator` | sonnet | medium | ✅ `c1b13ea` |
-| W114 | `tests/test_gate_row_wording.py` | modify (QA9-3: a second pattern, a line stating `RECORD` followed by "plus class" or "with class", must also name severity; fails before W110-W113) | low | `implementer_agent` | sonnet | medium | ✅ `c9ba694` |
-| W115 | `CHANGELOG.md` | modify (`[Unreleased]` cites wave N and the close commits since `cfe2330`) | low | `doc_orchestrator` | sonnet | medium | ✅ `6184b35` |
+| W110 | `docs/guides/MODEL_TIER_TRIAL_GUIDE.md` | modify (QA9-3: `:99` the recording row adds the severity S0-S3 per finding) | low | `doc_orchestrator` | sonnet | medium | ✅ `7e779ac` |
+| W111 | `agents/qa_agent.md` | modify (QA9-3: `:3` description names the severity beside the class) | low | `agent_orchestrator` | sonnet | medium | ✅ `39107c3` |
+| W112 | `agents/tester_agent.md` | modify (QA9-3: `:3` description names the severity beside the class) | low | `agent_orchestrator` | sonnet | medium | ✅ `ca8bcc3` |
+| W113 | `agents.md` | modify (QA9-3: `RA-17` names the per-finding severity S0-S3 beside the class, pointing to `rules/qa_and_testing.md` §4) | medium | `rule_validator` | sonnet | medium | ✅ `ff79566` |
+| W114 | `tests/test_gate_row_wording.py` | modify (QA9-3: a second pattern, a line stating `RECORD` followed by "plus class" or "with class", must also name severity; fails before W110-W113) | low | `implementer_agent` | sonnet | medium | ✅ `03da667` |
+| W115 | `CHANGELOG.md` | modify (`[Unreleased]` cites wave N and the close commits since `49465c9`) | low | `doc_orchestrator` | sonnet | medium | ✅ `9d3d80f` |
 
 ---
 
@@ -279,7 +279,7 @@ Cross-subject ordering:
 
 | Unit | Paired test | Repro basis |
 | :--- | :--- | :--- |
-| W10 | `tests/test_session_state.py` | Test fails at `5851b18`; SHA in `Repro:` trailer. |
+| W10 | `tests/test_session_state.py` | Test fails at `93bdf1a`; SHA in `Repro:` trailer. |
 | W12 | `tests/test_session_state.py` | Same. |
 | W13 | `tests/test_session_end_hook.py` | Same. |
 | W14 | `tests/test_verify_py_compile.py` | Same. |

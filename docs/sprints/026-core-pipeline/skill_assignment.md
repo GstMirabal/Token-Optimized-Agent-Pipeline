@@ -1,7 +1,7 @@
 # Skill Assignment — Sprint 026 (`tool-portability`)
 
 Phase 4.2 of `workflows/pipeline_workflow.md`. Implementation Plan committed at
-`c07bc46` (`docs/sprints/026-core-pipeline/IMPLEMENTATION_PLAN.md`).
+`c0efb95` (`docs/sprints/026-core-pipeline/IMPLEMENTATION_PLAN.md`).
 
 A tool that was considered and rejected is a decision, a tool that was never
 seen is a gap. Both halves are recorded below.
@@ -92,9 +92,9 @@ invoked as designed.
 | `env-shielding-auditor` | `A2` | Wrong mechanism. Its only declared invoker is `workflows/standardization_workflow.md` Phase 5.2 (`shield_gate`), a one-time onboarding scan before artifacts enter git — not a live commit guard. `A2` tests a real commit against the actual pre-commit hook, `hooks/on_commit.py`, whose own `audit_secret_shielding()` / `DOCKERFILE_SECRET` pattern is what `F-023-S4` measured and what the plan requires (`ENV` with quoted value). Invoking a skill that never runs at commit time would test the wrong guard. |
 | `mcp-registry` | `P4` | Governs adding/approving a **new** external MCP server, human-gated (`registry.json` §Security). `P4` performs a format transform of already-approved entries from `claude/mcp.json` into `.cursor/mcp.json` — no new server is registered, so the human-approval gate this skill exists to enforce does not apply. |
 | `autoskills-3rd` | Priority-2 escalation, generally | Not escalated to. Priority 1 (`manifest_skills.json`) already resolved every unit in §2 without a gap; provisioning `node_modules/` (`pnpm install --dir skills/autoskills-3rd`) for a scan that manifest coverage already answered would violate `agents.md §2 token_saver`. |
-| `compliance-checker` | Governance edits (`P1`, `P5.2`, `P7`) | Its governance-violation scan is a Phase 1 (Planning) instrument, applied before the plan reaches its `c07bc46` commit. Phase 4.2 resolves tools against an already-approved plan; re-running a plan-review skill here would be re-litigating Phase 1, not assigning tools. |
+| `compliance-checker` | Governance edits (`P1`, `P5.2`, `P7`) | Its governance-violation scan is a Phase 1 (Planning) instrument, applied before the plan reaches its `c0efb95` commit. Phase 4.2 resolves tools against an already-approved plan; re-running a plan-review skill here would be re-litigating Phase 1, not assigning tools. |
 | `token-saver-auditor` | The plan's own token cost | Same reasoning: a Phase 1 instrument for auditing the plan/implementation cost, already exercised (or not) before this plan was committed. Not re-invoked at Phase 4.2. |
-| `topology-scaffolder` | `docs/sprints/026-core-pipeline/` | No topology to scaffold — the directory and `IMPLEMENTATION_PLAN.md` already exist, committed at `c07bc46`. |
+| `topology-scaffolder` | `docs/sprints/026-core-pipeline/` | No topology to scaffold — the directory and `IMPLEMENTATION_PLAN.md` already exist, committed at `c0efb95`. |
 | `graphify` | General discovery across ~30 single-file units | Every unit in this plan is scoped to one physical file (`jurisdictional_lock`), enumerated line-by-line in `## Work` and `Design §D2`. Targeted reads (used throughout this assignment, per `agents.md §2 token_saver`) cost less than building or querying a knowledge graph for 30 already-named files. Same reasoning as Sprint 025's `skill_assignment.md`. |
 | `skillopt` | — | Governs SkillOpt prompt training; no unit touches skill prompts. |
 | `contract-writer` | — | No API contracts: the sprint's `Context` records the human decision "no calls to the Anthropic API," and no other API surface is created. |

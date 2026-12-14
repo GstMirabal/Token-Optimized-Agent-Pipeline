@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 028 — `self-improvement-unblock`
 
 **Canonical path**: `docs/sprints/028-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/028` · **Base**: `main` at `0a175a2`
+**Branch**: `ai-sprint/028` · **Base**: `main` at `022e86f`
 **Status**: `APPROVED` (Phase 5 Human OK 2026-08-25 — *"si"*)
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -30,7 +30,7 @@
 | `F-021-A2` | **Fuera** — rediseño del role-map implementer; no se resuelve dando destino a agentes |
 | `F-026-A2` | **Parcial / fuera** — dormancia de `tier_escalation`; el apéndice 028 recomienda **no** crear un agente selector de modelo; ampliar el charter de `token_economy_agent` ya ocurrió en 022/026. Un gate determinista de tier en Phase 4.3 es candidato para 030, no bloqueante aquí |
 
-**Mediciones contra `0a175a2` (reproducidas en esta sesión):**
+**Mediciones contra `022e86f` (reproducidas en esta sesión):**
 
 | Hecho | Comando / observación |
 | :--- | :--- |
@@ -142,7 +142,7 @@ Una fila = un commit atómico (`RA-08`) con **un fichero sujeto** (`jurisdiction
 **Operaciones:**
 
 - **P1** — Aceptar ruta de perfil externa; resolver `agents/`, `skills/`, `rules/` del perfil vía symlink al host `.claude/`; rechazar perfil externo en modo núcleo (igual que hoy). Done: `install.py --help` documenta el flag; install desde fixture tmp con perfil fuera del submódulo enlaza ≥1 agente.
-- **P1.1** — Test que falle en `0a175a2` (solo `profiles/<name>` interno) y pase tras P1 con directorio temporal como perfil.
+- **P1.1** — Test que falle en `022e86f` (solo `profiles/<name>` interno) y pase tras P1 con directorio temporal como perfil.
 - **P2** — En `§3 topological_order` y `RA-15`: nombrar convención de ruta (`--profile-path`) en lugar de *"private location"* sin dirección. Done: un host puede seguir el doc sin inferir.
 - **P2.1** — Segundo bloque Installation con `--profile-path` apuntando al ejemplo ilustrativo.
 
@@ -242,7 +242,7 @@ Detener y revertir la rama si:
 | :--- | :--- |
 | **Approved by** | Gustavo |
 | **Date** | 2026-08-25 |
-| **Plan commit at approval** | `e52e2b6` |
+| **Plan commit at approval** | `409247e` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 es una autorización humana única y atendida. NO debe envolverse en `/loop` desatendido.*

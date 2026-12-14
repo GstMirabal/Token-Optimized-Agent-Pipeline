@@ -10,16 +10,16 @@ of what was written, never whether the phase responsible for it ran.
 
 | Phase | Artifact it must leave | Status |
 | :--- | :--- | :--- |
-| 1 · Planning | `IMPLEMENTATION_PLAN.md` | ✅ this directory, `30d2fa6` |
+| 1 · Planning | `IMPLEMENTATION_PLAN.md` | ✅ this directory, `09edaf3` |
 | 2 · Environment | `venv_skillopt/` present, `installed.lock` read | ✅ verified, `requirements-core.txt` |
-| 3 · Roadmap Drafting | `docs/roadmaps/core/pipeline/024-close-machinery-verdicts.md` + branch `ai-sprint/024` | ✅ `30d2fa6`, `RA-12` |
+| 3 · Roadmap Drafting | `docs/roadmaps/core/pipeline/024-close-machinery-verdicts.md` + branch `ai-sprint/024` | ✅ `09edaf3`, `RA-12` |
 | 4.1 · Agent Assignment | `agent_assignment.md` | ✅ this directory |
 | 4.2 · Skill Assignment | `skill_assignment.md` | ✅ this directory |
 | 4.3 · Rule Audit | `task_scope.md` | ✅ this directory |
 | 5 · Approval Gate | Human authorisation, attended | ✅ granted before execution; re-granted for the commit-5 scope change |
-| 6 · Execution | 5 atomic commits on `ai-sprint/024` (`RA-08`) | ✅ `30d2fa6` → commit `5` |
+| 6 · Execution | 5 atomic commits on `ai-sprint/024` (`RA-08`) | ✅ `09edaf3` → commit `5` |
 | 7 · Quality Gate | `make verify` green | ✅ 127 tests, installer sandbox, nucleus self-bridge, reference integrity |
-| 8 · Closeout | `CHANGELOG.md` `[Unreleased]`, roadmap sealed, anchor synced | ✅ `abc0ec2` + commit `5` |
+| 8 · Closeout | `CHANGELOG.md` `[Unreleased]`, roadmap sealed, anchor synced | ✅ `127b72f` + commit `5` |
 
 ## Gate rounds
 

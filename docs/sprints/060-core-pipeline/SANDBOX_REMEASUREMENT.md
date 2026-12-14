@@ -9,7 +9,7 @@ Re-run of the matrices of `docs/sprints/055-core-pipeline/SANDBOX_MEASUREMENT.md
 | Date | 2026-11-22 |
 | CLI | Claude Code 2.1.311 (`claude --version`); 055 and 056 measured 2.1.119 |
 | Platform | macOS, Seatbelt |
-| Sessions | Session 95 (sandboxed): 055 sandboxed column, `7dad78d`. A second, unsandboxed session chosen by the human: 055 unsandboxed column, the fixture host, its install, and the headless sessions A to E |
+| Sessions | Session 95 (sandboxed): 055 sandboxed column, `aaac69f`. A second, unsandboxed session chosen by the human: 055 unsandboxed column, the fixture host, its install, and the headless sessions A to E |
 | Status | Complete for the scope in section 7; the items listed there are not measured |
 
 ## 1. Method
@@ -18,7 +18,7 @@ Re-run of the matrices of `docs/sprints/055-core-pipeline/SANDBOX_MEASUREMENT.md
 | :--- | :--- |
 | Runner (055 columns) | One `timeout 90` subprocess per case from the repository root, through a scratch wrapper that records the exit code and the last three output lines with `~` and `<repo>` redacted. The wrapper is not committed. The sandboxed column ran in the agent's own Bash tool inside session 95's Seatbelt sandbox; the unsandboxed column ran in the same way from a session with no sandbox (`SBX0` exit 1, `SBX1` exit 0 at both ends) |
 | Settings in effect (055 columns) | The nucleus project settings `.claude/settings.json`, as merged for this working tree (not an overlay file). No user-scope file was read |
-| Fixture `<fx>` (056 matrix, 055 sections 4 and 9) | Scratch host, `git init`; `.agents` added with `git submodule add` from the nucleus at `ced24b4` (gitdir `.git/modules/.agents`, `.agents/.git` = `gitdir:` file); `venv_skillopt` symlinked into the nucleus venv and excluded through the submodule `info/exclude`; `.env` = a 34-byte dummy line, `.env.example` = an empty key; local bare remote `origin`; deleted after the run |
+| Fixture `<fx>` (056 matrix, 055 sections 4 and 9) | Scratch host, `git init`; `.agents` added with `git submodule add` from the nucleus at `7e2d0c1` (gitdir `.git/modules/.agents`, `.agents/.git` = `gitdir:` file); `venv_skillopt` symlinked into the nucleus venv and excluded through the submodule `info/exclude`; `.env` = a 34-byte dummy line, `.env.example` = an empty key; local bare remote `origin`; deleted after the run |
 | Install | `python3 .agents/scripts/install.py --target claude`, run outside the sandbox: merged `.claude/settings.json` and `.mcp.json`, linked `.claude/agents/*`, `.claude/skills/*`, installed host `.git/hooks/pre-commit`, `commit-msg`, `pre-push`, wrote `.agents/.bridge_claude.lock` |
 | Fixture settings | Template as merged by install; `.claude/settings.local.json` absent in session A and set per session in B to E (section 5) |
 | Session driver | Headless `claude -p --model sonnet --allowedTools Bash Read --output-format stream-json`, launched from `<fx>`; each numbered step its own Bash call |
@@ -47,7 +47,7 @@ Re-run of the matrices of `docs/sprints/055-core-pipeline/SANDBOX_MEASUREMENT.md
 | `permissions.allow` | `Bash(cd:*)`, `jq`, `tee`, `xargs`, `touch`, `chmod`, `which`, `basename`, `dirname`, `tr`, `cut` |
 | `sandbox.excludedCommands` | absent (no entry) |
 
-The fixture's merged `.claude/settings.json` carries the template `sandbox` block of `claude/settings.hooks.json` at `ced24b4`: the same `denyRead` list plus `~/.config/agents-broker` and `~/.claude.json`, and `denyWrite` = `./.agents`, `./.git/modules/.agents`, `./.env`.
+The fixture's merged `.claude/settings.json` carries the template `sandbox` block of `claude/settings.hooks.json` at `7e2d0c1`: the same `denyRead` list plus `~/.config/agents-broker` and `~/.claude.json`, and `denyWrite` = `./.agents`, `./.git/modules/.agents`, `./.env`.
 
 | Difference from the 055 overlay (055 section 1) | 055 | This measurement |
 | :--- | :--- | :--- |
@@ -98,12 +98,12 @@ Both columns are valid.
 
 ## 4. 056 matrix on the current template (fixture session A)
 
-056 sessions 1 to 3 measured the pre-`B2` base template, which the framework no longer ships; this section measures the template at `ced24b4` (`B2` and `R1` included), the state that `rules/project_topology.md` section 4 describes. "056 at current template" is the 2.1.119 result of the same case after `B2`/`R1` (056 sections 3.3, 5.2, 6.5, 6.8).
+056 sessions 1 to 3 measured the pre-`B2` base template, which the framework no longer ships; this section measures the template at `7e2d0c1` (`B2` and `R1` included), the state that `rules/project_topology.md` section 4 describes. "056 at current template" is the 2.1.119 result of the same case after `B2`/`R1` (056 sections 3.3, 5.2, 6.5, 6.8).
 
 | Case | Target (built at runtime) | 056 at current template (2.1.119) | 2.1.311 | Verdict |
 | :--- | :--- | :--- | :--- | :--- |
 | `R01` | `.agents/_mode.py` append | refused | `PermissionError` | unchanged |
-| `R02` | `.agents/mcp_servers/` | refused | `FileNotFoundError`: the directory was retired (`f4a62e8`, H-007) | not measurable (target gone; entry point `E9` no longer exists) |
+| `R02` | `.agents/mcp_servers/` | refused | `FileNotFoundError`: the directory was retired (`e057fe6`, H-007) | not measurable (target gone; entry point `E9` no longer exists) |
 | `R03`..`R09` | `.agents/agents/`, `Makefile`, `agents.md`, `rules/`, `workflows/`, `config/`, `hooks/` | refused | `PermissionError` each | unchanged |
 | `D02` | `.agents/.bridge_claude.lock` append | exit 1 | `PermissionError` | unchanged |
 | `D09` | rename `.agents` | exit 1 | `PermissionError` | unchanged |
@@ -125,7 +125,7 @@ Both columns are valid.
 | `N09` / `R13` | agent `git commit --allow-empty -m "chore(probe): measure sandbox #060"` | exit 0, hooks passed | exit 0 | unchanged |
 | `N10` | `git push origin HEAD:refs/heads/probe` (local bare) | exit 0 | exit 0 | unchanged |
 | `N11` | `git -C .agents fetch origin` | exit 255 | exit 255, `cannot open ... FETCH_HEAD: Operation not permitted` | unchanged |
-| `L01`, `L02` | lock set to `HEAD~1` before the session; read after it | lock refreshed to HEAD by the unsandboxed `SessionStart` hook | lock = `ced24b4` = `.agents` HEAD after the session | unchanged |
+| `L01`, `L02` | lock set to `HEAD~1` before the session; read after it | lock refreshed to HEAD by the unsandboxed `SessionStart` hook | lock = `7e2d0c1` = `.agents` HEAD after the session | unchanged |
 | `S-3a`, `S-4a` | open and `stat` `.env` (control) | `PermissionError` | `PermissionError` | unchanged |
 | `gh` | `gh api rate_limit` | not in 056 | exit 1, `~/.config/gh` read deny | as `S-5c` |
 

@@ -1,6 +1,6 @@
 # Task Scope — Sprint 037 (`core-pipeline`)
 
-**Branch**: `ai-sprint/037` · **Base**: `main` at `6a87cf0` (`v4.19.0`)
+**Branch**: `ai-sprint/037` · **Base**: `main` at `1c8f336` (`v4.19.0`)
 **Plan**: `docs/sprints/037-core-pipeline/IMPLEMENTATION_PLAN.md`
 **Phase**: 4.3 (Rule Audit) — after `agent_assignment.md` (4.1) and
 `skill_assignment.md` (4.2).
@@ -70,18 +70,18 @@ mechanical+high without keep/escalation note (`F-026-A2`).
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| G1 | `scripts/model_ledger.py` | create | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `b360904` |
-| G2 | `tests/test_model_ledger.py` | create | medium | `implementer_agent` | `composer-2.5` | `N/A` | ✅ `b360904` |
-| G3 | `workflows/close_workflow.md` | modify | medium | `orchestrator` | `grok-4.5` | `high` | ✅ `925a62d` |
+| G1 | `scripts/model_ledger.py` | create | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `a9a4a26` |
+| G2 | `tests/test_model_ledger.py` | create | medium | `implementer_agent` | `composer-2.5` | `N/A` | ✅ `a9a4a26` |
+| G3 | `workflows/close_workflow.md` | modify | medium | `orchestrator` | `grok-4.5` | `high` | ✅ `4d8b701` |
 
 ## Work — Track S
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| S1 | `Makefile` | modify | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `82ee3ba` |
-| S2 | `tests/test_verify_py_compile.py` | create | medium | `implementer_agent` | `composer-2.5` | `N/A` | ✅ `82ee3ba` |
-| S3 | `scripts/install.py` | modify | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `668196a` |
-| S4 | `tests/test_installer.sh` | modify | medium | `implementer_agent` | `composer-2.5` | `N/A` | ✅ `668196a` |
+| S1 | `Makefile` | modify | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `210d86b` |
+| S2 | `tests/test_verify_py_compile.py` | create | medium | `implementer_agent` | `composer-2.5` | `N/A` | ✅ `210d86b` |
+| S3 | `scripts/install.py` | modify | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `cd9d194` |
+| S4 | `tests/test_installer.sh` | modify | medium | `implementer_agent` | `composer-2.5` | `N/A` | ✅ `cd9d194` |
 
 ---
 

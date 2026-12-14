@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 045 — nucleus-ruleset-mechanism-audit
 
 **Canonical path**: `docs/sprints/045-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/045` · **Base**: `main` at `e0189a360d927d7200bb33d175f002dc0dec7b8a`
+**Branch**: `ai-sprint/045` · **Base**: `main` at `a63c99e1760a1efbd7b0f4a9d120d7424572de95`
 **Status**: `DRAFT` → `APPROVED` → `EXECUTING` → `CLOSED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -29,7 +29,7 @@ obsolescencia. Los controles deterministas existentes verifican **forma**, no **
 | `scripts/map_workflows.py` → `WORKFLOWS_STEP_MAP_GUIDE.md` | Cada paso de workflow mapeado; marca `?` los verbos no clasificables | Si un paso `?` es genuinamente ambiguo o simplemente mal redactado |
 | `skills/topology-monitor/scripts/legacy_app_auditor.py` | Three-File Skill Standard | Si la skill sigue siendo invocada por algo |
 
-Reproducción del tamaño del corpus (baseline, ejecutado en `e0189a3`):
+Reproducción del tamaño del corpus (baseline, ejecutado en `a63c99e`):
 
 | Figura | Comando | Valor observado |
 | :--- | :--- | :--- |
@@ -166,7 +166,7 @@ conjunto de veredictos `OBSOLETA`/`MEJORAR`, no una rotura de código.
 | :--- | :--- |
 | `test -f docs/audits/NUCLEUS_AUDIT_SYNTHESIS-045.md` | **Yes** — el informe no existe; crearlo es el entregable |
 | Cada `RA-NN` de `agents.md` aparece clasificado en `NUCLEUS_RULESET_AUDIT_REPORT-045.md` | **Yes** — no hay informe todavía |
-| `make verify` | **No** — verde en `e0189a3`; baseline a proteger, el sprint no debe romperlo |
+| `make verify` | **No** — verde en `a63c99e`; baseline a proteger, el sprint no debe romperlo |
 | `python3 scripts/verify_references.py` | **No** — pasa; el informe lee su salida, no la altera |
 
 ---
@@ -222,7 +222,7 @@ conjunto de veredictos `OBSOLETA`/`MEJORAR`, no una rotura de código.
 
 Se detiene y revierte el sprint si, **antes** de cerrar la primera unidad, se observa cualquiera de:
 
-1. `make verify` sale distinto de `0` en `e0189a3` (baseline estructural roto). La auditoría razona
+1. `make verify` sale distinto de `0` en `a63c99e` (baseline estructural roto). La auditoría razona
    sobre deriva **semántica** encima de una base estructural verde; auditar sobre una base rota
    produce hallazgos que en realidad son deuda de reconciliación → `/agents:reconcile` primero.
 2. El conteo de reglas de `agents.md` no es enumerable de forma determinista

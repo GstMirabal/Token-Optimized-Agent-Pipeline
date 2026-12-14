@@ -4,13 +4,13 @@ What `close_workflow.md` Phase 2.6 `double_gate_evidence` reads: **did this phas
 
 | Phase | Artifact it must leave | Status |
 | :--- | :--- | :--- |
-| 1 · Planning | `IMPLEMENTATION_PLAN.md` | ✅ this directory (Lock 1 `06b45dc` before Approval Gate) |
+| 1 · Planning | `IMPLEMENTATION_PLAN.md` | ✅ this directory (Lock 1 `23f27cc` before Approval Gate) |
 | 2 · Environment | `venv_skillopt/` present | ✅ verified (`make verify` 621 pytest + installer) |
-| 3 · Roadmap Drafting | branch `ai-sprint/039` + this sprint dir | ✅ `RA-12` from `main` `147868f` (`v4.21.0`) |
+| 3 · Roadmap Drafting | branch `ai-sprint/039` + this sprint dir | ✅ `RA-12` from `main` `61c4ca3` (`v4.21.0`) |
 | 4.1 · Agent Assignment | `agent_assignment.md` | ✅ this directory |
 | 4.2 · Skill Assignment | `skill_assignment.md` | ✅ this directory |
 | 4.3 · Rule Audit | `task_scope.md` | ✅ this directory (Model/Effort; L4/B2/B3/C2/R1/R2 mechanical) |
-| 5 · Approval Gate | Human authorisation | ✅ 2026-08-27 over plan at `06b45dc` («ok») |
+| 5 · Approval Gate | Human authorisation | ✅ 2026-08-27 over plan at `23f27cc` («ok») |
 | 6 · Execution | DAG L/B/C/R/P/D | ✅ 15/15 SHAs on `task_scope.md` |
 | 7 · Quality Gate | Gate table in `SPRINT_LOG.md` | ✅ both `APPROVED` (round 1; in-session after Other Models limit) |
 | 8 · Closeout | `CHANGELOG.md` `[Unreleased]`, roadmap, this register | ✅ this close; same-turn `/agents:deployment` |

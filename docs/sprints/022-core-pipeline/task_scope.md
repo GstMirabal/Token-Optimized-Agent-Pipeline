@@ -1,6 +1,6 @@
 # Task Scope — Sprint 022 (`model-tiering`)
 
-**Branch**: `ai-sprint/022` · **Base**: `main` at `2d5f056` (`v4.6.0`)
+**Branch**: `ai-sprint/022` · **Base**: `main` at `a2a9e79` (`v4.6.0`)
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |

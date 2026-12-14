@@ -1,6 +1,6 @@
 # Sprint Log — 037 (`core-pipeline`)
 
-**Branch**: `ai-sprint/037` from `main` at `6a87cf0` (`v4.19.0`)
+**Branch**: `ai-sprint/037` from `main` at `1c8f336` (`v4.19.0`)
 **Status**: **SESSION LOCKED** — Sprint 037 sealed 2026-08-26; continuing
 `/agents:deployment` in the same turn.
 **Session**: `20260826T081613Z-91336` · tool `cursor` · `delegation_mode: sequential`
@@ -30,8 +30,8 @@
 
 ## Phase 3 — Roadmap extraction
 
-- Branch `ai-sprint/037` created from `main` @ `6a87cf0` (`RA-12`).
-- Plan at canonical path; committed `e5e3b58` before Phase 5
+- Branch `ai-sprint/037` created from `main` @ `1c8f336` (`RA-12`).
+- Plan at canonical path; committed `275b626` before Phase 5
   (`triple_lock` lock 1 path ready).
 
 ## Phase 4 — Assignment
@@ -48,7 +48,7 @@
 ## Phase 5 — Approval Gate
 
 - Human OK 2026-08-26 («ok»). Lock 1 path:
-  `docs/sprints/037-core-pipeline/IMPLEMENTATION_PLAN.md` at `e5e3b58`.
+  `docs/sprints/037-core-pipeline/IMPLEMENTATION_PLAN.md` at `275b626`.
   `audit_plan.py` exit 0 re-confirmed before the gate.
 
 ## Phase 6 — Execution
@@ -57,16 +57,16 @@ All **7** Work units landed on `ai-sprint/037` (G + S). Status SHAs on
 `task_scope.md`. DAG honored: G1+G2 before G3; S1+S2 and S3+S4 independent.
 **S1 deviation (measured):** `find … -exec … {} +` still fails under the agent
 sandbox with `sysconf(_SC_ARG_MAX)` — same class as `xargs`. Delivered
-`scripts/py_compile_tree.py` (`5774dcf`) and wired Makefile verify to it
-(`82ee3ba`). Abort criterion 2 satisfied by the Python walk, not `-exec`.
+`scripts/py_compile_tree.py` (`9af5f52`) and wired Makefile verify to it
+(`210d86b`). Abort criterion 2 satisfied by the Python walk, not `-exec`.
 
 | Unit | Commit |
 | :--- | :--- |
-| G1+G2 | `b360904` |
-| S1 helper `py_compile_tree.py` | `5774dcf` |
-| S1+S2 | `82ee3ba` |
-| S3+S4 | `668196a` |
-| G3 | `925a62d` |
+| G1+G2 | `a9a4a26` |
+| S1 helper `py_compile_tree.py` | `9af5f52` |
+| S1+S2 | `210d86b` |
+| S3+S4 | `cd9d194` |
+| G3 | `4d8b701` |
 
 ## Phase 7 — Quality Gate
 

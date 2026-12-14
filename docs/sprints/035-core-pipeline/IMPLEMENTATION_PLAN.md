@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 035 — core-pipeline (C/E/H/F)
 
 **Canonical path**: `docs/sprints/035-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/035` · **Base**: `main` at `c93e851`
+**Branch**: `ai-sprint/035` · **Base**: `main` at `c070bf5`
 **Status**: `CLOSED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`. Spanish permitted here
@@ -15,7 +15,7 @@
 
 Sprint **034** desplegó `v4.17.0` (PR #66) con A/B/P/I/K/J/N. El programa
 **034–038** deja a **035** los tracks **C E H F** (17 unidades). Estado medido
-en `main` @ `c93e851` (2026-08-26):
+en `main` @ `c070bf5` (2026-08-26):
 
 | Hecho | Comando / evidencia |
 | :--- | :--- |
@@ -239,7 +239,7 @@ restricción dura **H2 y C5 después de E6**.
 | :--- | :--- |
 | **Approved by** | Gustavo (chat: «phase 5 ok») |
 | **Date** | 2026-08-26 |
-| **Plan commit at approval** | `7bcd12b` |
+| **Plan commit at approval** | `c516b35` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

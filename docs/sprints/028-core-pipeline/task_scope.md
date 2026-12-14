@@ -1,7 +1,7 @@
 # Task Scope — Sprint 028 (`self-improvement-unblock`)
 
-**Branch**: `ai-sprint/028` · **Base**: `main` at `0a175a2`
-**Plan**: `docs/sprints/028-core-pipeline/IMPLEMENTATION_PLAN.md`, committed `e52e2b6`
+**Branch**: `ai-sprint/028` · **Base**: `main` at `022e86f`
+**Plan**: `docs/sprints/028-core-pipeline/IMPLEMENTATION_PLAN.md`, committed `409247e`
 **Phase**: 4.3 (Rule Audit) — after `agent_assignment.md` (4.1) and
 `skill_assignment.md` (4.2).
 
@@ -17,7 +17,7 @@
 
 | What went wrong | Evidence | Correct owner / mechanism |
 | :--- | :--- | :--- |
-| **Principal filled tiers without audit section** | First `task_scope.md` on `e52e2b6` inlined a few Cursor names in `Assignee` and wrote *"All other units stay at their profile's default intent tier"* — no per-row `Model`/`Effort` columns, no `token_economy_agent` audit table | **`token_economy_agent`** proposes every row via `tier_escalation`; **`rule_validator`** transcribes into this file (`F-026-A2` / `F-20260825-027`) |
+| **Principal filled tiers without audit section** | First `task_scope.md` on `409247e` inlined a few Cursor names in `Assignee` and wrote *"All other units stay at their profile's default intent tier"* — no per-row `Model`/`Effort` columns, no `token_economy_agent` audit table | **`token_economy_agent`** proposes every row via `tier_escalation`; **`rule_validator`** transcribes into this file (`F-026-A2` / `F-20260825-027`) |
 | **Ownership map absent** | Sprint 027 precedent requires the four-row map so Model/Effort jurisdiction is visible before the Work tables | Restored below |
 | **`make cursor-tiers` not quoted in scope** | Mechanism exists; first draft cited config acceptance but not the live catalogue run for this session | Measured block below |
 
@@ -134,32 +134,32 @@ Default by profile tier (`config/model_tiers.json` + accepted Cursor column):
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| A1 | `agents/agent_orchestrator.md` | modify | medium | `agent_orchestrator` | `grok-4.6` | `high` | ✅ `ab6a55a` |
-| A2 | `workflows/pipeline_workflow.md` | modify | medium | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `b1a9fac` |
+| A1 | `agents/agent_orchestrator.md` | modify | medium | `agent_orchestrator` | `grok-4.6` | `high` | ✅ `237db04` |
+| A2 | `workflows/pipeline_workflow.md` | modify | medium | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `1cf1d45` |
 
 ## Ola 1 — Perfil instalable
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| P1 | `scripts/install.py` | modify | high | `devops_agent` | `grok-4.6` | `high` | ✅ `8a70550` |
-| P1.1 | `tests/test_installer.sh` or `tests/test_install_profile_path.py` | modify/create | medium | `devops_agent` — deviation (tests/) | `composer-2.5` | N/A | ✅ `05ba898` |
-| P2 | `agents.md` | modify | medium | `governance_learner` | `grok-4.6` | `high` | ✅ `3622e8b` |
-| P2.1 | `profiles/example-project/README.md` | modify | low | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `9064bd8` |
+| P1 | `scripts/install.py` | modify | high | `devops_agent` | `grok-4.6` | `high` | ✅ `b2de7db` |
+| P1.1 | `tests/test_installer.sh` or `tests/test_install_profile_path.py` | modify/create | medium | `devops_agent` — deviation (tests/) | `composer-2.5` | N/A | ✅ `b4120e1` |
+| P2 | `agents.md` | modify | medium | `governance_learner` | `grok-4.6` | `high` | ✅ `d1ee3d4` |
+| P2.1 | `profiles/example-project/README.md` | modify | low | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `d516225` |
 
 ## Ola 2 — Memoria
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| M1 | `workflows/extract_workflow.md` | modify | medium | `governance_learner` | `grok-4.6` | `high` | ✅ `4e808dd` |
-| M2 | `workflows/close_workflow.md` | modify | medium | `governance_learner` | `grok-4.6` | `high` | ✅ `60e713b` |
+| M1 | `workflows/extract_workflow.md` | modify | medium | `governance_learner` | `grok-4.6` | `high` | ✅ `da3a2c5` |
+| M2 | `workflows/close_workflow.md` | modify | medium | `governance_learner` | `grok-4.6` | `high` | ✅ `223d471` |
 
 ## Ola 3 — Promoción y cierre
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| D1 | `docs/guides/SELF_IMPROVEMENT_GUIDE.md` | create | low | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `d455987` |
-| D2 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `orchestrator` | `grok-4.6` | `high` | ✅ `e397016` |
-| D3 | `CHANGELOG.md` | modify | low | `principal_agent` | log from disk | N/A | ✅ `0f063c1` |
+| D1 | `docs/guides/SELF_IMPROVEMENT_GUIDE.md` | create | low | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `0faca9c` |
+| D2 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `orchestrator` | `grok-4.6` | `high` | ✅ `1680555` |
+| D3 | `CHANGELOG.md` | modify | low | `principal_agent` | log from disk | N/A | ✅ `182aaba` |
 
 ## Phase 7 — Quality Gate (transcription)
 

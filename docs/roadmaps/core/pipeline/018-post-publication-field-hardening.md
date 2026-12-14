@@ -18,11 +18,11 @@ Record the work merged into `main` after the `v4.3.0` tag (pull requests `#26`-`
 
 | PR | Commit | Scope | Files |
 | :--- | :--- | :--- | :--- |
-| `#26` | `dfa68ed` | 1280x640 social card source for the GitHub link preview | `docs/assets/logo/social_card.svg` |
-| `#27` | `7608113` | Secret scanner: distinguish a leak from a lookup | `hooks/on_commit.py` |
-| `#28` | `ea1f322` | Freshness gate: make it capable of failing, and of seeing host code | `scripts/docs_freshness_check.py`, `tests/test_docs_freshness_check.py` |
-| `#29` | `369bc22` | Hardening and reverse-documentation protocols | `workflows/` (2 new), `commands/` (2 new), `agents.md`, `README.md`, `scripts/verify_references.py` |
-| `#30` | `763fe54` | Native pre-commit hook installed by the bridge | `scripts/install_claude.py`, `tests/test_installer.sh` |
+| `#26` | `4b8e1ab` | 1280x640 social card source for the GitHub link preview | `docs/assets/logo/social_card.svg` |
+| `#27` | `6434cbe` | Secret scanner: distinguish a leak from a lookup | `hooks/on_commit.py` |
+| `#28` | `e2334c8` | Freshness gate: make it capable of failing, and of seeing host code | `scripts/docs_freshness_check.py`, `tests/test_docs_freshness_check.py` |
+| `#29` | `3c3b17e` | Hardening and reverse-documentation protocols | `workflows/` (2 new), `commands/` (2 new), `agents.md`, `README.md`, `scripts/verify_references.py` |
+| `#30` | `559e497` | Native pre-commit hook installed by the bridge | `scripts/install_claude.py`, `tests/test_installer.sh` |
 
 ### The two gates that were not gating
 
@@ -52,7 +52,7 @@ The secret scanner ran only as a Claude Code `PreToolUse` hook, so it saw only c
 
 ## Certification Checklist
 - [x] `pytest tests/` green (65 tests collected).
-- [x] All 5 pull requests merged to `main` through review; working tree clean at `763fe54`.
+- [x] All 5 pull requests merged to `main` through review; working tree clean at `559e497`.
 - [x] `/agents:harden` and `/agents:revdoc` verified to resolve to existing workflow files.
 - [x] Native pre-commit hook verified end to end (secret staged, commit refused from a terminal, no object created).
 - [x] Command counts re-verified against the tree during this closeout: 12 workflows, 13 commands, 13 agents, 8 rule contexts, 34 skills.
@@ -69,4 +69,4 @@ This phase was merged without a ledger entry or a roadmap record; both were reco
 - The installed `graphify` skill reports version `0.8.28` against package `0.8.30`; `graphify install` would realign it.
 
 ---
-*Reconstructed 2026-08-02 from `v4.3.0..763fe54`. Work executed 2026-07-30 → 2026-08-02 across pull requests `#26`-`#30`; not released — the ledger entry sits under `[Unreleased]`.*
+*Reconstructed 2026-08-02 from `v4.3.0..559e497`. Work executed 2026-07-30 → 2026-08-02 across pull requests `#26`-`#30`; not released — the ledger entry sits under `[Unreleased]`.*

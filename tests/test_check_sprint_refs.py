@@ -164,7 +164,7 @@ def test_a_check_column_counts_as_the_check(tmp_path: Path) -> None:
 
 SCOPE_DONE = (
     "## Work\n\n| # | File | Status |\n| :--- | :--- | :--- |\n"
-    "| A-01 | `a.py` | ✅ `5c5e0a3`, `ad7cd48` |\n| A-01b | `b.py` | ⏳ |\n\n## Jurisdiction\n"
+    "| A-01 | `a.py` | ✅ `f2e9fae`, `0e0973b` |\n| A-01b | `b.py` | ⏳ |\n\n## Jurisdiction\n"
 )
 
 
@@ -179,11 +179,11 @@ def test_a_ki_row_naming_a_done_unit_without_its_sha_exits_2(tmp_path: Path) -> 
     result = _run("--sprint-dir", str(_ki_sprint(tmp_path, "measured in A-01")))
     assert result.returncode == 2
     assert "KI-060-1 names unit A-01" in result.stderr
-    assert "5c5e0a3" in result.stderr
+    assert "f2e9fae" in result.stderr
 
 
 def test_a_ki_row_citing_the_sha_passes(tmp_path: Path) -> None:
-    assert _run("--sprint-dir", str(_ki_sprint(tmp_path, "measured in A-01 at `ad7cd48`"))).returncode == 0
+    assert _run("--sprint-dir", str(_ki_sprint(tmp_path, "measured in A-01 at `0e0973b`"))).returncode == 0
 
 
 def test_a_unit_id_matches_as_a_whole_token(tmp_path: Path) -> None:
@@ -193,7 +193,7 @@ def test_a_unit_id_matches_as_a_whole_token(tmp_path: Path) -> None:
 
 
 def test_a_not_done_unit_named_without_sha_passes(tmp_path: Path) -> None:
-    scope = SCOPE_DONE.replace("✅ `5c5e0a3`, `ad7cd48`", "⏳")
+    scope = SCOPE_DONE.replace("✅ `f2e9fae`, `0e0973b`", "⏳")
     assert _run("--sprint-dir", str(_ki_sprint(tmp_path, "pending A-01", scope))).returncode == 0
 
 

@@ -1,6 +1,6 @@
 # Sprint 051 — Host-reported defects, and a register that stopped tracking them
 
-**Phase reached**: 7 (Quality Gate) complete. **Branch**: `ai-sprint/051` · **Base**: `main` @ `753fbe1`
+**Phase reached**: 7 (Quality Gate) complete. **Branch**: `ai-sprint/051` · **Base**: `main` @ `7ece16e`
 **Session**: 2026-09-23/24, Claude Code (Opus 5), nucleus mode, `delegation_mode: native`.
 
 ---
@@ -27,7 +27,7 @@ mandates, and found the contradictions between them only by reading them by hand
 | :--- | :--- | :--- | :--- | :--- |
 | QA Gate 1 | 1 | `REJECTED` | `charter` | Six findings. `F-1` charter: `integration_ref()` consulted the local branch before `origin/`, so a stale local `main` demoted work already on its remote out of the blocking half — the `PRs #26-#30` failure reintroduced by `W-01`, the fix meant to sharpen it. `F-2` substring citation match. `F-3` two findings existed only in a status block. `F-4` `1cb4be8` carries two structural subjects. `F-5` `--current-sprint` was in `W-07`'s done-criterion and never shipped. `F-6` `check_task_scope.py` changed with no unit row |
 | QA Gate 1 | 2 | `RECORD` | `testifying` | Nothing blocks. Both `charter` defects verified closed by **constructing the failure case**, not by reading the commits — and the gate faulted the shipped regression test for failing against pre-fix code with `AttributeError` rather than behaviour. Six observations: `G2-1` five units reported `⬜` after landing, `G2-2` two leads claimed a verdict they never got, `G2-3` only two of five verdicts asserted, `G2-4` one unannotated parameter, `G2-5` `ruff` exits 1 with 56 findings identical to `main`, `G2-6` pre-existing nesting depth. `G2-1`–`G2-4` remediated |
-| Tester Gate 2 | 1 | `RECORD` | `testifying` | Seven findings, none blocking; 5/5 defect-then-fix pairs reproduced independently of the shipped tests; zero tests lost against baseline. Finding 1 is the one that mattered: `integration_refs()` hardcoded `origin`, so the `charter` hole reopened under the `upstream/` remote the fork workflow `§4 feedback_upstream` **mandates** — the only place HEAD was less safe than `753fbe1`. Finding 2: the citation matched anywhere in the section, so a `git revert <sha>` in a code fence cleared the commit it says was undone. Findings 1–4 remediated |
+| Tester Gate 2 | 1 | `RECORD` | `testifying` | Seven findings, none blocking; 5/5 defect-then-fix pairs reproduced independently of the shipped tests; zero tests lost against baseline. Finding 1 is the one that mattered: `integration_refs()` hardcoded `origin`, so the `charter` hole reopened under the `upstream/` remote the fork workflow `§4 feedback_upstream` **mandates** — the only place HEAD was less safe than `7ece16e`. Finding 2: the citation matched anywhere in the section, so a `git revert <sha>` in a code fence cleared the commit it says was undone. Findings 1–4 remediated |
 
 **Three `charter`-class defects were introduced by this sprint and caught by its own gates.**
 All three sit in `detect_drift.py`, the file the sprint existed to repair, and all three have

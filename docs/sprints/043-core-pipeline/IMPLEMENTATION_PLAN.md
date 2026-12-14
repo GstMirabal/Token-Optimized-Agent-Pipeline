@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 043 — submodule-runtime-parity
 
 **Canonical path**: `docs/sprints/043-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/043` · **Base**: `main` at `d7b0d779b81d27bbbcaef4fefa8d818badf8b0e1`
+**Branch**: `ai-sprint/043` · **Base**: `main` at `d05df0de67c0f9bf1f8bb06d509e72e268cc2368`
 **Status**: `DRAFT` → `APPROVED` → `EXECUTING` → `CLOSED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -18,7 +18,7 @@
 
 El operador reportó cuatro fallos al trabajar con `.agents` **instalado como
 submódulo** dentro de un host. Investigación en el checkout núcleo
-(`d7b0d77`, 2026-09-06):
+(`d05df0d`, 2026-09-06):
 
 ### C-1 · graphify no arranca — shebang absoluto del console-script
 
@@ -309,7 +309,7 @@ proceden por separado.
 | :--- | :--- |
 | **Approved by** | GstMirabal (gst.mirabal@gmail.com) — attended Phase 5, `/agents:pipeline` |
 | **Date** | 2026-09-06 |
-| **Plan commit at approval** | `82e9644` (filed) · gate re-run at `bf3ef04` |
+| **Plan commit at approval** | `5e479e0` (filed) · gate re-run at `3a731e7` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

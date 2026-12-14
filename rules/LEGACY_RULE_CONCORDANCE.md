@@ -1,6 +1,6 @@
 # Rule Context: Legacy Rule Concordance
 
-Before the tabular refactor of the governance ruleset (commit `36ab935`), governance rules were numbered ("Rule 1-113"). The refactor replaced numbers with keyed rows in `agents.md`, but historical citations survive in skill docs, templates, and vendored `-3rd` material — which the **Skill Documentation Veto** (`rules/skills_and_integrations.md §3`) forbids editing. This concordance makes every surviving numbered citation resolvable. Load it whenever you encounter a `Rule NN` reference; CI (`scripts/verify_references.py`) fails on any citation not mapped here.
+Before the tabular refactor of the governance ruleset (commit `5d927b8`), governance rules were numbered ("Rule 1-113"). The refactor replaced numbers with keyed rows in `agents.md`, but historical citations survive in skill docs, templates, and vendored `-3rd` material — which the **Skill Documentation Veto** (`rules/skills_and_integrations.md §3`) forbids editing. This concordance makes every surviving numbered citation resolvable. Load it whenever you encounter a `Rule NN` reference; CI (`scripts/verify_references.py`) fails on any citation not mapped here.
 
 | Legacy number | Current authority | Subject |
 | :--- | :--- | :--- |

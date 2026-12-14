@@ -1,6 +1,6 @@
 # Sprint Log — 039 (`core-pipeline` / start-close-lifecycle)
 
-**Branch**: `ai-sprint/039` from `main` at `147868f` (`v4.21.0`)
+**Branch**: `ai-sprint/039` from `main` at `61c4ca3` (`v4.21.0`)
 **Status**: **SESSION LOCKED** — Sprint 039 closed 2026-08-27; continuing `/agents:deployment`
 **Session**: `20260826T165545Z-2268` · tool `cursor` · `delegation_mode: sequential`
 
@@ -8,9 +8,9 @@
 
 ## Phase 0 — Anchor and drift check
 
-- `/agents:start` 2026-08-26: drift exit `0` (orphan baseline `caf3cc4` →
-  merge-base `d969fec`; S covered by `v4.21.0`). Claim OK.
-- Cursor bridge re-sealed to `147868f`. Probes clean. Upstream Still-open **0**.
+- `/agents:start` 2026-08-26: drift exit `0` (orphan baseline `ed5a15b` →
+  merge-base `0598749`; S covered by `v4.21.0`). Claim OK.
+- Cursor bridge re-sealed to `61c4ca3`. Probes clean. Upstream Still-open **0**.
 - Prior close/deploy: **038** (`v4.21.0`, PR #70). Program 034–038 complete;
   Next was unnamed until this sprint.
 
@@ -27,13 +27,13 @@
 | Check | Result |
 | :--- | :--- |
 | `venv_skillopt/bin/python3` | present |
-| `.bridge_cursor.lock` | `147868f` (= HEAD at start) |
+| `.bridge_cursor.lock` | `61c4ca3` (= HEAD at start) |
 | Docker/DB | not in scope |
 
 ## Phase 3 — Roadmap extraction
 
-- Branch `ai-sprint/039` created from `main` @ `147868f` (`RA-12`).
-- Plan committed `06b45dc` before Phase 5 (`triple_lock` lock 1).
+- Branch `ai-sprint/039` created from `main` @ `61c4ca3` (`RA-12`).
+- Plan committed `23f27cc` before Phase 5 (`triple_lock` lock 1).
 
 ## Phase 4 — Assignment
 
@@ -45,7 +45,7 @@
 ## Phase 5 — Approval Gate
 
 - Human OK 2026-08-27 («ok»). Lock 1:
-  `docs/sprints/039-core-pipeline/IMPLEMENTATION_PLAN.md` at `06b45dc`.
+  `docs/sprints/039-core-pipeline/IMPLEMENTATION_PLAN.md` at `23f27cc`.
   `audit_plan.py` exit 0 re-confirmed.
 
 ## Phase 6 — Execution
@@ -54,21 +54,21 @@ All **15** Work units landed on `ai-sprint/039`. DAG honored.
 
 | Unit | Commit |
 | :--- | :--- |
-| L1 | `67142c6` |
-| L2 | `46bd454` |
-| L3 | `2421b9d` |
-| L4 | `6a4f6b7` |
-| B1 | `53510da` |
-| B2 | `00d5a91` |
-| B3 | `78856eb` |
-| B4 | `2e07d36` |
-| C1 | `4b6bc68` |
-| C2 | `b20e329` |
-| R1 | `154403a` |
-| R2 | `d81f2fe` |
-| P1 | `c7e4146` |
-| D1 | `4a044c6` |
-| D2 | `743dc92` |
+| L1 | `503ec83` |
+| L2 | `d691aba` |
+| L3 | `ea3b4bb` |
+| L4 | `60887ce` |
+| B1 | `6f07487` |
+| B2 | `4546997` |
+| B3 | `35593e5` |
+| B4 | `e0e56fb` |
+| C1 | `cef9039` |
+| C2 | `03ea390` |
+| R1 | `2a39502` |
+| R2 | `201b744` |
+| P1 | `ee6b2e9` |
+| D1 | `1c226e8` |
+| D2 | `87df01b` |
 
 ## Phase 7 — Quality Gate
 

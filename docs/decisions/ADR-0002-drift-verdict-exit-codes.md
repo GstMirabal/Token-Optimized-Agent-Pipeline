@@ -12,7 +12,7 @@
 range is non-empty. `workflows/start_workflow.md` Phase 0.4 consumes that exit code and, on `2`,
 requires `/agents:reconcile` before any handoff to Planning.
 
-Run against `main` at `a3c6f5f` (tag `v4.4.0`) on a clean tree, it exits `2` and prints:
+Run against `main` at `860bcba` (tag `v4.4.0`) on a clean tree, it exits `2` and prints:
 
 > *"The Master Ledger's [Unreleased] section is empty, so none of it is recorded."*
 
@@ -22,8 +22,8 @@ The measurements say otherwise:
 | :--- | :--- |
 | `git status --porcelain` | empty |
 | `#37` in the ledger | `CHANGELOG.md:51`, described in full |
-| `a3c6f5f` | is the commit that sealed `[Unreleased]` as `[4.4.0]` |
-| `git tag --points-at a3c6f5f` | `v4.4.0` |
+| `860bcba` | is the commit that sealed `[Unreleased]` as `[4.4.0]` |
+| `git tag --points-at 860bcba` | `v4.4.0` |
 | Both commits ancestors of `v4.4.0` | yes (`git merge-base --is-ancestor`) |
 
 `[Unreleased]` is empty because emptying it is the post-condition of
@@ -41,7 +41,7 @@ Two adjacent facts constrain the decision:
   `git rev-parse HEAD` while Phase 5 has pushed `ai-sprint/[ID]` and never `main`; deployment then
   squash-merges (0 merge commits since `v4.3.0`, over 10 commits). `git cat-file -e` cannot detect
   this — an orphaned commit still exists as a local object. It has never fired: `last_close_commit`
-  entered in `7ccbde6` (Phase 019) and its only present value was set by hand during that phase's
+  entered in `0599128` (Phase 019) and its only present value was set by hand during that phase's
   reconciliation.
 - **`scripts/branch_sovereignty.py` refuses the sprint's own branch.** `local_branches()` excludes
   only the base, so `close_workflow.md` Phase 5.5 rejects the seal for the very branch Phase 6 of

@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 027 — `autonomy-posture`
 
 **Canonical path**: `docs/sprints/027-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/027` · **Base**: `main` at `980f149`
+**Branch**: `ai-sprint/027` · **Base**: `main` at `4d1957f`
 **Status**: `DRAFT`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -29,7 +29,7 @@
 | `F-026-A2` | **Fuera.** `tier_escalation` dormido → destino `028`/`030` (disciplina de `task_scope`, no postura de autonomía) |
 | `F-021-A2` | **Fuera.** Rediseño de role-map (implementer) — declarado abierto a propósito desde `023` |
 
-**Mediciones contra `980f149` (reproducidas en esta sesión):**
+**Mediciones contra `4d1957f` (reproducidas en esta sesión):**
 
 | Hecho | Comando / observación |
 | :--- | :--- |
@@ -126,7 +126,7 @@ Una fila = un commit atómico (`RA-08`) con **un fichero sujeto** (`jurisdiction
 - **A1.1** — Añadir en Profile Rules fila explícita `verdict_routing`: emite veredicto; Orchestrator transcribe a `SPRINT_LOG.md`. Done: no contradice `tools:`.
 - **A1.2** — Fila Profile Rules: Phase 7 transcription ownership (registry + pipeline). Done: el perfil dueño del write queda nombrado en el perfil Orchestrator, no solo en el workflow.
 - **A3** — Docstring host-scoped; `agents_root()` para `INSTALL_SCRIPT` y `BRIDGE_LOCK`; cwd-relative para `.env` y anchors; comentario obsoleto de `install.py` eliminado. Done: `grep _root hooks/on_init.py` no vacío; reproduce del finding deja de aplicar.
-- **A3.1** — Tests que fallen en `980f149` y pasen tras A3: resolución de rutas framework; rechazo de falso verde si se simula inspección solo con `Path.exists()` desde un cwd incorrecto sin usar el resolver.
+- **A3.1** — Tests que fallen en `4d1957f` y pasen tras A3: resolución de rutas framework; rechazo de falso verde si se simula inspección solo con `Path.exists()` desde un cwd incorrecto sin usar el resolver.
 
 ### Ola 1 — Portable
 

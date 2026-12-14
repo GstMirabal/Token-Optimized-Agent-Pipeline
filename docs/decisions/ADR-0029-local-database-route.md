@@ -11,7 +11,7 @@
 
 ## 1. Context
 
-Abbreviations: measurement = `docs/sprints/060-core-pipeline/DB_ROUTE_MEASUREMENT.md` (unit T-01, commits `09d7086` and `e4e349d`). Every fact below is quoted from it; none was re-measured for this ADR.
+Abbreviations: measurement = `docs/sprints/060-core-pipeline/DB_ROUTE_MEASUREMENT.md` (unit T-01, commits `8cd2fa7` and `981c296`). Every fact below is quoted from it; none was re-measured for this ADR.
 
 | Item | Fact | Source |
 | :--- | :--- | :--- |

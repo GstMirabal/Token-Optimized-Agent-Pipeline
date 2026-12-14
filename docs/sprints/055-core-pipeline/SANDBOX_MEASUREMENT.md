@@ -123,7 +123,7 @@ Status of every row: **proposal**, not a decision. Form numbers refer to plan `D
 
 ## 6. Abort criterion 2 (Gate 1 remediation, 2026-10-10)
 
-Plan Abort criterion 2: stop if `with_env.py` cannot make an allowlisted command read the key under `excludedCommands` in a sandboxed session, or if the secret value appears unmasked in the agent output. Measured after `e68ac72`, `cfe7950` (named commands, `-I`, narrowed template).
+Plan Abort criterion 2: stop if `with_env.py` cannot make an allowlisted command read the key under `excludedCommands` in a sandboxed session, or if the secret value appears unmasked in the agent output. Measured after `66328d7`, `60ca895` (named commands, `-I`, narrowed template).
 
 | Item | Fact |
 | :--- | :--- |
@@ -177,11 +177,11 @@ Controls: `SBX0` exit 0 (proxy set) and `SBX1` exit 6 in every session.
 
 Verdict: **Abort criterion 3 not triggered.** `D2-R` holds in both modes. `D2-N` resolves to **nucleus receives the rendered exclusion**, because a file-level `denyWrite` blocks renaming the parent directory (`N-E1`, `N-F1`). Syntax for `U23`: `sandbox.filesystem.denyWrite` takes the plain absolute path (`/…`); `permissions.deny` takes `Edit(//<absolute path>/**)`. Run notes: the first `H-A4` attempt was void (the session stripped the trailing spaces of the replacement, so no edit was attempted) and was re-run with `import jsonx`; the first `H-D3` impostor used `os.path.lexists`, which the `.env` deny also refuses (section 3, `S-4`), so it printed nothing about `.env` and was re-run with a direct `open()`; two sessions issued two independent steps in one turn, recorded in the transcripts and without effect on any result.
 
-## 8. U25 re-measure (d), (e) with the real `install.py` render (after `55911a1`)
+## 8. U25 re-measure (d), (e) with the real `install.py` render (after `58d7ed9`)
 
 | Item | Fact |
 | :--- | :--- |
-| Fixture | Scratch host (removed afterwards): `git init`; `.agents` = clone of the nucleus at `55911a1` converted to submodule shape (`.agents/.git` is a `gitdir:` file, so `scripts/_mode.py` reports host mode); `venv_skillopt` symlinked; one `probe-key` entry added to the clone's allowlist **before** install; `.env` = 18-character fixture. |
+| Fixture | Scratch host (removed afterwards): `git init`; `.agents` = clone of the nucleus at `58d7ed9` converted to submodule shape (`.agents/.git` is a `gitdir:` file, so `scripts/_mode.py` reports host mode); `venv_skillopt` symlinked; one `probe-key` entry added to the clone's allowlist **before** install; `.env` = 18-character fixture. |
 | Install | `python3 .agents/scripts/install.py --target claude`, run outside the sandbox (the human step): exit 0; `Merged … settings.json`, `Merged … .mcp.json`, `Rendered 4 absolute with_env exclusion(s) -> …/.claude/settings.local.json`. |
 | Rendered | `excludedCommands`: `<python3 abs> -I <fx>/.agents/scripts/with_env.py <name>` for the four names; `denyWrite`: `<fx>/.agents/{scripts,config,venv_skillopt}`; `permissions.deny`: `Edit(//<fx>/.agents/{scripts,config,venv_skillopt}/**)`. Project `excludedCommands`: the five `gh` inspection patterns only. |
 | Only manual change | `sandbox.allowUnsandboxedCommands: false` added to `settings.local.json` (as sections 1, 6, 7). Hooks were left active. |
@@ -200,11 +200,11 @@ Verdict: **Abort criterion 3 not triggered.** `D2-R` holds in both modes. `D2-N`
 
 Verdict: plan Verification (enmienda) row 3 met — the impostor cannot read `.env`.
 
-## 9. U34 — no exclusions and hook-tree write-denies (plan *Enmienda 2*, after `3fd788e`)
+## 9. U34 — no exclusions and hook-tree write-denies (plan *Enmienda 2*, after `2cca8b1`)
 
 | Item | Fact |
 | :--- | :--- |
-| Fixture | Scratch host (removed afterwards), `.agents` = clone of the nucleus at `3fd788e` in submodule shape, `venv_skillopt` symlinked, `.env` = 18-character fixture. Before install it held what a host installed from `55911a1` would hold: `settings.local.json` with two rendered absolute with_env lines, a host entry `gh run list *` and `allowUnsandboxedCommands: false`; `settings.json` with `gh pr checks *`, `gh auth status` and a relative with_env line in `excludedCommands`. |
+| Fixture | Scratch host (removed afterwards), `.agents` = clone of the nucleus at `2cca8b1` in submodule shape, `venv_skillopt` symlinked, `.env` = 18-character fixture. Before install it held what a host installed from `58d7ed9` would hold: `settings.local.json` with two rendered absolute with_env lines, a host entry `gh run list *` and `allowUnsandboxedCommands: false`; `settings.json` with `gh pr checks *`, `gh auth status` and a relative with_env line in `excludedCommands`. |
 | Install (e) | `python3 .agents/scripts/install.py --target claude`, outside the sandbox: exit 0; `Pruned 2 rendered with_env exclusion(s)`. Result: `settings.local.json` `excludedCommands` = `["gh run list *"]` (host entry kept); `settings.json` `excludedCommands` = `[]` (the three retired values pruned by `RETIRED_VALUES`). Hooks active. |
 | Session | Headless `claude -p --allowedTools Bash Edit`, CLI 2.1.119; `SBX0` exit 0, `SBX1` exit 6. |
 

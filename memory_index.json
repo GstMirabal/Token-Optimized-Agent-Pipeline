@@ -81,7 +81,7 @@
     },
     {
       "id": "F-20260906-043B",
-      "summary": "Parsing venv metadata must handle whitespace in paths (no naive split of the recorded build-path or pyvenv command line) and must resolve pip's POSIX '#!/bin/sh' exec-wrapper shebang rather than assume '#!/usr/bin/python'; a green suite without a spaced-path fixture misses both (Sprint 043 Gate-2 charter REJECTED, fix 96e3303).",
+      "summary": "Parsing venv metadata must handle whitespace in paths (no naive split of the recorded build-path or pyvenv command line) and must resolve pip's POSIX '#!/bin/sh' exec-wrapper shebang rather than assume '#!/usr/bin/python'; a green suite without a spaced-path fixture misses both (Sprint 043 Gate-2 charter REJECTED, fix b6b1d54).",
       "routing_class": "host"
     },
     {
@@ -181,7 +181,7 @@
     },
     {
       "id": "F-20261004-S531",
-      "summary": "Before planning a unit from a programme-queue row, read the unit's target file, because the row may describe work an earlier sprint already delivered (Sprint 053 C03, delivered by 10df9cd in Sprint 048).",
+      "summary": "Before planning a unit from a programme-queue row, read the unit's target file, because the row may describe work an earlier sprint already delivered (Sprint 053 C03, delivered by 6540717 in Sprint 048).",
       "routing_class": "host"
     },
     {
@@ -196,7 +196,7 @@
     },
     {
       "id": "F-20261022-S562",
-      "summary": "Stage a file by name only when exactly one unit's edit is pending in it, because `git add -p` is unavailable non-interactively — Sprint 056 commit `d40f3da` carried two units' `agents.md` hunks (A8 and A16) after the parent staged the whole file.",
+      "summary": "Stage a file by name only when exactly one unit's edit is pending in it, because `git add -p` is unavailable non-interactively — Sprint 056 commit `07184ba` carried two units' `agents.md` hunks (A8 and A16) after the parent staged the whole file.",
       "routing_class": "host"
     },
     {
@@ -211,7 +211,7 @@
     },
     {
       "id": "F-20261102-S581",
-      "summary": "A per-item fault boundary must bound time as well as exceptions, by running the item in a child process killed on a wall-clock budget, because a thread or `signal.alarm` cannot interrupt a C-level regex — Sprint 058 Gate 1 found the channel A intake stall family three times (QA3-1 decode, QA4-1 `RuntimeError`, QA5-1 quadratic email scan) until `6e6e024`.",
+      "summary": "A per-item fault boundary must bound time as well as exceptions, by running the item in a child process killed on a wall-clock budget, because a thread or `signal.alarm` cannot interrupt a C-level regex — Sprint 058 Gate 1 found the channel A intake stall family three times (QA3-1 decode, QA4-1 `RuntimeError`, QA5-1 quadratic email scan) until `a039986`.",
       "routing_class": "host"
     },
     {
@@ -221,7 +221,7 @@
     },
     {
       "id": "F-20261102-S583",
-      "summary": "Make a `Repro:` test fail on the parent with an assertion about the defect, not with an `AttributeError` on the name the fix adds (patch new names with `monkeypatch.setattr(..., raising=False)`), because Sprint 058 `6e6e024` first reproduced only the missing constant.",
+      "summary": "Make a `Repro:` test fail on the parent with an assertion about the defect, not with an `AttributeError` on the name the fix adds (patch new names with `monkeypatch.setattr(..., raising=False)`), because Sprint 058 `a039986` first reproduced only the missing constant.",
       "routing_class": "host"
     },
     {

@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 049 — `cursor-bridge-100`
 
 **Canonical path**: `docs/sprints/049-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/049` · **Base**: `main` at `c0f5904`
+**Branch**: `ai-sprint/049` · **Base**: `main` at `f1b256d`
 **Status**: `APPROVED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -21,7 +21,7 @@ sea efectiva al 100%, no que sus huecos queden declarados. Esa distinción decid
 el alcance de este sprint: en dos puntos de la negociación se ofreció la opción
 mínima (rechazar en voz alta / declarar el hueco) y fue rechazada explícitamente.
 
-**Estado de partida medido contra `c0f5904`** (todo reproducido en la sesión de
+**Estado de partida medido contra `f1b256d`** (todo reproducido en la sesión de
 Fase 1, no recordado):
 
 | Hecho | Comando / observación |
@@ -305,7 +305,7 @@ preexistentes (líneas 53–55) después de `U1` o `U2`.
 | :--- | :--- |
 | **Approved by** | GstMirabal (`gst.mirabal@gmail.com`) — Phase 5, attended, not in a `/loop` |
 | **Date** | 2026-09-19 |
-| **Plan commit at approval** | `42b6620` |
+| **Plan commit at approval** | `896a24a` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

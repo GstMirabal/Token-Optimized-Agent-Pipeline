@@ -5,11 +5,11 @@
 | Date | 2026-10-31 |
 | Session | #65 |
 | Candidate version | `graphifyy` 0.9.97, the latest 0.9.x uploaded more than 24 h before the run (0.9.97 2026-10-27T18:16:13Z); 0.9.98 (2026-10-30T22:55:56Z) and 0.9.99 (2026-10-30T23:43:03Z) are excluded by the `agents.md` section 8 release-age floor of 1440 minutes |
-| Baseline commit | `f0b11f8` (`docs(roadmap): mark Sprint 057 deployed as v4.40.0 #057`) |
+| Baseline commit | `e486b23` (`docs(roadmap): mark Sprint 057 deployed as v4.40.0 #057`) |
 | Runner | `devops_agent` |
 | Author | `doc_orchestrator` |
 | Source | literal `devops_agent` report; `$S` is the session scratchpad |
-| Environment | disposable venv `$S/venv_g097` (`python3 -m venv $S/venv_g097 && $S/venv_g097/bin/python -m pip install -q graphifyy==0.9.97`, output: only a pip upgrade notice; `pip show graphifyy` -> `Version: 0.9.97`); detached worktree `git worktree add --detach $S/wt f0b11f8` (`HEAD is now at f0b11f8 docs(roadmap): mark Sprint 057 deployed as v4.40.0 #057`), `graphify-out/` not copied |
+| Environment | disposable venv `$S/venv_g097` (`python3 -m venv $S/venv_g097 && $S/venv_g097/bin/python -m pip install -q graphifyy==0.9.97`, output: only a pip upgrade notice; `pip show graphifyy` -> `Version: 0.9.97`); detached worktree `git worktree add --detach $S/wt e486b23` (`HEAD is now at e486b23 docs(roadmap): mark Sprint 057 deployed as v4.40.0 #057`), `graphify-out/` not copied |
 | Plan reference | `IMPLEMENTATION_PLAN.md` section `### D7 — Dependabot`, PR #89: human decision 2026-10-28, measure then decide |
 
 ## (a) Re-inclusion option for data JSON
@@ -34,7 +34,7 @@ CLI flags read from top-level `--help` (`graphify update --help` and `extract --
 
 Result: no flag, environment variable or config key re-includes data JSON. A file is indexed only if its name or root keys match the config rules, or through the LLM semantic pass (corrected below: the semantic pass does not receive JSON). Override run not executed (no override exists).
 
-## (b) Graph size on f0b11f8
+## (b) Graph size on e486b23
 
 Fresh copy per run.
 
@@ -96,7 +96,7 @@ No `read_text`/`open(` line mentions `.env` or `envrc`. Only `os.environ[...] =`
 ## Cleanup
 
 - `git worktree remove --force $S/wt`; `git worktree prune`.
-- `git worktree list` -> only the main checkout at 42355f7 [ai-sprint/058].
+- `git worktree list` -> only the main checkout at 98048e5 [ai-sprint/058].
 - `git status --porcelain` -> empty.
 - No .env read or stat; nothing written in the repository.
 
@@ -108,7 +108,7 @@ Plan D7 criterion: the yes branch requires an option from (a). Measured: none ex
 | :--- | :--- |
 | **Decision** | **No branch**, chosen by the human in chat on 2026-10-31 (session #65). |
 | **Pin** | `graphifyy==0.8.30` stays in `requirements-core.txt`; D-03..D-07 are not executed. |
-| **Dependabot #89** | Closed on 2026-10-31 citing this document (#88 closed the same day as superseded by `42355f7`). |
+| **Dependabot #89** | Closed on 2026-10-31 citing this document (#88 closed the same day as superseded by `98048e5`). |
 | **Upstream report** | An issue to graphify asks for an option that indexes data JSON in AST mode, with the figures in (a) and (b): https://github.com/Graphify-Labs/graphify/issues/4898 (filed 2026-10-31). |
 | **Known issue** | `KI-058-2`, entered in the program queue at the Sprint 058 close extract. Exit condition: a `graphifyy` release older than 24 h ships `json.include` / `--include-json` (upstream PR https://github.com/Graphify-Labs/graphify/pull/4911, open on 2026-11-01); the bump re-runs (b) with the include globs and checks that the 55 JSON sources return, including under parallel workers. |
 | **Alternatives rejected** | Adding `"$schema"` to the 55 files to pass `_is_config_json` (edits vendored skills and fixtures, and depends on a heuristic that can change in any release). A local extractor that adds config JSON nodes to `graph.json` after `graphify update` (a new mechanism with no measured benefit of 0.9.x to pay for it). |

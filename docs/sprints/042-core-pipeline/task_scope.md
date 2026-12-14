@@ -92,7 +92,7 @@ Findings from auditing the roadmap against `rules/` and `agents.md`.
 | `agents.md §5 mandatory_topology` | ✅ | Canonical path `docs/sprints/042-core-pipeline/` |
 | `agents.md §5 historical_log` | ✅ | Every commit carries `#042` and Conventional Commits; enforced by `.git/hooks/commit-msg` |
 | `RA-08 COMMIT_SQUASH` | ✅ | Atomic local commits, one per unit; squash happens at close |
-| `RA-12 BRANCH_DISCIPLINE` | ✅ | `ai-sprint/042` created at Phase 3 from `main` at `e29ac98`, before any commit |
+| `RA-12 BRANCH_DISCIPLINE` | ✅ | `ai-sprint/042` created at Phase 3 from `main` at `df41522`, before any commit |
 | `RA-16 INVOCATION_COVERAGE` | ⚠️ **binding on U3** | `scripts/check_template_gates.py` is a new mechanism. Its module docstring MUST declare `invoked_by: Makefile#verify`, and `scripts/verify_references.py` check (d) must resolve it. U4 is what makes that declaration true — **U3 and U4 are not independently mergeable**, and U4 must land in the same phase, not be deferred |
 | `RA-14 PATCH_PROPAGATION` | ⚠️ **binding on U1** | The `F8` correction is a status change repeated across a corpus. U1 is not closed until `grep -rn "F-023-S4\|F8" docs/ rules/ workflows/ agents.md` has been read in full and every live claim of «open» corrected. Sprint records under `docs/sprints/*` and the tick history in `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` are **history and are not rewritten** |
 | `rules/code_craft.md §7` | ✅ | No new dependency. `IMPLEMENTATION_PLAN.md` `## Dependencies` says `None` explicitly |

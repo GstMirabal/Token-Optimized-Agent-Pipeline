@@ -10,7 +10,7 @@ version: 1.0.0
 - **Strategy Lock:** `CLOSED`
 - **Sprint ID:** `021` — first in execution order after `024` and `025`, which were promoted
   when their defects blocked the program. IDs are labels, not positions.
-- **Branch:** `ai-sprint/021`, from `main` at `36dd96a` (`v4.5.0`).
+- **Branch:** `ai-sprint/021`, from `main` at `a8a5a10` (`v4.5.0`).
 - **`RA-06` deviation, declared:** `[NNN]-[slug].md`, the standing convention of this directory
   since `000-`, because a roadmap sorts by phase and `[MODULE]_[TYPE]` does not sort at all.
 
@@ -23,11 +23,11 @@ measurement behind it, and that measurement was wrong until this sprint re-took 
 
 | Commit | Track | Scope | Status |
 | :--- | :--- | :--- | :--- |
-| 0 | **Correction + documentation** | The refuted claim in the program roadmap, plus this sprint's records | ✅ `6276a50` |
-| 1 | **The meter** | `session_cost.py`, segmenting by context cycle | ✅ `a01f9e6` |
-| 2 | **The bound** | `token_economy.md`, `loop_governance.md`, `session_probe.py` | ✅ `de3b7f6` |
-| 3 | **Continuity** | `SUSPENDED` state and the resume path | ✅ `09d8b37` |
-| 4 | **`plansDirectory`** | A plan drafted in an IDE lands in the repository | ✅ `862d6b7` |
+| 0 | **Correction + documentation** | The refuted claim in the program roadmap, plus this sprint's records | ✅ `538eed2` |
+| 1 | **The meter** | `session_cost.py`, segmenting by context cycle | ✅ `f51ed13` |
+| 2 | **The bound** | `token_economy.md`, `loop_governance.md`, `session_probe.py` | ✅ `f477874` |
+| 3 | **Continuity** | `SUSPENDED` state and the resume path | ✅ `b9d3fda` |
+| 4 | **`plansDirectory`** | A plan drafted in an IDE lands in the repository | ✅ `f838980` |
 | 5 | **Ledger + records** | `CHANGELOG.md`, sprint log, phase register | ✅ this commit |
 
 ## The correction that opens the sprint

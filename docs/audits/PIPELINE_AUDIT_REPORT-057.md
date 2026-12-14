@@ -144,7 +144,7 @@ requires, and one transcription defect in this sprint's own record (A2).
 This report is the artifact `workflows/audit_workflow.md` Phase 3 `report`
 requires. It records that Phase 1 (`rule_introspection`,
 `skill_standard_check`, `federation_audit`) and Phase 2 (`nomenclature`,
-`precision_audit`, `link_audit`) ran against the Sprint 057 tree at `17e6e10`,
+`precision_audit`, `link_audit`) ran against the Sprint 057 tree at `6a7378b`,
 with the instrument results above, and that each finding is routed.
 `python3 scripts/session_state.py mark-audited --report docs/audits/PIPELINE_AUDIT_REPORT-057.md`
 then writes `current_sprint.last_audit_sprint: 57` (Phase 3 `record_audit`).

@@ -2,14 +2,14 @@
 
 | Phase | Artifact it must leave | Status |
 | :--- | :--- | :--- |
-| 1 · Planning | `IMPLEMENTATION_PLAN.md` | ✅ this directory, `6276a50` |
+| 1 · Planning | `IMPLEMENTATION_PLAN.md` | ✅ this directory, `538eed2` |
 | 2 · Environment | `venv_skillopt/` present | ✅ verified |
-| 3 · Roadmap Drafting | `021-cost-instrumentation.md` + branch `ai-sprint/021` | ✅ `6276a50`, `RA-12` |
+| 3 · Roadmap Drafting | `021-cost-instrumentation.md` + branch `ai-sprint/021` | ✅ `538eed2`, `RA-12` |
 | 4.1 · Agent Assignment | `agent_assignment.md` | ✅ this directory |
 | 4.2 · Skill Assignment | `skill_assignment.md` | ✅ this directory |
 | 4.3 · Rule Audit | `task_scope.md` | ✅ this directory |
 | 5 · Approval Gate | Human authorisation | ✅ granted per commit, attended throughout |
-| 6 · Execution | 5 commits on `ai-sprint/021` (`RA-08`) | ✅ `6276a50` → `862d6b7` |
+| 6 · Execution | 5 commits on `ai-sprint/021` (`RA-08`) | ✅ `538eed2` → `f838980` |
 | 7 · Quality Gate | `make verify` green | ✅ 151 tests, installer sandbox, self-bridge |
 | 8 · Closeout | `CHANGELOG.md`, records, anchor | ✅ this commit |
 

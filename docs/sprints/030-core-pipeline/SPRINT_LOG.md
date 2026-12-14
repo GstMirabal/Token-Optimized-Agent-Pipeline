@@ -1,6 +1,6 @@
 # Sprint Log — 030 (`token-economy-enforcement`)
 
-**Branch**: `ai-sprint/030` from `main` at `65dbaaf`
+**Branch**: `ai-sprint/030` from `main` at `6efda96`
 **Status**: **SESSION LOCKED** — Sprint 030 closed and deployed `v4.13.0` (2026-08-25).
 
 ---
@@ -15,7 +15,7 @@
 ## Phase 1 — Planning
 
 - `principal_agent` authored the Implementation Plan from the 030 appendix in
-  `docs/roadmaps/core/pipeline/021-030-program-queue.md`, re-measured against `65dbaaf`.
+  `docs/roadmaps/core/pipeline/021-030-program-queue.md`, re-measured against `6efda96`.
 - Human draft + Phase 5 OK 2026-08-25: *"ok"* / *"iok"* / *"sigue"*.
 
 ## Phase 2 — Environment
@@ -28,8 +28,8 @@
 
 ## Phase 3 — Roadmap extraction
 
-- `IMPLEMENTATION_PLAN.md` at `docs/sprints/030-core-pipeline/IMPLEMENTATION_PLAN.md`, committed `9d5ce94`.
-- Branch `ai-sprint/030` created from `main` at `65dbaaf` (`RA-12`).
+- `IMPLEMENTATION_PLAN.md` at `docs/sprints/030-core-pipeline/IMPLEMENTATION_PLAN.md`, committed `b14c72e`.
+- Branch `ai-sprint/030` created from `main` at `6efda96` (`RA-12`).
 - `SPRINT_LOG.md` opened at this path.
 
 ## Phase 4 — Assignment
@@ -40,7 +40,7 @@
 
 ## Phase 5 — Approval Gate
 
-- **PASSED** 2026-08-25. Human OK on committed plan `9d5ce94` (`triple_lock` lock 1).
+- **PASSED** 2026-08-25. Human OK on committed plan `b14c72e` (`triple_lock` lock 1).
 - Precondition: `audit_plan.py` on this plan exits `0`.
 
 ## Settled human decisions
@@ -50,7 +50,7 @@
 | 1 | Open Sprint 030 (`token-economy-enforcement`) | This branch and directory |
 | 2 | Body for `token-saver-auditor`, not retire | `audit_plan.py` + Three-File |
 | 3 | Full scope + `F-026-A2` check | `check_task_scope.py`; first model trial → 031 |
-| 4 | Authorize commits | `9d5ce94` + `f794b19` |
+| 4 | Authorize commits | `b14c72e` + `3886ae3` |
 
 ---
 
@@ -62,8 +62,8 @@ Mapping:
 
 | Unit | SHA | Subject |
 | :--- | :--- | :--- |
-| Plan | `9d5ce94` | IMPLEMENTATION_PLAN.md (Approval Gate object) |
-| A0–L1 + README count fix | `f794b19` | auditor, consumption, F-026-A2, trial guide, ledger, `check_readme_counts --write` CLI |
+| Plan | `b14c72e` | IMPLEMENTATION_PLAN.md (Approval Gate object) |
+| A0–L1 + README count fix | `3886ae3` | auditor, consumption, F-026-A2, trial guide, ledger, `check_readme_counts --write` CLI |
 
 `python3 scripts/check_task_scope.py --sprint-dir docs/sprints/030-core-pipeline` and
 `make verify` are the execution done-criteria for the batch.
@@ -97,9 +97,9 @@ In progress (`close_workflow.md`):
 | Program queue | ✅ 030 delivered `v4.13.0`; next `031` |
 | Heuristic Pulse Gate (Phase 2.5) | ✅ human *"aceptar"* 2026-08-25 |
 | memory wipe | ✅ wiped `memory/telemetry/` (raw_errors only); otherwise no-op |
-| release / push / deploy | ✅ close tip `2eb6472`; PR #61; deploy seal `v4.13.0` |
+| release / push / deploy | ✅ close tip `57820f8`; PR #61; deploy seal `v4.13.0` |
 
-**SESSION LOCKED** 2026-08-25 — close tip `2eb6472`. Deployed `v4.13.0`.
+**SESSION LOCKED** 2026-08-25 — close tip `57820f8`. Deployed `v4.13.0`.
 
 ---
 
@@ -107,7 +107,7 @@ In progress (`close_workflow.md`):
 
 | Item | Value |
 | :--- | :--- |
-| PR #61 | Squash-merge `72959d9` |
+| PR #61 | Squash-merge `9973a4a` |
 | Seal commit | Ledger `[4.13.0]` (this commit) |
 | Tag / Release | `v4.13.0` |
-| Deploy preflight | `require-released` exit 0 at close tip `2eb6472` |
+| Deploy preflight | `require-released` exit 0 at close tip `57820f8` |

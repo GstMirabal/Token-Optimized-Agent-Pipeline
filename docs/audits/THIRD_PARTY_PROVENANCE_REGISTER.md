@@ -20,7 +20,7 @@ Tracking file, not a blocker for publishing. These vendored skills lack a verifi
 
 ## Why these are confirmed third-party, not self-written
 
-All of the above were added in the **same commit** `324e12c` ("chore(skills): register new design and backend skills #066", 2026-05-14) — a single batch-registration commit, consistent with a bulk import from an external skill registry/marketplace rather than original authorship. (The 4 Django skills, added separately, are now resolved — see above.)
+All of the above were added in the **same commit** `f40a7c0` ("chore(skills): register new design and backend skills #066", 2026-05-14) — a single batch-registration commit, consistent with a bulk import from an external skill registry/marketplace rather than original authorship. (The 4 Django skills, added separately, are now resolved — see above.)
 
 ## Not a blocker
 

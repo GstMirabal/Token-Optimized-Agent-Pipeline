@@ -11,7 +11,7 @@ MCP servers are the exception to "non-destructive": a server the template
 defines is the template's, so its host entry is replaced whole, and a server
 the template retired is removed when its launch is the one the framework
 shipped (Hotfix H-008). An additive merge treated `args`, an ordered argv, as a
-set, so a host bridged before `246cd20` received `-I` after the module name,
+set, so a host bridged before `bb2c683` received `-I` after the module name,
 where it isolates nothing.
 
 Hook entries are a second exception (`prune_shipped_hooks`): for each event the
@@ -70,7 +70,7 @@ RETIRED_VALUES: Mapping[str, frozenset[str]] = MappingProxyType({
         "gh release view *",
         "gh auth status",
     }),
-    # KI-056-3: the sixteen per-subtree entries that `d70d00c` replaced with the
+    # KI-056-3: the sixteen per-subtree entries that `bb2463a` replaced with the
     # whole-submodule `./.agents` / `Edit(/.agents/**)`. Pruning them is safe:
     # each is a sub-path of an entry the current template ships and the merge
     # re-appends, and `prune_retired_values` keeps any value the template still

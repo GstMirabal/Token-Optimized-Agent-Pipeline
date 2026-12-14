@@ -766,7 +766,7 @@ def test_fix_with_source_and_test_but_no_trailer_is_refused():
 
 
 @pytest.mark.parametrize("trailer", [
-    "Repro: tests/test_on_commit.py::test_x — fails at 46d07cf",
+    "Repro: tests/test_on_commit.py::test_x — fails at 948e91e",
     "Repro: tests/test_on_commit.py -- fails at 46d07cf0a1b2c3d4e5f60718293a4b5c6d7e8f90",
     "Repro: tests/test_on_commit.py — fails at abc1234",
     "Repro: manual — SPRINT_LOG section 3",
@@ -782,7 +782,7 @@ def test_fix_with_a_well_formed_trailer_passes(trailer):
     "Repro: manual — ",
     "Repro: tests/test_on_commit.py — fails at xyz",
     "Repro: tests/test_on_commit.py — fails at abc12",
-    "Repro: tests/test_other.py — fails at 46d07cf",
+    "Repro: tests/test_other.py — fails at 948e91e",
 ])
 def test_fix_with_a_malformed_or_unstaged_trailer_is_refused(trailer):
     assert on_commit.audit_regression_test(_fix_message(trailer), FIX_STAGED)

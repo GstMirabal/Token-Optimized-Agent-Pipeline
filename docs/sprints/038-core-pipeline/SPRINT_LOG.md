@@ -1,6 +1,6 @@
 # Sprint Log — 038 (`core-pipeline` / family-trial)
 
-**Branch**: `ai-sprint/038` from `main` at `171531a` (`v4.20.0` + reconcile)
+**Branch**: `ai-sprint/038` from `main` at `39afbbe` (`v4.20.0` + reconcile)
 **Status**: **SESSION LOCKED** — Sprint 038 closed 2026-08-26; `cursor.author` promoted to `glm-5.2`; continuing `/agents:deployment`
 **Session**: `20260826T100341Z-67664` · tool `cursor` · `delegation_mode: sequential`
 
@@ -8,8 +8,8 @@
 
 ## Phase 0 — Anchor and drift check
 
-- `/agents:start` 2026-08-26: drift exit `2` (orphan `d969fec` post-seal) →
-  `/agents:reconcile` → ledger `[Unreleased]` + baseline `171531a`; drift `0`.
+- `/agents:start` 2026-08-26: drift exit `2` (orphan `0598749` post-seal) →
+  `/agents:reconcile` → ledger `[Unreleased]` + baseline `39afbbe`; drift `0`.
 - Claim OK (`20260826T100341Z-67664`). Cursor bridge sealed. `make verify` 613 passed.
 - Prior close/deploy: **037** (`v4.20.0`, PR #69). Program next = **038** family-trial.
 
@@ -31,8 +31,8 @@
 
 ## Phase 3 — Roadmap extraction
 
-- Branch `ai-sprint/038` created from `main` @ `171531a` (`RA-12`).
-- Plan at canonical path; committed `05b4d7b` before Phase 5 (`triple_lock` lock 1).
+- Branch `ai-sprint/038` created from `main` @ `39afbbe` (`RA-12`).
+- Plan at canonical path; committed `5edb01f` before Phase 5 (`triple_lock` lock 1).
 
 ## Phase 4 — Assignment
 
@@ -49,7 +49,7 @@
 ## Phase 5 — Approval Gate
 
 - Human OK 2026-08-26 («ok»). Lock 1 path:
-  `docs/sprints/038-core-pipeline/IMPLEMENTATION_PLAN.md` at `05b4d7b`.
+  `docs/sprints/038-core-pipeline/IMPLEMENTATION_PLAN.md` at `5edb01f`.
   `audit_plan.py` exit 0 re-confirmed before the gate.
 - Authorship attestation (Q4): Phase 6 under Cursor **`glm-5.2`**.
 
@@ -60,12 +60,12 @@ T1 before M1 (`RA-13`); R1 independent.
 
 | Unit | Commit |
 | :--- | :--- |
-| C1 | `0d69f0c` |
-| T1 | `ade6fb0` (+ companion assertions in `238ff4a` with M1) |
-| M1 | `238ff4a` |
-| D1 | `00f9687` |
-| D2 | `c815135` |
-| R1 | `2a0165f` |
+| C1 | `27ca558` |
+| T1 | `275020f` (+ companion assertions in `a883cd9` with M1) |
+| M1 | `a883cd9` |
+| D1 | `9c2ba7f` |
+| D2 | `c638569` |
+| R1 | `b265ac3` |
 
 Verification pre-gate: `session_start` Still-open **0**; `pytest tests/test_session_start.py` 5 passed; `make verify` **615** passed + installer; `--check` OK (author `glm-5.2` / gate `claude-opus-5`).
 
@@ -85,7 +85,7 @@ Orchestrator transcription: QA + Tester `APPROVED` same session. `RECORD` not us
 - D12 evidence: ledger row 38 Gate1/Gate2 round 1 `APPROVED`; baseline 036+037
   same shape; zero `REJECTED` `charter`; no round inflation vs incumbents.
 - `config/model_tiers.json` comment sealed as **promoted** (cell already
-  `glm-5.2` from C1 `0d69f0c`).
+  `glm-5.2` from C1 `27ca558`).
 - `CHANGELOG.md` `[Unreleased]` Sprint 038; program-queue Status updated;
   `MODEL_TIER_TRIAL_GUIDE.md` records promote outcome; `PHASE_REGISTER.md` +
   `graph_stats.json` (7842 / 9532 / 737 after `graphify-update`).
@@ -93,6 +93,6 @@ Orchestrator transcription: QA + Tester `APPROVED` same session. `RECORD` not us
   close («ok» 2026-08-26) covering heuristic pulse (all `discard`).
 - Heuristic pulse (extract): `MESSAGE_GATE_VIOLATION` on early T1-alone
   `fix(start)` commit type — already remediated by staging with M1
-  (`238ff4a`); Other Models gate-Task limit — in-session Double-Gate (037
+  (`a883cd9`); Other Models gate-Task limit — in-session Double-Gate (037
   posture); applied medidor ≠ map — Q4 attestation. All `routing_class:
   discard`. No `memory_index.json` append. `memory/` wiped.

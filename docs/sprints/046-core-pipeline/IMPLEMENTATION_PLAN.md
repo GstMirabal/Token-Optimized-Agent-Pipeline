@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 046 — nucleus-audit-mechanical-remediation
 
 **Canonical path**: `docs/sprints/046-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/046` · **Base**: `main` at `8265c09c8a12c8a2d79fdc290670fa899f4cb6de`
+**Branch**: `ai-sprint/046` · **Base**: `main` at `199145322fd82b1900abcb1d0f43d0e51f1d1cdb`
 **Status**: `DRAFT` → `APPROVED` → `EXECUTING` → **`CLOSED`**
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -366,7 +366,7 @@ not an abort.
 | :--- | :--- |
 | **Approved by** | GstMirabal (human, chat authorization "ok") |
 | **Date** | 2026-09-08 |
-| **Plan commit at approval** | `d4859b3` (plan committed on `ai-sprint/046` at Phase 3; this Status/Approval edit is a follow-up commit) |
+| **Plan commit at approval** | `28b7911` (plan committed on `ai-sprint/046` at Phase 3; this Status/Approval edit is a follow-up commit) |
 | **Remaining locks** | Active Sprint (open) · QA + Tester verdicts (Phase 7) · Human OK at close (Phase 8) |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

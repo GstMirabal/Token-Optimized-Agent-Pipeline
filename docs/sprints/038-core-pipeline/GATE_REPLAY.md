@@ -16,8 +16,8 @@ transcribed by `orchestrator` into this file (`F-026-A1`).
 
 | Field | Value |
 | :--- | :--- |
-| Merge / tip | `d5fd1e9` — `Sprint 032: author-tier-trial (promote grok-4.5) (#64)` |
-| Base (parent) | `0429f03` (`v4.14.0`) |
+| Merge / tip | `533a233` — `Sprint 032: author-tier-trial (promote grok-4.5) (#64)` |
+| Base (parent) | `d5c40fb` (`v4.14.0`) |
 | Original Double-Gate | QA round 1 **APPROVED**; Tester round 1 **APPROVED** (`docs/sprints/032-core-pipeline/SPRINT_LOG.md`) |
 | Functional delta reviewed | `scripts/session_probe.py` (`stamp_last_platform_probe`) + `tests/test_session_protocol.py` |
 
@@ -40,8 +40,8 @@ diff.
 
 | Field | Value |
 | :--- | :--- |
-| Merge / tip | `05556f1` — `Sprint 033: implementer-role (close F-021-A2) (#65)` |
-| Base (parent) | `8b3fb6d` (`v4.15.0` seal) |
+| Merge / tip | `dc29498` — `Sprint 033: implementer-role (close F-021-A2) (#65)` |
+| Base (parent) | `e59f9a4` (`v4.15.0` seal) |
 | Original Double-Gate | QA round 1 **APPROVED**; Tester round 1 **APPROVED** (`docs/sprints/033-core-pipeline/SPRINT_LOG.md`) |
 | Functional delta reviewed | `agents/implementer_agent.md`, `agents/devops_agent.md` tools drop, `tests/test_implementer_role.py`, ADR-0009 |
 

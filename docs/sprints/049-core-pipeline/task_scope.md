@@ -43,18 +43,18 @@ claimable subject, and so does not appear as its own row.
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| U1 | `scripts/cursor_adapter.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ `b5df5bd` |
-| U2 | `scripts/install.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ `b247a27` |
-| U3 | `profiles/example-project/rule_triggers.json` | create | low | `implementer_agent` | sonnet | medium | ✅ `9daca5d` |
-| U4 | `scripts/bridge_state.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ `258ac26` |
-| U5 | `scripts/audit_cursor_era.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ `e72eb6f` |
-| U6 | `docs/audits/CURSOR_ERA_EXECUTION_AUDIT.md` | modify | low | `implementer_agent` | sonnet | medium | ✅ `80f1ef7` |
-| U7 | `scripts/audit_cursor_models.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ `b38cd1d` |
-| U8 | `tests/test_cursor_phase1.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ `591e047` |
+| U1 | `scripts/cursor_adapter.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ `2bea301` |
+| U2 | `scripts/install.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ `55cf5f0` |
+| U3 | `profiles/example-project/rule_triggers.json` | create | low | `implementer_agent` | sonnet | medium | ✅ `9944ae8` |
+| U4 | `scripts/bridge_state.py` | modify | high | `implementer_agent` | sonnet | medium | ✅ `73d0f31` |
+| U5 | `scripts/audit_cursor_era.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ `2ad447c` |
+| U6 | `docs/audits/CURSOR_ERA_EXECUTION_AUDIT.md` | modify | low | `implementer_agent` | sonnet | medium | ✅ `cd88b49` |
+| U7 | `scripts/audit_cursor_models.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ `40bb746` |
+| U8 | `tests/test_cursor_phase1.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ `8a7ebb4` |
 | ~~U9~~ | ~~`Makefile`~~ | **withdrawn** | — | — | — | — | 🚫 |
-| U10 | `config/invocation_exceptions.json` | modify | medium | `rule_validator` | sonnet | medium | ✅ `8fd2662` |
-| U11 | `agents.md` | modify | high | `rule_validator` | sonnet | medium | ✅ `dbd5b15` |
-| U12 | `Makefile` | modify | low | `implementer_agent` | sonnet | medium | ✅ `d112407` |
+| U10 | `config/invocation_exceptions.json` | modify | medium | `rule_validator` | sonnet | medium | ✅ `6078e9d` |
+| U11 | `agents.md` | modify | high | `rule_validator` | sonnet | medium | ✅ `9db5822` |
+| U12 | `Makefile` | modify | low | `implementer_agent` | sonnet | medium | ✅ `dfa1818` |
 
 ### `jurisdictional_lock` and `no_interference`
 
@@ -87,9 +87,9 @@ Phase 1 is what Sprint 047 had to do mid-execution for 7 units.
 | `agents.md §2 no_interference` | No other in-progress task claims any subject in this table | **Satisfied** — Sprint 048 is CLOSED and deployed as `v4.31.0` |
 | `agents.md §2 token_saver` / `ast_skeleton` | Three subjects exceed 200 lines (`cursor_adapter.py` 368, `install.py`, `audit_cursor_models.py`) | **Satisfied** — `omni-context-minimizer` assigned to `U1`, `U2`, `U7` in `skill_assignment.md` |
 | `agents.md §3 strict_rule` / `jurisdiction` | Nucleus session: the framework is the work | **Satisfied** — `.git` is a real directory; sprint records belong in `.agents/docs/sprints/` |
-| `agents.md §5 historical_log` | Commit suffix `#049`, Conventional Commits | **Satisfied** — Phase 3 commit `e2ec1ac` already carries it |
+| `agents.md §5 historical_log` | Commit suffix `#049`, Conventional Commits | **Satisfied** — Phase 3 commit `92ad7ed` already carries it |
 | `RA-08 COMMIT_SQUASH` | Atomic local commits; squash at Closeout | **Satisfied** — 12 atomic units planned |
-| `RA-12 BRANCH_DISCIPLINE` | All work on `ai-sprint/049` | **Satisfied** — branch cut from `c0f5904` before the first commit |
+| `RA-12 BRANCH_DISCIPLINE` | All work on `ai-sprint/049` | **Satisfied** — branch cut from `f1b256d` before the first commit |
 | `RA-16 INVOCATION_COVERAGE` | `U10` **corrects** two exception notes and keeps both exceptions; `U12` adds one `Makefile` target | **Satisfied by string retention, not by sequencing** — `verify_references.py check_invocation_coverage` builds its corpus from `agents.md`, `workflows/`, `commands/`, `rules/*.md` and `agents/*.md`; the `Makefile` is **not** in it. The first revision's sequencing claim named the wrong mechanism. `U11` must keep the literal strings `python-quality-auditor` and `js-standardizer` in the rewritten rows |
 | `rules/code_craft.md §6` | Five `fix(` units | **Satisfied** — paired tests tabled above |
 | `rules/code_craft.md §7` | Dependencies | **Satisfied** — plan declares `None`; every unit is stdlib-only |

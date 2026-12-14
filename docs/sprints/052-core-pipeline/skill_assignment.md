@@ -58,7 +58,7 @@ claimed anywhere in this document.
 
 `Destination` is `N/A` for every row — no unit forges a skill this sprint, so no
 row carries a forged-skill destination. Line counts below are `git`-tracked source
-lines at `ca70bfa` (the plan's measurement commit); the `>200` threshold is
+lines at `a5775ce` (the plan's measurement commit); the `>200` threshold is
 `agents.md §2 ast_skeleton` / `omni-context-minimizer`'s own trigger.
 
 | Unit | Skill / tool | Destination | P1–P4 trail |

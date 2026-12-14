@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 054 — host-intake-gates-and-sprint-state
 
 **Canonical path**: `docs/sprints/054-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/054` · **Base**: `main` at `d848302` (`v4.36.0` sealed)
+**Branch**: `ai-sprint/054` · **Base**: `main` at `e3d7bc2` (`v4.36.0` sealed)
 **Status**: `APPROVED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -18,7 +18,7 @@
 
 On 2026-10-04 a host session handed this nucleus every framework-class finding the
 host had pending (`agents.md §4 feedback_upstream`). The host checked each id against
-`v4.35.0`. This plan re-measured each id against `v4.36.0` (`d848302`):
+`v4.35.0`. This plan re-measured each id against `v4.36.0` (`e3d7bc2`):
 `git grep -l <id>` over the nucleus tree returns no file for any of `F-115-N1`,
 `F-115-N2`, `F-115-N3`, `F-114-N1`..`N8` or `F-103-N1`. None of them is
 recorded in the nucleus.
@@ -28,7 +28,7 @@ measuring), **B** (session and sprint state) and **C** (supply chain). Block **D
 (sandbox) goes to Sprint 055 and block **E** (the nucleus's own residue) goes to
 Sprint 056. Both are routed in the Work and Out of scope sections below.
 
-Every defect in scope was reproduced at `d848302` before this plan was written:
+Every defect in scope was reproduced at `e3d7bc2` before this plan was written:
 
 | Finding | Observed at base | Command |
 | :--- | :--- | :--- |
@@ -187,7 +187,7 @@ work continues.
 
 ## Tests
 
-**Reproduce before repairing.** Every `Yes` row below was **observed at `d848302`**
+**Reproduce before repairing.** Every `Yes` row below was **observed at `e3d7bc2`**
 in this planning session (the Context table gives the command). This applies
 `KI-053-4` to this plan before A07 makes it a template rule.
 
@@ -203,21 +203,21 @@ in this planning session (the Context table gives the command). This applies
 | `retry_hint` names the host path in submodule mode | **Yes** | `session_state.py:214` hardcodes `python3 scripts/session_start.py` |
 | `open-sprint` still refuses over `OPEN` | **No** — a regression to protect | `tests/test_session_state.py` existing case |
 | `tests/test_cursor_adapter.py` rewrite of `--tool claude-code` | **No** — a regression to protect | passes at base |
-| `make verify` | **No** — a regression to protect | exit `0` at `d848302` (Sprint 053 close) |
+| `make verify` | **No** — a regression to protect | exit `0` at `e3d7bc2` (Sprint 053 close) |
 
 ---
 
 ## Verification
 
-| Command | Expected | Dry run at `d848302` | Positive control |
+| Command | Expected | Dry run at `e3d7bc2` | Positive control |
 | :--- | :--- | :--- | :--- |
 | `venv_skillopt/bin/python -m pytest tests/test_quality_audit.py tests/test_on_commit.py tests/test_check_fix_reproduces.py tests/test_token_saver_auditor.py tests/test_session_state.py tests/test_install_lock.py tests/test_session_start.py tests/test_cursor_adapter.py -q` | exit `0` | run at close (two of the files do not exist yet) | — |
 | `venv_skillopt/bin/python scripts/quality_audit.py does/not/exist; echo $?` | `2` | `0` (the defect) | the same command is the control |
-| `python3 scripts/check_fix_reproduces.py --range d848302..HEAD; echo $?` | `0` — every `fix(` of this sprint reproduces red→green | not runnable (file absent) | its own test fixture with a non-reproducing fix exits `2` |
+| `python3 scripts/check_fix_reproduces.py --range e3d7bc2..HEAD; echo $?` | `0` — every `fix(` of this sprint reproduces red→green | not runnable (file absent) | its own test fixture with a non-reproducing fix exits `2` |
 | `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/054-core-pipeline/IMPLEMENTATION_PLAN.md; echo $?` | `0` | run at Phase 1 and Phase 5 | the scratch plan from the Context table exits `2` after A08 |
 | `git grep -n "python3 scripts/session_start.py" -- commands workflows scripts` | each hit is either the nucleus form next to the host form, or a docstring that says it describes the nucleus | 3 host-blind hits (Context) | — |
-| `git grep -n "npmrc" -- agents.md rules workflows` | every hit states that `.npmrc` does **not** carry the `§8` keys (amended after approval: the original expectation, `no output`, contradicted C01's own `Location` row — QA Gate 1 round 1 `F2`, deviation recorded in `SPRINT_LOG.md`) | 1 hit (`agents.md:174`, the old instruction) | the same command at `d848302` prints that instruction |
-| `make verify; echo $?` | `0` | `0` at `d848302` | — |
+| `git grep -n "npmrc" -- agents.md rules workflows` | every hit states that `.npmrc` does **not** carry the `§8` keys (amended after approval: the original expectation, `no output`, contradicted C01's own `Location` row — QA Gate 1 round 1 `F2`, deviation recorded in `SPRINT_LOG.md`) | 1 hit (`agents.md:174`, the old instruction) | the same command at `e3d7bc2` prints that instruction |
+| `make verify; echo $?` | `0` | `0` at `e3d7bc2` | — |
 
 Exit codes are read with `$?` directly, **never through a pipe**.
 
@@ -282,7 +282,7 @@ Decided before execution:
 | :--- | :--- |
 | **Approved by** | GstMirabal (human, attended chat approval) |
 | **Date** | 2026-10-05 |
-| **Plan commit at approval** | `5d1b8da` |
+| **Plan commit at approval** | `0bbe86f` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

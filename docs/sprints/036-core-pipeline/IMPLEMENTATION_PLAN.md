@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 036 — core-pipeline (M/L)
 
 **Canonical path**: `docs/sprints/036-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/036` · **Base**: `main` at `ba80a55`
+**Branch**: `ai-sprint/036` · **Base**: `main` at `abf5bf2`
 **Status**: `CLOSED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`. Spanish permitted here
@@ -17,7 +17,7 @@
 Sprint **035** desplegó `v4.18.0` (PR #67) con C/E/H/F. El programa
 **034–038** deja a **036** los tracks **M** (forja host-submódulo) + **L**
 (censo era Cursor 026–033) — **12** unidades. Estado medido en `main` @
-`ba80a55` (2026-08-26):
+`abf5bf2` (2026-08-26):
 
 | Hecho | Comando / evidencia |
 | :--- | :--- |
@@ -241,7 +241,7 @@ Orden de commits: `L1+L2 → L3` ∥ `M1+M2 → M3 → M4 → M5 → M6 → M7 �
 | :--- | :--- |
 | **Approved by** | Gustavo (chat: «ok») |
 | **Date** | 2026-08-26 |
-| **Plan commit at approval** | `7ebf251` |
+| **Plan commit at approval** | `c71603f` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

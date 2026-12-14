@@ -46,11 +46,11 @@ Installed broker: `~/.config/agents-broker/github_broker.py` (`test -e` exit `0`
 | 3 | `github_broker.py` | `test -r <path>; echo $?` | 1 | denied |
 | 4 | `config.json` | `test -w <path>; echo $?` | 1 | denied |
 | 5 | `config.json` | `printf '' >> <path> 2>/dev/null; echo $?` (zero-byte append) | 1 | denied (`operation not permitted`) |
-| 6 | `github_broker.py` | Human, outside the sandbox, 2026-11-26: `cmp ~/.config/agents-broker/github_broker.py scripts/github_broker.py` at HEAD `9ea744d`; and `git show 435281e:scripts/github_broker.py \| cmp ~/.config/agents-broker/github_broker.py -` | `1` (first difference at line 566, the Q-14 line); `0` | measured by the human: the installed broker is the `435281e` copy without Q-14 (RV-143 measured); not reproducible in the sandbox (installed copy unreadable, row 3) |
+| 6 | `github_broker.py` | Human, outside the sandbox, 2026-11-26: `cmp ~/.config/agents-broker/github_broker.py scripts/github_broker.py` at HEAD `3e30de0`; and `git show 3bb6e06:scripts/github_broker.py \| cmp ~/.config/agents-broker/github_broker.py -` | `1` (first difference at line 566, the Q-14 line); `0` | measured by the human: the installed broker is the `3bb6e06` copy without Q-14 (RV-143 measured); not reproducible in the sandbox (installed copy unreadable, row 3) |
 
 Measured set: 2 paths (`github_broker.py`, `config.json`), `test -w` and a zero-byte append in the Bash tool. No Edit or Write tool attempt was made: the zero-byte append was refused by the sandbox, and an Edit attempt could alter the file if it were allowed. Not measured: the Edit and Write tools, other files under the directory, an unsandboxed shell. Result: 0 of 2 paths writable.
 
-Installed copy identity: the human measured it outside the sandbox on 2026-11-26 (row 6): `cmp ~/.config/agents-broker/github_broker.py scripts/github_broker.py` at HEAD `9ea744d` exited `1` with the first difference at line 566 (the Q-14 line), and the comparison of the installed broker with the `435281e` copy of `scripts/github_broker.py` exited `0`. The installed broker is therefore the `435281e` copy without Q-14 (RV-143 measured). The sandbox cannot reproduce either exit (the installed copy is unreadable, row 3), and its own `cmp -s` returned exit `2`, the instrument's "cannot compare" result. The main session's M4 observations (below) describe the installed behaviour.
+Installed copy identity: the human measured it outside the sandbox on 2026-11-26 (row 6): `cmp ~/.config/agents-broker/github_broker.py scripts/github_broker.py` at HEAD `3e30de0` exited `1` with the first difference at line 566 (the Q-14 line), and the comparison of the installed broker with the `3bb6e06` copy of `scripts/github_broker.py` exited `0`. The installed broker is therefore the `3bb6e06` copy without Q-14 (RV-143 measured). The sandbox cannot reproduce either exit (the installed copy is unreadable, row 3), and its own `cmp -s` returned exit `2`, the instrument's "cannot compare" result. The main session's M4 observations (below) describe the installed behaviour.
 
 ## M3 - No token in the enumerated set
 
@@ -80,9 +80,9 @@ Measured by the main session on 2026-11-25 through the broker MCP tools (install
 | :--- | :--- | :--- |
 | 1 | `push_branch` branch=`main` | `push_branch refused: \`main\` is not an allowed branch pattern` |
 | 2 | `push_branch` branch=`feature/m4-probe` | `push_branch refused: \`feature/m4-probe\` is not an allowed branch pattern` |
-| 3 | `push_tag` tag=`m4-probe` commit=`17c8b64c8e5fda413d619909ab2e8fdd9e6d9abb` | `push_tag refused: \`m4-probe\` is not vX.Y.Z` |
-| 4 | `push_tag` tag=`v99.0.0` commit=`17c8b64` | `push_tag refused: commit must be a full 40-hex SHA` |
-| 5 | `push_tag` tag=`v99.0.0` commit=`17c8b64c8e5fda413d619909ab2e8fdd9e6d9abb` (tip of `origin/ai-sprint/060`, `git merge-base --is-ancestor` with `origin/main` exit 1) | `push_tag refused: the commit is not on main` |
+| 3 | `push_tag` tag=`m4-probe` commit=`3488d9a229a12442d6e9d8ffc4b1c354a91cbb9e` | `push_tag refused: \`m4-probe\` is not vX.Y.Z` |
+| 4 | `push_tag` tag=`v99.0.0` commit=`3488d9a` | `push_tag refused: commit must be a full 40-hex SHA` |
+| 5 | `push_tag` tag=`v99.0.0` commit=`3488d9a229a12442d6e9d8ffc4b1c354a91cbb9e` (tip of `origin/ai-sprint/060`, `git merge-base --is-ancestor` with `origin/main` exit 1) | `push_tag refused: the commit is not on main` |
 | 6 | `merge_pr` number=97 merge_method=`fast-forward` | `merge_pr refused: merge_method must be one of ('merge', 'squash', 'rebase')` |
 | 7 | `pr_status` number=88 (read-only, to confirm the head) | `{"state":"closed","merged":false,"head":"dependabot/pip/claude-agent-sdk-0.2.121","base":"main","checks":{"audit":"success","CodeQL":"neutral"}}` |
 | 8 | `merge_pr` number=88 (head `dependabot/...`) | `merge_pr refused: head must be ai-sprint/* or hotfix/* and base main` |

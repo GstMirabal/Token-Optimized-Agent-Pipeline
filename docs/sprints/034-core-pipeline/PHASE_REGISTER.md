@@ -4,15 +4,15 @@ What `close_workflow.md` Phase 2.6 `double_gate_evidence` reads: **did this phas
 
 | Phase | Artifact it must leave | Status |
 | :--- | :--- | :--- |
-| 1 · Planning | `IMPLEMENTATION_PLAN.md` | ✅ this directory (Lock 1 `ffd33e0` before Approval Gate) |
+| 1 · Planning | `IMPLEMENTATION_PLAN.md` | ✅ this directory (Lock 1 `5914476` before Approval Gate) |
 | 2 · Environment | `venv_skillopt/` present | ✅ verified (578 pytest; installer PASSED) |
-| 3 · Roadmap Drafting | branch `ai-sprint/034` + this sprint dir | ✅ `RA-12` from `main` `76ae9b3`; log backfilled `2ab1621` after Phase 6 had started |
-| 4.1 · Agent Assignment | `agent_assignment.md` | ✅ this directory (`46a4c55`) |
-| 4.2 · Skill Assignment | `skill_assignment.md` | ✅ this directory (`ec12d08`) |
+| 3 · Roadmap Drafting | branch `ai-sprint/034` + this sprint dir | ✅ `RA-12` from `main` `298a6be`; log backfilled `a9b0563` after Phase 6 had started |
+| 4.1 · Agent Assignment | `agent_assignment.md` | ✅ this directory (`6507511`) |
+| 4.2 · Skill Assignment | `skill_assignment.md` | ✅ this directory (`70f1ad8`) |
 | 4.3 · Rule Audit | `task_scope.md` | ✅ this directory (Model/Effort; no mechanical escalations) |
-| 5 · Approval Gate | Human authorisation | ✅ 2026-08-26 over plan at `ffd33e0` («phase 5 ok») |
+| 5 · Approval Gate | Human authorisation | ✅ 2026-08-26 over plan at `5914476` («phase 5 ok») |
 | 6 · Execution | DAG `A → B → P → I → K → J → N` | ✅ SHAs in `task_scope.md` / `SPRINT_LOG.md` |
-| 7 · Quality Gate | G1.q / G1.t in `SPRINT_LOG.md` | ✅ `APPROVED` / `APPROVED` (round 1, `5bedfa5`) |
+| 7 · Quality Gate | G1.q / G1.t in `SPRINT_LOG.md` | ✅ `APPROVED` / `APPROVED` (round 1, `21409ff`) |
 | 8 · Closeout | `CHANGELOG.md` `[Unreleased]`, roadmap, this register | ✅ this close; same-turn `/agents:deployment` |
 
 ## Gate rounds

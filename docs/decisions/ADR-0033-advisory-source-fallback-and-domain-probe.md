@@ -28,17 +28,17 @@ Abbreviations: plan = `docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md`; l
 
 | Item | Fact | Source |
 | :--- | :--- | :--- |
-| Fallback blocked by TLS | After W-01 (`a93b26a`) `python3 scripts/check_dependency_advisories.py` exits `2` with OSV refused by the proxy (`403`) and the GitHub fallback failing with `CERTIFICATE_VERIFY_FAILED` | D27; log KI-060-39 |
+| Fallback blocked by TLS | After W-01 (`0be52d3`) `python3 scripts/check_dependency_advisories.py` exits `2` with OSV refused by the proxy (`403`) and the GitHub fallback failing with `CERTIFICATE_VERIFY_FAILED` | D27; log KI-060-39 |
 | Not GitHub-specific | `urllib` against `https://pypi.org/simple/` fails the same way; `curl` to `https://api.github.com/advisories?per_page=1` returns HTTP `200` | D27 |
 | Cause | `ssl.get_default_verify_paths()` gives `cafile=None` and the `etc/openssl/` directory of the python.org 3.13 framework build is empty | D27 |
 | Control | With `SSL_CERT_FILE` set to the `cacert.pem` of `certifi` in `venv_skillopt` (`certifi==2026.10.23`, `requirements-skillopt.txt:236`) the fallback answers (2 requests, 100 and 54 entries) | D27; log KI-060-39 |
-| First advisories named | The fallback named 30 advisories for `filelock==4.2.10` (`GHSA-jcqr-c9r9-vgjh`, range `< 4.3.0`, first patched `4.3.0`); Y-02 (`f316c8d`) moved the pin to `filelock==4.3.0` and the check then exited `0` (`[OK] 149 pins, no advisory`, source GitHub advisories only, OSV refused) | D28; log KI-060-40 |
+| First advisories named | The fallback named 30 advisories for `filelock==4.2.10` (`GHSA-jcqr-c9r9-vgjh`, range `< 4.3.0`, first patched `4.3.0`); Y-02 (`b2e64dd`) moved the pin to `filelock==4.3.0` and the check then exited `0` (`[OK] 149 pins, no advisory`, source GitHub advisories only, OSV refused) | D28; log KI-060-40 |
 
 ## 2. Decision
 
 Human decisions of 2026-11-30 (D25: options 2a and 2b, without the human precedence control 2c) and 2026-12-05 (D27).
 
-### 2.1 Advisory source (D25 a, W-01 `a93b26a`)
+### 2.1 Advisory source (D25 a, W-01 `0be52d3`)
 
 | Element | Text |
 | :--- | :--- |
@@ -49,7 +49,7 @@ Human decisions of 2026-11-30 (D25: options 2a and 2b, without the human precede
 | Exit codes | Exit `2` with an advisory, with both sources failing, with a malformed answer, with a GitHub rate limit, at the 25 s deadline, with an unreadable file or with zero pins. Exit `0` only when every pin was queried and none has an advisory (module docstring of the script) |
 | Coverage | GitHub's coverage against OSV is not measured (it is not measurable while OSV is refused: D25, RV-437). OSV stays the reference source: the CI job `dependency-advisories` of `ADR-0026` is unchanged and keeps querying OSV |
 
-### 2.2 CA source (D27 and Y-01 `5f0ab20`)
+### 2.2 CA source (D27 and Y-01 `fb9122c`)
 
 The first output line of every run, before any request, is `ca: <source>`.
 
@@ -62,7 +62,7 @@ The first output line of every run, before any request, is `ca: <source>`.
 
 Verification is never disabled. `certifi` is optional: the script stays runnable without it and imports it only when no store exists. Measured at Y-01 (session 120): without `SSL_CERT_FILE` the first line was `ca: certifi`, exit `2`, `source: github-advisories`, `github requests: 2 (entries per request: 100, 54)`; the control with `SSL_CERT_FILE` printed `ca: env`; pytest 31 passed. The `ca: none` branch on a real TLS failure is covered only by a simulated error.
 
-### 2.3 Boot domain probe (D25 b, W-02 `b7374b7`)
+### 2.3 Boot domain probe (D25 b, W-02 `ef518f4`)
 
 `_sandbox_domain_notes` in `scripts/session_start.py` reads `sandbox.network.allowedDomains` of the template `claude/settings.hooks.json`, opens `https://<domain>/` through the environment proxy for each domain in sequence (5 s timeout each, `_probe_domain`), and prints one advisory line per refused domain right after the briefing title.
 
@@ -80,10 +80,10 @@ Each row names a unit of the plan. This ADR states no unit as done beyond the co
 
 | Consequence | Unit | Done-criterion |
 | :--- | :--- | :--- |
-| The check falls back to the GitHub advisory database when OSV is unreachable and prints its source | W-01 (`a93b26a`) | `grep -c 'GitHub advisory database'` → `4` (log KI-060-37); the real run met its criterion only under the `SSL_CERT_FILE` control |
-| The check verifies TLS with `certifi` when the interpreter has no CA store and prints `ca: <source>` first | Y-01 (`5f0ab20`) | `grep -c '^ca: certifi'` over the output of a run without `SSL_CERT_FILE` → `1`; with the variable, `ca: env` (D27) |
-| The first advisory the fallback named is closed by a pin move, not by silencing | Y-02 (`f316c8d`) | `grep -c '^filelock==4.3.0' requirements-skillopt.txt` → `1`; advisory check exit `0` (D28) |
-| The briefing prints one line per template domain the proxy refuses | W-02 (`b7374b7`) | `grep -c 'refuses template domain api.osv.dev'` over the briefing → `1` while the domain is refused (D25) |
+| The check falls back to the GitHub advisory database when OSV is unreachable and prints its source | W-01 (`0be52d3`) | `grep -c 'GitHub advisory database'` → `4` (log KI-060-37); the real run met its criterion only under the `SSL_CERT_FILE` control |
+| The check verifies TLS with `certifi` when the interpreter has no CA store and prints `ca: <source>` first | Y-01 (`fb9122c`) | `grep -c '^ca: certifi'` over the output of a run without `SSL_CERT_FILE` → `1`; with the variable, `ca: env` (D27) |
+| The first advisory the fallback named is closed by a pin move, not by silencing | Y-02 (`b2e64dd`) | `grep -c '^filelock==4.3.0' requirements-skillopt.txt` → `1`; advisory check exit `0` (D28) |
+| The briefing prints one line per template domain the proxy refuses | W-02 (`ef518f4`) | `grep -c 'refuses template domain api.osv.dev'` over the briefing → `1` while the domain is refused (D25) |
 | `ADR-0026` is marked as amended by this ADR | W-03 | `grep -c 'Amended by ADR-0033' docs/decisions/ADR-0026-dependency-advisory-check.md` → `1` |
 
 Negative consequences:

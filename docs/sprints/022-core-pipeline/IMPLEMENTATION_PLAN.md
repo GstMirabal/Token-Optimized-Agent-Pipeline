@@ -8,7 +8,7 @@ approved_at: "2026-08-17"
 
 # Implementation Plan: Sprint 022 - Model Tiering
 
-**Branch:** `ai-sprint/022`, from `main` at `2d5f056` (`v4.6.0`)
+**Branch:** `ai-sprint/022`, from `main` at `a2a9e79` (`v4.6.0`)
 
 ## Context
 

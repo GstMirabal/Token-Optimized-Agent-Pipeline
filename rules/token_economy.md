@@ -62,7 +62,7 @@ always runs. Structural plan wastes are rejected by
 
 **Break-even was observed, not estimated.** Restarting cost ~22K of `cache_read`, identical three times in that session; it is not a context-size figure.
 
-**Provenance: n=1**, and of one kind — intensive planning, many reads, little code execution. A file-editing sprint will have a different curve. `scripts/session_cost.py --json` is the reproducing command for the context-size figures; a figure without a command is memory, not evidence. The Sprint 021 figures above are recorded in `docs/sprints/021-core-pipeline/IMPLEMENTATION_PLAN.md`, and their totals may overcount: the script of that date (`git show 1b3be58:scripts/session_cost.py`) has `read_turns` append one turn per transcript record, with no `message.id` deduplication, and only the shape of that date's transcripts stays unknown; no transcript on disk can re-measure them.
+**Provenance: n=1**, and of one kind — intensive planning, many reads, little code execution. A file-editing sprint will have a different curve. `scripts/session_cost.py --json` is the reproducing command for the context-size figures; a figure without a command is memory, not evidence. The Sprint 021 figures above are recorded in `docs/sprints/021-core-pipeline/IMPLEMENTATION_PLAN.md`, and their totals may overcount: the script of that date (`git show f8def0a:scripts/session_cost.py`) has `read_turns` append one turn per transcript record, with no `message.id` deduplication, and only the shape of that date's transcripts stays unknown; no transcript on disk can re-measure them.
 
 ## 4. Tool-Result Economics
 

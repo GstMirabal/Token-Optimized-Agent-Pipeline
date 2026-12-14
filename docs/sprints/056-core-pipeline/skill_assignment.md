@@ -44,7 +44,7 @@ headless and `jq`, because it needs a sandboxed Claude Code session.
 
 Large-file rule (`agents.md §2 token_saver`): files over 200 lines get the
 `omni-context-minimizer` skeleton first, then a partial read. Line counts measured
-with `wc -l` at base `817ac26`.
+with `wc -l` at base `2735feb`.
 
 | Unit | Skill / tool | Destination | P1–P4 trail |
 | :--- | :--- | :--- | :--- |

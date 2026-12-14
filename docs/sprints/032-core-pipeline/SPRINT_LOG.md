@@ -1,6 +1,6 @@
 # Sprint Log — 032 (`author-tier-trial`)
 
-**Branch**: `ai-sprint/032` from `main` at `0429f03` (`v4.14.0`)
+**Branch**: `ai-sprint/032` from `main` at `d5c40fb` (`v4.14.0`)
 **Status**: **SESSION LOCKED** — Sprint 032 closed 2026-08-25; `cursor.author` promoted to `grok-4.5`; awaiting `/agents:deployment`.
 **Session**: `20260825T162044Z-31194` · tool `cursor` · `delegation_mode: sequential`
 
@@ -15,7 +15,7 @@
 ## Phase 1 — Planning
 
 - `principal_agent` authored `docs/sprints/032-core-pipeline/IMPLEMENTATION_PLAN.md` (Spanish body, English headings).
-- Base `0429f03` (`v4.14.0`); `audit_plan.py` exit `0`.
+- Base `d5c40fb` (`v4.14.0`); `audit_plan.py` exit `0`.
 - Human consensus 2026-08-25: scope OK (`ok`). Candidate `cursor.author` = `grok-4.5` / `high`; payload = `last_platform_probe` writer.
 
 ## Phase 2 — Environment
@@ -27,28 +27,28 @@
 
 ## Phase 3 — Roadmap extraction
 
-- `IMPLEMENTATION_PLAN.md` committed `35f2331`.
-- Branch `ai-sprint/032` created from `main` at `0429f03` (`RA-12`).
+- `IMPLEMENTATION_PLAN.md` committed `2f19cdb`.
+- Branch `ai-sprint/032` created from `main` at `d5c40fb` (`RA-12`).
 - `SPRINT_LOG.md` opened at this path.
 - Anchor: `current_sprint.id` = 32; `resume_pointer.branch` = `ai-sprint/032`.
 
 ## Phase 4 — Assignment
 
-- `agent_assignment.md` `60efb62`, `skill_assignment.md` `2ebce0d`, `task_scope.md` `fbaf673`.
+- `agent_assignment.md` `f76a548`, `skill_assignment.md` `50b1b27`, `task_scope.md` `7c7b9b5`.
 - Cursor `delegation_mode: sequential`. `make cursor-tiers` run this session before Model/Effort (exit `0`).
 - Applied model still `grok-4.6` (pre-trial); Work rows name trial `grok-4.5` / `high`.
 - `F-026-A2`: Model/Effort + mechanical→author escalation on M1; `check_task_scope.py` exit `0`.
 
 ## Phase 5 — Approval Gate
 
-- **PASSED** 2026-08-25. Human OK (`ok`) on committed plan `35f2331` (`triple_lock` lock 1).
+- **PASSED** 2026-08-25. Human OK (`ok`) on committed plan `2f19cdb` (`triple_lock` lock 1).
 - Precondition: `audit_plan.py` on this plan exits `0` (re-verified at gate).
 
 ## Phase 6 — Execution
 
 - **Hold lifted** 2026-08-25 option **B**: human attests this chat authors under **Cursor Grok 4.5**.
 - Global `applicationOpenModelAppliedConfig` still reported `grok-4.6` after chat selection (measured); medidor does not see per-chat override. Plan D2 amended.
-- Units landed: C1 `089137a`, T1 `50bd784`, M1 `e092a9f`, D1 `54b7076`, D2 `0c1e32e`.
+- Units landed: C1 `d407272`, T1 `f564a2b`, M1 `a2e2adf`, D1 `ed8eeff`, D2 `6933d69`.
 - Ready for Phase 7 Double-Gate.
 
 ## Settled human decisions
@@ -57,7 +57,7 @@
 | :--- | :--- | :--- |
 | Execute 032 as author-tier trial (not F-021-A2) | 2026-08-25 `/start` | Scope = trial + probe writer payload |
 | Candidate `grok-4.5` / `high` (same family as `grok-4.6`) | Phase 1 consensus | C1 map change |
-| Phase 5 Approval Gate | 2026-08-25 `ok` | Plan `35f2331` lock 1 |
+| Phase 5 Approval Gate | 2026-08-25 `ok` | Plan `2f19cdb` lock 1 |
 | Trial evidence = human attestation (option B) | 2026-08-25 | Chat model Cursor Grok 4.5; global medidor may stay 4.6 |
 
 ## Gate log

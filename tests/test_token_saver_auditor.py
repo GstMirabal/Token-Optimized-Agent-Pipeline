@@ -176,7 +176,7 @@ def test_empty_dry_run_is_rejected(tmp_path: Path) -> None:
 
 
 def test_dry_run_header_is_matched_by_prefix(tmp_path: Path) -> None:
-    header = "| Command | Expected | Dry run at `d848302` | Positive control |"
+    header = "| Command | Expected | Dry run at `e3d7bc2` | Positive control |"
     rows = "| `ls` | exit `0` |  | — |"
     result = _run(_plan(tmp_path, BASE_PLAN + _verification(rows, header)))
     assert result.returncode == 2

@@ -11,7 +11,7 @@ tool**: `scripts/check_task_scope.py:38` `MODEL_FROM_SPRINT = 28` fires for any
 sprint numbered ≥28 under every harness — Sprint 48 qualifies independently of
 `session_tool`. `agents/rule_validator.md:19`'s "when `session_tool` is
 `cursor` … otherwise" wording *was* the stale statement U7 in this sprint's plan
-corrects — already landed at `f818ff0`, so line 19 now carries the corrected
+corrects — already landed at `9977ba1`, so line 19 now carries the corrected
 `MODEL_FROM_SPRINT = 28` text itself (`workflows/pipeline_workflow.md:20` carried
 the correct version from the start); it was not read as authority on this point
 while drafting this table, back when it was still stale.
@@ -41,20 +41,20 @@ subject; see `jurisdictional_lock` below).
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| U1 | `agents.md` | modify | high | `rule_validator` | sonnet | medium | ✅ `9be872d` |
-| U2 | `docs/standards/templates/IMPLEMENTATION_PLAN_TEMPLATE.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ `e4afc40` |
-| U3 | `workflows/pipeline_workflow.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ `aaefdfd` |
-| U4 | `agents/implementer_agent.md` | modify | low | `rule_validator` | sonnet | medium | ✅ `ea33343` |
-| U5 | `rules/code_craft.md` | modify | low | `rule_validator` | sonnet | medium | ✅ `81345d8` |
-| U6 | `memory_index.json` | modify | low | `governance_learner` | sonnet | medium | ✅ `8037213` |
-| U7 | `agents/rule_validator.md` | modify | low | `rule_validator` | sonnet | medium | ✅ `f818ff0` |
-| U8 | `scripts/verify_references.py` (subject) + paired test `tests/test_verify_references.py` — **landed narrower than planned**: only `check_invoked_by_anchors` (anchor-resolution half of check (d)) was extended to `skills/*/scripts/*.py` and `tests/*.py`. `check_invocation_coverage` (the sibling half) was deliberately left untouched — extending it too produced 59 findings, over Abort criterion 2's threshold of 10, confirmed by a human scoping decision mid-execution. The 59-finding remainder is routed to a new roadmap entry (see U14/roadmap) | modify | high | `implementer_agent` | sonnet | medium | ✅ `ffcb874` |
+| U1 | `agents.md` | modify | high | `rule_validator` | sonnet | medium | ✅ `941aa4f` |
+| U2 | `docs/standards/templates/IMPLEMENTATION_PLAN_TEMPLATE.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ `0288717` |
+| U3 | `workflows/pipeline_workflow.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ `e898574` |
+| U4 | `agents/implementer_agent.md` | modify | low | `rule_validator` | sonnet | medium | ✅ `d608b3e` |
+| U5 | `rules/code_craft.md` | modify | low | `rule_validator` | sonnet | medium | ✅ `aa772cb` |
+| U6 | `memory_index.json` | modify | low | `governance_learner` | sonnet | medium | ✅ `e5483c7` |
+| U7 | `agents/rule_validator.md` | modify | low | `rule_validator` | sonnet | medium | ✅ `9977ba1` |
+| U8 | `scripts/verify_references.py` (subject) + paired test `tests/test_verify_references.py` — **landed narrower than planned**: only `check_invoked_by_anchors` (anchor-resolution half of check (d)) was extended to `skills/*/scripts/*.py` and `tests/*.py`. `check_invocation_coverage` (the sibling half) was deliberately left untouched — extending it too produced 59 findings, over Abort criterion 2's threshold of 10, confirmed by a human scoping decision mid-execution. The 59-finding remainder is routed to a new roadmap entry (see U14/roadmap) | modify | high | `implementer_agent` | sonnet | medium | ✅ `ffd4dbb` |
 | U9 | *contingency* — not triggered. U8's landed (scoped) extension surfaced 0 new anchor-resolution findings, so no contingency repair was needed | n/a | medium | `implementer_agent` | sonnet | medium | n/a — not needed |
-| U10 | `scripts/map_workflows.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ `f1c323b` |
-| U11 | `tests/test_mode.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ `a9ab722` |
-| U12 | `workflows/repository_hardening_workflow.md` | modify | low | `rule_validator` | sonnet | medium | ✅ `73ef5df` |
-| U13 | `tests/test_session_start.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ `b80063c` |
-| U14 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `orchestrator` | sonnet | medium | ✅ `c6b61d1` (plus a remediation-pass follow-up correcting the U8 description and adding the deferred-sweep entry) |
+| U10 | `scripts/map_workflows.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ `07bf37f` |
+| U11 | `tests/test_mode.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ `62867bc` |
+| U12 | `workflows/repository_hardening_workflow.md` | modify | low | `rule_validator` | sonnet | medium | ✅ `51e7fb1` |
+| U13 | `tests/test_session_start.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ `dfa1196` |
+| U14 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `orchestrator` | sonnet | medium | ✅ `b58ddd7` (plus a remediation-pass follow-up correcting the U8 description and adding the deferred-sweep entry) |
 
 **Ordering** (`IMPLEMENTATION_PLAN.md` "Ordering", unchanged here): U1 before
 U2–U6 (they cite the restated rule). U1 before U7 (D6 is a distinct `RA-14`
@@ -123,7 +123,7 @@ text):
 
 **Verdict: no conflict found.** The propagation set U1–U7 (U1 root + U2–U6
 derived statements + U7's distinct `RA-14` defect) is closed against the
-always-loaded and machine-enforced corpus as measured at `cb0b6bb`. The one
+always-loaded and machine-enforced corpus as measured at `06531f8`. The one
 statement left unpatched (`ADR-0001:37`) is a deliberate, reasoned exclusion
 recorded in the plan, not an oversight this audit is flagging. `hooks/on_commit.py`
 `audit_regression_test` (lines 712–741, read directly) confirms the mechanism
@@ -152,7 +152,7 @@ No other file is named twice across U1–U14.
 
 `docs/active_state.json` `current_sprint.id` = 48 is the only sprint
 `IN_PROGRESS`. Sprints 021–047 are closed and deployed (`last_close_commit`
-`cb0b6bb`); their `task_scope.md` rows are all terminal. No U1–U14 target file
+`06531f8`); their `task_scope.md` rows are all terminal. No U1–U14 target file
 is listed by an in-progress subtask in any other `task_scope.md`.
 
 ### Missing rules

@@ -44,18 +44,18 @@ Status is `contingency`, not `⏳`, and rows are added under it only if triggere
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| U1 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ `97a34e3` |
+| U1 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ `6405097` |
 
 ### Wave 2 — Session and anchor defects
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| U2 | `scripts/session_start.py` (subject) + paired `tests/test_session_start.py` | fix( | medium | `implementer_agent` | sonnet | medium | ✅ `0622cb5` |
-| U3 | `scripts/session_state.py` (subject) + paired `tests/test_session_state.py` | fix( | low | `implementer_agent` | sonnet | medium | ✅ `7382890` |
-| U4 | `scripts/session_state.py` (subject) + paired `tests/test_session_state.py` | feat( | medium | `implementer_agent` | sonnet | medium | ✅ `3937194` |
-| U5 | `scripts/session_start.py` (subject) + paired `tests/test_session_start.py` | fix( | low | `implementer_agent` | sonnet | medium | ✅ `fb820f1` |
-| U6 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ `aa03002` |
-| U7 | `commands/start.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ `980fb3f` |
+| U2 | `scripts/session_start.py` (subject) + paired `tests/test_session_start.py` | fix( | medium | `implementer_agent` | sonnet | medium | ✅ `93f9bd4` |
+| U3 | `scripts/session_state.py` (subject) + paired `tests/test_session_state.py` | fix( | low | `implementer_agent` | sonnet | medium | ✅ `18c0780` |
+| U4 | `scripts/session_state.py` (subject) + paired `tests/test_session_state.py` | feat( | medium | `implementer_agent` | sonnet | medium | ✅ `d418c7f` |
+| U5 | `scripts/session_start.py` (subject) + paired `tests/test_session_start.py` | fix( | low | `implementer_agent` | sonnet | medium | ✅ `bb20f4c` |
+| U6 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ `3508535` |
+| U7 | `commands/start.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ `e15baa0` |
 
 `U6` carries an `RA-14` propagation obligation (grep `--takeover` across
 `workflows/` — `IMPLEMENTATION_PLAN.md` U6), owed at the unit's own commit, not
@@ -65,20 +65,20 @@ restated here.
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| U8 | `docs/decisions/ADR-0015-artifact-owner-writer-separation.md` | create | low | `doc_orchestrator` | sonnet | medium | ✅ `b2eba19` |
-| U8a | `docs/decisions/ADR-0017-typed-artifact-writer.md` (subject) + `Superseded by` annotation in ADR-0015 | create | low | `doc_orchestrator` | sonnet | medium | ✅ `b0cc724` |
-| U9 | `config/artifact_registry.json` (subject) + paired `tests/test_artifact_registry.py` | feat( | medium | `implementer_agent` | sonnet | medium | ✅ `0a55351` |
-| U10 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ `c35c634` |
-| U11 | `scripts/check_role_artifact.py` (subject) + paired `tests/test_check_role_artifact.py` | fix( | high | `implementer_agent` | sonnet | medium | ✅ `11933ce` |
-| U12 | `scripts/graph_reconcile.py` (subject) + paired `tests/test_graph_reconcile.py` | create | medium | `implementer_agent` | sonnet | medium | ✅ `a830894` |
-| U13 | `Makefile` | modify | low | `implementer_agent` | sonnet | medium | ✅ `e59795a` |
-| U14 | `docs/decisions/ADR-0016-test-database-isolation.md` | create | low | `doc_orchestrator` | sonnet | medium | ✅ `30a14db` |
-| U15 | `agents.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ `bbd8d0c` |
-| U16 | `hooks/on_commit.py` (subject) + paired `tests/test_on_commit.py` | feat( | high | `implementer_agent` | sonnet | medium | ✅ `3c217ed` |
-| U17 | `agents/qa_agent.md` | modify | low | `rule_validator` | sonnet | medium | ✅ `56d11c8` |
-| U18 | `agents/tester_agent.md` | modify | low | `rule_validator` | sonnet | medium | ✅ `700913a` |
+| U8 | `docs/decisions/ADR-0015-artifact-owner-writer-separation.md` | create | low | `doc_orchestrator` | sonnet | medium | ✅ `f2a8e85` |
+| U8a | `docs/decisions/ADR-0017-typed-artifact-writer.md` (subject) + `Superseded by` annotation in ADR-0015 | create | low | `doc_orchestrator` | sonnet | medium | ✅ `c7dc8c6` |
+| U9 | `config/artifact_registry.json` (subject) + paired `tests/test_artifact_registry.py` | feat( | medium | `implementer_agent` | sonnet | medium | ✅ `cef3fd3` |
+| U10 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ `4a2aeed` |
+| U11 | `scripts/check_role_artifact.py` (subject) + paired `tests/test_check_role_artifact.py` | fix( | high | `implementer_agent` | sonnet | medium | ✅ `b6fdc4d` |
+| U12 | `scripts/graph_reconcile.py` (subject) + paired `tests/test_graph_reconcile.py` | create | medium | `implementer_agent` | sonnet | medium | ✅ `40b6f3e` |
+| U13 | `Makefile` | modify | low | `implementer_agent` | sonnet | medium | ✅ `f254dd5` |
+| U14 | `docs/decisions/ADR-0016-test-database-isolation.md` | create | low | `doc_orchestrator` | sonnet | medium | ✅ `ef20f92` |
+| U15 | `agents.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ `f3523fc` |
+| U16 | `hooks/on_commit.py` (subject) + paired `tests/test_on_commit.py` | feat( | high | `implementer_agent` | sonnet | medium | ✅ `23e4889` |
+| U17 | `agents/qa_agent.md` | modify | low | `rule_validator` | sonnet | medium | ✅ `06e7b55` |
+| U18 | `agents/tester_agent.md` | modify | low | `rule_validator` | sonnet | medium | ✅ `abebf5c` |
 
-`U8a` was **added during Phase 6**, not planned. `U9` found that ADR-0015's "`writer` is always a Write-holding profile" is false for artifacts a script or Makefile target materializes (`active_state.json`, `mirror.json`, `graph.json`), and shipped a typed `writer` (`0a55351`). `rules/documentation_standard.md:50` makes an accepted ADR immutable, so the changed decision gets a superseding ADR.
+`U8a` was **added during Phase 6**, not planned. `U9` found that ADR-0015's "`writer` is always a Write-holding profile" is false for artifacts a script or Makefile target materializes (`active_state.json`, `mirror.json`, `graph.json`), and shipped a typed `writer` (`cef3fd3`). `rules/documentation_standard.md:50` makes an accepted ADR immutable, so the changed decision gets a superseding ADR.
 
 `U10` carries an `RA-14` obligation (grep `principal_agent` authorship claims
 across `pipeline_workflow.md`), owed at its own commit.
@@ -87,8 +87,8 @@ across `pipeline_workflow.md`), owed at its own commit.
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| U19 | `scripts/verify_references.py` (subject) + paired `tests/test_verify_references.py` | feat( | high | `implementer_agent` | sonnet | medium | ✅ `6a7fe27` |
-| U20 | `config/invocation_exceptions.json` | modify | low | `rule_validator` | sonnet | medium | ✅ `3a11230` |
+| U19 | `scripts/verify_references.py` (subject) + paired `tests/test_verify_references.py` | feat( | high | `implementer_agent` | sonnet | medium | ✅ `00b651f` |
+| U20 | `config/invocation_exceptions.json` | modify | low | `rule_validator` | sonnet | medium | ✅ `7230326` |
 
 `U20`: reassigned from the plan's proposed `implementer_agent` to `rule_validator`
 by `agent_assignment.md`'s recorded disagreement (`config/invocation_exceptions.json`
@@ -99,56 +99,56 @@ write scope) — transcribed here, not re-litigated.
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| U21 | `config/quality_audit_exclusions.json` | create | medium | `implementer_agent` | sonnet | medium | ✅ `e0922dd` |
-| U22 | `scripts/quality_audit.py` (subject) + paired `tests/test_quality_audit.py` | feat( | medium | `implementer_agent` | sonnet | medium | ✅ `6bc75b9` |
+| U21 | `config/quality_audit_exclusions.json` | create | medium | `implementer_agent` | sonnet | medium | ✅ `1da6c79` |
+| U22 | `scripts/quality_audit.py` (subject) + paired `tests/test_quality_audit.py` | feat( | medium | `implementer_agent` | sonnet | medium | ✅ `27cfca8` |
 
 ### Wave 6 — Refactor to zero (`R`, one file per unit, 42 independent units)
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| U23 | `hooks/on_commit.py` | R | high | `implementer_agent` | sonnet | medium | ✅ `bdb3b40` |
-| U24 | `hooks/on_init.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `18235fb` |
-| U25 | `hooks/state_mirror.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `4e8e297` |
-| U26 | `scripts/audit_cursor_era.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `c542959` |
-| U27 | `scripts/branch_sovereignty.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `67c406f` |
-| U28 | `scripts/check_absolute_paths.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `dd70ac2` |
-| U29 | `scripts/check_forge_ladder.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `2185d74` |
-| U30 | `scripts/check_gate_log.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `4945d43` |
-| U31 | `scripts/check_model_tiers.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `a41bac5` |
-| U32 | `scripts/check_task_scope.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `ba0a244` |
-| U33 | `scripts/check_template_gates.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `254d8f0` |
-| U34 | `scripts/ci_gate.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `c2bb934` |
-| U35 | `scripts/cursor_adapter.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `c17be99` |
-| U36 | `scripts/detect_drift.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `a2fc516` |
-| U37 | `scripts/detect_new_models.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `aa31333` |
-| U38 | `scripts/docs_freshness_check.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `6ff17bf` |
-| U39 | `scripts/install.py` | R | high | `implementer_agent` | sonnet | medium | ✅ `f2e4822` |
-| U40 | `scripts/merge_json.py` | R | high | `implementer_agent` | sonnet | medium | ✅ `244f70c` |
-| U41 | `scripts/model_ledger.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `c08d3ef` |
-| U42 | `scripts/quality_audit.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `1de54b5` |
-| U43 | `scripts/session_cost.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `e62f648` |
-| U44 | `scripts/session_probe.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `119b8df` |
-| U45 | `scripts/session_start.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `e1c8557` |
-| U46 | `scripts/session_state.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `3c77a4b` |
-| U47 | `scripts/sync_agents_pin.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `aa06616` |
-| U48 | `scripts/verify_references.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `aefb4ca` |
-| U49 | `skills/compliance-checker/scripts/distill.py` | R | low | `skill_architect` | sonnet | medium | ✅ `23d17a5` |
-| U50 | `skills/env-shielding-auditor/scripts/env_shielding_auditor.py` | R | medium | `skill_architect` | sonnet | medium | ✅ `8afb5ea` |
-| U51 | `skills/js-standardizer/scripts/js_standardizer.py` | R | low | `skill_architect` | sonnet | medium | ✅ `a3c3b10` |
-| U52 | `skills/mass-standardizer/scripts/generate_manifest.py` | R | medium | `skill_architect` | sonnet | medium | ✅ `d3277fe` |
-| U53 | `skills/mass-standardizer/scripts/mass_standardizer.py` | R | low | `skill_architect` | sonnet | medium | ✅ `613c376` |
-| U54 | `skills/omni-context-minimizer/scripts/omni_minimizer.py` | R | medium | `skill_architect` | sonnet | medium | ✅ `5c84a61` |
-| U55 | `skills/skillopt/scripts/dataloader.py` | R | low | `skill_architect` | sonnet | medium | ✅ `b586cf2` |
-| U56 | `skills/skillopt/scripts/env.py` | R | medium | `skill_architect` | sonnet | medium | ✅ `147b276` |
-| U57 | `skills/skillopt/scripts/gemini_backend.py` | R | low | `skill_architect` | sonnet | medium | ✅ `3931024` |
-| U58 | `skills/skillopt/scripts/train_runner.py` | R | medium | `skill_architect` | sonnet | medium | ✅ `4334548` |
-| U59 | `skills/topology-monitor/scripts/coverage_auditor.py` | R | low | `skill_architect` | sonnet | medium | obsolete — file deleted `3d65f37` |
-| U60 | `skills/topology-monitor/scripts/legacy_app_auditor.py` | R | medium | `skill_architect` | sonnet | medium | ✅ `0add610` |
-| U61 | `skills/topology-monitor/scripts/task_auditor.py` | R | low | `skill_architect` | sonnet | medium | obsolete — file deleted `3d65f37` |
-| U62 | `tests/test_artifact_registry.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `2fef0de` |
-| U63 | `tests/test_ci_gate.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `7dbf116` |
-| U64 | `tests/test_session_protocol.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `c3d2aef` |
-| K1..Kn | `skills/skill-creator/{scripts,eval-viewer}/*.py` whose provenance `U21` cannot verify (up to 20 units in 11 files, `D2`) | R | medium | `skill_architect` | sonnet | medium | not triggered — `e0922dd` |
+| U23 | `hooks/on_commit.py` | R | high | `implementer_agent` | sonnet | medium | ✅ `bdec19f` |
+| U24 | `hooks/on_init.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `db7cd52` |
+| U25 | `hooks/state_mirror.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `8242e9d` |
+| U26 | `scripts/audit_cursor_era.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `aecb3fe` |
+| U27 | `scripts/branch_sovereignty.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `caf09aa` |
+| U28 | `scripts/check_absolute_paths.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `f4cac6c` |
+| U29 | `scripts/check_forge_ladder.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `0a78bd2` |
+| U30 | `scripts/check_gate_log.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `79db25e` |
+| U31 | `scripts/check_model_tiers.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `85a77f3` |
+| U32 | `scripts/check_task_scope.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `55d1662` |
+| U33 | `scripts/check_template_gates.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `91ba925` |
+| U34 | `scripts/ci_gate.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `00353a6` |
+| U35 | `scripts/cursor_adapter.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `bcf1d37` |
+| U36 | `scripts/detect_drift.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `40e9e3b` |
+| U37 | `scripts/detect_new_models.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `05b7a42` |
+| U38 | `scripts/docs_freshness_check.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `699211f` |
+| U39 | `scripts/install.py` | R | high | `implementer_agent` | sonnet | medium | ✅ `2d9bac1` |
+| U40 | `scripts/merge_json.py` | R | high | `implementer_agent` | sonnet | medium | ✅ `dc9f420` |
+| U41 | `scripts/model_ledger.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `bc345b2` |
+| U42 | `scripts/quality_audit.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `de7bb35` |
+| U43 | `scripts/session_cost.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `bbdcfc5` |
+| U44 | `scripts/session_probe.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `ebad61f` |
+| U45 | `scripts/session_start.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `ec61338` |
+| U46 | `scripts/session_state.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `4605205` |
+| U47 | `scripts/sync_agents_pin.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `ec179a6` |
+| U48 | `scripts/verify_references.py` | R | medium | `implementer_agent` | sonnet | medium | ✅ `c2c48bb` |
+| U49 | `skills/compliance-checker/scripts/distill.py` | R | low | `skill_architect` | sonnet | medium | ✅ `092e197` |
+| U50 | `skills/env-shielding-auditor/scripts/env_shielding_auditor.py` | R | medium | `skill_architect` | sonnet | medium | ✅ `3a10093` |
+| U51 | `skills/js-standardizer/scripts/js_standardizer.py` | R | low | `skill_architect` | sonnet | medium | ✅ `218baa7` |
+| U52 | `skills/mass-standardizer/scripts/generate_manifest.py` | R | medium | `skill_architect` | sonnet | medium | ✅ `f6b258f` |
+| U53 | `skills/mass-standardizer/scripts/mass_standardizer.py` | R | low | `skill_architect` | sonnet | medium | ✅ `ac0f391` |
+| U54 | `skills/omni-context-minimizer/scripts/omni_minimizer.py` | R | medium | `skill_architect` | sonnet | medium | ✅ `1ffbd28` |
+| U55 | `skills/skillopt/scripts/dataloader.py` | R | low | `skill_architect` | sonnet | medium | ✅ `60e148c` |
+| U56 | `skills/skillopt/scripts/env.py` | R | medium | `skill_architect` | sonnet | medium | ✅ `1e5cc9c` |
+| U57 | `skills/skillopt/scripts/gemini_backend.py` | R | low | `skill_architect` | sonnet | medium | ✅ `031d610` |
+| U58 | `skills/skillopt/scripts/train_runner.py` | R | medium | `skill_architect` | sonnet | medium | ✅ `f99157e` |
+| U59 | `skills/topology-monitor/scripts/coverage_auditor.py` | R | low | `skill_architect` | sonnet | medium | obsolete — file deleted `84e4937` |
+| U60 | `skills/topology-monitor/scripts/legacy_app_auditor.py` | R | medium | `skill_architect` | sonnet | medium | ✅ `1904933` |
+| U61 | `skills/topology-monitor/scripts/task_auditor.py` | R | low | `skill_architect` | sonnet | medium | obsolete — file deleted `84e4937` |
+| U62 | `tests/test_artifact_registry.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `933c9e5` |
+| U63 | `tests/test_ci_gate.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `189a4ce` |
+| U64 | `tests/test_session_protocol.py` | R | low | `implementer_agent` | sonnet | medium | ✅ `1adf424` |
+| K1..Kn | `skills/skill-creator/{scripts,eval-viewer}/*.py` whose provenance `U21` cannot verify (up to 20 units in 11 files, `D2`) | R | medium | `skill_architect` | sonnet | medium | not triggered — `1da6c79` |
 
 `U56` and `U51` refactor `env.py` and `js_standardizer.py` for **complexity only**
 (latent `F821`/`E722` findings stay for Sprint 054 — `IMPLEMENTATION_PLAN.md`
@@ -158,9 +158,9 @@ write scope) — transcribed here, not re-litigated.
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| U65 | `agents.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ `ac33d04` |
-| U66 | `Makefile` | modify | medium | `implementer_agent` | sonnet | medium | ✅ `1449e65` |
-| U67 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ `8f65dcf` |
+| U65 | `agents.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ `7856767` |
+| U66 | `Makefile` | modify | medium | `implementer_agent` | sonnet | medium | ✅ `b024038` |
+| U67 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ `2bebf77` |
 
 `U65` carries an `RA-14` obligation (grep "does NOT run `make quality-audit`"
 corpus-wide). `U66` is deliberately **last** in execution order (`D13`: refactors

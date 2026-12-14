@@ -44,7 +44,7 @@ Wave 1 = units 1–3 (parallel, disjoint targets). Wave 2 = unit 4 (after 1–3)
 | `RA-14 PATCH_PROPAGATION` | 4 | The synthesis is a multi-input consolidation: every norm marked `OBSOLETA`/`MEJORAR` in units 1–3 must appear in the synthesis register, and every cross-reference to `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` must be grepped to confirm no open finding already owns the same defect. |
 | `rules/documentation_standard.md` | 1–4 | Drafted from `docs/standards/templates/AUDIT_REPORT_TEMPLATE.md`. Metadata / timestamp block stamped. Diátaxis class: Reference (audit record). |
 | `rules/qa_and_testing.md` | Phase 7 | Gate 1 (`qa_agent`) checks structure: template adherence, English-only, every `agents.md` `§`/`RA-NN` present in unit 1's classification, table shape. Gate 2 (`tester_agent`) re-runs the plan Verification table and confirms `make verify` parity + no write to `agents.md`/`rules/`. |
-| `RA-12 BRANCH_DISCIPLINE` | all | Execution on `ai-sprint/045` (cut from `main` @ `e0189a3` before the plan commit). No commit to `main`. |
+| `RA-12 BRANCH_DISCIPLINE` | all | Execution on `ai-sprint/045` (cut from `main` @ `a63c99e` before the plan commit). No commit to `main`. |
 | `RA-08 COMMIT_SQUASH` | all | Atomic local commits, one per unit, each carrying `#045`. Squash & push at `close_workflow.md` Phase 5. |
 
 ## Capability check

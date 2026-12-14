@@ -1,14 +1,14 @@
 # Task Scope — Sprint 026 (`tool-portability`)
 
-**Branch**: `ai-sprint/026` · **Base**: `main` at `b5bfb6a`
-**Plan**: `docs/sprints/026-core-pipeline/IMPLEMENTATION_PLAN.md`, committed `c07bc46`
+**Branch**: `ai-sprint/026` · **Base**: `main` at `f40e928`
+**Plan**: `docs/sprints/026-core-pipeline/IMPLEMENTATION_PLAN.md`, committed `c0efb95`
 **Phase**: 4.3 (Rule Audit) — produced after `agent_assignment.md` (4.1) and
 `skill_assignment.md` (4.2). Every unit below is one commit whose structural
 subject is one physical file (`agents.md §2 jurisdictional_lock`), reproduced
 from `## Work`. **Status legend, current as of the 2026-08-24 suspension**:
 `⏳` pending; `⏳→H2` deferred out of Hito 1's dispatch scope by human decision;
 `✅ <sha>` executed and committed, with the commit that carries it. Phase 5's
-approval was recorded on 2026-08-24 over the plan text at `1da9641`, so
+approval was recorded on 2026-08-24 over the plan text at `651e5b2`, so
 `agents.md §2 triple_lock` no longer blocks execution. **Nine rows are `✅`** —
 `A1`, `P8`, `P8.1`, `P2`, `P8.2`, `P2.1`, `P3.0`, `P3.2.1`, `P3.2.9`. `A1` carries
 no SHA because `docs/active_state.json` is deliberately not versioned
@@ -16,7 +16,7 @@ no SHA because `docs/active_state.json` is deliberately not versioned
 tracking it would ship the nucleus's live session into every host checkout). See
 **Declared deferral** below.
 
-**Patched after `c07bc46`.** `IMPLEMENTATION_PLAN.md §H1.c` gained three
+**Patched after `c0efb95`.** `IMPLEMENTATION_PLAN.md §H1.c` gained three
 units (`A4.1`, `A4.2`, `A4`) repairing the `RA-16` hooks-coverage gap this
 artifact measured at the original Phase 4.3 pass — see `H1.c` and `RA-16`
 below. This artifact is updated to match; no other section of the plan this
@@ -184,7 +184,7 @@ propagation; none is inspected by the Migration Gate's observations `M1`–`M7`
 1 + 3.
 
 **The measurement that justifies keeping exactly two `P3.2` files in Hito 1
-— load-bearing.** Measured against the tree at `977c9f2`: of the 32 Class A
+— load-bearing.** Measured against the tree at `4e358c5`: of the 32 Class A
 census files `Design §D2` names, exactly two break at runtime once `P3.0`
 performs `git mv scripts/install_claude.py scripts/install.py`:
 
@@ -267,11 +267,11 @@ scoped to their originally-assigned Hito.
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | A1 | `docs/active_state.json` | modify | low | `devops_agent` |✅ `—` |
-| P8 | `scripts/session_state.py` | modify | **high** | `devops_agent` — escalated (mechanical/haiku → author/sonnet, effort medium; see Declared escalations) |✅ `cce4f90` |
-| P8.1 | `tests/test_session_protocol.py` | modify | medium | `devops_agent` — deviation (tests/, tester_agent has no Write/Edit) |✅ `c16cd4b` |
-| P2 | `scripts/session_state.py` | modify | medium | `devops_agent` |✅ `832d2a1` |
-| P8.2 | `workflows/start_workflow.md` | modify | medium | `orchestrator` |✅ `6b9c3e3` |
-| P2.1 | `workflows/start_workflow.md` | modify | medium | `orchestrator` |✅ `977c9f2` |
+| P8 | `scripts/session_state.py` | modify | **high** | `devops_agent` — escalated (mechanical/haiku → author/sonnet, effort medium; see Declared escalations) |✅ `2775d27` |
+| P8.1 | `tests/test_session_protocol.py` | modify | medium | `devops_agent` — deviation (tests/, tester_agent has no Write/Edit) |✅ `7769512` |
+| P2 | `scripts/session_state.py` | modify | medium | `devops_agent` |✅ `6123f83` |
+| P8.2 | `workflows/start_workflow.md` | modify | medium | `orchestrator` |✅ `5402a8d` |
+| P2.1 | `workflows/start_workflow.md` | modify | medium | `orchestrator` |✅ `4e358c5` |
 
 `scripts/session_state.py` (`P8`, `P2`) and `workflows/start_workflow.md`
 (`P8.2`, `P2.1`) are each the structural subject of two rows here — see
@@ -282,12 +282,12 @@ sequenced, not concurrent.
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| P3.0 | `scripts/install.py` (`git mv` from `scripts/install_claude.py`) | create | **high** | `devops_agent` |✅ `a107b36` |
-| P3.1 | `scripts/install.sh` (`git mv` from `scripts/install_claude.sh`) | create | medium | `devops_agent` |✅ `26b6532` |
-| P3.1b | `scripts/install_claude.sh` | create (deprecation shim) | low | `devops_agent` |✅ `3e6a243` |
-| P3.3 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `orchestrator` | ✅ `60d9364` |
-| P10 | `scripts/install.py` | modify | medium | `devops_agent` |✅ `30cc63e` |
-| P10.1 | `.gitignore` | modify | low | `devops_agent` |✅ `aa35b78` |
+| P3.0 | `scripts/install.py` (`git mv` from `scripts/install_claude.py`) | create | **high** | `devops_agent` |✅ `0879747` |
+| P3.1 | `scripts/install.sh` (`git mv` from `scripts/install_claude.sh`) | create | medium | `devops_agent` |✅ `2d85576` |
+| P3.1b | `scripts/install_claude.sh` | create (deprecation shim) | low | `devops_agent` |✅ `7a2ff19` |
+| P3.3 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `orchestrator` | ✅ `19b8665` |
+| P10 | `scripts/install.py` | modify | medium | `devops_agent` |✅ `91367b6` |
+| P10.1 | `.gitignore` | modify | low | `devops_agent` |✅ `ffe52a5` |
 
 **`P3.2` — 29 files, expanded one row per physical file
 (`jurisdictional_lock`).** The plan's own mitigation — `P3.0` lands and is
@@ -301,35 +301,35 @@ does not substitute its own judgment for that.
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| P3.2.1 | `hooks/on_init.py:16` | modify | **high** — RA-14 census (P3.2) | `devops_agent` |✅ `88a1e65` |
-| P3.2.2 | `hooks/on_commit_msg.py:14` | modify | **high** — RA-14 census (P3.2) | `devops_agent` | ✅ `ab220ac` |
-| P3.2.3 | `scripts/merge_json.py:4` | modify | **high** — RA-14 census (P3.2) | `devops_agent` | ✅ `5c554d3` |
-| P3.2.4 | `scripts/_root.py:71` | modify | **high** — RA-14 census (P3.2) | `devops_agent` | ✅ `969fd6d` |
-| P3.2.5 | `scripts/_mode.py:4,26` | modify | **high** — RA-14 census (P3.2) | `devops_agent` | ✅ `ff4740a` |
-| P3.2.6 | `scripts/render_readme.py:3,66,113` | modify | **high** — RA-14 census (P3.2) | `devops_agent` | ✅ `53850e4` |
-| P3.2.7 | `scripts/verify_references.py:160` | modify | **high** — RA-14 census (P3.2) | `devops_agent` | ✅ `436f1b1` |
-| P3.2.8 | `skills/compliance-checker/scripts/distill.py:10` | modify | **high** — RA-14 census (P3.2) | `skill_architect` | ✅ `1cf8611` |
-| P3.2.9 | `tests/test_installer.sh:31,67,83,93,112` | modify | **high** — RA-14 census (P3.2) | `devops_agent` — deviation (tests/, tester_agent has no Write/Edit) |✅ `bf53b46` |
-| P3.2.10 | `tests/test_mass_standardizer.py:297` | modify | **high** — RA-14 census (P3.2) | `devops_agent` — deviation (tests/, tester_agent has no Write/Edit) | ✅ `76c01fa` |
-| P3.2.11 | `tests/test_invocation_coverage.py:70` | modify | **high** — RA-14 census (P3.2) | `devops_agent` — deviation (tests/, tester_agent has no Write/Edit) | ✅ `87c1fca` |
-| P3.2.12 | `tests/test_root_resolution.py:57` | modify | **high** — RA-14 census (P3.2) | `devops_agent` — deviation (tests/, tester_agent has no Write/Edit) | ✅ `a046187` |
-| P3.2.13 | `claude/settings.hooks.json:16` | modify | **high** — RA-14 census (P3.2) | `devops_agent` | ✅ `7c14973` |
-| P3.2.14 | `config/invocation_exceptions.json:55` | modify | **high** — RA-14 census (P3.2) | `devops_agent` | ✅ `96bcfeb` |
-| P3.2.15 | `.gitignore:100` | modify | **high** — RA-14 census (P3.2) | `devops_agent` | ✅ `0bd8dee` |
-| P3.2.16 | `agents.md:77,83,110,163` | modify | **high** — RA-14 census (P3.2) | `rule_validator` | ✅ `dcf1ed7` |
-| P3.2.17 | `workflows/start_workflow.md:23,25` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `020e0d3` |
-| P3.2.18 | `workflows/audit_workflow.md:18` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `efb2d40` |
-| P3.2.19 | `README.md:60,101,107,123,164,198` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `9a3d57f` |
-| P3.2.20 | `SECURITY.md:17` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `1339ed0` |
-| P3.2.21 | `.github/ISSUE_TEMPLATE/bug_report.yml:26` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `29c12f6` |
-| P3.2.22 | `docs/standards/templates/SYSTEM_OVERVIEW_TEMPLATE.md:41` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `969eee5` |
-| P3.2.23 | `docs/guides/AGENTS_SLASH_COMMANDS_GUIDE.md:12,21,70,81,83` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `1ef8bc6` |
-| P3.2.24 | `docs/architecture/global_topology.md:53` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `f9aa38a` |
-| P3.2.25 | `docs/architecture/topology_map.md:17,21` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `8f30f5d` |
-| P3.2.26 | `docs/plans/README.md:51` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `986c34b` |
-| P3.2.27 | `skills/slash-commander/SKILL.md:12,30` | modify | **high** — RA-14 census (P3.2) | `skill_architect` | ✅ `4b82663` |
-| P3.2.28 | `skills/slash-commander/README.md:49` | modify | **high** — RA-14 census (P3.2) | `skill_architect` | ✅ `9b81306` |
-| P3.2.29 | `profiles/example-project/README.md:18` | modify | **high** — RA-14 census (P3.2) | `skill_architect` | ✅ `eba5a1c` |
+| P3.2.1 | `hooks/on_init.py:16` | modify | **high** — RA-14 census (P3.2) | `devops_agent` |✅ `197046c` |
+| P3.2.2 | `hooks/on_commit_msg.py:14` | modify | **high** — RA-14 census (P3.2) | `devops_agent` | ✅ `15a1ab9` |
+| P3.2.3 | `scripts/merge_json.py:4` | modify | **high** — RA-14 census (P3.2) | `devops_agent` | ✅ `ee3803a` |
+| P3.2.4 | `scripts/_root.py:71` | modify | **high** — RA-14 census (P3.2) | `devops_agent` | ✅ `ab695e1` |
+| P3.2.5 | `scripts/_mode.py:4,26` | modify | **high** — RA-14 census (P3.2) | `devops_agent` | ✅ `6d0c94e` |
+| P3.2.6 | `scripts/render_readme.py:3,66,113` | modify | **high** — RA-14 census (P3.2) | `devops_agent` | ✅ `7e7e0b5` |
+| P3.2.7 | `scripts/verify_references.py:160` | modify | **high** — RA-14 census (P3.2) | `devops_agent` | ✅ `fdaea20` |
+| P3.2.8 | `skills/compliance-checker/scripts/distill.py:10` | modify | **high** — RA-14 census (P3.2) | `skill_architect` | ✅ `07a227b` |
+| P3.2.9 | `tests/test_installer.sh:31,67,83,93,112` | modify | **high** — RA-14 census (P3.2) | `devops_agent` — deviation (tests/, tester_agent has no Write/Edit) |✅ `5624eda` |
+| P3.2.10 | `tests/test_mass_standardizer.py:297` | modify | **high** — RA-14 census (P3.2) | `devops_agent` — deviation (tests/, tester_agent has no Write/Edit) | ✅ `2ccc3f0` |
+| P3.2.11 | `tests/test_invocation_coverage.py:70` | modify | **high** — RA-14 census (P3.2) | `devops_agent` — deviation (tests/, tester_agent has no Write/Edit) | ✅ `388e2d0` |
+| P3.2.12 | `tests/test_root_resolution.py:57` | modify | **high** — RA-14 census (P3.2) | `devops_agent` — deviation (tests/, tester_agent has no Write/Edit) | ✅ `9f0d3db` |
+| P3.2.13 | `claude/settings.hooks.json:16` | modify | **high** — RA-14 census (P3.2) | `devops_agent` | ✅ `65c4ed7` |
+| P3.2.14 | `config/invocation_exceptions.json:55` | modify | **high** — RA-14 census (P3.2) | `devops_agent` | ✅ `8b37261` |
+| P3.2.15 | `.gitignore:100` | modify | **high** — RA-14 census (P3.2) | `devops_agent` | ✅ `12ccb1c` |
+| P3.2.16 | `agents.md:77,83,110,163` | modify | **high** — RA-14 census (P3.2) | `rule_validator` | ✅ `6c55bbb` |
+| P3.2.17 | `workflows/start_workflow.md:23,25` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `bc51a3f` |
+| P3.2.18 | `workflows/audit_workflow.md:18` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `4c79755` |
+| P3.2.19 | `README.md:60,101,107,123,164,198` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `b4520f4` |
+| P3.2.20 | `SECURITY.md:17` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `d4f7704` |
+| P3.2.21 | `.github/ISSUE_TEMPLATE/bug_report.yml:26` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `d9c2f0c` |
+| P3.2.22 | `docs/standards/templates/SYSTEM_OVERVIEW_TEMPLATE.md:41` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `708bf74` |
+| P3.2.23 | `docs/guides/AGENTS_SLASH_COMMANDS_GUIDE.md:12,21,70,81,83` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `abf352f` |
+| P3.2.24 | `docs/architecture/global_topology.md:53` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `6ca262f` |
+| P3.2.25 | `docs/architecture/topology_map.md:17,21` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `07557f6` |
+| P3.2.26 | `docs/plans/README.md:51` | modify | **high** — RA-14 census (P3.2) | `orchestrator` | ✅ `8dc9b60` |
+| P3.2.27 | `skills/slash-commander/SKILL.md:12,30` | modify | **high** — RA-14 census (P3.2) | `skill_architect` | ✅ `8069f1d` |
+| P3.2.28 | `skills/slash-commander/README.md:49` | modify | **high** — RA-14 census (P3.2) | `skill_architect` | ✅ `ffa04e1` |
+| P3.2.29 | `profiles/example-project/README.md:18` | modify | **high** — RA-14 census (P3.2) | `skill_architect` | ✅ `d01215d` |
 
 Four of the 29 (`P3.2.7`, `P3.2.15`, `P3.2.16`, `P3.2.17`) are additional
 multi-unit files not named in the task's own four examples — see
@@ -339,12 +339,12 @@ multi-unit files not named in the task's own four examples — see
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| P9 | `hooks/on_push.py` | create | **high** | `devops_agent` — escalated (mechanical/haiku → author/sonnet; see Declared escalations) |✅ `e00f81e` |
-| P9.1 | `scripts/install.py` | modify | medium | `devops_agent` |✅ `b3b0e9a` |
-| P9.2 | `tests/test_on_push.py` | create | medium | `devops_agent` — deviation (tests/, tester_agent has no Write/Edit) | ✅ `e1591d1` |
-| A4.1 | `hooks/on_commit.py` | modify | low | `devops_agent` | ✅ `5837e3e` |
-| A4.2 | `hooks/on_init.py` | modify | low | `devops_agent` | ✅ `e3be78a` |
-| A4 | `scripts/verify_references.py` | modify | **high** | `devops_agent` | ✅ `768cf56` |
+| P9 | `hooks/on_push.py` | create | **high** | `devops_agent` — escalated (mechanical/haiku → author/sonnet; see Declared escalations) |✅ `d001cd1` |
+| P9.1 | `scripts/install.py` | modify | medium | `devops_agent` |✅ `32c2945` |
+| P9.2 | `tests/test_on_push.py` | create | medium | `devops_agent` — deviation (tests/, tester_agent has no Write/Edit) | ✅ `0e1a393` |
+| A4.1 | `hooks/on_commit.py` | modify | low | `devops_agent` | ✅ `41754e9` |
+| A4.2 | `hooks/on_init.py` | modify | low | `devops_agent` | ✅ `ad13b3a` |
+| A4 | `scripts/verify_references.py` | modify | **high** | `devops_agent` | ✅ `f4c2b08` |
 
 `scripts/install.py` is now the structural subject of three rows across this
 sprint (`P3.0`, `P10`, `P9.1`) — see **Isolation**.
@@ -360,7 +360,7 @@ in the table above, not left to prose: `A4` widens check `(d)`'s scan loop to
 `hooks/*.py`, and the moment it lands, every hook still lacking
 `invoked_by:` fails `make verify`. `hooks/on_commit.py` and
 `hooks/on_init.py` are the two hooks measured without a declaration at
-`b5bfb6a` (`hooks/__init__.py` is the third and is not repaired by
+`f40e928` (`hooks/__init__.py` is the third and is not repaired by
 declaration — see `RA-16` below for why). Two jurisdiction consequences,
 detailed under **Isolation**: `hooks/on_init.py` is now a second-touch file
 (`P3.2.1` already modifies it in `H1.b`), and `scripts/verify_references.py`
@@ -370,15 +370,15 @@ is now a third-touch file (`P3.2.7`, `P5.1`, `A4`).
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| P6 | `workflows/standardization_workflow.md` | modify | low | `orchestrator` |✅ `7528467` |
-| P11 | `.gitignore` | modify | low | `devops_agent` |✅ `ed22923` |
-| P5 | `config/rule_triggers.json` | create | medium | `rule_validator` |✅ `b6b4c25` |
-| P5.1 | `scripts/verify_references.py` | modify | medium | `devops_agent` |✅ `8d3cc3a` |
-| P5.2 | `agents.md` | modify | medium | `rule_validator` |✅ `30798e3` |
-| P4.0 | `docs/sprints/026-core-pipeline/cursor_mdc_schema.md` | create | **high** | `devops_agent` — escalated (mechanical/haiku → author/sonnet; see Declared escalations) |✅ `9cacb4a` |
-| P4.0b | `docs/sprints/026-core-pipeline/cursor_mdc_schema.md` | modify | low | `devops_agent` |✅ `9cacb4a` |
-| P4 | `scripts/cursor_adapter.py` | create | **high** | `devops_agent` — escalated (mechanical/haiku → author/sonnet; see Declared escalations) |✅ `7a18145` |
-| P4.1 | `tests/test_installer.sh` | modify | medium | `devops_agent` — deviation (tests/, tester_agent has no Write/Edit) | ✅ `7ec83a6` |
+| P6 | `workflows/standardization_workflow.md` | modify | low | `orchestrator` |✅ `407426e` |
+| P11 | `.gitignore` | modify | low | `devops_agent` |✅ `40e60a6` |
+| P5 | `config/rule_triggers.json` | create | medium | `rule_validator` |✅ `54a85b0` |
+| P5.1 | `scripts/verify_references.py` | modify | medium | `devops_agent` |✅ `8c13665` |
+| P5.2 | `agents.md` | modify | medium | `rule_validator` |✅ `adb1c74` |
+| P4.0 | `docs/sprints/026-core-pipeline/cursor_mdc_schema.md` | create | **high** | `devops_agent` — escalated (mechanical/haiku → author/sonnet; see Declared escalations) |✅ `06d36e4` |
+| P4.0b | `docs/sprints/026-core-pipeline/cursor_mdc_schema.md` | modify | low | `devops_agent` |✅ `06d36e4` |
+| P4 | `scripts/cursor_adapter.py` | create | **high** | `devops_agent` — escalated (mechanical/haiku → author/sonnet; see Declared escalations) |✅ `60673d9` |
+| P4.1 | `tests/test_installer.sh` | modify | medium | `devops_agent` — deviation (tests/, tester_agent has no Write/Edit) | ✅ `9439933` |
 
 `.gitignore` (`P10.1`, `P11`, and `P3.2.15`), `scripts/verify_references.py`
 (`P5.1` and `P3.2.7`), `agents.md` (`P5.2`, and `P3.2.16`, and `P7` in HITO 2),
@@ -392,15 +392,15 @@ adjacent rows).
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| P1 | `workflows/pipeline_workflow.md` | modify | **high** | `orchestrator` |✅ `d55b828` |
-| P1.1 | `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` | regenerate | low | `devops_agent` |✅ `d55b828` |
+| P1 | `workflows/pipeline_workflow.md` | modify | **high** | `orchestrator` |✅ `9eca2e4` |
+| P1.1 | `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` | regenerate | low | `devops_agent` |✅ `9eca2e4` |
 
 ### H1.f — Hito 1 gate (fresh context, native 8-role, under Claude Code)
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| G1.q | `docs/sprints/026-core-pipeline/SPRINT_LOG.md` | append (QA verdict) | **high** — gate, `triple_lock` lock 3 | `qa_agent` (verdict) → `orchestrator` (transcribes) |✅ `7bf2cb4` (verdict 2026-08-25) |
-| G1.t | `docs/sprints/026-core-pipeline/SPRINT_LOG.md` | append (Tester verdict) | **high** — gate, `triple_lock` lock 3 | `tester_agent` (verdict) → `orchestrator` (transcribes) |✅ `7bf2cb4` (verdict 2026-08-25) |
+| G1.q | `docs/sprints/026-core-pipeline/SPRINT_LOG.md` | append (QA verdict) | **high** — gate, `triple_lock` lock 3 | `qa_agent` (verdict) → `orchestrator` (transcribes) |✅ `e3770aa` (verdict 2026-08-25) |
+| G1.t | `docs/sprints/026-core-pipeline/SPRINT_LOG.md` | append (Tester verdict) | **high** — gate, `triple_lock` lock 3 | `tester_agent` (verdict) → `orchestrator` (transcribes) |✅ `e3770aa` (verdict 2026-08-25) |
 
 **Migration Gate — not a row.** The three-command sequence (`suspend` →
 `install.py --target cursor` → `claim --tool cursor`) and the recording of
@@ -416,15 +416,15 @@ no profile is named to run the commands or record `M1`–`M7`.
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| P7 | `agents.md` | modify | medium | `rule_validator` |✅ `435db07` |
-| P7.1 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `rule_validator` |✅ `0d3a134` |
+| P7 | `agents.md` | modify | medium | `rule_validator` |✅ `dfee37d` |
+| P7.1 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `rule_validator` |✅ `7a25d9c` |
 | A2 | `tests/fixtures/` (sandbox under `/private/tmp`) | create + delete | **high** | `devops_agent` — deviation (tests/, tester_agent has no Write/Edit) |✅ measured 2026-08-25 |
-| P4.2 | `scripts/audit_cursor_models.py` | create | **high** | `devops_agent` — escalated (mechanical/haiku → author/sonnet; see Declared escalations) |✅ `27ce35f` |
-| P4.3 | `Makefile` | modify | low | `devops_agent` |✅ `62db6b0` |
-| P4.4 | `config/model_tiers.json` | modify | medium | `rule_validator` |✅ `8f8ff73` |
-| A3 | `docs/sprints/026-core-pipeline/SPRINT_LOG.md` | modify (Hito 2 gate) | medium — gate, closes Hito 2 | `qa_agent` (verdict) → `orchestrator` (transcribes) | ✅ `3a92130` — blind judge ID'd `cursor_mdc_schema.md`; portability **not** affirmed |
-| A3.1 | `scripts/cursor_adapter.py` (+ delete sprint `cursor_mdc_schema.md`; `tests/test_cursor_adapter.py`) | modify + delete + create | medium — remediates A3 delator | `devops_agent` | ✅ `3464d8a` / `25baebc` |
-| A3.r | `docs/sprints/026-core-pipeline/SPRINT_LOG.md` | modify (A3 re-run) | medium — gate | `qa_agent` (verdict) → `orchestrator` (transcribes) | ✅ `94b57d5` — judge named NONE Cursor-primary; portability affirmable |
+| P4.2 | `scripts/audit_cursor_models.py` | create | **high** | `devops_agent` — escalated (mechanical/haiku → author/sonnet; see Declared escalations) |✅ `e2847a7` |
+| P4.3 | `Makefile` | modify | low | `devops_agent` |✅ `68135c6` |
+| P4.4 | `config/model_tiers.json` | modify | medium | `rule_validator` |✅ `a887592` |
+| A3 | `docs/sprints/026-core-pipeline/SPRINT_LOG.md` | modify (Hito 2 gate) | medium — gate, closes Hito 2 | `qa_agent` (verdict) → `orchestrator` (transcribes) | ✅ `a361eac` — blind judge ID'd `cursor_mdc_schema.md`; portability **not** affirmed |
+| A3.1 | `scripts/cursor_adapter.py` (+ delete sprint `cursor_mdc_schema.md`; `tests/test_cursor_adapter.py`) | modify + delete + create | medium — remediates A3 delator | `devops_agent` | ✅ `66d77ee` / `46dbb36` |
+| A3.r | `docs/sprints/026-core-pipeline/SPRINT_LOG.md` | modify (A3 re-run) | medium — gate | `qa_agent` (verdict) → `orchestrator` (transcribes) | ✅ `a41f783` — judge named NONE Cursor-primary; portability affirmable |
 
 `agents.md` here (`P7`) is the file's **third** touch this sprint, after
 `P3.2.16` and `P5.2` — see **Isolation**.
@@ -552,5 +552,5 @@ As of 2026-08-25 (post–Hito 2 deferred batch): Hito 1 + deferred census
 (`P3.2.*`, `P3.3`), `A4*`, `P9.2`, `P4.1`, and named Hito 2 units through
 `P4.4`, **`A3`**, **`A3.1`**, and **`A3.r`** are `✅`. A3.r: blind judge named **NONE** Cursor-primary — portability affirmable at close.
 
-Phase 5 approval: `1da9641`. Migration Gate: PASS. P3.2 done-criterion:
+Phase 5 approval: `651e5b2`. Migration Gate: PASS. P3.2 done-criterion:
 exactly one `install_claude` line outside excluded paths — the shim.

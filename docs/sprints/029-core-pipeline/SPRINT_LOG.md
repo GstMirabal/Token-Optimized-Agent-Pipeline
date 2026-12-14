@@ -1,6 +1,6 @@
 # Sprint Log — 029 (`documentation-truth`)
 
-**Branch**: `ai-sprint/029` from `main` at `84201d2`
+**Branch**: `ai-sprint/029` from `main` at `ec82c23`
 **Status**: **SESSION LOCKED** — Sprint 029 closed and deployed `v4.12.0` (2026-08-25).
 
 ---
@@ -8,15 +8,15 @@
 ## Phase 0 — Anchor and drift check
 
 - Session claimed at start: `20260825T094354Z-60589`, tool `cursor`, `delegation_mode: sequential`.
-- Drift at start: exit `2` (`84201d2` unsealed). Reconciled before Planning (`CHANGELOG.md` `[Unreleased]`, `last_close_commit` → `84201d2`). Re-check: exit `0`.
+- Drift at start: exit `2` (`ec82c23` unsealed). Reconciled before Planning (`CHANGELOG.md` `[Unreleased]`, `last_close_commit` → `ec82c23`). Re-check: exit `0`.
 - Knowledge graph: AST incremental at start → 5926 nodes / 6848 edges.
-- `F-093-G1` ingested 2026-08-25 (reproduced against `84201d2`; not patched). Routed to `031`, not this sprint.
+- `F-093-G1` ingested 2026-08-25 (reproduced against `ec82c23`; not patched). Routed to `031`, not this sprint.
 
 ## Phase 1 — Planning
 
 - `principal_agent` authored the Implementation Plan from the appendix at
   `docs/roadmaps/core/pipeline/021-030-program-queue.md` (`documentation-truth`),
-  re-measured against `84201d2` (T2 mostly already done; T1/T3/T4/T5 remain).
+  re-measured against `ec82c23` (T2 mostly already done; T1/T3/T4/T5 remain).
 - Human draft OK 2026-08-25: *"ok"*. After `F-093-G1` intake: *"no, seguimos así. Continua"*.
 
 ## Phase 2 — Environment
@@ -29,9 +29,9 @@
 
 ## Phase 3 — Roadmap extraction (this record)
 
-- `IMPLEMENTATION_PLAN.md` at `docs/sprints/029-core-pipeline/IMPLEMENTATION_PLAN.md`, committed `2f7ec90`.
+- `IMPLEMENTATION_PLAN.md` at `docs/sprints/029-core-pipeline/IMPLEMENTATION_PLAN.md`, committed `9908e22`.
 - `SPRINT_LOG.md` opened at this same path.
-- Branch `ai-sprint/029` created from `main` at `84201d2` (`RA-12`).
+- Branch `ai-sprint/029` created from `main` at `ec82c23` (`RA-12`).
 
 ## Phase 4 — Assignment (same extraction)
 
@@ -40,8 +40,8 @@
 
 ## Phase 5 — Approval Gate
 
-- **PASSED** 2026-08-25. Human OK on committed plan `2f7ec90` (`triple_lock` lock 1).
-- Precondition: `make cursor-tiers` run + `task_scope` corrected (`1ffff56`) before OK.
+- **PASSED** 2026-08-25. Human OK on committed plan `9908e22` (`triple_lock` lock 1).
+- Precondition: `make cursor-tiers` run + `task_scope` corrected (`4162721`) before OK.
 
 ## Settled human decisions
 
@@ -60,28 +60,28 @@ Work units commit on `ai-sprint/029`. Oldest → newest:
 
 | Unit | SHA | Subject |
 | :--- | :--- | :--- |
-| R0 | `08dbdb4` | register host finding F-093-G1 without a patch |
-| R1 | `8d55f25` | record 028 post-release seal 84201d2 |
-| R2 | `fb97de5` | carry F-093-G1 to 031 and mark 029 first |
-| T1.0 | `f424c7e` | test scripts/config CHECKS regression-first |
-| T1.1 | `6ab14f9` | extend check_readme_counts + fenced writer |
-| T1.2 | `aa05938` | At a Glance infrastructure row + Cursor badge |
-| T1.3 | `b16cdde` | close readme_counts prose for seven counts |
-| (G1 pre) | `9428739` | name guide in audit link_audit (registry contract) |
-| G1 | `25b3ddf` | register AGENTS_SLASH_COMMANDS_GUIDE.md |
-| G2 | `1e84603` | two-tool slash-commands guide |
-| G3 | `a47e89a` | verify_commands requires §3.2 stems |
-| A3–A7 | `e36a5ba`…`e9e46df` | ADR-0003…0007 |
-| J6.0 | `732e5b3` | file:line range test regression-first |
-| (T1.1 fix) | `296f5f4` | argparse must ignore pytest argv |
-| J6.1 | `b2f2a09` | verify_references check (f) |
-| P1 | `d98ddee` | Implementation Plan T5 section |
-| P2 | `d70a599` | documentation_standard §6 T5 |
-| C1 | `29198b5` | Unreleased Sprint 029 changelog entry |
-| G1.r1 fix | `37a141c` | drop unused E402 noqa (Gate 1 round 1) |
-| G1.r1 fix | `bd44345` | regenerate WORKFLOWS_STEP_MAP (Gate 1 round 1) |
-| Phase 7 | `dce488f` | Double-Gate verdicts transcribed |
-| Close rider | `4db2aba` | `require-released` + close→deploy handoff (not after suspend) |
+| R0 | `dcd7dc6` | register host finding F-093-G1 without a patch |
+| R1 | `679150e` | record 028 post-release seal ec82c23 |
+| R2 | `0281fc3` | carry F-093-G1 to 031 and mark 029 first |
+| T1.0 | `93ccdc0` | test scripts/config CHECKS regression-first |
+| T1.1 | `abe18df` | extend check_readme_counts + fenced writer |
+| T1.2 | `da464ed` | At a Glance infrastructure row + Cursor badge |
+| T1.3 | `6583115` | close readme_counts prose for seven counts |
+| (G1 pre) | `0eac0a1` | name guide in audit link_audit (registry contract) |
+| G1 | `a3efd28` | register AGENTS_SLASH_COMMANDS_GUIDE.md |
+| G2 | `ba022f2` | two-tool slash-commands guide |
+| G3 | `26c2467` | verify_commands requires §3.2 stems |
+| A3–A7 | `e173b3f`…`de8b3db` | ADR-0003…0007 |
+| J6.0 | `77dae8e` | file:line range test regression-first |
+| (T1.1 fix) | `346aa48` | argparse must ignore pytest argv |
+| J6.1 | `102ba76` | verify_references check (f) |
+| P1 | `24670dd` | Implementation Plan T5 section |
+| P2 | `9def676` | documentation_standard §6 T5 |
+| C1 | `89f5f88` | Unreleased Sprint 029 changelog entry |
+| G1.r1 fix | `88f116f` | drop unused E402 noqa (Gate 1 round 1) |
+| G1.r1 fix | `97a5059` | regenerate WORKFLOWS_STEP_MAP (Gate 1 round 1) |
+| Phase 7 | `726cb7f` | Double-Gate verdicts transcribed |
+| Close rider | `5a5c072` | `require-released` + close→deploy handoff (not after suspend) |
 
 ## Phase 7 — Quality Gate
 
@@ -93,7 +93,7 @@ Work units commit on `ai-sprint/029`. Oldest → newest:
 | Round | Verdict | Evidence |
 | :--- | :--- | :--- |
 | 1 | **REJECTED** | `ruff check` on touched tests: 2× `RUF100` unused `# noqa: E402` in `tests/test_invocation_coverage.py`. `make verify` → `map_workflows.py --check` exit non-zero: `WORKFLOWS_STEP_MAP_GUIDE.md` stale after `AGENTS_SLASH_COMMANDS_GUIDE.md` registry row |
-| 2 | **PASS** | Remediation `37a141c` + `bd44345`. Re-run: `ruff check` on sprint Python → clean. `make verify` → **exit 0**. `agents.md` 174 lines (≤200). No `TODO`/`FIXME` in sprint Python. No absolute paths. Commits carry `#029` |
+| 2 | **PASS** | Remediation `88f116f` + `97a5059`. Re-run: `ruff check` on sprint Python → clean. `make verify` → **exit 0**. `agents.md` 174 lines (≤200). No `TODO`/`FIXME` in sprint Python. No absolute paths. Commits carry `#029` |
 
 ### Gate 2 — Tester Agent (Functional Verification): **PASS**
 
@@ -122,7 +122,7 @@ Supplementary (already inside `make verify`): `verify_commands` 13 stems, `check
 
 | Item | Value |
 | :--- | :--- |
-| PR #59 | Squash-merge `2b39027` |
+| PR #59 | Squash-merge `5b652ee` |
 | Seal PR | Ledger `[4.12.0]` (this commit) |
 | Tag / Release | `v4.12.0` |
-| Deploy preflight | `require-released` exit 0 at close tip `006f613` |
+| Deploy preflight | `require-released` exit 0 at close tip `a41b02f` |

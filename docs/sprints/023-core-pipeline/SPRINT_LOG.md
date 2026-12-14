@@ -1,6 +1,6 @@
 # Sprint Log — 023 (`upstream-findings`)
 
-**Branch**: `ai-sprint/023` from `main` at `18696c5` (`v4.7.0`)
+**Branch**: `ai-sprint/023` from `main` at `a52729f` (`v4.7.0`)
 **Status**: open. **All 14 units delivered and gated.** No unit remains; `F8` is
 written up in the program queue and routed by human decision to an `RA-03`
 hotfix, to be executed after Sprint `026`.
@@ -12,7 +12,7 @@ session-by-session records.
 
 ## Delivered
 
-### `C9` — branch integration answers in three values, not two (`437493b`)
+### `C9` — branch integration answers in three values, not two (`e5d98f5`)
 
 Ran first because this sprint's own close invokes `branch_sovereignty audit`.
 Repairing that gate last would have meant tripping on the defect the sprint
@@ -66,7 +66,7 @@ three are now required instead of one, and every path has a direct test.
 both described integration as binary; `local_prune` also offered the waiver
 without distinguishing doubt from abandonment. Both patched.
 
-### `C0` — the Implementation Plan gets a location and a gate (`2821953`)
+### `C0` — the Implementation Plan gets a location and a gate (`687636b`)
 
 **The defect.** The plan was the only pipeline deliverable with no home. It is
 `triple_lock`'s first lock, the Phase 1 deliverable, and `rules/code_craft.md`
@@ -110,7 +110,7 @@ could not have passed before this change. `make verify`: **174 passed**.
 This sprint's own plan is filed with the commit, from the new template, and says
 in its header that it was filed retroactively.
 
-### `C0.2` — each phase is defined by the artifact it leaves (`92f42da`)
+### `C0.2` — each phase is defined by the artifact it leaves (`82be5d2`)
 
 **The defect.** The pipeline's coordination matrix existed as four
 hand-maintained copies of overlapping lists: three filenames in
@@ -164,7 +164,7 @@ Assignee | Status`. What was actually wrong was the *declared* shape —
 `Operation` nor `Risk`, matching no file on disk, in the profile of the agent
 that writes them.
 
-**The third finding routed to this unit** (`16ed3e9`). Opening a sprint updates
+**The third finding routed to this unit** (`62e2f1c`). Opening a sprint updates
 no field of the anchor and no script does, so `current_sprint.id` is a hand edit
 with no gate — this sprint's own resume read `22` while `ai-sprint/023` and its
 directory both existed. **The instrument the record proposed was rejected by
@@ -180,7 +180,7 @@ tests and gains three; the registry contract gets eight, one of which pins that
 every registry filename is named literally in some workflow, so `R2` cannot
 silently regress; the anchor probe gets five.
 
-### `C0.3` — the framework root resolved once (`359d03c`, plus its fix)
+### `C0.3` — the framework root resolved once (`9279a01`, plus its fix)
 
 **The defect, measured rather than described.** Five framework-scoped scripts
 addressed `README.md`, `skills/`, `workflows/`, `rules/` and `config/` as bare
@@ -234,7 +234,7 @@ code, stdout *and* stderr of each anchored script run from the repository root
 and from a temp directory: an anchored script cannot tell where it was called
 from.
 
-### `C1` — a mandatory close step that had never completed in a host (`b2d7c2e`)
+### `C1` — a mandatory close step that had never completed in a host (`3954692`)
 
 `F-093-N2`. `close_workflow.md` Phase 2 invokes `check_readme_counts.py` from
 the **host** root, where every path it read resolved against the host: `README.md`
@@ -253,13 +253,13 @@ that was never measured.
 
 **Two collateral fixes, both the same lesson `C0.3` had just taught.** The readme
 fixture steered the script by cwd — the mechanism this unit removes — so it
-substitutes `agents_root` instead. And the tree-mutation guard added in `c8c8c35`
+substitutes `agents_root` instead. And the tree-mutation guard added in `f6636fc`
 compared against `HEAD`, so it failed on its own author's unstaged edits: a guard
 that fires on normal development is one that gets disabled rather than satisfied.
 It now compares before against after the suite, and was **verified to still fire
 on a real mutation** rather than assumed to.
 
-### `C2` — the platform report answers in four values (`26367cf` + `ca29010` + `509f525`, approved)
+### `C2` — the platform report answers in four values (`6887752` + `aa9feb4` + `8de400b`, approved)
 
 **The first unit of this sprint gated by dispatched subagents, the first
 rejected, and the only one whose author did not sign off on his own work.**
@@ -306,7 +306,7 @@ exactly the indent `main()` gives every top-level finding. A gate is not right
 by virtue of being a gate.
 
 **`G-1` — the sprint's own defect, a third time, and the most instructive of the
-three.** The QA gate rejected `26367cf` because `collect_security_controls`
+three.** The QA gate rejected `6887752` because `collect_security_controls`
 fetched an endpoint to derive the doubt line while the state function fetched
 the **same** endpoint again internally. Both arguments to `record()` evaluate
 eagerly, so the cause came from one response and the state it annotated came
@@ -316,7 +316,7 @@ both responses agreed — and therefore found by *counting calls*, not by readin
 output: **5 invocations for 3 endpoints**. The correct one-call shape already
 existed twelve lines away in the same function, so one function held two
 opposite patterns, which is the exact shape of `D4` one level up. Fixed in
-`ca29010`: the two classifiers now take `(rc, stdout, stderr, is_admin)`, the
+`aa9feb4`: the two classifiers now take `(rc, stdout, stderr, is_admin)`, the
 shape `state_from_exit` and `undetermined_cause` already used, and the caller
 fetches once. Pinned by a test that counts calls rather than asserting a string.
 
@@ -348,17 +348,17 @@ when reintroduced by mutation — `T-1` no test asserted which URL is asked;
 rather than blocked because all three concern a *future* regression and no path
 was found, live or synthetic, where the shipped code answers wrongly — the gate
 declining to be right by virtue of being a gate, the same discipline the author
-showed rejecting `F-5`. Closed in `509f525` and verified by mutation: baseline
+showed rejecting `F-5`. Closed in `8de400b` and verified by mutation: baseline
 exit `0`, all three mutants exit `1`, restored exit `0`. **`T-1` is a coverage
 *regression*, not an omission** — the URL used to live inside
-`branch_protection_state` where its own test could see it, and `ca29010` moved
+`branch_protection_state` where its own test could see it, and `aa9feb4` moved
 the fetch to the caller, out of every test's reach. Fixing `G-1` cost a test.
 
 **Verification**: `make verify` exit `0` read from `$?` — **230 tests**, from
-226 at `26367cf` (+1 for `G-1`'s pin, +3 for `T-1`/`T-2`/`T-3`). The live probe
+226 at `6887752` (+1 for `G-1`'s pin, +3 for `T-1`/`T-2`/`T-3`). The live probe
 reports no platform finding on this repository.
 
-### `C3` + `C3.2` — the secret gate reads the formats credentials live in (`aa83309`…`5bcbdf6`, `50094c1`)
+### `C3` + `C3.2` — the secret gate reads the formats credentials live in (`07f3f81`…`edf7f0e`, `c543e70`)
 
 **Recorded here retrospectively, in session #4.** Session #3 delivered both units
 and wrote their full account into `task_scope.md` without adding a section to
@@ -378,7 +378,7 @@ mandatory reason printed at commit time — a silent bypass is how `RA-09` would
 defeated by the control built to enforce it. Full account, including the two
 findings closed rather than routed in round 5, is in `task_scope.md`.
 
-### `C4` — the official auditor could not run, and harmed the tree when it did (`5056796`)
+### `C4` — the official auditor could not run, and harmed the tree when it did (`c8f5cd0`)
 
 Four rounds, three rejections. The roadmap named two defects; execution found a
 third, and the unit committed a fourth against itself.
@@ -426,7 +426,7 @@ ratified that reading independently. The condition is now printed as one `[!]`
 line on every run instead of being latent, and the decision is the human's.
 
 **Verification**: `make verify` exit `0` read from `$?` — **372 tests**, from 357
-at `4a3c64a`. Against the pre-fix tree 14 of the 15 new tests fail; both gates
+at `382a912`. Against the pre-fix tree 14 of the 15 new tests fail; both gates
 confirmed the suite also catches the destructive version above.
 
 ### Gate rounds — `C4`
@@ -461,7 +461,7 @@ Both gates were applied by the lead session under the respective rulesets, not
 dispatched as subagents. That is the declared deviation recorded below, and it
 is stated here rather than left for a reader to infer from a green verdict.
 
-### `C4.2` — the Django directives get a home, and the skill stops shadowing itself (`955eb5d`)
+### `C4.2` — the Django directives get a home, and the skill stops shadowing itself (`01d2e15`)
 
 `C4` established that `F-086-S3` could not be closed by any unit acting alone,
 and this is the unit the human decision produced. Two rejections.
@@ -486,7 +486,7 @@ where governance content is loaded from, and the skill's root surfaces the skill
 because it is a new class of object in this tree and `agents.md §5` had never
 addressed one.
 
-### `C5` — the profile that owns deployment artifacts can write one (`aa2b11d` + `R1`)
+### `C5` — the profile that owns deployment artifacts can write one (`55ca24d` + `R1`)
 
 One line closes `F-086-A1`: `agents/devops_agent.md:4` gains `Write, Edit`. The
 unit's substance is the sentence added beside it.
@@ -507,7 +507,7 @@ sprint. Until then code in those trees is written by the lead session — which 
 why every unit of this sprint was self-authored, and why `C4` needed dispatched
 gates to catch a destructive regression its author could not see.
 
-### `C6` — the nucleus gets an entry point, and its bridge stops rotting (`fcd80ed`)
+### `C6` — the nucleus gets an entry point, and its bridge stops rotting (`0baa196`)
 
 Two rejections. `F-093-N1` reported that `agents.md §0` mandates reading
 `docs/0_SYSTEM_OVERVIEW.md` and the nucleus has no such file. Declaring the
@@ -536,7 +536,7 @@ code that implements it. `start_workflow.md`'s three affected rows were correcte
 `tests/test_installer.sh` gained an assertion, and the bridge was measured at
 **13 of 13, zero dangling** at session #7.
 
-### `C7` — the transitive closure stops posing as this framework's manifest (`7966964`)
+### `C7` — the transitive closure stops posing as this framework's manifest (`d290ba7`)
 
 **Both gates on the first round** — the only one of the six units in this section
 to manage it, though `C9`, `C0`, `C0.2` and `C1` did so earlier in the sprint. A
@@ -558,7 +558,7 @@ path**; `.github/dependabot.yml` governs *updates*. So the fix is the name:
 exposure** — it changes whose debt it is. A host installing the skillopt stack
 resolves its own dependencies and owns the result.
 
-### `C10` — the merge gate stops waiting for checks it cannot see (`3046f25`)
+### `C10` — the merge gate stops waiting for checks it cannot see (`229dc14`)
 
 **Six rounds, four rejections** — the most contested unit of the sprint. The
 other half of its thesis: where `C9` answers red when it does not know, this one
@@ -576,10 +576,10 @@ merge may now be issued as a separate command (`RA-13`)"*. The gate and the
 irreversible action it guards stayed separate invocations, which is the whole
 point of `RA-13` and the reason a red CI reached `main` in a prior sprint.
 
-### `C8` — the upstream loop closes, and every tick is a re-measurement (`7056c61` + `5e21538`)
+### `C8` — the upstream loop closes, and every tick is a re-measurement (`d06a8b9` + `c80a39b`)
 
 **Five rounds, four rejections**, on the unit the plan classified low-risk. Merged
-to `main` as **PR #48** (`7a167d3`) during this close, because
+to `main` as **PR #48** (`bf12971`) during this close, because
 `branch_sovereignty audit` correctly refused to seal a sprint while the branch
 holding its deliverable was unintegrated.
 
@@ -666,7 +666,7 @@ exhausted context is the low-quality check the bound exists to prevent, and an
 approval produced that way is worse than the absence it replaces.
 
 **Next Phase, in order**: (1) re-gate `C2` — dispatch `qa_agent` and
-`tester_agent` against `26367cf`, round 2; (2) `C3` (`env_shielding_auditor.py`
+`tester_agent` against `6887752`, round 2; (2) `C3` (`env_shielding_auditor.py`
 and `hooks/on_commit.py` — the secret-scanning suffix tuple and the three regex
 alternations, preserving every existing false-positive exclusion, since that
 hook already blocked a host once). Eight units remain; `task_scope.md` holds

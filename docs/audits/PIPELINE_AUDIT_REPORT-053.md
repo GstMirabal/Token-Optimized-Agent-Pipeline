@@ -52,7 +52,7 @@ the `5864`, so the breach is driven by community count, not by node growth
 Reproduce: `make docs-freshness-check SPRINT_ID=053`, and the window with
 `docs_freshness_check.graph_stats_snapshots(Path('.'))`. The 053 snapshot is
 `docs/sprints/053-core-pipeline/graph_stats.json` (`nodes: 12375`,
-`edges: 16638`, `communities: 994`, built at `0e854e1`; untracked at audit
+`edges: 16638`, `communities: 994`, built at `c6139a4`; untracked at audit
 time, `git status --porcelain` lists it).
 
 Unlike `PIPELINE_AUDIT_REPORT-052.md`, the delta here spans **one** sprint
@@ -77,8 +77,8 @@ not declared in `docs/active_state.json` (C4 Level 3 runs advisory-only —
 
 | Found Violation | Root Cause | Atomic Rectification | Law Applied |
 | :--- | :--- | :--- | :--- |
-| `config/invocation_exceptions.json:60` (note on `skills/js-standardizer`) states "no deterministic instrument currently exists for JS/TS complexity" and that Sprint 050 "withdrew" its instrument. `agents.md §1` (`:43`, `:47`, `:48`) now states the opposite: `scripts/quality_audit.py` measures JS/TS since `0ec6616`, closing `KI-050-6`. | Sprint 053 unit `D01` rewrote the `agents.md §1` rows and `D02` marked `KI-050-6` delivered in the roadmap, but the `RA-14` corpus grep for `KI-050-6` was not extended to `config/invocation_exceptions.json`, whose note was written at Sprint 049/050 and quotes the pre-053 state. | Recorded here; the audit edits no file. Fix owed (separate decision): annotate the note in place — it is a live configuration note, not a historical record. | `RA-14: PATCH_PROPAGATION` |
-| `README.md:91` states the governance scripts are "stdlib only — no runtime dependencies". Since Sprint 053, `make verify` runs `$(PY) -m ruff check .` (`Makefile:75`) and `scripts/quality_audit.py`, whose JS/TS path exits `2` without `tree_sitter` (`Makefile:19-25`, already restated by `ce80b0d`); both are pinned in `requirements-quality.txt` and installed by `.github/workflows/ci.yml:30`. | The Makefile comment was restated by unit `C56`; the README sentence making the same claim was not in any unit's file list. | Recorded here, not remediated. The README sentence scopes itself to "Python 3.10+ … governance scripts"; the Python path of `quality_audit.py` and every other script stay stdlib-only, so the claim is partly true. The `verify` gate is the part that is not. Fix owed (separate decision). | `RA-14: PATCH_PROPAGATION` |
+| `config/invocation_exceptions.json:60` (note on `skills/js-standardizer`) states "no deterministic instrument currently exists for JS/TS complexity" and that Sprint 050 "withdrew" its instrument. `agents.md §1` (`:43`, `:47`, `:48`) now states the opposite: `scripts/quality_audit.py` measures JS/TS since `eb6a23b`, closing `KI-050-6`. | Sprint 053 unit `D01` rewrote the `agents.md §1` rows and `D02` marked `KI-050-6` delivered in the roadmap, but the `RA-14` corpus grep for `KI-050-6` was not extended to `config/invocation_exceptions.json`, whose note was written at Sprint 049/050 and quotes the pre-053 state. | Recorded here; the audit edits no file. Fix owed (separate decision): annotate the note in place — it is a live configuration note, not a historical record. | `RA-14: PATCH_PROPAGATION` |
+| `README.md:91` states the governance scripts are "stdlib only — no runtime dependencies". Since Sprint 053, `make verify` runs `$(PY) -m ruff check .` (`Makefile:75`) and `scripts/quality_audit.py`, whose JS/TS path exits `2` without `tree_sitter` (`Makefile:19-25`, already restated by `6667e44`); both are pinned in `requirements-quality.txt` and installed by `.github/workflows/ci.yml:30`. | The Makefile comment was restated by unit `C56`; the README sentence making the same claim was not in any unit's file list. | Recorded here, not remediated. The README sentence scopes itself to "Python 3.10+ … governance scripts"; the Python path of `quality_audit.py` and every other script stay stdlib-only, so the claim is partly true. The `verify` gate is the part that is not. Fix owed (separate decision). | `RA-14: PATCH_PROPAGATION` |
 | `O6` (Gate 1 R2): `agents.md §1` `max_lines_per_func` (`:48`) says executable lines exclude "comment-only lines". Both paths count a comment row that sits inside a multi-row statement, because executable rows are the rows covered by statement nodes (`scripts/quality_audit.py:13-15`, `:559`). | Wording written for the common case; the instrument's definition is "rows covered by statement nodes", which is narrower than "comment-only lines are excluded". | Recorded, not corrected. Candidate routing: `/agents:extract`. | `unambiguous_action` (`agents.md §1 Language`) |
 | `O1` (Gate 1 R2): nested function rows are counted in the enclosing JS/TS unit as well as in their own (`SPRINT_LOG.md:65`); the Python path treats a nested def as a boundary (`scripts/quality_audit.py:29-34`). `IMPLEMENTATION_PLAN.md` `D3` does not decide it. | Python/JS-TS asymmetry left undecided in the plan; behavior pinned by neither text nor test. | Recorded, not corrected. Candidate routing: `/agents:extract`; a decision belongs to the next sprint touching `scripts/quality_audit.py`. | `unambiguous_action` |
 
@@ -86,9 +86,9 @@ not declared in `docs/active_state.json` (C4 Level 3 runs advisory-only —
 
 Changed-file list taken from `docs/sprints/053-core-pipeline/task_scope.md`.
 Commits audited: `agents.md §1` Python `linter_command`, JS/TS `linter_command`,
-`max_indentation`, `max_lines_per_func` (`ce4d31e`, `31a0cad`),
-`workflows/deployment_workflow.md` `deploy_unlock` (`bdf64ca`), `Makefile`
-(`ce80b0d`), against `rules/`, `workflows/`, `docs/guides/`, `skills/*/SKILL.md`,
+`max_indentation`, `max_lines_per_func` (`9bcb20c`, `f3796d7`),
+`workflows/deployment_workflow.md` `deploy_unlock` (`48386c7`), `Makefile`
+(`6667e44`), against `rules/`, `workflows/`, `docs/guides/`, `skills/*/SKILL.md`,
 `agents/`, `commands/`, `config/`, `README.md`.
 
 Searches run (ripgrep): `KI-050-6|no instrument|Python only|Python-only|NOT .make verify.|ruff check|stdlib-only|stdlib only` over `rules/ workflows/ docs/guides/ skills/*/SKILL.md agents/ commands/ Makefile README.md`; `deploy_unlock` and `\.deploy_unlock` over the whole tree excluding `docs/sprints/`; `comment-only` over `agents.md rules/ scripts/quality_audit.py docs/guides/ workflows/`; `ruff|quality[-_]audit|linter_command|max_indentation|max_lines_per_func|js-standardizer|python-quality-auditor|tree-sitter` over `rules/ workflows/ docs/guides/ skills/*/SKILL.md agents/ commands/`; `KI-050-6` over the tree excluding `docs/sprints/`.
@@ -104,7 +104,7 @@ Searches run (ripgrep): `KI-050-6|no instrument|Python only|Python-only|NOT .mak
 | 7 | `agents/qa_agent.md:3` | QA validates structural adherence "(ruff, npm run lint)" | No. Consistent with ruff now gated. |
 | 8 | `skills/python-quality-auditor/SKILL.md`, `skills/js-standardizer/SKILL.md` | Matched only on the skill name; neither carries a "no instrument" or "NOT `make verify`" statement | No. |
 | 9 | `skills/django-verification-3rd/SKILL.md:42`, `:432`, `:460` | Generic `ruff check .` usage for Django hosts | No. Host-facing guidance, not a statement about this repository's gate. |
-| 10 | `Makefile:19-25` | Pytest, ruff and tree-sitter-backed JS/TS audit need third-party packages; every other step is stdlib-only | No. This is the restated, current text (`ce80b0d`). |
+| 10 | `Makefile:19-25` | Pytest, ruff and tree-sitter-backed JS/TS audit need third-party packages; every other step is stdlib-only | No. This is the restated, current text (`6667e44`). |
 | 11 | `config/invocation_exceptions.json:60` | "no deterministic instrument currently exists for JS/TS complexity"; "withdrew it (Abort criterion 1)"; "Re-planned as its own sprint: `KI-050-6`" | **Yes.** Contradicts `agents.md:43` and the delivered instrument (`scripts/quality_audit.py:2`, `:58`). See Findings row 1. |
 | 12 | `README.md:91` | "stdlib only — no runtime dependencies" | **Yes, partial.** The `make verify` ruff step and the JS/TS audit path require `requirements-quality.txt`. See Findings row 2. |
 | 13 | `docs/roadmaps/core/pipeline/021-030-program-queue.md:13` | Sprint 050 narrative: "`agents.md §1` now states plainly that no JS/TS instrument exists" | No. Historical sentence inside the Sprint 050 account; `:13` also carries the Sprint 053 in-flight account and `:298`-`:299` mark `KI-050-6` "Delivered, Sprint 053" with the original text kept (`documentation_standard.md §6`: annotate in place, never delete). |
@@ -186,7 +186,7 @@ rule, workflow, configuration or README file was edited by this audit.
 **Remediated after this report, before the seal.** The two propagation gaps
 were closed inside the Sprint 053 close rather than carried, because both
 were left by this sprint's own change (`RA-14`): `config/invocation_exceptions.json`
-`skills/js-standardizer` note (`926de1c`) and `README.md:91` (`df21f8d`).
+`skills/js-standardizer` note (`9585d6b`) and `README.md:91` (`86020d0`).
 `verify_references.py` and `check_readme_counts.py` exit `0` after both. The
 first two rows of the table above are therefore closed; the scores above are
 left as measured at the time of the sweep.

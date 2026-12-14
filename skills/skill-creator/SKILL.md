@@ -467,7 +467,7 @@ The agents/ directory contains instructions for specialized subagents. Read them
 The references/ directory has additional documentation:
 - `references/schemas.md` — JSON structures for evals.json, grading.json, etc.
 
-Dependency: `scripts/quick_validate.py` imports `yaml` (distribution `PyYAML`), pinned in `requirements-quality.txt` and `requirements-skillopt.txt` (both `PyYAML==6.0.4` since S-08 `ba046e6`).
+Dependency: `scripts/quick_validate.py` imports `yaml` (distribution `PyYAML`), pinned in `requirements-quality.txt` and `requirements-skillopt.txt` (both `PyYAML==6.0.4` since S-08 `4e34a53`).
 
 ---
 

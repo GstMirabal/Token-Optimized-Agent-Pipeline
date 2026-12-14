@@ -4,6 +4,6 @@
   "communities": 737,
   "source": "graphify-out/graph.json",
   "sprint": 38,
-  "built_at_commit": "22dffddeb67e5217c3bc3aeda0a9dbeedded21f3",
+  "built_at_commit": "9f535c6bf2744f4dc69b40a71a7dbb550f7a4c9a",
   "note": "Pre-close snapshot after graphify-update; graph_rebuild after atomic_commit may refresh built_at_commit"
 }

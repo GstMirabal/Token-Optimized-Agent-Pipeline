@@ -4,13 +4,13 @@ What `close_workflow.md` Phase 2.6 `double_gate_evidence` reads: **did this phas
 
 | Phase | Artifact it must leave | Status |
 | :--- | :--- | :--- |
-| 1 · Planning | `IMPLEMENTATION_PLAN.md` | ✅ this directory (approved at `1da9641`) |
+| 1 · Planning | `IMPLEMENTATION_PLAN.md` | ✅ this directory (approved at `651e5b2`) |
 | 2 · Environment | `venv_skillopt/` present | ✅ verified |
 | 3 · Roadmap Drafting | branch `ai-sprint/026` + this sprint dir | ✅ `RA-12` |
 | 4.1 · Agent Assignment | `agent_assignment.md` | ✅ this directory |
 | 4.2 · Skill Assignment | `skill_assignment.md` | ✅ this directory |
 | 4.3 · Rule Audit | `task_scope.md` | ✅ this directory |
-| 5 · Approval Gate | Human authorisation | ✅ 2026-08-24 over plan at `1da9641` |
+| 5 · Approval Gate | Human authorisation | ✅ 2026-08-24 over plan at `651e5b2` |
 | 6 · Execution | Hito 1 + Migration Gate + Hito 2 (+ A3.1 / A3.r) | ✅ on `ai-sprint/026` |
 | 7 · Quality Gate | `make verify` + G1.q / G1.t | ✅ APPROVED (transcribed in `SPRINT_LOG.md`) |
 | 8 · Closeout | `CHANGELOG.md` `[Unreleased]`, roadmap, `graph_stats.json`, this register | ✅ this close |

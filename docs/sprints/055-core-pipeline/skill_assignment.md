@@ -120,7 +120,7 @@ recorded in `SPRINT_LOG.md`.
 | Evidence | Source | Reproduce |
 | :--- | :--- | :--- |
 | Authored upstream, not by this repository: line 747 reads `If graphify saved you time, consider supporting it: https://github.com/sponsors/safishamsi` | `skills/graphify/SKILL.md:747` | `sed -n 747p skills/graphify/SKILL.md` |
-| Single-commit bulk import of 1114 lines, no history of local edits | `cde6a71` `feat(graphify): register mcp server and add local skill #067` | `git log --format='%h %s' -- skills/graphify/SKILL.md` returns one commit |
+| Single-commit bulk import of 1114 lines, no history of local edits | `1d3e22d` `feat(graphify): register mcp server and add local skill #067` | `git log --format='%h %s' -- skills/graphify/SKILL.md` returns one commit |
 | The claim at line 238 describes the upstream package's behaviour, in the first person of the upstream tool (`graphify does **not** read ANTHROPIC_API_KEY...`) | `skills/graphify/SKILL.md:238` | `sed -n 238p skills/graphify/SKILL.md` |
 | The skill is a bare `SKILL.md` carrying the upstream `trigger: /graphify` frontmatter key, with no `README.md` and no `scripts/` | `ls skills/graphify` returns `SKILL.md` | `ls skills/graphify` |
 | `rules/skills_and_integrations.md §3`, `Skill Documentation Veto`: modifying the technical specifications of an imported external skill is prohibited | `rules/skills_and_integrations.md` §3 | `grep -n 'Skill Documentation Veto' rules/skills_and_integrations.md` |

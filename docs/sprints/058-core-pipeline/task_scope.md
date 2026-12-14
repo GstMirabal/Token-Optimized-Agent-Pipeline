@@ -28,64 +28,64 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk `high` touches a gat
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| A-01 | `docs/standards/templates/UPSTREAM_OUTBOX_TEMPLATE.json` | create (D1 schema, one genericized example entry) | low | `doc_orchestrator` | sonnet | medium | ✅ `e0acd13` |
-| A-02 | `scripts/upstream_outbox.py` | create (subcommands `check`, `check-issue`, `export`, `aged`, `deltas`; paired test `tests/test_upstream_outbox.py`) | high | `implementer_agent` | sonnet | medium | ✅ `52896f6`, `65475dd` |
-| A-03 | `config/upstream_intake.json` | create (`min_pin`, `aged_after_sprints`, `rate_limit_per_day`, security words) | low | `implementer_agent` | sonnet | medium | ✅ `2fb7fbb` |
-| A-04 | `scripts/upstream_intake.py` | create (channel A reader, structured fields only; paired test `tests/test_upstream_intake.py`) | high | `implementer_agent` | sonnet | medium | ✅ `81cdd25` |
-| A-05 | `.gitignore` | modify (ignore `.upstream_hosts.json`) | low | `implementer_agent` | sonnet | medium | ✅ `468a5bf` |
-| A-06 | `scripts/session_start.py` | modify (`section_upstream` adds the intake queue; paired test `tests/test_session_start.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `bce0063` |
-| A-07 | `.github/ISSUE_TEMPLATE/host-finding.yml` | create (Issue Form mirroring the schema, channel B) | low | `implementer_agent` | sonnet | medium | ✅ `214c9d1` |
-| A-08 | `.github/workflows/host-finding-intake.yml` | create (D3 filter, actions pinned by commit SHA, issue body through an environment variable) | high | `implementer_agent` | sonnet | medium | ✅ `7433ac1` |
-| A-09 | `scripts/sync_agents_pin.py` | modify (print `Ships host findings: <ids>`; paired test `tests/test_sync_agents_pin.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `007ed7b` |
-| A-10 | `docs/standards/templates/CHANGELOG_TEMPLATE.md` | modify (`host:<id>` citation) | low | `doc_orchestrator` | sonnet | medium | ✅ `50ed6ba` |
-| A-11 | `agents.md` | modify (`§4 feedback_upstream` and the `§3 jurisdiction` restatement it names) | high | `rule_validator` | sonnet | medium | ✅ `200b0fe` |
-| A-12 | `workflows/extract_workflow.md` | modify (`upstream_feedback` writes an outbox entry, runs `upstream_outbox.py check`) | medium | `doc_orchestrator` | sonnet | medium | ✅ `dc3cce1` |
-| A-13 | `workflows/pipeline_workflow.md` | modify (Phase 1 mandatory intake triage) | medium | `doc_orchestrator` | sonnet | medium | ✅ `da19f4f` |
-| A-14 | `workflows/close_workflow.md` | modify (host close runs `upstream_outbox.py aged` and `deltas`, advisory) | medium | `doc_orchestrator` | sonnet | medium | ✅ `c251057` |
-| A-15 | `docs/guides/SELF_IMPROVEMENT_GUIDE.md` | modify (host guide: outbox, channels, delta discipline) | low | `doc_orchestrator` | sonnet | medium | ✅ `d3b7db4` |
-| A-16 | `SECURITY.md` | modify (channel C) | low | `doc_orchestrator` | sonnet | medium | ✅ `f9b564e` |
-| A-17 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify (record host H1 report, genericized, with 2026-10-22 verdicts) | medium | `doc_orchestrator` | sonnet | medium | ✅ `bb12f71` |
+| A-01 | `docs/standards/templates/UPSTREAM_OUTBOX_TEMPLATE.json` | create (D1 schema, one genericized example entry) | low | `doc_orchestrator` | sonnet | medium | ✅ `d1dcaca` |
+| A-02 | `scripts/upstream_outbox.py` | create (subcommands `check`, `check-issue`, `export`, `aged`, `deltas`; paired test `tests/test_upstream_outbox.py`) | high | `implementer_agent` | sonnet | medium | ✅ `dc327b9`, `0e6550e` |
+| A-03 | `config/upstream_intake.json` | create (`min_pin`, `aged_after_sprints`, `rate_limit_per_day`, security words) | low | `implementer_agent` | sonnet | medium | ✅ `10e5474` |
+| A-04 | `scripts/upstream_intake.py` | create (channel A reader, structured fields only; paired test `tests/test_upstream_intake.py`) | high | `implementer_agent` | sonnet | medium | ✅ `eff6ef8` |
+| A-05 | `.gitignore` | modify (ignore `.upstream_hosts.json`) | low | `implementer_agent` | sonnet | medium | ✅ `d6ba39d` |
+| A-06 | `scripts/session_start.py` | modify (`section_upstream` adds the intake queue; paired test `tests/test_session_start.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `7053f14` |
+| A-07 | `.github/ISSUE_TEMPLATE/host-finding.yml` | create (Issue Form mirroring the schema, channel B) | low | `implementer_agent` | sonnet | medium | ✅ `2a2fd3b` |
+| A-08 | `.github/workflows/host-finding-intake.yml` | create (D3 filter, actions pinned by commit SHA, issue body through an environment variable) | high | `implementer_agent` | sonnet | medium | ✅ `6089cbc` |
+| A-09 | `scripts/sync_agents_pin.py` | modify (print `Ships host findings: <ids>`; paired test `tests/test_sync_agents_pin.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `d34d593` |
+| A-10 | `docs/standards/templates/CHANGELOG_TEMPLATE.md` | modify (`host:<id>` citation) | low | `doc_orchestrator` | sonnet | medium | ✅ `6e03447` |
+| A-11 | `agents.md` | modify (`§4 feedback_upstream` and the `§3 jurisdiction` restatement it names) | high | `rule_validator` | sonnet | medium | ✅ `6220711` |
+| A-12 | `workflows/extract_workflow.md` | modify (`upstream_feedback` writes an outbox entry, runs `upstream_outbox.py check`) | medium | `doc_orchestrator` | sonnet | medium | ✅ `1ddfda7` |
+| A-13 | `workflows/pipeline_workflow.md` | modify (Phase 1 mandatory intake triage) | medium | `doc_orchestrator` | sonnet | medium | ✅ `e485e23` |
+| A-14 | `workflows/close_workflow.md` | modify (host close runs `upstream_outbox.py aged` and `deltas`, advisory) | medium | `doc_orchestrator` | sonnet | medium | ✅ `7ff84ca` |
+| A-15 | `docs/guides/SELF_IMPROVEMENT_GUIDE.md` | modify (host guide: outbox, channels, delta discipline) | low | `doc_orchestrator` | sonnet | medium | ✅ `23ff210` |
+| A-16 | `SECURITY.md` | modify (channel C) | low | `doc_orchestrator` | sonnet | medium | ✅ `06d5493` |
+| A-17 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify (record host H1 report, genericized, with 2026-10-22 verdicts) | medium | `doc_orchestrator` | sonnet | medium | ✅ `87cce8c` |
 
 ### Wave C — Known Issues of Sprint 057 (D6)
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| C-01 | `scripts/_md_table.py` | create (`split_cells()` honouring `\|`; paired test `tests/test_md_table.py`) | low | `implementer_agent` | sonnet | medium | ✅ `cd190f4` |
-| C-02 | `scripts/check_task_scope.py` | refactor (`_cells` imports `_md_table.split_cells`; `tests/test_check_task_scope.py` unchanged and green) | low | `implementer_agent` | sonnet | medium | ✅ `5836365` |
-| C-03 | `scripts/check_gate_log.py` | modify (fix `KI-057-3`; paired test `tests/test_check_gate_log.py`) | low | `implementer_agent` | sonnet | medium | ✅ `775c5d0` |
-| C-04 | `scripts/check_forge_ladder.py` | modify (fix `KI-057-3`; paired test `tests/test_check_forge_ladder.py`) | low | `implementer_agent` | sonnet | medium | ✅ `435691a` |
-| C-05 | `scripts/detect_new_models.py` | modify (fix `KI-057-3`; new paired test `tests/test_detect_new_models.py`) | low | `implementer_agent` | sonnet | medium | ✅ `b8d08d4` |
-| C-06 | `claude/settings.hooks.json` | modify (`KI-057-4`: remove the `SubagentStop` entry of `check_role_artifact.py --from-hook`; test `tests/test_template_sandbox.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `a543b51` |
-| C-07 | `scripts/merge_json.py` | modify (`KI-057-4`: prune the retired hook entry from hosts; test `tests/test_merge_json.py`) | high | `implementer_agent` | sonnet | medium | ✅ `e45f555` |
-| C-08 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify (`KI-057-4`: `F-107-N1` closing text cites C-06 and C-07) | low | `doc_orchestrator` | sonnet | medium | ✅ `5b0e45d` |
-| C-09 | `scripts/session_state.py` | modify (fix `KI-057-6`: every commit of `last_close_commit..tip` is hotfix work; paired test `tests/test_session_state.py`) | high | `implementer_agent` | sonnet | medium | ✅ `324dfb4` |
+| C-01 | `scripts/_md_table.py` | create (`split_cells()` honouring `\|`; paired test `tests/test_md_table.py`) | low | `implementer_agent` | sonnet | medium | ✅ `36b1546` |
+| C-02 | `scripts/check_task_scope.py` | refactor (`_cells` imports `_md_table.split_cells`; `tests/test_check_task_scope.py` unchanged and green) | low | `implementer_agent` | sonnet | medium | ✅ `c2b65ad` |
+| C-03 | `scripts/check_gate_log.py` | modify (fix `KI-057-3`; paired test `tests/test_check_gate_log.py`) | low | `implementer_agent` | sonnet | medium | ✅ `1f3bd2e` |
+| C-04 | `scripts/check_forge_ladder.py` | modify (fix `KI-057-3`; paired test `tests/test_check_forge_ladder.py`) | low | `implementer_agent` | sonnet | medium | ✅ `54412b5` |
+| C-05 | `scripts/detect_new_models.py` | modify (fix `KI-057-3`; new paired test `tests/test_detect_new_models.py`) | low | `implementer_agent` | sonnet | medium | ✅ `7f1340f` |
+| C-06 | `claude/settings.hooks.json` | modify (`KI-057-4`: remove the `SubagentStop` entry of `check_role_artifact.py --from-hook`; test `tests/test_template_sandbox.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `65e3428` |
+| C-07 | `scripts/merge_json.py` | modify (`KI-057-4`: prune the retired hook entry from hosts; test `tests/test_merge_json.py`) | high | `implementer_agent` | sonnet | medium | ✅ `7a8761c` |
+| C-08 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify (`KI-057-4`: `F-107-N1` closing text cites C-06 and C-07) | low | `doc_orchestrator` | sonnet | medium | ✅ `4de6c51` |
+| C-09 | `scripts/session_state.py` | modify (fix `KI-057-6`: every commit of `last_close_commit..tip` is hotfix work; paired test `tests/test_session_state.py`) | high | `implementer_agent` | sonnet | medium | ✅ `60791b5` |
 
 ### Wave B — reproduce-first rules (D5)
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| B-01 | `rules/qa_and_testing.md` | modify (§4: R-4, R-5, A-1) | high | `rule_validator` | sonnet | medium | ✅ `30d7847` |
-| B-02 | `rules/code_craft.md` | modify (§6: R-8 and the vitest runner row) | medium | `rule_validator` | sonnet | medium | ✅ `ccdc4d9` |
-| B-03 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify (`Remediation notes`, `Abort criteria`, `Plan results` tables) | low | `doc_orchestrator` | sonnet | medium | ✅ `efc7403` |
-| B-04 | `scripts/check_gate_log.py` | modify (R-4: round >= 2 row without remediation note exits 2; paired test `tests/test_check_gate_log.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `7345f0d` |
-| B-05 | `scripts/check_remediation_chain.py` | create (A-1; paired test `tests/test_check_remediation_chain.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `9a6cc19` |
-| B-06 | `hooks/on_commit.py` | modify (A-1: call `check_remediation_chain.py` on a `fix(` commit, warning, exit 0; paired test `tests/test_on_commit.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `4942828` |
-| B-07 | `config/blast_radius.json` | create (R-5: shared-module globs and `full_suite_command`) | low | `implementer_agent` | sonnet | medium | ✅ `4fda3e2` |
-| B-08 | `skills/token-saver-auditor/scripts/audit_plan.py` | modify (C-6: read `config/blast_radius.json` or host override; companion test `tests/test_token_saver_auditor.py`, not a second subject) | medium | `skill_architect` | sonnet | medium | ✅ `39d35e2` |
-| B-09 | `scripts/check_plan_closure.py` | create (R-9, R-10; paired test `tests/test_check_plan_closure.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `9a3b3d9` |
-| B-10 | `workflows/close_workflow.md` | modify (Phase 2.6 runs `check_plan_closure.py`) | low | `doc_orchestrator` | sonnet | medium | ✅ `0c04d3c` |
-| B-11 | `workflows/pipeline_workflow.md` | modify (R-9/A-2 abort-criteria measurement per phase boundary; Phase 7 R-4 and `check_remediation_chain.py` second check) | medium | `doc_orchestrator` | sonnet | medium | ✅ `e5e08e2` |
-| B-12 | `agents/qa_agent.md` | modify (existing profile; Gate 1 second check `check_remediation_chain.py`) | low | `agent_orchestrator` | sonnet | medium | ✅ `3fc5da4` |
-| B-13 | `scripts/check_fix_reproduces.py` | modify (R-6 / `KI-054-1`: vitest runner; paired test `tests/test_check_fix_reproduces.py` with a simulated runner) | high | `implementer_agent` | sonnet | medium | ✅ `abbf856` |
-| B-14 | `scripts/check_fix_reproduces.py` | modify (R-8: `SOURCE_TEXT` warning with the five D5 patterns; paired test `tests/test_check_fix_reproduces.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `6bded6d` |
-| B-15 | `agents.md` | modify (`§0` row "Command paths", A-3 / `KI-054-2`) | medium | `rule_validator` | sonnet | medium | ✅ `1952437` |
+| B-01 | `rules/qa_and_testing.md` | modify (§4: R-4, R-5, A-1) | high | `rule_validator` | sonnet | medium | ✅ `bcb0c18` |
+| B-02 | `rules/code_craft.md` | modify (§6: R-8 and the vitest runner row) | medium | `rule_validator` | sonnet | medium | ✅ `ae56b8e` |
+| B-03 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify (`Remediation notes`, `Abort criteria`, `Plan results` tables) | low | `doc_orchestrator` | sonnet | medium | ✅ `11064a0` |
+| B-04 | `scripts/check_gate_log.py` | modify (R-4: round >= 2 row without remediation note exits 2; paired test `tests/test_check_gate_log.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `fa3e1e9` |
+| B-05 | `scripts/check_remediation_chain.py` | create (A-1; paired test `tests/test_check_remediation_chain.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `b24d8fc` |
+| B-06 | `hooks/on_commit.py` | modify (A-1: call `check_remediation_chain.py` on a `fix(` commit, warning, exit 0; paired test `tests/test_on_commit.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `b54b329` |
+| B-07 | `config/blast_radius.json` | create (R-5: shared-module globs and `full_suite_command`) | low | `implementer_agent` | sonnet | medium | ✅ `829f37e` |
+| B-08 | `skills/token-saver-auditor/scripts/audit_plan.py` | modify (C-6: read `config/blast_radius.json` or host override; companion test `tests/test_token_saver_auditor.py`, not a second subject) | medium | `skill_architect` | sonnet | medium | ✅ `828af98` |
+| B-09 | `scripts/check_plan_closure.py` | create (R-9, R-10; paired test `tests/test_check_plan_closure.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `485036e` |
+| B-10 | `workflows/close_workflow.md` | modify (Phase 2.6 runs `check_plan_closure.py`) | low | `doc_orchestrator` | sonnet | medium | ✅ `a711767` |
+| B-11 | `workflows/pipeline_workflow.md` | modify (R-9/A-2 abort-criteria measurement per phase boundary; Phase 7 R-4 and `check_remediation_chain.py` second check) | medium | `doc_orchestrator` | sonnet | medium | ✅ `1a46a14` |
+| B-12 | `agents/qa_agent.md` | modify (existing profile; Gate 1 second check `check_remediation_chain.py`) | low | `agent_orchestrator` | sonnet | medium | ✅ `19a00d3` |
+| B-13 | `scripts/check_fix_reproduces.py` | modify (R-6 / `KI-054-1`: vitest runner; paired test `tests/test_check_fix_reproduces.py` with a simulated runner) | high | `implementer_agent` | sonnet | medium | ✅ `a28fba6` |
+| B-14 | `scripts/check_fix_reproduces.py` | modify (R-8: `SOURCE_TEXT` warning with the five D5 patterns; paired test `tests/test_check_fix_reproduces.py`) | medium | `implementer_agent` | sonnet | medium | ✅ `0bdf0a9` |
+| B-15 | `agents.md` | modify (`§0` row "Command paths", A-3 / `KI-054-2`) | medium | `rule_validator` | sonnet | medium | ✅ `a4cf9f5` |
 
 ### Wave D — Dependabot (D7)
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| D-01 | `requirements-skillopt.txt` | modify (`claude-agent-sdk` to latest; `Dependency:` trailer) | low | `implementer_agent` | sonnet | medium | ✅ `42355f7` |
-| D-02 | `docs/sprints/058-core-pipeline/GRAPHIFY_09_MEASUREMENT.md` | create (measurements (a)-(c), literal output per case; `devops_agent` runs them with `Bash` and hands the output over unaltered) | medium | `doc_orchestrator` | sonnet | medium | ✅ `c27bc37` |
+| D-01 | `requirements-skillopt.txt` | modify (`claude-agent-sdk` to latest; `Dependency:` trailer) | low | `implementer_agent` | sonnet | medium | ✅ `98048e5` |
+| D-02 | `docs/sprints/058-core-pipeline/GRAPHIFY_09_MEASUREMENT.md` | create (measurements (a)-(c), literal output per case; `devops_agent` runs them with `Bash` and hands the output over unaltered) | medium | `doc_orchestrator` | sonnet | medium | ✅ `3cc0ebe` |
 | D-03 | `requirements-core.txt` | modify ("yes" branch: `graphifyy` to latest `0.9.x`; `Dependency:` trailer) | high | `implementer_agent` | sonnet | medium | not executed (no branch, D-02) |
 | D-04 | `Makefile` | modify ("yes" branch: graphify targets and the comment at `:52`) | medium | `implementer_agent` | sonnet | medium | not executed (no branch, D-02) |
 | D-05 | `rules/graphify.md` | modify ("yes" branch: version and variables read, `:18`, `:32`) | low | `rule_validator` | sonnet | medium | not executed (no branch, D-02) |
@@ -120,7 +120,7 @@ Each Tests and Verification row was read against the deliverables that the same 
 | Verification `rg -n -F 'check_role_artifact.py --from-hook' claude/settings.hooks.json` expects no output | Satisfiable. The string sits only at `claude/settings.hooks.json:129`; no deliverable must re-introduce it into that file |
 | Verification `rg -n '\$\{\{ *github\.event\.issue' .github/workflows/` expects no output | Satisfiable only if A-08 and `ci.yml` carry no such text, including inside a YAML comment (finding F-2) |
 | Verification `make verify` expects exit 0 | Satisfiable only after two generated artifacts are refreshed that no Work row owns (finding F-1) |
-| Verification `check_remediation_chain.py --range f0b11f8..HEAD` expects exit 0 | Contingent (finding F-3) |
+| Verification `check_remediation_chain.py --range e486b23..HEAD` expects exit 0 | Contingent (finding F-3) |
 | Verification `audit_plan.py <plan>` expects exit 0 | Contingent on B-07 (finding F-4) |
 | Tests `rg -q -F "pytest replays .py only"` and `split` rows | Mixed polarity (finding F-5); not contradictions |
 | Other Tests rows (`test -f`, `rg -q`) | Each deliverable creates exactly the file or text the row checks. No contradiction |
@@ -161,7 +161,7 @@ C-06 and C-07 (`KI-057-4`) also name tests (`tests/test_template_sandbox.py`, `t
 | :--- | :--- | :--- | :--- | :--- |
 | F-1 | S2 | instructing | `make verify` runs `scripts/map_workflows.py --check` and `scripts/check_readme_counts.py` (`Makefile:83-84`). A-12, A-13, A-14, B-10, B-11 change workflows (guide `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` goes stale), and five new `scripts/*.py` plus two new `config/*.json` change the README counts. The plan lists `README.md` under `## Documentary impact` (`check_readme_counts.py --write` at close) but no Work row owns `README.md` or the generated guide. `make verify` is therefore red between those units and close, and two changed files have no declared subject | Plan not patched. Treat both as close-time regenerated artifacts (`python3 scripts/map_workflows.py`, `python3 scripts/check_readme_counts.py --write`), never hand-edited; Phase 5 may add two rows. `make verify` exit 0 is claimable only after both |
 | F-2 | S3 | instructing | Verification `rg ... github\.event\.issue ... .github/workflows/` expects no output. A-08 documents the S0 prohibition (plan D3); a comment in the YAML quoting `${{ github.event.issue.body }}` makes the row fail | A-08 must state the prohibition without the literal expression |
-| F-3 | S3 | instructing | Verification `check_remediation_chain.py --range f0b11f8..HEAD` expects exit 0, but D5 A-1 exits 2 from the second link. Any gate remediation that is a `fix(` of a line introduced by an earlier `fix(` of the sprint (C-03..C-05, C-09 are `fix(`) makes the row unsatisfiable by design | Not a defect while no chain exists. If one appears, the exit 2 is the instrument working, and the row is read as that |
+| F-3 | S3 | instructing | Verification `check_remediation_chain.py --range e486b23..HEAD` expects exit 0, but D5 A-1 exits 2 from the second link. Any gate remediation that is a `fix(` of a line introduced by an earlier `fix(` of the sprint (C-03..C-05, C-09 are `fix(`) makes the row unsatisfiable by design | Not a defect while no chain exists. If one appears, the exit 2 is the instrument working, and the row is read as that |
 | F-4 | S3 | instructing | Verification `audit_plan.py <plan>` expects exit 0 on this plan. After B-08, the script exits 2 when a Work row touches a `blast_radius.json` glob and no Verification row contains `full_suite_command`. Verification row 2 is `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` | B-07 must set `full_suite_command` to exactly that string, and B-08 must be tested on this plan |
 | F-5 | S3 | testifying | Tests table polarity is mixed: `test -f` rows are "fails" at exit 1, while the `split`, `--from-hook`, `pytest replays .py only` and `claude-agent-sdk==0.2.88` rows are defect-presence probes that "fail" at exit 0. The `KI-057-6` row is `unverified` | Honest as written. The C-09 test builds the fixture and QA Gate 1 reproduces it |
 | F-6 | S3 | instructing | `scripts/_md_table.py` (C-01) has no row in `## Mechanisms` and, between C-01 and C-02, no importer. `verify_references.py` check (d) resolves Python imports (`RA-16`) | Commit C-01 and C-02 consecutively; run `make verify` only after C-02 |

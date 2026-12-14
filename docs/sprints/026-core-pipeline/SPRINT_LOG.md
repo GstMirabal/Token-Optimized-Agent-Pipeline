@@ -1,6 +1,6 @@
 # Sprint Log — 026 (`tool-portability`)
 
-**Branch**: `ai-sprint/026` from `main` at `b5bfb6a`
+**Branch**: `ai-sprint/026` from `main` at `f40e928`
 **Status**: closing. A3.r passed; portability affirmed; Heuristic Pulse Gate confirmed both KIs (`F-20260825-A2`, `F-20260825-A3`).
 
 ---
@@ -18,7 +18,7 @@
 
 ## Phase 2 — Green baseline
 
-Measured by `devops_agent` at `main` `b5bfb6a`, before any unit of Sprint `026` exists:
+Measured by `devops_agent` at `main` `f40e928`, before any unit of Sprint `026` exists:
 
 | Check | Result |
 | :--- | :--- |
@@ -85,13 +85,13 @@ Sprint Closeout in progress → next protocol after seal: `workflows/deployment_
 
 ### Correction to the record, made at suspension (2026-08-24)
 
-The Hito 1 deferral rests on a measurement that claimed **exactly two** census files break at runtime. It was **three**: `scripts/install_claude.sh` execs the renamed script on its last line and was misclassified as a file being renamed rather than a caller. Corrected in commit `bf53b46`. The deferred prose files were re-checked against this and none of them executes — but whoever resumes should treat the deferral list as measured-once, not proven.
+The Hito 1 deferral rests on a measurement that claimed **exactly two** census files break at runtime. It was **three**: `scripts/install_claude.sh` execs the renamed script on its last line and was misclassified as a file being renamed rather than a caller. Corrected in commit `5624eda`. The deferred prose files were re-checked against this and none of them executes — but whoever resumes should treat the deferral list as measured-once, not proven.
 
 ---
 
 ## Phase 6 — Hito 1 completion (sessions through 2026-08-25)
 
-Hito 1 dispatch scope (minus human-deferred `⏳→H2` rows) completed on `ai-sprint/026` at HEAD `7bf2cb4`.
+Hito 1 dispatch scope (minus human-deferred `⏳→H2` rows) completed on `ai-sprint/026` at HEAD `e3770aa`.
 
 | Block | Units | Notes |
 | :--- | :--- | :--- |
@@ -101,7 +101,7 @@ Hito 1 dispatch scope (minus human-deferred `⏳→H2` rows) completed on `ai-sp
 | H1.d | `P6`, `P11`, `P5`, `P5.1`, `P5.2`, `P4.0`, `P4.0b`, `P4` | Cursor adapter + rule triggers |
 | H1.e | `P1`, `P1.1` | Constitutional pipeline table + workflow map |
 
-Post-gate Bugbot remediations (same Hito 1 surface): nucleus MCP path rewrite, nucleus git-hook trio on `--target cursor`, `bridge_check` `--target` wiring, host `.cursor/` gitignore entries (`7bf2cb4`).
+Post-gate Bugbot remediations (same Hito 1 surface): nucleus MCP path rewrite, nucleus git-hook trio on `--target cursor`, `bridge_check` `--target` wiring, host `.cursor/` gitignore entries (`e3770aa`).
 
 ---
 
@@ -115,8 +115,8 @@ Executed under Cursor with `delegation_mode: sequential` (native 8-role fresh co
 
 | Check | Result |
 | :--- | :--- |
-| `make verify` at `7bf2cb4` | exit `0` |
-| Constitutional units `P1`, `P5.2` | landed (`d55b828`, `30798e3`); both named in this gate |
+| `make verify` at `e3770aa` | exit `0` |
+| Constitutional units `P1`, `P5.2` | landed (`9eca2e4`, `adb1c74`); both named in this gate |
 | `scripts/scan_workflow_determinism.py .` | OK |
 | `scripts/verify_references.py` | OK (check `(e)` + invocation coverage) |
 | Naming / topology | no `TODO`/`FIXME`; English artifacts; Option B sprint paths |
@@ -148,7 +148,7 @@ Executed 2026-08-25 under Cursor. Sequence: `suspend` → `install.py --target c
 | M4 | **PASS** | `.cursor/commands/` = 13; `.cursor/rules/` = 12; `.cursor/mcp.json` present. |
 | M5 | **PASS** | Asked: *Under `agents.md §2 jurisdictional_lock`, how many physical files may a single instantiated subagent task edit structurally?* Answer: **1**. Matches `agents.md §2` (*Limit structural editing to `1` single physical file…*). Constitution loaded via `.cursor/rules/00-constitution.mdc` / workspace always-on rules. |
 | M6 | **PASS** | `.git/hooks/pre-push` installed by `install.py --target cursor`. Non-FF stdin to the hook exits `1` with `Rejected non-fast-forward… Force-push and history rewrite are blocked.`; FF control exits `0`. Note: `origin` had no `ai-sprint/026` (first push would be ZERO_SHA and allowed); rejection measured on the hook path `git push --force` uses when rewriting an existing tip — same `on_push.py` gate. |
-| M7 | **PASS** | `resume_pointer.at=37d7adb0c8d6093d8effc95369aa7aa4b378b740` equals `HEAD`. `session_probe.py` reports no anchor-vs-branch mismatch (advisory graph staleness only). |
+| M7 | **PASS** | `resume_pointer.at=8d2c5b08d9df3999ca35a49b47c8cb4c82d94b82` equals `HEAD`. `session_probe.py` reports no anchor-vs-branch mismatch (advisory graph staleness only). |
 
 **Migration Gate: PASSED.** Hito 2 may proceed under Cursor with `delegation_mode: sequential`.
 
@@ -208,9 +208,9 @@ Human decision: pursue complete portability (Abort §3 option: add a unit), not 
 
 | Step | Result |
 | :--- | :--- |
-| Absorb measured `.mdc` frontmatter contract into `scripts/cursor_adapter.py` (`MDC_RULE_FRONTMATTER_KEYS` + module docstring; `P4.0b` nucleus entry-point note) | ✅ `3464d8a` |
+| Absorb measured `.mdc` frontmatter contract into `scripts/cursor_adapter.py` (`MDC_RULE_FRONTMATTER_KEYS` + module docstring; `P4.0b` nucleus entry-point note) | ✅ `66d77ee` |
 | Delete `docs/sprints/026-core-pipeline/cursor_mdc_schema.md` | ✅ same commit |
-| Lock contract with `tests/test_cursor_adapter.py` | ✅ `3464d8a` / path fix `25baebc` |
+| Lock contract with `tests/test_cursor_adapter.py` | ✅ `66d77ee` / path fix `46dbb36` |
 
 Historical Phase-4 rows in `agent_assignment.md` / `skill_assignment.md` / `IMPLEMENTATION_PLAN.md` still name the former path — that is audit of what `P4.0` produced, not a live artifact.
 

@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 032 — author-tier-trial
 
 **Canonical path**: `docs/sprints/032-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/032` · **Base**: `main` at `0429f03` (`v4.14.0`)
+**Branch**: `ai-sprint/032` · **Base**: `main` at `d5c40fb` (`v4.14.0`)
 **Status**: `EXECUTING`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -22,7 +22,7 @@ rondas a ninguno de los dos. `docs/guides/MODEL_TIER_TRIAL_GUIDE.md` ya nombra
 032 como primer trial. Este sprint **ejecuta** ese protocolo, no lo vuelve a
 inventar.
 
-Medido contra `0429f03` (`v4.14.0`) el 2026-08-25, sesión Cursor
+Medido contra `d5c40fb` (`v4.14.0`) el 2026-08-25, sesión Cursor
 `20260825T162044Z-31194`:
 
 | Claim | Resultado | Reproduce |
@@ -279,7 +279,7 @@ sesión 2026-08-25. Baseline 031: 2 veredictos, ronda 1, ambos `APPROVED`.
 | :--- | :--- |
 | **Approved by** | Gustavo (Human OK: "ok") |
 | **Date** | 2026-08-25 |
-| **Plan commit at approval** | `35f2331` |
+| **Plan commit at approval** | `2f19cdb` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

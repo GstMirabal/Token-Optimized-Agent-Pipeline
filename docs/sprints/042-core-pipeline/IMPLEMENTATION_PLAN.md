@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 042 — template-gate-parity
 
 **Canonical path**: `docs/sprints/042-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/042` · **Base**: `main` at `e29ac98`
+**Branch**: `ai-sprint/042` · **Base**: `main` at `df41522`
 **Status**: `DRAFT` → `APPROVED` → **`EXECUTING`** → `CLOSED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at

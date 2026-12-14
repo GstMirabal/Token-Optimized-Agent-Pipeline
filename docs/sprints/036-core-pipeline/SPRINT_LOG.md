@@ -1,6 +1,6 @@
 # Sprint Log — 036 (`core-pipeline`)
 
-**Branch**: `ai-sprint/036` from `main` at `ba80a55` (`v4.18.0`)
+**Branch**: `ai-sprint/036` from `main` at `abf5bf2` (`v4.18.0`)
 **Status**: **SESSION LOCKED** — Sprint 036 sealed 2026-08-26; continuing
 `/agents:deployment` in the same turn.
 **Session**: `20260826T064621Z-26638` · tool `cursor` · `delegation_mode: sequential`
@@ -31,8 +31,8 @@
 
 ## Phase 3 — Roadmap extraction
 
-- Branch `ai-sprint/036` created from `main` @ `ba80a55` (`RA-12`).
-- Plan at canonical path; committed `7ebf251` before Phase 5
+- Branch `ai-sprint/036` created from `main` @ `abf5bf2` (`RA-12`).
+- Plan at canonical path; committed `c71603f` before Phase 5
   (`triple_lock` lock 1 path ready).
 
 ## Phase 4 — Assignment
@@ -48,7 +48,7 @@
 ## Phase 5 — Approval Gate
 
 - Human OK 2026-08-26 («ok»). Lock 1 path:
-  `docs/sprints/036-core-pipeline/IMPLEMENTATION_PLAN.md` at `7ebf251`.
+  `docs/sprints/036-core-pipeline/IMPLEMENTATION_PLAN.md` at `c71603f`.
   `audit_plan.py` exit 0 re-confirmed before the gate.
 
 ## Phase 6 — Execution

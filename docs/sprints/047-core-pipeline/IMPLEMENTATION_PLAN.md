@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 047 — nucleus-audit-design-remediation
 
 **Canonical path**: `docs/sprints/047-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/047` · **Base**: `main` at `3dd8537`
+**Branch**: `ai-sprint/047` · **Base**: `main` at `a972868`
 **Status**: ~~`DRAFT`~~ → `APPROVED` → `EXECUTING` → `CLOSED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -358,7 +358,7 @@ git-version matrix instead.
 | :--- | :--- |
 | **Approved by** | GstMirabal (`gst.mirabal@gmail.com`) — Phase 5, attended, not in a `/loop` |
 | **Date** | 2026-09-09 |
-| **Plan commit at approval** | `a995d6f` (`docs/sprints/047-core-pipeline/IMPLEMENTATION_PLAN.md` on `ai-sprint/047`) |
+| **Plan commit at approval** | `9865c59` (`docs/sprints/047-core-pipeline/IMPLEMENTATION_PLAN.md` on `ai-sprint/047`) |
 | **Remaining locks** | Active Sprint ✅ (id 47, `IN_PROGRESS`) · QA + Tester verdicts (pending Phase 7) · Human OK at close (pending Phase 8) |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

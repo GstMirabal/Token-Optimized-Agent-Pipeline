@@ -8,7 +8,7 @@ approved_at: "2026-08-17"
 
 # Implementation Plan: Sprint 021 - Cost Instrumentation
 
-**Branch:** `ai-sprint/021`, from `main` at `36dd96a` (`v4.5.0`)
+**Branch:** `ai-sprint/021`, from `main` at `a8a5a10` (`v4.5.0`)
 
 ## Context
 

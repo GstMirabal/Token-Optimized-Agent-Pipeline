@@ -17,7 +17,7 @@ Sprint 059 plan `P2` measured `/usage`, whose first recommended saving is `qa-ag
 
 | Fact | How to reproduce |
 | :--- | :--- |
-| `qa_agent` was listed under the `gate` tier when Sprint 059 started | `git show 08c669c:agents/qa_agent.md \| grep -n '^tier:'` |
+| `qa_agent` was listed under the `gate` tier when Sprint 059 started | `git show d66aa97:agents/qa_agent.md \| grep -n '^tier:'` |
 | `tester_agent` stays on `opus` | `grep -n '^model:' agents/tester_agent.md` |
 
 ## 2. Decision

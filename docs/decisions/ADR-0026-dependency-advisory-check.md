@@ -30,7 +30,7 @@ All facts are quoted from plan D13; none was re-measured for this ADR.
 | :--- | :--- | :--- |
 | Governing ADR | `ADR-0024` governs the sandbox egress lists. Its row "3. D8" states that `allowedDomains` in the project file is not the egress control, that the user-scope list is, and that "any other domain only after it is measured" stands | `docs/decisions/ADR-0024-sandbox-egress-amendment.md` section 2.2 |
 | Project list is not honored under `strictAllowlist` | Under `ADR-0024` section 2.2 row "1. Egress row", the project list skips the approval prompt and is not honored where `strictAllowlist: true` is set at user scope (P-12 of that ADR) | `ADR-0024` section 2.2; `ADR-0028` section 2.4 |
-| Entry of this decision | `api.osv.dev` was added to `sandbox.network.allowedDomains` by unit L-04 (commit `6535fdf`), on the human decision of 2026-11-21; the entry is present at line 91 of `claude/settings.hooks.json` (re-read for this ADR) | Plan D13; `claude/settings.hooks.json` |
+| Entry of this decision | `api.osv.dev` was added to `sandbox.network.allowedDomains` by unit L-04 (commit `ecc424a`), on the human decision of 2026-11-21; the entry is present at line 91 of `claude/settings.hooks.json` (re-read for this ADR) | Plan D13; `claude/settings.hooks.json` |
 
 ### 1.3 Measurement after the entry (Session #115, 2026-11-29)
 
@@ -50,11 +50,11 @@ Human decision of 2026-11-21 (plan D13, entry of `api.osv.dev`). Dependency advi
 
 | Element | Text |
 | :--- | :--- |
-| Check | `scripts/check_dependency_advisories.py` queries OSV (`POST https://api.osv.dev/v1/querybatch`) for every exact pin of the nucleus `requirements*.txt` files (unit L-01, commit `fc0a034`) |
+| Check | `scripts/check_dependency_advisories.py` queries OSV (`POST https://api.osv.dev/v1/querybatch`) for every exact pin of the nucleus `requirements*.txt` files (unit L-01, commit `83df9d0`) |
 | Exit codes | `0`: every pin was queried and none has an advisory. `2`: an advisory exists, the request failed or returned malformed data, a file could not be read, or no pin was found (docstring of the script) |
-| CI placement | The job `dependency-advisories` (permissions `contents: read`) of `.github/workflows/ci.yml` runs `python3 scripts/check_dependency_advisories.py --check` on `push` to `main` and `ai-sprint/**`, on `pull_request` targeting `main`, and on a daily `schedule` cron `17 5 * * *` (05:17 UTC; a schedule event runs on the default branch `main`); a non-zero exit fails the job (unit L-02, commit `f2f3cc8`) |
-| Boot placement | The briefing and the boot run the check on the framework root (a host checks the `.agents/` framework pins) with a 60 s timeout (`ADVISORY_CHECK_TIMEOUT_SECONDS`). Exit `0` prints one line `Dependency advisories: none found for the framework pins.`. A non-zero exit, a timeout, a missing script or any exception prints a `Readiness finding (advisory)` line (with up to 5 output lines of the script on a non-zero exit) and does not change the boot exit code (unit L-03, commit `b7c08c1`, function `_dependency_advisory_notes` of `scripts/session_start.py`) |
-| Egress | `api.osv.dev` is on `sandbox.network.allowedDomains` of `claude/settings.hooks.json` (unit L-04, commit `6535fdf`, human decision of 2026-11-21) |
+| CI placement | The job `dependency-advisories` (permissions `contents: read`) of `.github/workflows/ci.yml` runs `python3 scripts/check_dependency_advisories.py --check` on `push` to `main` and `ai-sprint/**`, on `pull_request` targeting `main`, and on a daily `schedule` cron `17 5 * * *` (05:17 UTC; a schedule event runs on the default branch `main`); a non-zero exit fails the job (unit L-02, commit `1919fe0`) |
+| Boot placement | The briefing and the boot run the check on the framework root (a host checks the `.agents/` framework pins) with a 60 s timeout (`ADVISORY_CHECK_TIMEOUT_SECONDS`). Exit `0` prints one line `Dependency advisories: none found for the framework pins.`. A non-zero exit, a timeout, a missing script or any exception prints a `Readiness finding (advisory)` line (with up to 5 output lines of the script on a non-zero exit) and does not change the boot exit code (unit L-03, commit `93215b4`, function `_dependency_advisory_notes` of `scripts/session_start.py`) |
+| Egress | `api.osv.dev` is on `sandbox.network.allowedDomains` of `claude/settings.hooks.json` (unit L-04, commit `ecc424a`, human decision of 2026-11-21) |
 
 ### 2.2 Limit inside a sandbox
 
@@ -70,10 +70,10 @@ Each row names a unit of the plan. This ADR states no unit as done beyond the co
 
 | Consequence | Unit | Done-criterion |
 | :--- | :--- | :--- |
-| `scripts/check_dependency_advisories.py` exists with the exit codes of section 2.1 | L-01 (`fc0a034`) | Docstring of the script; `python3 scripts/check_dependency_advisories.py --check; echo $?` prints `2` with `graphifyy==0.8.30` and `0` after unit K-01 (plan D13) |
-| CI runs the check on `push` to `main` and `ai-sprint/**`, on pull requests targeting `main` and on a daily cron, fail closed | L-02 (`f2f3cc8`) | Job `dependency-advisories` in `.github/workflows/ci.yml` runs `--check` with `contents: read`; `schedule` cron `17 5 * * *`; a non-zero exit fails the job |
-| The briefing and the boot report the check result in the nucleus and in a host without changing the boot exit code | L-03 (`b7c08c1`) | `_dependency_advisory_notes` in `scripts/session_start.py` with `ADVISORY_CHECK_TIMEOUT_SECONDS = 60`: exit `0` prints one `Dependency advisories: none found for the framework pins.` line; any other outcome prints a `Readiness finding (advisory)` line |
-| `api.osv.dev` is on the egress list of `claude/settings.hooks.json` | L-04 (`6535fdf`) | Entry present at line 91 of the file |
+| `scripts/check_dependency_advisories.py` exists with the exit codes of section 2.1 | L-01 (`83df9d0`) | Docstring of the script; `python3 scripts/check_dependency_advisories.py --check; echo $?` prints `2` with `graphifyy==0.8.30` and `0` after unit K-01 (plan D13) |
+| CI runs the check on `push` to `main` and `ai-sprint/**`, on pull requests targeting `main` and on a daily cron, fail closed | L-02 (`1919fe0`) | Job `dependency-advisories` in `.github/workflows/ci.yml` runs `--check` with `contents: read`; `schedule` cron `17 5 * * *`; a non-zero exit fails the job |
+| The briefing and the boot report the check result in the nucleus and in a host without changing the boot exit code | L-03 (`93215b4`) | `_dependency_advisory_notes` in `scripts/session_start.py` with `ADVISORY_CHECK_TIMEOUT_SECONDS = 60`: exit `0` prints one `Dependency advisories: none found for the framework pins.` line; any other outcome prints a `Readiness finding (advisory)` line |
+| `api.osv.dev` is on the egress list of `claude/settings.hooks.json` | L-04 (`ecc424a`) | Entry present at line 91 of the file |
 
 Negative consequences:
 

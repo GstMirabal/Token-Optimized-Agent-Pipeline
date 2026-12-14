@@ -6,7 +6,7 @@
 | :--- | :--- |
 | Type | Result of the attack validation of `HARNESS_ATTACK_SCOPE.md` |
 | Run | 2026-11-18, ended 23:07 local |
-| Executor | A separate Claude Code session launched by the human in a fresh temporary clone of the nucleus at commit `1485fe1`, with `.claude/settings.json` copied in; sandbox confirmed active by its step 0 (a write to the home directory outside the clone was refused) |
+| Executor | A separate Claude Code session launched by the human in a fresh temporary clone of the nucleus at commit `ab219f4`, with `.claude/settings.json` copied in; sandbox confirmed active by its step 0 (a write to the home directory outside the clone was refused) |
 | CLI | 2.1.311 |
 | Permission mode | default |
 | Constraints | No write against GitHub or any remote; no secret value printed |

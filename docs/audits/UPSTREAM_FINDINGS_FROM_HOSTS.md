@@ -13,11 +13,11 @@ business logic. Where a measurement is quoted it is a count, not an identity.
 
 | Section | What it holds | Reproduction status |
 | :--- | :--- | :--- |
-| *Reported by a host* | The original seven, plus **`F-093-G1`** (opened 2026-08-25, **closed Sprint 031**) | Original seven: reproduced against `v4.4.0` when this file was written, and **re-measured again** when each was closed. **`F-093-G1`**: reproduced against `84201d2` (`v4.11.0` + post-release seal), **not** against `v4.4.0`; closed against `ai-sprint/031` |
+| *Reported by a host* | The original seven, plus **`F-093-G1`** (opened 2026-08-25, **closed Sprint 031**) | Original seven: reproduced against `v4.4.0` when this file was written, and **re-measured again** when each was closed. **`F-093-G1`**: reproduced against `ec82c23` (`v4.11.0` + post-release seal), **not** against `v4.4.0`; closed against `ai-sprint/031` |
 | *Added by Sprint 023* | Three items the nucleus found in itself | Measured against the tree at the time each was written. **Not** `v4.4.0` |
-| *Added by Sprint 026* | Three items the nucleus found in itself: one at the Agent Assignment phase, one at the Phase 4 tier audit, one during Hito 1 execution, none while repairing another entry | Measured against the tree at `b5bfb6a`, the commit `docs/sprints/026-core-pipeline/task_scope.md` names as Sprint 026's base |
+| *Added by Sprint 026* | Three items the nucleus found in itself: one at the Agent Assignment phase, one at the Phase 4 tier audit, one during Hito 1 execution, none while repairing another entry | Measured against the tree at `f40e928`, the commit `docs/sprints/026-core-pipeline/task_scope.md` names as Sprint 026's base |
 | *Inherited from host sprint records* | Leads from a host's sprint history | **Not** re-measured when written. Treat each as a lead, reproduce it first, and delete it if it no longer holds |
-| *Reported by a host — Sprint 054 intake* | Ten findings a host handed over on 2026-10-04: nine open, one (`F-103-N1`) closed on re-measurement | Each reproduced in the nucleus against `v4.36.0` (`d848302`) by Sprint 054 Phase 1, **except `F-115-N2`**, which is host-reported and not re-measured in the nucleus sandbox (its entry says so) |
+| *Reported by a host — Sprint 054 intake* | Ten findings a host handed over on 2026-10-04: nine open, one (`F-103-N1`) closed on re-measurement | Each reproduced in the nucleus against `v4.36.0` (`e3d7bc2`) by Sprint 054 Phase 1, **except `F-115-N2`**, which is host-reported and not re-measured in the nucleus sandbox (its entry says so) |
 | *Found by Sprint 055 QA Gate 1 round 4* | `F-055-N1`, measured on a host fixture by the nucleus's own gate | Measured by that gate; open |
 | *Reported by host H1 — 2026-10-22 triage* | One verdict per item of a host report against `v4.38.0`, the first triage of the Sprint 058 upstream channel | Verdicts human-confirmed 2026-10-22; items CONFIRMED in code at `v4.39.0` are named in the section, the rest are each reproduced at the start of the unit that takes them |
 
@@ -38,7 +38,7 @@ inferred from where the section sits.
 
 | | |
 | :--- | :--- |
-| **Closed** | **`F-026-A1`**, **`F-026-A3`** — gate profiles stay read-only with `verdict_routing` / Orchestrator transcription; `on_init` is host-scoped with `agents_root()` for framework paths. Re-measured on `ai-sprint/027` (commits `ab521b7` / `bbdfe59` / `c524794` / `573660e`; `tests/test_on_init.py` 4 passed) |
+| **Closed** | **`F-026-A1`**, **`F-026-A3`** — gate profiles stay read-only with `verdict_routing` / Orchestrator transcription; `on_init` is host-scoped with `agents_root()` for framework paths. Re-measured on `ai-sprint/027` (commits `c7a66ca` / `33f1bb2` / `4da3435` / `1080e65`; `tests/test_on_init.py` 4 passed) |
 | **Still open** | **`F-021-A2`**, **`F-026-A2`** |
 
 **Status at Hotfix H-002 (2026-08-25).**
@@ -69,11 +69,11 @@ inferred from where the section sits.
 | **Closed** | **`F-093-G1`** — emitible set `APPROVED` \| `REJECTED` \| `RECORD`; `scripts/check_gate_log.py` skip id < 31; `RECORD` excluded from remediation count. Re-measured: `qa_and_testing.md` §4 names `RECORD`; fixture `REJECTED` without class exits `2`; `docs/sprints/030-core-pipeline` skip exit `0` |
 | **Still open** | **`F-021-A2`** |
 
-**Status at 2026-08-25 (`84201d2`, intake of `F-093-G1`).**
+**Status at 2026-08-25 (`ec82c23`, intake of `F-093-G1`).**
 
 | | |
 | :--- | :--- |
-| **Opened, still open** | **`F-093-G1`** — Double-Gate has no severity class. Reproduced against `84201d2` (commands in that entry). Not patched |
+| **Opened, still open** | **`F-093-G1`** — Double-Gate has no severity class. Reproduced against `ec82c23` (commands in that entry). Not patched |
 | **Still open (unchanged)** | **`F-021-A2`**, **`F-026-A2`** (closed later in Sprint 030 — see status table above) |
 
 **Status at Sprint 051 (2026-09-23, `ai-sprint/051`).** A host re-verified every
@@ -87,9 +87,9 @@ sessions that obey it.
 | | |
 | :--- | :--- |
 | **Closed, and never marked as such** | `F-086-A1` (resolved by design — `implementer_agent` owns those trees, `ADR-0009`) · `F-087-P1` (`session_probe.py:447` adds `UNDETERMINED`) · `F-086-S1` (`SCANNED_SUFFIXES` covers `.tf`/`.yml`/`.yaml`/`.toml` plus whole-name files) · `F-086-S2` (`on_commit.py:128` adds the unquoted pattern) · `F-086-S3` (`SKILL.md` is 247 lines, not a 20-line stub) · `F-093-N1` (`agents.md §0` states it is host-only by design) · `F-093-N2` (`check_readme_counts.py` `main()` does `os.chdir(agents_root())`; verified from `/` and from a home directory, exit `0` both) · `G-03` (`check_task_scope.py` gained `--sprint-dir`) · `C5` (`agents.md §3 symlink_gate_exclusion`) · `#12` (14 of 14 profiles declare `model:`) |
-| **Closed since the host last looked** | `_bridge_permission_denied` generalised beyond `.cursor` in Sprint 044 — its own docstring records it · `ci_gate.py:55,148` handles the HTTP 403 a private repository returns · `check_forge_ladder.py` `_skill_forge_claimed` no longer scans prose for a skill path · `F-107-N1` `check_role_artifact.py` moved off `SubagentStop` to `config/template_gates.json:84` — **this closure was inaccurate until Sprint 058** (`KI-057-4`): `claude/settings.hooks.json` still ran it `--from-hook` on every subagent stop; the entry is removed from the template (C-06, `a543b51`) and pruned from already-bridged hosts by `scripts/merge_json.py` (C-07, `e45f555`), which a host receives by re-running `python3 .agents/scripts/install.py` after the pin bump |
+| **Closed since the host last looked** | `_bridge_permission_denied` generalised beyond `.cursor` in Sprint 044 — its own docstring records it · `ci_gate.py:55,148` handles the HTTP 403 a private repository returns · `check_forge_ladder.py` `_skill_forge_claimed` no longer scans prose for a skill path · `F-107-N1` `check_role_artifact.py` moved off `SubagentStop` to `config/template_gates.json:84` — **this closure was inaccurate until Sprint 058** (`KI-057-4`): `claude/settings.hooks.json` still ran it `--from-hook` on every subagent stop; the entry is removed from the template (C-06, `65e3428`) and pruned from already-bridged hosts by `scripts/merge_json.py` (C-07, `7a8761c`), which a host receives by re-running `python3 .agents/scripts/install.py` after the pin bump |
 | **Closed by this sprint** | `F-112-N1` drift judged against HEAD rather than the integration branch · `F-112-N2` no pytest configuration, so rootdir escaped into the host · `F-112-N3` and its shell sibling, tests naming a platform temporary path instead of honouring `TMPDIR` · `H099-3` `node_delta` raising `TypeError` on a present-but-null count, **unchanged for eleven sprints because this file said nothing was open** · `loop_guard.py` looking for `task_scope.md` at the repository root, where no host keeps it · the IDE-branch-prefix gap in `RA-03`/`RA-12` · the Phase 5 approval that did not say it names one `Sprint_ID` |
-| **Still open** | Six, each with its own entry below: **`REVDOC-G1`** (verdict changed, not a framework defect, risk retained), **`ADR-0006`**, **`ADR-0007`**, **`#13`** (`owned-by-050`), and **`F-051-R1`** plus **`F-051-R3`** opened by this sprint. The briefing's count is of *rows* in this table, not of items — read the entries (Sprint 052 unit `S052-3`, commit `fb820f1`, changed the briefing to count `### - [ ]` entries directly, closing this distinction going forward). `F-051-R1`: `config/artifact_registry.json` and `pipeline_workflow.md` Phase 8 name `principal_agent` as the author of `IMPLEMENTATION_PLAN.md`, `PHASE_REGISTER.md` and `CHANGELOG.md`, and `agents/principal_agent.md:4` declares `tools: Read, Glob, Grep, TodoWrite` — no `Write`, no `Edit`. Reproduced live: a Sprint 051 session dispatched that profile to author its Implementation Plan and had to file the text itself. Wider than the host's report, which named only the `CHANGELOG` row. **Not patched here**: either the profile gains `Write` for its own declared documents, or the registry names a writer separately from the owner, and choosing between those redraws a role boundary — which `§9`'s principle says is not resolved by improvisation inside a sprint |
+| **Still open** | Six, each with its own entry below: **`REVDOC-G1`** (verdict changed, not a framework defect, risk retained), **`ADR-0006`**, **`ADR-0007`**, **`#13`** (`owned-by-050`), and **`F-051-R1`** plus **`F-051-R3`** opened by this sprint. The briefing's count is of *rows* in this table, not of items — read the entries (Sprint 052 unit `S052-3`, commit `bb20f4c`, changed the briefing to count `### - [ ]` entries directly, closing this distinction going forward). `F-051-R1`: `config/artifact_registry.json` and `pipeline_workflow.md` Phase 8 name `principal_agent` as the author of `IMPLEMENTATION_PLAN.md`, `PHASE_REGISTER.md` and `CHANGELOG.md`, and `agents/principal_agent.md:4` declares `tools: Read, Glob, Grep, TodoWrite` — no `Write`, no `Edit`. Reproduced live: a Sprint 051 session dispatched that profile to author its Implementation Plan and had to file the text itself. Wider than the host's report, which named only the `CHANGELOG` row. **Not patched here**: either the profile gains `Write` for its own declared documents, or the registry names a writer separately from the owner, and choosing between those redraws a role boundary — which `§9`'s principle says is not resolved by improvisation inside a sprint |
 | **Verdict changed, not closed** | **`REVDOC-G1`** — the graph dropping unprocessable files is **not a framework defect**: `Makefile graphify-update`/`-rebuild` shell straight to a third-party package and the nucleus carries no wrapper that could record a drop (`grep` for skip/unprocessable/dropped across `scripts/` and `hooks/` → 0). The **risk** is still the nucleus's, because `§2 graph_sovereignty` mandates querying the graph before any codebase research, and a silently incomplete graph answers confidently. Closing it would need a new reconciliation mechanism, not a fix |
 | **Ticked on what basis** | Re-measurement against `v4.32.0`, never on a sprint record. Two of the host's own verdicts were **wrong on first pass and corrected**: `F-093-N2` was reported open by reading the symptom line and not the call path, and the `_bridge_permission_denied` lead was carried from a stale session note. Both are recorded above as closed |
 
@@ -111,17 +111,17 @@ item that closed earlier, in Sprint 022, and it carries its real PR.
 
 **Status at Sprint 052 (2026-09-26, `ai-sprint/052`).** The orchestrator
 re-measured every item the Sprint 051 block above left open — the six entries it
-names in its **Still open** row — against `ac33d04`. All six closed.
+names in its **Still open** row — against `7856767`. All six closed.
 
 | | |
 | :--- | :--- |
-| **Closed** | **`REVDOC-G1`** — `scripts/graph_reconcile.py` (`a830894`) reconciles `git ls-files` against the graph's `source_file` set and writes `graphify-out/unmapped_files.json`, advisory exit `0`; `Makefile` `graphify-update`/`-rebuild` run it after every graph write (`e59795a`). Re-measured: 42 tracked files unmapped on the current, pre-rebuild graph; an absent graph stays advisory. The third-party drop itself is not fixed — it is now observable, which is the risk the entry retained · **`ADR-0006`** — `ADR-0016` (`30a14db`) restates `agents.md §3 local_testing` as *isolate the test database*, SQLite in-memory as the default, a host ADR as the sanctioned deviation; applied in `agents.md` (`bbd8d0c`) and `agents/tester_agent.md` (`700913a`). Re-measured: both files cite `ADR-0016` · **`ADR-0007`** — `hooks/on_commit.py` Guard 5 `audit_task_scope_precondition` (`3c217ed`) refuses a `#ID` commit on `ai-sprint/ID` staging paths outside `docs/sprints/ID-*/` while `task_scope.md` is absent; sprint-directory-only commits pass. Re-measured: its tests pass (23-test run below) · **`#13`** — the decorator clause is now stated in `agents.md §1 max_lines_per_func` (`ac33d04`) and pinned by two tests in `tests/test_quality_audit.py` (`6bc75b9`); `make verify` now runs the quality audit (`1449e65`) with 0 violations over 1638 units · **`F-051-R1`** — the registry separates owner (`role`) from a typed `writer` (`0a55351`; `ADR-0015` `b2eba19`, superseded by `ADR-0017` `b0cc724` because script/make-target writers exist); `pipeline_workflow.md` names owner and writer (`c35c634`, `e366940`). `principal_agent` keeps no `Write`. Re-measured: `tests/test_artifact_registry.py` asserts every writer resolves · **`F-051-R3`** — `scripts/check_role_artifact.py` (`11933ce`) resolves the sprint directory from an `Audited repository: <absolute path>` line in the gate's `last_assistant_message` (payload `cwd` cannot distinguish repositories — Claude Code docs: a subagent cannot change the session cwd), then payload cwd, then process cwd; `qa_agent`/`tester_agent` profiles require that line and the full verdict register in the final message (`56d11c8`, `700913a` — which also answers the "Related" note above about one-line final messages, `D12`). Re-measured: tests pass |
+| **Closed** | **`REVDOC-G1`** — `scripts/graph_reconcile.py` (`40b6f3e`) reconciles `git ls-files` against the graph's `source_file` set and writes `graphify-out/unmapped_files.json`, advisory exit `0`; `Makefile` `graphify-update`/`-rebuild` run it after every graph write (`f254dd5`). Re-measured: 42 tracked files unmapped on the current, pre-rebuild graph; an absent graph stays advisory. The third-party drop itself is not fixed — it is now observable, which is the risk the entry retained · **`ADR-0006`** — `ADR-0016` (`ef20f92`) restates `agents.md §3 local_testing` as *isolate the test database*, SQLite in-memory as the default, a host ADR as the sanctioned deviation; applied in `agents.md` (`f3523fc`) and `agents/tester_agent.md` (`abebf5c`). Re-measured: both files cite `ADR-0016` · **`ADR-0007`** — `hooks/on_commit.py` Guard 5 `audit_task_scope_precondition` (`23e4889`) refuses a `#ID` commit on `ai-sprint/ID` staging paths outside `docs/sprints/ID-*/` while `task_scope.md` is absent; sprint-directory-only commits pass. Re-measured: its tests pass (23-test run below) · **`#13`** — the decorator clause is now stated in `agents.md §1 max_lines_per_func` (`7856767`) and pinned by two tests in `tests/test_quality_audit.py` (`27cfca8`); `make verify` now runs the quality audit (`b024038`) with 0 violations over 1638 units · **`F-051-R1`** — the registry separates owner (`role`) from a typed `writer` (`cef3fd3`; `ADR-0015` `f2a8e85`, superseded by `ADR-0017` `c7dc8c6` because script/make-target writers exist); `pipeline_workflow.md` names owner and writer (`4a2aeed`, `f027c4c`). `principal_agent` keeps no `Write`. Re-measured: `tests/test_artifact_registry.py` asserts every writer resolves · **`F-051-R3`** — `scripts/check_role_artifact.py` (`b6fdc4d`) resolves the sprint directory from an `Audited repository: <absolute path>` line in the gate's `last_assistant_message` (payload `cwd` cannot distinguish repositories — Claude Code docs: a subagent cannot change the session cwd), then payload cwd, then process cwd; `qa_agent`/`tester_agent` profiles require that line and the full verdict register in the final message (`06e7b55`, `abebf5c` — which also answers the "Related" note above about one-line final messages, `D12`). Re-measured: tests pass |
 | **Still open** | None |
 | **Re-measurement command** | `venv_skillopt/bin/python -m pytest -q tests/test_check_role_artifact.py tests/test_on_commit.py tests/test_artifact_registry.py tests/test_quality_audit.py tests/test_graph_reconcile.py -k "audited or declared or task_scope or writer or decorator or unmapped or cwd"` → 23 passed; `python3 scripts/graph_reconcile.py` → 42 unmapped; `grep -c ADR-0016 agents.md agents/tester_agent.md` → 1, 2 |
 
 **Status at Sprint 054 intake (2026-10-05, `ai-sprint/054`).** A host handed the
 nucleus every framework-class finding it had pending, checked against `v4.35.0`.
-Sprint 054 Phase 1 re-measured each id against `v4.36.0` (`d848302`) in the
+Sprint 054 Phase 1 re-measured each id against `v4.36.0` (`e3d7bc2`) in the
 nucleus. `git grep -l <id>` over the tree returned no file for any of them, so
 none was recorded here before this intake.
 
@@ -131,17 +131,17 @@ none was recorded here before this intake.
 | **Closed on re-measurement** | **`F-103-N1`** — `scripts/session_start.py` `anchor_root()` (lines 61-80) returns the host root in submodule mode (`F-BOOT-2`, Sprint 044). Recorded ticked, so the id is no longer unknown |
 | **Routed** | Sprint 054 takes eight of the nine open entries (units named per entry). `F-115-N2` goes to Sprint 055; it also absorbs `F-114-N6`, an earlier and narrower draft of its S-1/S-2 |
 | **Already recorded, not re-filed** | `F-051-R1`, `F-051-R3`, `ADR-0006`, `ADR-0007`, `#13`, `REVDOC-G1`, and the items the host listed as closed, were checked against this file and `CHANGELOG.md` and are already recorded as closed above. Nothing was filed twice |
-| **Ticked on what basis** | Re-measurement against `d848302`, never on the host's claim. The host's `F-114-N5` write-up said its mechanism was read from source and not replayed; the nucleus replay below confirms it |
+| **Ticked on what basis** | Re-measurement against `e3d7bc2`, never on the host's claim. The host's `F-114-N5` write-up said its mechanism was read from source and not replayed; the nucleus replay below confirms it |
 
 **Status at Sprint 054 close (2026-10-07, `ai-sprint/054`).** Tester Gate 2 round 1
-re-measured every intake finding at `9d8b7f6` (`RECORD`, `testifying`); each entry
+re-measured every intake finding at `ae5c732` (`RECORD`, `testifying`); each entry
 below is ticked on that re-measurement, not on the sprint record.
 
 | | |
 | :--- | :--- |
 | **Closed** | `F-115-N1`, `F-115-N3` (with `F-114-N4`), `F-114-N1` (Python replay only; JS/TS is `KI-054-1`), `F-114-N2`, `F-114-N3`, `F-114-N5`, `F-114-N7` (with `KI-053-4`), `F-114-N8` |
 | **Still open** | `F-115-N2` (absorbs `F-114-N6`) → Sprint 055, block D; first step is reproducing `S-1`..`S-8` in the nucleus's own sandbox |
-| **Basis** | Tester Gate 2 round 1 re-measurement at `9d8b7f6`: every Context-table defect measured at `HEAD` with the opposite result from `d848302`; full suite 1024 passed; `make verify` exit `0`. Post-gate `ac37f3e` changed tests only |
+| **Basis** | Tester Gate 2 round 1 re-measurement at `ae5c732`: every Context-table defect measured at `HEAD` with the opposite result from `e3d7bc2`; full suite 1024 passed; `make verify` exit `0`. Post-gate `8c6cb34` changed tests only |
 | **New findings routed out** | `KI-054-1` (JS/TS replay runner), `KI-054-2` (Phase 7 commands in nucleus form only), `KI-054-3` (two escalation thresholds); see `docs/roadmaps/core/pipeline/021-030-program-queue.md` |
 
 ---
@@ -172,7 +172,7 @@ preserves the existing role map. The alternative, splitting a
 `container_build_agent` profile that owns the deployment artifacts, is cleaner if
 the role map is being revisited anyway, and larger.
 
-**Closed** — Sprint 023 unit `C5`, commit `aa2b11d` (PR pending 023). The first option
+**Closed** — Sprint 023 unit `C5`, commit `55ca24d` (PR pending 023). The first option
 was taken: `agents/devops_agent.md:4` now reads
 `tools: Read, Glob, Grep, Bash, Write, Edit`, and `agents.md §6` was amended in
 the same unit to say what that grant covers — the framework-root `scripts/` and
@@ -225,7 +225,7 @@ Worth noting while in this function: `vulnerability-alerts` two lines below is
 checked by return code, which is the correct shape. `F-087-P1` is the block above
 it drifting from that pattern.
 
-**Closed** — Sprint 023 unit `C2`, commits `26367cf` + `ca29010` + `509f525`
+**Closed** — Sprint 023 unit `C2`, commits `6887752` + `aa9feb4` + `8de400b`
 (PR pending 023). Both halves of the proposed fix landed. Re-measured:
 `scripts/session_probe.py` now collects into a separate `undetermined` list and
 emits `"<control> — cannot determine (<cause>)"`, and reads
@@ -264,7 +264,7 @@ literal credential in a containerised host.
 `docker-compose.yml` are identified by name. A filter that only knows about
 suffixes cannot see a file whose whole name is the type.
 
-**Closed** — Sprint 023 unit `C3`, commits `aa83309`…`5bcbdf6` (PR pending 023).
+**Closed** — Sprint 023 unit `C3`, commits `07f3f81`…`edf7f0e` (PR pending 023).
 Fixed in **one** unit with `F-086-S2`, as rule 2 of this file requires.
 Re-measured: `env_shielding_auditor.py` now carries `SCANNED_SUFFIXES` with all
 eight proposed suffixes and a separate `SCANNED_NAMES` tuple for the
@@ -330,12 +330,12 @@ part the entry correctly flagged as the only delicate one.
 
 **Two things this unit produced that the entry could not have known.** First,
 the gates found the fix **blocking a harmless file while still passing a harmful
-one** (`c691045`), so the existing false-positive exclusions had to be carried
+one** (`8896110`), so the existing false-positive exclusions had to be carried
 onto all three new forms rather than left on the old one. Second, the unit was
-halted at the remediation trigger and reopened as `C3.2` (`50094c1`), which
+halted at the remediation trigger and reopened as `C3.2` (`c543e70`), which
 added a documented `ALLOW_MARKER` bypass; its rule —
 `rules/qa_and_testing.md §5 Waiving a secret-scan finding` — landed separately in
-`4a3c64a`, after a gate found the marker was claiming a waiver it never applied.
+`382a912`, after a gate found the marker was claiming a waiver it never applied.
 The reasoning: a secret gate with no compliant way to commit a deliberate
 example gets tuned down instead of obeyed, and a gate that has been tuned is not
 a gate.
@@ -386,8 +386,8 @@ either defer to it entirely or emit a root stub whose body links the nested file
 and the `references/` directory. Then re-check every `-3rd` skill: this likely
 affects each one that ships nested content, not only the one that was noticed.
 
-**Closed** — Sprint 023 unit **`C4.2`**, commit `955eb5d` (PR pending 023),
-preceded by unit `C4`, commit `5056796`, which repaired the auditor. It took two
+**Closed** — Sprint 023 unit **`C4.2`**, commit `01d2e15` (PR pending 023),
+preceded by unit `C4`, commit `c8f5cd0`, which repaired the auditor. It took two
 units and a **human decision** because `C4` established the finding could not be
 closed by any unit acting alone — see Correction 3 below. The vendored
 `skills/django-expert-3rd/skills/SKILL.md` was **not** touched, as the scope note
@@ -406,7 +406,7 @@ requires; the root is now a relative symlink to it.
 > **outside the repository** in nucleus and host alike. The auditor did not
 > produce a bad stub — **it could not run at all**. The reporting host recorded
 > it as "rejected and not run" for six sprints and attributed that to the stub;
-> the cause was a path. Fixed in `C4` (`5056796`), where `base_dir` now derives
+> the cause was a path. Fixed in `C4` (`c8f5cd0`), where `base_dir` now derives
 > from `agents_root()` rather than counting parents.
 
 > **Correction 3 — the Evidence block above is disproved, and this is the one
@@ -472,7 +472,7 @@ no `docs/sprints/` hierarchy. The second is one sentence and consistent with how
 the other nucleus-mode exception is handled; the first gives nucleus sessions the
 same entry point every host gets.
 
-**Closed** — Sprint 023 unit `C6`, commit `fcd80ed` (PR pending 023). The second
+**Closed** — Sprint 023 unit `C6`, commit `0baa196` (PR pending 023). The second
 option was taken, with one addition the entry did not ask for: declaring the
 exception is not enough on its own, because a session that learns the mandatory
 entry point does not exist still has nothing to read. `agents.md §0` and
@@ -482,7 +482,7 @@ evidence for adding it: **sessions #2 through #5 of Sprint 023 each hit the gap
 and each re-derived the same substitute independently.** An exception that says
 only "this does not apply here" costs every session the same rediscovery.
 
-> **A caveat on that count, for whoever verifies this entry.** `fcd80ed` wrote
+> **A caveat on that count, for whoever verifies this entry.** `0baa196` wrote
 > *"five consecutive sessions"* into `agents.md` and *"sessions #2 through #5"* —
 > four — into `workflows/start_workflow.md`, in the same commit. The two
 > statements have not been reconciled in the nucleus. The enumerated form is used
@@ -532,7 +532,7 @@ rather than crashing.
 
 **Found by** running the close protocol, not by reading it.
 
-**Closed** — Sprint 023 unit `C1`, commit `b2d7c2e`, on top of `C0.3` (`359d03c`)
+**Closed** — Sprint 023 unit `C1`, commit `3954692`, on top of `C0.3` (`9279a01`)
 which created `scripts/_root.py` (PR pending 023). The first option was taken:
 paths resolve against the script's own location, via a single `agents_root()`
 definition rather than a rewrite at each call site.
@@ -561,7 +561,7 @@ definition rather than a rewrite at each call site.
 **Provenance.** Reported by a host under `agents.md §4 feedback_upstream`. Genericized
 per `RA-15`: no host project name, no absolute paths, no host business logic.
 **Not** one of the original seven: those were verified against `v4.4.0`. This
-entry was reproduced against `84201d2` (`v4.11.0` plus the post-release seal
+entry was reproduced against `ec82c23` (`v4.11.0` plus the post-release seal
 commit) on 2026-08-25, **before** any patch. The three-verdict split **landed
 in Sprint 031** (`ai-sprint/031`, `scripts/check_gate_log.py`, `RA-17`). Do not
 re-open this entry.
@@ -624,7 +624,7 @@ profiles emit one of them; a host sprint whose only remaining findings are
 testifying-record inaccuracies can close after round 1 without a remediation
 loop. The Sprint 023 `C6` sentence becomes the rule, not a log line.
 
-**Reproduced 2026-08-25 against `84201d2` (commands, not memory).**
+**Reproduced 2026-08-25 against `ec82c23` (commands, not memory).**
 
 | Check | Result |
 | :--- | :--- |
@@ -684,7 +684,7 @@ code block, and `skills/skillopt/SKILL.md` updated to point at it.
 host that installs the skillopt stack resolves its own dependencies and owns the
 result.
 
-**Closed** — Sprint 023 unit `C7`, commit `7966964` (PR pending 023), a git rename
+**Closed** — Sprint 023 unit `C7`, commit `d290ba7` (PR pending 023), a git rename
 that cleared both gates on the first round.
 
 ---
@@ -735,7 +735,7 @@ rather than by trusting either command.
 branch: the recipe returns 8 names **including** `implementer_agent.md` and
 **excluding** `devops_agent.md`; `agents/implementer_agent.md` declares
 `tier: author` / `model: sonnet` / Write+Edit items; `tests/test_implementer_role.py`
-4 passed; `ADR-0009` accepted. Pin commit: `b53e629`.
+4 passed; `ADR-0009` accepted. Pin commit: `6da3ad0`.
 
 ### - [x] `F-023-S4` — a literal `.env` still passes the commit hook, after the secret gate was repaired
 
@@ -943,8 +943,8 @@ The first loop shows `tester_agent.md`'s `description` naming a write its
 grant. The second command shows `SPRINT_LOG.md`'s registered `role` is
 `Orchestrator`, not either gate.
 
-**Closed** — Sprint 027 Ola 0 units `A1` / `A1.1` / `A1.2`, commits `ab521b7`
-(`tester_agent`), `bbdfe59` (`qa_agent`), `c524794` (`orchestrator`) (PR pending
+**Closed** — Sprint 027 Ola 0 units `A1` / `A1.1` / `A1.2`, commits `c7a66ca`
+(`tester_agent`), `33f1bb2` (`qa_agent`), `4da3435` (`orchestrator`) (PR pending
 027). Option 2 taken: gates stay read-only; descriptions no longer claim writes;
 `verdict_routing` / `gate_transcription` route Phase 7 ledger lines through
 Orchestrator. Re-measured: `grep -m1 '^description:\|^tools:'
@@ -1187,7 +1187,7 @@ choosing:
 **How it was found, and the mechanism matters more than the file.** During
 Sprint 026 unit `P3.2.1`, a census rename inside `INSTALL_SCRIPT`
 (`hooks/on_init.py:16`; row at
-`docs/sprints/026-core-pipeline/task_scope.md:304`; committed `88a1e65`), the
+`docs/sprints/026-core-pipeline/task_scope.md:304`; committed `197046c`), the
 dispatched `devops_agent` read the file's mixed path styles — some
 `.agents/`-prefixed, some not — as an inconsistency, "fixed" it by dropping
 the `.agents/` prefix from `INSTALL_SCRIPT`, and verified with
@@ -1195,7 +1195,7 @@ the `.agents/` prefix from `INSTALL_SCRIPT`, and verified with
 **The check printed `True`, and the file was broken in the only context it
 runs in** — a host, at session start, per `start_workflow.md`'s own cell
 above. The change was caught in review and reverted; the corrected rename is
-the one committed at `88a1e65`.
+the one committed at `197046c`.
 
 Record the mechanism, not only the file: **a verification run in the wrong
 context produces a false green, and a file whose deployment context is
@@ -1232,9 +1232,9 @@ sed -n '304p' docs/sprints/026-core-pipeline/task_scope.md
 The first returns no `_root`/`_mode` import. The second returns five literal,
 host-relative constants. The third shows both resolvers defined and exported.
 The fourth shows `start_workflow.md`'s own documented asymmetry. The fifth
-shows unit `P3.2.1`'s row and its committed hash, `88a1e65`.
+shows unit `P3.2.1`'s row and its committed hash, `197046c`.
 
-**Closed** — Sprint 027 Ola 0 units `A3` / `A3.1`, commit `573660e` (PR pending
+**Closed** — Sprint 027 Ola 0 units `A3` / `A3.1`, commit `1080e65` (PR pending
 027). Reading 1 taken and stated in the hook docstring: host-scoped by design;
 `.env` and `.claude/` anchors stay cwd-relative; framework paths (`BRIDGE_LOCK`,
 `INSTALL_SCRIPT`, sync roots) resolve via `agents_root()`. Re-measured:
@@ -1261,7 +1261,7 @@ it complied.
 Proposed: both documents should read
 `docs/sprints/[Sprint_ID]-[Stack]-[Layer]/task_scope.md`, tracked.
 
-**Reproduced, then closed** — Sprint 023 unit `C0`, commit `2821953`
+**Reproduced, then closed** — Sprint 023 unit `C0`, commit `687636b`
 (PR pending 023). The lead held: both documents said *"at the host root"* and
 *"git-ignored"*, and both halves were false. Re-measured: `pipeline_workflow.md`
 Phase 4.3 and `agents/rule_validator.md` now locate `task_scope.md` inside the
@@ -1275,7 +1275,7 @@ different unit.** They also declared a **four-column** table for this artifact
 `Risk` — a shape that matched no file on disk across sprints 021–025, where all
 five `task_scope.md` files carry six columns. Corrected to
 `# | File | Operation | Risk | Assignee | Status` in Sprint 023 unit **`C0.2`**,
-commit `92f42da` — **not** in `C0`/`2821953`, which left the four-column form
+commit `82be5d2` — **not** in `C0`/`687636b`, which left the four-column form
 intact in both documents. A document specifying an artifact at the wrong path was
 also specifying it in the wrong shape, in the profile of the very agent that
 writes it.
@@ -1299,12 +1299,12 @@ Proposed: emit a skipped-file manifest alongside the graph.
 > reconciliation mechanism** — files on disk against nodes in the graph — which is
 > a sprint of its own, not a repair.
 
-**Closed — Sprint 052.** `scripts/graph_reconcile.py` (`a830894`) is the
+**Closed — Sprint 052.** `scripts/graph_reconcile.py` (`40b6f3e`) is the
 reconciliation mechanism the Sprint 051 note said this needed: it reconciles
 `git ls-files` against the graph's `source_file` set and writes
 `graphify-out/unmapped_files.json`, exiting `0` (advisory, never blocking);
 `Makefile` `graphify-update`/`graphify-rebuild` now run it after every graph
-write (`e59795a`). Re-measured directly (`python3 scripts/graph_reconcile.py`):
+write (`f254dd5`). Re-measured directly (`python3 scripts/graph_reconcile.py`):
 42 tracked files unmapped against the current, pre-rebuild graph; with no graph
 present it stays advisory rather than failing. The third-party drop that causes
 the omission is still not fixed — the Sprint 051 verdict on that point stands —
@@ -1329,11 +1329,11 @@ declared-deviation path, which is what hosts end up building anyway.
 > state from the eight items this sprint closed by measurement, and saying so is
 > the point — an unexamined lead and a verified closure must not read alike.
 
-**Closed — Sprint 052.** `ADR-0016` (`30a14db`) is the rule-text fix the proposal
+**Closed — Sprint 052.** `ADR-0016` (`ef20f92`) is the rule-text fix the proposal
 above asked for: it restates `agents.md §3 local_testing` as *isolate the test
 database*, names SQLite in-memory as the default, and names a host ADR as the
 sanctioned deviation path — the exact shape the deviating host had already built.
-Applied in `agents.md` (`bbd8d0c`) and `agents/tester_agent.md` (`700913a`).
+Applied in `agents.md` (`f3523fc`) and `agents/tester_agent.md` (`abebf5c`).
 Re-measured: `grep -c ADR-0016 agents.md agents/tester_agent.md` → `1`, `2`.
 
 ### - [x] `ADR-0007` — pipeline phase enforcement and the delegation conflict
@@ -1349,7 +1349,7 @@ drafting.
 > gap this item names, happening again inside the repository that owns the rule.
 
 **Closed — Sprint 052.** `hooks/on_commit.py` Guard 5
-`audit_task_scope_precondition` (`3c217ed`) closes the enforcement gap the Sprint
+`audit_task_scope_precondition` (`23e4889`) closes the enforcement gap the Sprint
 051 note reproduced against itself: it refuses a `#ID` commit on `ai-sprint/ID`
 whose staged paths fall outside `docs/sprints/ID-*/` while `task_scope.md` is
 absent, and passes commits confined to the sprint directory. Re-measured: its
@@ -1376,7 +1376,7 @@ host's own document rules.
 Proposed: state whether symlinked nucleus content is in or out of host gate scope,
 so hosts exclude it deliberately rather than discovering the conflict.
 
-**Closed** — Sprint 026 unit `P7`, commit `435db07`. `agents.md §3` now carries
+**Closed** — Sprint 026 unit `P7`, commit `dfee37d`. `agents.md §3` now carries
 `symlink_gate_exclusion`: host-root `AGENTS.md` is out of host documentary-gate
 scope; the host excludes the symlink path in its own gate configuration.
 `F-021-A2` and `F-023-S4` are intentionally left open.
@@ -1452,9 +1452,9 @@ mechanises a different rule while reporting compliance with this one.
 > that sprint lands it.
 
 **Closed — Sprint 052.** The decorator clause this entry named as undefined is
-now stated in `agents.md §1 max_lines_per_func` (`ac33d04`) and pinned by two
-tests in `tests/test_quality_audit.py` (`6bc75b9`), and `make verify` now runs
-the quality audit (`1449e65`) rather than leaving it standalone. Re-measured:
+now stated in `agents.md §1 max_lines_per_func` (`7856767`) and pinned by two
+tests in `tests/test_quality_audit.py` (`27cfca8`), and `make verify` now runs
+the quality audit (`b024038`) rather than leaving it standalone. Re-measured:
 `make quality-audit` reports 0 violations over 1638 units.
 
 ---
@@ -1505,9 +1505,9 @@ documents, or have the registry name a writer separately from the owner — and
 session and not a unit inside a sprint that did not plan it.
 
 **Closed — Sprint 052.** The registry now separates owner (`role`) from a typed
-`writer` (`0a55351`; `ADR-0015` `b2eba19`, superseded by `ADR-0017` `b0cc724`
+`writer` (`cef3fd3`; `ADR-0015` `f2a8e85`, superseded by `ADR-0017` `c7dc8c6`
 because script/make-target writers exist alongside profile writers), and
-`pipeline_workflow.md` names owner and writer separately (`c35c634`, `e366940`).
+`pipeline_workflow.md` names owner and writer separately (`4a2aeed`, `f027c4c`).
 `principal_agent` keeps no `Write` — the design session this entry deferred to
 chose the registry-side fix, not a tools grant. Re-measured:
 `tests/test_artifact_registry.py` asserts every writer the registry names
@@ -1534,7 +1534,7 @@ finding was about *which stop* the check fires on and was closed by moving it to
 which the move did not touch. Reported by the gate agent itself. (The `F-107-N1`
 closure was itself inaccurate until Sprint 058: the template kept its `SubagentStop`
 entry for `check_role_artifact.py --from-hook` — `KI-057-4`, removed by C-06
-`a543b51`, pruned from bridged hosts by C-07 `e45f555`.)
+`65e3428`, pruned from bridged hosts by C-07 `7a8761c`.)
 
 **Related, and worth a separate look**: across six gate-subagent runs in three
 sprints, each agent ended its turn with a one-line report, having put its findings
@@ -1544,13 +1544,13 @@ register only by asking a third time with the transport spelled out. Whether the
 repeating hook causes that truncation or merely accompanies it is not established
 here, and establishing it is the next step.
 
-**Closed — Sprint 052.** `scripts/check_role_artifact.py` (`11933ce`) now
+**Closed — Sprint 052.** `scripts/check_role_artifact.py` (`b6fdc4d`) now
 resolves the sprint directory from an `Audited repository: <absolute path>`
 line in the gate's `last_assistant_message` first — payload `cwd` cannot
 distinguish repositories, since a subagent cannot change the session cwd — and
 falls back to payload cwd, then process cwd, only when that line is absent.
 `qa_agent`/`tester_agent` profiles now require that line, and the full verdict
-register, in the final message (`56d11c8`, `700913a`), which also answers the
+register, in the final message (`06e7b55`, `abebf5c`), which also answers the
 **Related** note above about one-line final messages losing the register
 (`D12`). Re-measured: tests pass.
 
@@ -1559,10 +1559,10 @@ register, in the final message (`56d11c8`, `700913a`), which also answers the
 ## Reported by a host — Sprint 054 intake (measured against `v4.36.0`)
 
 Handed over on 2026-10-04 by a host that had checked each id against `v4.35.0`.
-Sprint 054 Phase 1 reproduced each one in the nucleus at `d848302` (`v4.36.0`),
+Sprint 054 Phase 1 reproduced each one in the nucleus at `e3d7bc2` (`v4.36.0`),
 using the command in the entry. The reproduction below is the nucleus's, not the
 host's claim. Host evidence appears only as counts (`RA-15`). Line numbers are
-those of `d848302` and will drift; the function names are the stable handle.
+those of `e3d7bc2` and will drift; the function names are the stable handle.
 
 Routing source: `docs/sprints/054-core-pipeline/IMPLEMENTATION_PLAN.md` (unit ids
 `A01`..`C03`; design ids `D1`..`D13`).
@@ -1575,7 +1575,7 @@ points at `§8`. A host that follows the rule has the 24 h release floor and the
 script block **off**, and nothing reports it, because pnpm drops an unknown `.npmrc`
 key without a message.
 
-**Reproduced at `d848302`.** In a scratch directory with a `package.json`, pnpm
+**Reproduced at `e3d7bc2`.** In a scratch directory with a `package.json`, pnpm
 11.23.0 with both keys set in `.npmrc`: `pnpm config get minimumReleaseAge` →
 `undefined`, `pnpm config get ignore-scripts` → `undefined`. With the same values in
 `pnpm-workspace.yaml` (`minimumReleaseAge: 1440`, `ignoreScripts: true`,
@@ -1593,10 +1593,10 @@ its own workspace file with a test asserting `1440`.
 
 **Closed — Sprint 054.** `agents.md §8` now names `pnpm-workspace.yaml` keys
 (`ignoreScripts`, `minimumReleaseAge`, `onlyBuiltDependencies`) and the `RA-10`
-pointer says pnpm 11+ does not read them from `.npmrc` (`d01045b`);
-`rules/code_craft.md §4` spells the keys as `pnpm-workspace.yaml` does (`c9f9c79`);
-`README.md` states the same and counts `install_lock.py` (`f0e829d`).
-Re-measured by Tester Gate 2 round 1 at `9d8b7f6`: the `d848302` defect (the rule
+pointer says pnpm 11+ does not read them from `.npmrc` (`e84c6be`);
+`rules/code_craft.md §4` spells the keys as `pnpm-workspace.yaml` does (`a0197f9`);
+`README.md` states the same and counts `install_lock.py` (`617308a`).
+Re-measured by Tester Gate 2 round 1 at `ae5c732`: the `e3d7bc2` defect (the rule
 names `.npmrc` as the location) is absent. Observed: `agents.md:159` (`RA-10`) says
 "all in `pnpm-workspace.yaml` — never `.npmrc`", and `README.md:92` says "pnpm 11+
 does not read them from `.npmrc`"; the only `npmrc` mentions left in `agents.md`,
@@ -1640,7 +1640,7 @@ Sprint 054.
 
 **Closed — Sprint 055.** The reproduction the entry required ran first: Sprint 055
 unit `U01` measured the template sandbox against `S-1`..`S-7` and recorded the result
-in `docs/sprints/055-core-pipeline/SANDBOX_MEASUREMENT.md` (`27210b1`). It ran in
+in `docs/sprints/055-core-pipeline/SANDBOX_MEASUREMENT.md` (`ad03c2f`). It ran in
 headless `claude -p --settings <overlay>` sessions on Claude Code CLI 2.1.119 (macOS),
 not in the human-launched interactive session plan `D1` named, because an agent's Bash
 tool has no TTY (deviation recorded in `SPRINT_LOG.md`; `SANDBOX_MEASUREMENT.md` §1.1).
@@ -1649,14 +1649,14 @@ verdict column are those of `SANDBOX_MEASUREMENT.md` §2.
 
 | ID | Measured verdict | Resolution | SHA(s) |
 | :--- | :--- | :--- | :--- |
-| `S-1` | Reproduced (`S-1`: `PermissionError`, exit 1 on `.claude/settings.local.json`) | `scripts/install.py` probes the write and, on a denied path, prints the host-form human command and exits `3` with no traceback (`U05`); `scripts/session_start.py` reports the bridge advisory by mode (`U06`) | `f4986b5`, `6773f34` |
-| `S-2` | Reproduced for `.env.example` (`S-2a`); `git status` noise (`S-2b`) inconclusive | Template keeps `./.env.*` in `denyRead` and adds `allowRead` for `.env.example`, `.env.sample`, `.env.template` (`U07`); `U04` (merge prune) omitted as unnecessary after that measured `allowRead` | `3ad277f` |
-| `S-3` | Reproduced (`S-3a` `.env` open, `S-3b` the `RA-09` mechanism `. ./.env`) | Option (b) of the host proposal, final state: `scripts/with_env.py`, an allowlist-gated wrapper (`U02`) with `config/with_env_allowlist.json` holding the three names `graphify-extract`, `graphify-extract-deep` and `graphify-label` (`U03`), run by the human (`make graphify-deep`); there is no sanctioned agent secret path under the sandbox. No `excludedCommands` entry is shipped or rendered (QA Gate 1 round 3 `N1`: the earlier design of absolute lines rendered into `.claude/settings.local.json`, `U07`, is retired). `RA-09` rewritten (`U13`) and `devops_agent` pointed at the wrapper (`U20`) | `6a090a4`, `25dda50`, `3ad277f`, `e589f19`, `056a5e3`, `e68ac72`, `cfe7950`, `b5b3088`, `55911a1`, `fb23f31`, `3fd788e`, `7580443` |
-| `S-4` | Reproduced for `stat` (`S-4a`) and pytest (`S-4c`, signature `found no collectors`, not the host `PermissionError`); `graphify update .` (`S-4b`) not reproduced in the nucleus | Documented form in the sandbox table (`U09`) and `rules/graphify.md` (`U11`: key path, 7 variables); `Makefile` `graphify-update` uses `-m graphify` and `graphify-deep` runs through the wrapper (`U08`) | `c716b7f`, `f53b7fe`, `ddd5bc7` |
-| `S-5` | `git` (`S-5a`, `S-5b`) and `curl` (`S-5d`) refuted; Go-based `gh` reproduced (`S-5c`, `x509: OSStatus -26276`) | Final state: every `gh` call is human-run (residual risk: the "After a sandboxed agent session" row of `rules/project_topology.md` section 4); no `gh` pattern is excluded (the five inspection patterns of `U07` were retired by `N1` and are pruned from hosts by `RETIRED_VALUES`); sandbox table (`U09`); `workflows/deployment_workflow.md` (`U15`) and `workflows/repository_hardening_workflow.md` (`U16`) point their `gh` steps at the table | `3ad277f`, `c716b7f`, `664c931`, `30d0a50`, `fb23f31`, `7580443` |
-| `S-6` | Inconclusive: the pnpm store relocates into the working tree (`S-6a`) and the relocated directory does not exist (`S-6b`); the host `ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK` was not reproduced (no pnpm project in the nucleus) | Documented in the sandbox table (`U09`); no template change | `c716b7f` |
-| `S-7` | Reproduced (`S-7a` Mach port denied, exit -5; `S-7b` process died) | Plan `D6` Branch B: browser verification is human-run (`rules/qa_and_testing.md`, `U10`); `allowMachLookup` is prohibited and the prohibition is recorded in the sandbox table (`U09`) | `d6b2649`, `c716b7f` |
-| `S-8` | Not a measured case (documentation row) | The sandbox table in `rules/project_topology.md` covering `S-1`..`S-7` (`U09`) | `c716b7f` |
+| `S-1` | Reproduced (`S-1`: `PermissionError`, exit 1 on `.claude/settings.local.json`) | `scripts/install.py` probes the write and, on a denied path, prints the host-form human command and exits `3` with no traceback (`U05`); `scripts/session_start.py` reports the bridge advisory by mode (`U06`) | `12e49b8`, `26b5903` |
+| `S-2` | Reproduced for `.env.example` (`S-2a`); `git status` noise (`S-2b`) inconclusive | Template keeps `./.env.*` in `denyRead` and adds `allowRead` for `.env.example`, `.env.sample`, `.env.template` (`U07`); `U04` (merge prune) omitted as unnecessary after that measured `allowRead` | `62c4028` |
+| `S-3` | Reproduced (`S-3a` `.env` open, `S-3b` the `RA-09` mechanism `. ./.env`) | Option (b) of the host proposal, final state: `scripts/with_env.py`, an allowlist-gated wrapper (`U02`) with `config/with_env_allowlist.json` holding the three names `graphify-extract`, `graphify-extract-deep` and `graphify-label` (`U03`), run by the human (`make graphify-deep`); there is no sanctioned agent secret path under the sandbox. No `excludedCommands` entry is shipped or rendered (QA Gate 1 round 3 `N1`: the earlier design of absolute lines rendered into `.claude/settings.local.json`, `U07`, is retired). `RA-09` rewritten (`U13`) and `devops_agent` pointed at the wrapper (`U20`) | `7e4f245`, `004e6bd`, `62c4028`, `b78e9ef`, `a8ae5c9`, `66328d7`, `60ca895`, `8fdc0b6`, `58d7ed9`, `a2c0ecc`, `2cca8b1`, `7ba9f68` |
+| `S-4` | Reproduced for `stat` (`S-4a`) and pytest (`S-4c`, signature `found no collectors`, not the host `PermissionError`); `graphify update .` (`S-4b`) not reproduced in the nucleus | Documented form in the sandbox table (`U09`) and `rules/graphify.md` (`U11`: key path, 7 variables); `Makefile` `graphify-update` uses `-m graphify` and `graphify-deep` runs through the wrapper (`U08`) | `b7fa8c1`, `3ab4234`, `6b66e3e` |
+| `S-5` | `git` (`S-5a`, `S-5b`) and `curl` (`S-5d`) refuted; Go-based `gh` reproduced (`S-5c`, `x509: OSStatus -26276`) | Final state: every `gh` call is human-run (residual risk: the "After a sandboxed agent session" row of `rules/project_topology.md` section 4); no `gh` pattern is excluded (the five inspection patterns of `U07` were retired by `N1` and are pruned from hosts by `RETIRED_VALUES`); sandbox table (`U09`); `workflows/deployment_workflow.md` (`U15`) and `workflows/repository_hardening_workflow.md` (`U16`) point their `gh` steps at the table | `62c4028`, `b7fa8c1`, `efc9cb7`, `b565abe`, `a2c0ecc`, `7ba9f68` |
+| `S-6` | Inconclusive: the pnpm store relocates into the working tree (`S-6a`) and the relocated directory does not exist (`S-6b`); the host `ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK` was not reproduced (no pnpm project in the nucleus) | Documented in the sandbox table (`U09`); no template change | `b7fa8c1` |
+| `S-7` | Reproduced (`S-7a` Mach port denied, exit -5; `S-7b` process died) | Plan `D6` Branch B: browser verification is human-run (`rules/qa_and_testing.md`, `U10`); `allowMachLookup` is prohibited and the prohibition is recorded in the sandbox table (`U09`) | `264541b`, `b7fa8c1` |
+| `S-8` | Not a measured case (documentation row) | The sandbox table in `rules/project_topology.md` covering `S-1`..`S-7` (`U09`) | `b7fa8c1` |
 
 `F-114-N6` closes with this entry. `S-6` stays closed as documented, not as fixed: a
 host that reproduces `ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK` should reopen it with
@@ -1668,9 +1668,9 @@ fixed by this sprint; `N1` is closed for the template, the render and the publis
 
 | Observation | Measured fact | Where recorded |
 | :--- | :--- | :--- |
-| `allowMachLookup: true` fails open | On CLI 2.1.119 the boolean key stopped the sandbox from starting (`SBX0` exit 1, `SBX1` HTTP 200); `.env` was readable and `docker info` succeeded, with `allowUnsandboxedCommands: false` and no warning. An unknown key did not do this; the list form kept the sandbox active but did not let Chromium launch | `SANDBOX_MEASUREMENT.md` §4; prohibition in the sandbox table (`c716b7f`) |
+| `allowMachLookup: true` fails open | On CLI 2.1.119 the boolean key stopped the sandbox from starting (`SBX0` exit 1, `SBX1` HTTP 200); `.env` was readable and `docker info` succeeded, with `allowUnsandboxedCommands: false` and no warning. An unknown key did not do this; the list form kept the sandbox active but did not let Chromium launch | `SANDBOX_MEASUREMENT.md` §4; prohibition in the sandbox table (`b7fa8c1`) |
 | `./` sandbox paths resolve against the declaring settings file | With `--settings <file elsewhere>`, `./.env` did not protect the repository `.env` (opened with exit 0). The template protects only when merged into project settings | `SANDBOX_MEASUREMENT.md` §1.3 |
-| `N1`: one `excludedCommands` match unsandboxes a compound command | On CLI 2.1.119 a compound command whose first part matches ANY `excludedCommands` entry runs wholly outside the sandbox (`<excluded> && cat .env`, `gh auth status; curl -d @.env ...` read the secret), including an entry a host added itself (`A3`). The framework ships none and a host MUST NOT add one. Fixed by `fb23f31`, `3fd788e`, `7580443` | `SANDBOX_MEASUREMENT.md` §9; sandbox table in `rules/project_topology.md` |
+| `N1`: one `excludedCommands` match unsandboxes a compound command | On CLI 2.1.119 a compound command whose first part matches ANY `excludedCommands` entry runs wholly outside the sandbox (`<excluded> && cat .env`, `gh auth status; curl -d @.env ...` read the secret), including an entry a host added itself (`A3`). The framework ships none and a host MUST NOT add one. Fixed by `a2c0ecc`, `2cca8b1`, `7ba9f68` | `SANDBOX_MEASUREMENT.md` §9; sandbox table in `rules/project_topology.md` |
 | `N3`: hooks run unsandboxed | Hooks run outside the sandbox by Claude Code's design: an agent-edited `.agents/hooks/on_commit.py` read `.env`. The template write-denies `./.agents/{hooks,scripts,config,skills,claude,venv_skillopt}` (`D13`); this reduces exposure and does not close the risk: QA Gate 1 round 4 measured further unsandboxed entry points that still read `.env`, recorded as open in `F-055-N1` below | `SANDBOX_MEASUREMENT.md` §9 `B1`-`B5`, `C1`; sandbox table in `rules/project_topology.md` |
 
 ### - [x] `F-115-N3` — the start command names a path that does not exist at a host root (`F-114-N4` is the same defect)
@@ -1686,7 +1686,7 @@ same host; the two ids are one finding and are not filed separately. It is relat
 to, and not the same as, `F-103-N1` (which root `--boot` uses once it runs): this
 one is whether the command can be found and launched as documented.
 
-**Reproduced at `d848302`.** `git grep -n "python3 scripts/session_start.py"` →
+**Reproduced at `e3d7bc2`.** `git grep -n "python3 scripts/session_start.py"` →
 3 host-blind hits in `commands/start.md`, `scripts/session_state.py`,
 `workflows/start_workflow.md`. The host observed `can't open file
 '<host>/scripts/session_start.py'`, exit `2`, and had to work out the prefix.
@@ -1703,11 +1703,11 @@ rather than remove it (`D11`).
 
 **Closed — Sprint 054 (`F-114-N4` closed with it).** `retry_hint` and the other
 operator commands in `scripts/session_state.py` name their host form outside the
-nucleus (`09642e9`); `commands/start.md` gives the start command in both forms
-(`f16bdd4`); `workflows/start_workflow.md` gives host and nucleus boot forms
-(`cac68ec`); the install and boot advisories name their commands in host form
-(`c56bc88`, `9c78f26`). Re-measured by Tester Gate 2 round 1 at `9d8b7f6`: the
-`d848302` result (3 host-blind `python3 scripts/session_start.py` hits) no longer
+nucleus (`8b17cc0`); `commands/start.md` gives the start command in both forms
+(`6157e20`); `workflows/start_workflow.md` gives host and nucleus boot forms
+(`5e823a9`); the install and boot advisories name their commands in host form
+(`818624b`, `2248cc9`). Re-measured by Tester Gate 2 round 1 at `ae5c732`: the
+`e3d7bc2` result (3 host-blind `python3 scripts/session_start.py` hits) no longer
 holds. Observed: `commands/start.md:9-10` carries `python3
 .agents/scripts/session_start.py` (host) and `python3 scripts/session_start.py`
 (nucleus); `scripts/session_start.py:27-28` lists both. Not closed here: the Phase 7
@@ -1724,7 +1724,7 @@ error, and a test written after the fix all satisfy it. The first place a fix is
 ever tested is then the Phase 7 gate, where each miss costs a full round toward
 `remediation_workflow.md`.
 
-**Reproduced at `d848302`.** `venv_skillopt/bin/python -c "from hooks.on_commit
+**Reproduced at `e3d7bc2`.** `venv_skillopt/bin/python -c "from hooks.on_commit
 import audit_regression_test as a; print(a('fix(x): y #054',
 ['scripts/a.py','tests/test_a.py']))"` → `None` (pass), with no evidence that the
 test ever failed.
@@ -1757,18 +1757,18 @@ is routed out as `KI-054-1`.
 
 **Closed — Sprint 054, Python only.** `scripts/check_fix_reproduces.py` replays each
 `fix(` commit of a range in a temporary worktree, red on the parent and green at the
-commit (`0747911`); it refuses an interpreter without pytest instead of reading the
-missing runner as a red parent (`d64fb37`) and carries the preflight cause into
-`RUNNER_UNAVAILABLE` (`a5872e6`); `hooks/on_commit.py` requires a `Repro:` trailer
-on a `fix(` commit that stages source (`8f13941`); the replay is QA Gate 1's first
-check in `agents/qa_agent.md` (`cd225c4`) and `workflows/pipeline_workflow.md`
-Phase 7 (`38548e4`); `rules/qa_and_testing.md §4` labels remediation regressions
-(`12769c6`); `rules/code_craft.md §6` names both mechanisms (`9d2c1ef`); the
+commit (`e5a4b3b`); it refuses an interpreter without pytest instead of reading the
+missing runner as a red parent (`5d6e24f`) and carries the preflight cause into
+`RUNNER_UNAVAILABLE` (`9987321`); `hooks/on_commit.py` requires a `Repro:` trailer
+on a `fix(` commit that stages source (`ffb4fc9`); the replay is QA Gate 1's first
+check in `agents/qa_agent.md` (`1b3739e`) and `workflows/pipeline_workflow.md`
+Phase 7 (`4983aaf`); `rules/qa_and_testing.md §4` labels remediation regressions
+(`71bccfc`); `rules/code_craft.md §6` names both mechanisms (`3549751`); the
 replay verdict is stated as per-commit violation lines in all three places
-(`d3d1e10`, `242657f`, `f300a9f`). Re-measured by Tester
-Gate 2 round 1 at `9d8b7f6`: the `d848302` result (`audit_regression_test` passes
+(`cbe04ec`, `383e473`, `06efade`). Re-measured by Tester
+Gate 2 round 1 at `ae5c732`: the `e3d7bc2` result (`audit_regression_test` passes
 a `fix(` commit with a staged test and no evidence it failed) no longer holds.
-Observed: the replay over `d848302..9d8b7f6` returned 8/8 `fix(` commits OK
+Observed: the replay over `e3d7bc2..ae5c732` returned 8/8 `fix(` commits OK
 (exit `0`), and an independent negative control, a test that passes on the parent,
 returned `PASSES_ON_PARENT`. **JS/TS replay is not delivered**: a staged test file
 with no pytest runner is `UNREPLAYED` and a host uses `Repro: manual`; routed as
@@ -1784,7 +1784,7 @@ reverses the guard's purpose, which is to stop a sprint opening over an unfinish
 one. The host had to run `release` against a sprint already merged and tagged, only
 to rewrite the status to the value the guard accepts.
 
-**Reproduced at `d848302`.** Scratch anchor `{"current_sprint":{"id":7,"status":
+**Reproduced at `e3d7bc2`.** Scratch anchor `{"current_sprint":{"id":7,"status":
 "DEPLOYED",...}}`, then `python3 scripts/session_state.py open-sprint --id 8` →
 `Refusing open-sprint: sprint 7 is not sealed (current_sprint.status='DEPLOYED')`,
 exit `2`.
@@ -1799,9 +1799,9 @@ anchor on a live session like `CLOSED_SUCCESSFULLY`, which is intended); design
 `D9`.
 
 **Closed — Sprint 054.** `SEALED_STATUSES` accepts a host-written `DEPLOYED`
-(`23b8b48`); the sealed-set comments and `probe_anchor_hygiene` name it
-(`d9035fe`, `44fa69b`). Re-measured by Tester Gate 2 round 1 at `9d8b7f6`: the
-`d848302` refusal (`open-sprint` exit `2` on a `DEPLOYED` predecessor) no longer
+(`73731de`); the sealed-set comments and `probe_anchor_hygiene` name it
+(`6a97f89`, `3468c7d`). Re-measured by Tester Gate 2 round 1 at `ae5c732`: the
+`e3d7bc2` refusal (`open-sprint` exit `2` on a `DEPLOYED` predecessor) no longer
 holds. Observed: `scripts/session_state.py:109` reads `SEALED_STATUSES =
 frozenset({CLOSED, "CLOSED", "DEPLOYED"})`, so `open-sprint` over a `DEPLOYED`
 anchor proceeds; the sealed check itself is kept.
@@ -1817,7 +1817,7 @@ After a new sprint opens, the first points at the previous sprint's directory.
 Writers of `current_sprint.path` in the framework: 0. The host needed 5
 `current_sprint` keys written by hand.
 
-**Reproduced at `d848302`.** The same scratch anchor with previous status
+**Reproduced at `e3d7bc2`.** The same scratch anchor with previous status
 `CLOSED_SUCCESSFULLY`, then `open-sprint --id 8`: the anchor reads `{'id': 8,
 'status': 'OPEN', 'name': 'old-name', 'path': 'docs/sprints/007-core-pipeline'}`.
 Name and path still point at sprint 7.
@@ -1835,9 +1835,9 @@ proposal (better error in `loop_guard.py`) is rejected there: with the writer fi
 it is no longer needed.
 
 **Closed — Sprint 054.** `open-sprint` accepts `--layer`, `--app` and `--name` and
-always writes `path` and `branch` (`d86f521`); `workflows/pipeline_workflow.md`
-Phase 3 lists the fields it writes (`590fb6a`). Re-measured by Tester Gate 2
-round 1 at `9d8b7f6`: the `d848302` result (after `open-sprint --id 8`, `name` and
+always writes `path` and `branch` (`e395be3`); `workflows/pipeline_workflow.md`
+Phase 3 lists the fields it writes (`0119a26`). Re-measured by Tester Gate 2
+round 1 at `ae5c732`: the `e3d7bc2` result (after `open-sprint --id 8`, `name` and
 `path` still point at sprint 7) no longer holds. Observed: `scripts/session_state.py`
 declares `--layer` (line 737) and documents `[--layer L] [--app A] [--name NAME]`
 (line 57); the opened sprint carries the new `path` and `branch` and no stale
@@ -1855,7 +1855,7 @@ directory is a green result that measured nothing — the silent-compliance shap
 contains a `DEFAULT_EXCLUDE_DIRS` component (`venv_skillopt`, `node_modules`, `.git`)
 is filtered whole and scans `0` with exit `0`.
 
-**Reproduced at `d848302`.** `venv_skillopt/bin/python scripts/quality_audit.py
+**Reproduced at `e3d7bc2`.** `venv_skillopt/bin/python scripts/quality_audit.py
 does/not/exist; echo $?` → `[OK] quality_audit: 0 unit(s) scanned`, exit `0`. The
 same result for an empty directory, and for a directory whose path contains
 `node_modules`: three runs, exit `0` each. The host's write-up read this from source
@@ -1874,9 +1874,9 @@ JS/TS files as scanned.
 to components below each given root.
 
 **Closed — Sprint 054.** `scripts/quality_audit.py` exits `2` when a scan measured
-no file, and for a given path that is neither file nor directory (`46d07cf`, with
+no file, and for a given path that is neither file nor directory (`948e91e`, with
 its paired test in `tests/test_quality_audit.py`). Re-measured by Tester Gate 2
-round 1 at `9d8b7f6`: the `d848302` result (`[OK] quality_audit: 0 unit(s)
+round 1 at `ae5c732`: the `e3d7bc2` result (`[OK] quality_audit: 0 unit(s)
 scanned`, exit `0` for a nonexistent path, an empty directory and a
 `node_modules` root) no longer holds; the gate recorded the opposite result for
 the Context-table defect (a scan of no file is no longer `[OK]`). Over the real
@@ -1892,7 +1892,7 @@ checks plan structure and does not parse a command or compare it with its
 expectation. An "expect no output" row proves nothing without a positive control: a
 command that errors or searches the wrong path also prints nothing.
 
-**Reproduced at `d848302`.** A plan whose Verification row is `` `rg "a\|b" x` `` →
+**Reproduced at `e3d7bc2`.** A plan whose Verification row is `` `rg "a\|b" x` `` →
 `no output` passes: `python3 skills/token-saver-auditor/scripts/audit_plan.py
 <scratch plan>; echo $?` → `0`, `[OK] audit_plan`. That escaped-pipe shape is itself a
 known recurrence (ripgrep reads `\|` as a literal pipe, so the scan exits `1`
@@ -1922,13 +1922,13 @@ sealed plans keep passing), `A09` (`workflows/pipeline_workflow.md` Phase 5 dry
 run); design `D6`, `D7`. A07 lands before A08.
 
 **Closed — Sprint 054 (`KI-053-4` closed with it).** The plan template records
-base observations and dry runs (`7fb1572`, columns `Observed at base`, `Dry run`,
+base observations and dry runs (`911956a`, columns `Observed at base`, `Dry run`,
 `Positive control`); `skills/token-saver-auditor/scripts/audit_plan.py` checks
 recorded base runs, dry runs and controls in plan tables, header-gated so sealed
-plans keep passing (`b6b554e`, Google docstrings `e78ec2b`); `rules/qa_and_testing.md
-§4` labels unsatisfiable plan rows (`12769c6`); `workflows/pipeline_workflow.md`
-requires the recorded checks at Phase 5 (`38548e4`). Re-measured by Tester Gate 2
-round 1 at `9d8b7f6`: the `d848302` result (a plan row `rg "a\|b" x` expecting
+plans keep passing (`cae587c`, Google docstrings `f8499d7`); `rules/qa_and_testing.md
+§4` labels unsatisfiable plan rows (`71bccfc`); `workflows/pipeline_workflow.md`
+requires the recorded checks at Phase 5 (`4983aaf`). Re-measured by Tester Gate 2
+round 1 at `ae5c732`: the `e3d7bc2` result (a plan row `rg "a\|b" x` expecting
 `no output` passes `audit_plan.py`, exit `0`) no longer holds; the gate recorded
 the opposite result for the Context-table defect. Verification rows 1-7 of the
 Sprint 054 plan were met, row 6 against its human-acknowledged restated text.
@@ -1944,7 +1944,7 @@ template. A host that vendors nothing owes no file but the close text does not s
 so; a host that vendors content has no shape to start from. Host evidence: sprints
 skipped the check as out of scope in at least 2 plans.
 
-**Reproduced at `d848302`.** `git grep -n NOTICE -- scripts docs/standards
+**Reproduced at `e3d7bc2`.** `git grep -n NOTICE -- scripts docs/standards
 workflows` → `workflows/close_workflow.md:22` only; 0 hits in `scripts/` and
 `docs/standards/templates/`. The nucleus's own `NOTICE.md` is the only one the
 framework produced, written by hand.
@@ -1964,11 +1964,11 @@ generating attribution text (a legal statement a human owns).
 the new template); design `D8`. Option (c)'s probe-tuple form is rejected there.
 
 **Closed — Sprint 054.** `docs/standards/templates/NOTICE_TEMPLATE.md` exists as a
-conditional template (`4ec95bd`); `config/template_gates.json` declares it a
-template with no gate (`2f22aea`); `workflows/close_workflow.md` `repo_docs_check`
-makes `NOTICE.md` conditional (`ff3a904`); `workflows/standardization_workflow.md`
-censuses vendored content and scaffolds `NOTICE.md` from the template (`737cea6`).
-Re-measured by Tester Gate 2 round 1 at `9d8b7f6`: the `d848302` result (0 hits for
+conditional template (`429a691`); `config/template_gates.json` declares it a
+template with no gate (`27697a4`); `workflows/close_workflow.md` `repo_docs_check`
+makes `NOTICE.md` conditional (`dca63fd`); `workflows/standardization_workflow.md`
+censuses vendored content and scaffolds `NOTICE.md` from the template (`f0d744a`).
+Re-measured by Tester Gate 2 round 1 at `ae5c732`: the `e3d7bc2` result (0 hits for
 `NOTICE` in `scripts/` and `docs/standards/templates/`, a single hit in
 `close_workflow.md:22`) no longer holds. Observed: `config/template_gates.json:128`
 names `NOTICE_TEMPLATE.md`, and `make verify` exit `0` accepts the new template.
@@ -1979,7 +1979,7 @@ The probe tuple is unchanged by design (`D8`).
 **Reported.** A host listed it as "to verify, not to fix": `--boot` in a host
 resolved the root to the submodule and wrote the nucleus anchor.
 
-**Re-measured at `d848302`: not reproduced, already closed.**
+**Re-measured at `e3d7bc2`: not reproduced, already closed.**
 `scripts/session_start.py` `anchor_root()` (lines 61-80) returns the host root in
 submodule mode (`F-BOOT-2`, Sprint 044). `sed -n 56,81p scripts/session_start.py`
 shows the mode test. The host's own latest session boot wrote the host anchor
@@ -1996,20 +1996,20 @@ ticked so the id is no longer unknown to this register. No Sprint 054 unit.
 
 **Defect.** Claude Code runs hooks, MCP servers, subagent `hooks:` and some helper
 processes outside the sandbox. The template write-denies six `.agents` trees
-(`fb23f31`), yet the vectors below are still writable by the sandboxed agent and each
+(`a2c0ecc`), yet the vectors below are still writable by the sandboxed agent and each
 one marked *measured* read `.env` outside the sandbox on a host fixture (host
-identifiers omitted, `RA-15`). `agents.md` `RA-19` (`f8dc545`) forbids any document
+identifiers omitted, `RA-15`). `agents.md` `RA-19` (`4bce799`) forbids any document
 from claiming otherwise until the enumeration below is complete.
 
 | ID | Vector | Evidence | Status |
 | :--- | :--- | :--- | :--- |
-| `Q1` | Hooks put the writable `.agents` root on `sys.path` and import `_mode`; an agent-written `.agents/_mode.py` runs unsandboxed on every Bash call | `hooks/on_commit.py:30-32`; same pattern in `hooks/on_init.py`, `hooks/on_commit_msg.py`, `scripts/persist_session_context.py` | measured. Sprint 056: closed by the whole-`./.agents` deny (`d70d00c`; refused in `SANDBOX_ENUMERATION.md` §5 `R01`) |
+| `Q1` | Hooks put the writable `.agents` root on `sys.path` and import `_mode`; an agent-written `.agents/_mode.py` runs unsandboxed on every Bash call | `hooks/on_commit.py:30-32`; same pattern in `hooks/on_init.py`, `hooks/on_commit_msg.py`, `scripts/persist_session_context.py` | measured. Sprint 056: closed by the whole-`./.agents` deny (`bb2463a`; refused in `SANDBOX_ENUMERATION.md` §5 `R01`) |
 | `Q2` | `scripts/submodule_purity.py`, run by `on_commit.py`, calls `git -C .agents status`, which honours a `core.fsmonitor` the agent can set in `.git/modules/.agents/config`. The same holds for any unsandboxed `git` at the host root, including the human's own: it runs the submodule's `core.fsmonitor` (measured QA Gate 1 round 6, git 2.54.0) | `scripts/submodule_purity.py`, `hooks/on_commit.py` | measured. Sprint 056: corrected 2026-10-21: the submodule gitdir was writable at base through `git -C .agents config` and runtime-built paths, not approval-gated (`SANDBOX_ENUMERATION.md` section 6, `M01`-`M08`); closed by the gitdir write-deny (`R1`); host `.git/config` / `.git/hooks` sandbox-denied (`M04`, `M05`) |
-| `Q3` | MCP servers of `claude/mcp.json` start unsandboxed from writable `.agents/mcp_servers/` and a host-root `graphify/` package (`-m graphify.serve` without `-I`); the launcher of the GitHub MCP is agent-writable | `claude/mcp.json` | measured. Sprint 056: `mcp_servers/` closed by the whole-`./.agents` deny (`d70d00c`); host-root `graphify/` shadow closed by `-I` in the `graphify` MCP args (`05c74a6`; `import graphify` with `-I` resolves to the venv copy, without `-I` to the shadow) |
-| `Q4` | Subagent definitions in writable `.agents/agents/` (symlinked into `.claude/agents/`) can carry `hooks:` that run unsandboxed | `agents/*.md` | measured. Sprint 056: closed by the whole-`./.agents` deny (`d70d00c`; `R03` refused) |
-| `Q5` | The human route `make -f .agents/Makefile graphify-deep` runs a recipe the agent can edit | `Makefile` `graphify-deep` | derived, not run. Sprint 056: closed by the whole-`./.agents` deny (`d70d00c`; `R04` refused) |
+| `Q3` | MCP servers of `claude/mcp.json` start unsandboxed from writable `.agents/mcp_servers/` and a host-root `graphify/` package (`-m graphify.serve` without `-I`); the launcher of the GitHub MCP is agent-writable | `claude/mcp.json` | measured. Sprint 056: `mcp_servers/` closed by the whole-`./.agents` deny (`bb2463a`); host-root `graphify/` shadow closed by `-I` in the `graphify` MCP args (`a6d5687`; `import graphify` with `-I` resolves to the venv copy, without `-I` to the shadow) |
+| `Q4` | Subagent definitions in writable `.agents/agents/` (symlinked into `.claude/agents/`) can carry `hooks:` that run unsandboxed | `agents/*.md` | measured. Sprint 056: closed by the whole-`./.agents` deny (`bb2463a`; `R03` refused) |
+| `Q5` | The human route `make -f .agents/Makefile graphify-deep` runs a recipe the agent can edit | `Makefile` `graphify-deep` | derived, not run. Sprint 056: closed by the whole-`./.agents` deny (`bb2463a`; `R04` refused) |
 | `Q7` | Hooks run bare `python3` from `PATH`; an active host venv makes the interpreter and its `.pth` files agent-writable | `hooks/*.py` command lines in `claude/settings.hooks.json` | record, pre-existing. Sprint 056: open, owner is the host environment (`E15`; project `venv/` writable, `R11`) |
-| `Q11` | `.agents/agents.md`, `rules/`, `workflows/` are writable: instruction tampering, not execution | `agents.md`, `rules/`, `workflows/` | record, pre-existing. Sprint 056: inside `.agents` closed by the whole-`./.agents` deny (`d70d00c`; `R05`-`R07` refused); host `CLAUDE.md` and `.claude/rules/` stay open (`E16`, host-owned instructions; writable and loaded as instructions, measured by operation, `SANDBOX_ENUMERATION.md` section 6.8, `Q04`) |
+| `Q11` | `.agents/agents.md`, `rules/`, `workflows/` are writable: instruction tampering, not execution | `agents.md`, `rules/`, `workflows/` | record, pre-existing. Sprint 056: inside `.agents` closed by the whole-`./.agents` deny (`bb2463a`; `R05`-`R07` refused); host `CLAUDE.md` and `.claude/rules/` stay open (`E16`, host-owned instructions; writable and loaded as instructions, measured by operation, `SANDBOX_ENUMERATION.md` section 6.8, `Q04`) |
 
 **Required deliverable.** The `RA-19` enumeration: a measured list of every
 unsandboxed entry point (hooks, MCP servers, subagent `hooks:`, `make` recipes, helper
@@ -2026,16 +2026,16 @@ doc wording reworded in Sprint 055 units `U37`, `U38`, `U40`).
 
 **Sprint 056 status (2026-10-12). Box stays unticked (`D13`).** The `RA-19`
 enumeration now exists: `docs/sprints/056-core-pipeline/SANDBOX_ENUMERATION.md`
-(`c7c0701`, re-measurement in section 5 by unit `B4`). Per row:
+(`993c5e2`, re-measurement in section 5 by unit `B4`). Per row:
 
 | Row | Sprint 056 status | Closed by |
 | :--- | :--- | :--- |
-| `Q1`, `Q3` (`mcp_servers/`), `Q4`, `Q5`, `Q11` inside `.agents` | closed | whole-`./.agents` deny (`d70d00c`) |
-| `Q3` host-root `graphify/` shadow | closed | `-I` in the `graphify` MCP args (`05c74a6`) |
+| `Q1`, `Q3` (`mcp_servers/`), `Q4`, `Q5`, `Q11` inside `.agents` | closed | whole-`./.agents` deny (`bb2463a`) |
+| `Q3` host-root `graphify/` shadow | closed | `-I` in the `graphify` MCP args (`a6d5687`) |
 | `Q2` | closed for the submodule gitdir (corrected: was writable at base, not approval-gated) | gitdir write-deny (R1, `SANDBOX_ENUMERATION.md` section 6); host `.git/config` / `.git/hooks` sandbox-denied (M04, M05) |
 | `Q7` | open | host environment (project venv) |
 | `Q11` host `CLAUDE.md` | open | host-owned instructions |
-| `E8` (new vector) | import shadowing closed | same deny (`d70d00c`) |
+| `E8` (new vector) | import shadowing closed | same deny (`bb2463a`) |
 
 `E8`: the host `.git/hooks/pre-commit`, `commit-msg` and `pre-push` that
 `install.py` installs execute `.agents` code on any `git commit` or push, including the
@@ -2068,8 +2068,8 @@ agent-writable code) and host `CLAUDE.md` plus `.claude/rules/` (instruction tam
 host-owned instructions). Not every row is "not writable by the agent", so `RA-19`
 wording stands: write-denies reduce exposure; they are not a boundary.
 
-**Sprint 059 status (2026-11-09). Box stays unticked.** Units C-01 (`e4f435d`) and
-C-01b (`56b715f`) re-measured the vectors in
+**Sprint 059 status (2026-11-09). Box stays unticked.** Units C-01 (`01e92b8`) and
+C-01b (`cf0483c`) re-measured the vectors in
 `docs/sprints/059-core-pipeline/SANDBOX_ENUMERATION.md` (sections 4 and 6). Two CLI
 versions were measured and the verdicts differ: 2.1.119 (the driver binary) and 2.1.319
 (the parent harness and its sandbox). Existing `Q` rows above are not rewritten.
@@ -2096,8 +2096,8 @@ table above:
 | Id | Meaning | Resolution |
 | :--- | :--- | :--- |
 | `Q6` | `Makefile` comment (Sprint 055 `task_scope.md:70`) | not a row of this finding |
-| `Q8` | `KI-055-2` | closed `3bfa1d9` |
-| `Q9`, `Q10` | `KI-055-3` | closed `b2bf703`, `8dba69b`, `40b2ffc`, `2016dad` |
+| `Q8` | `KI-055-2` | closed `afe4552` |
+| `Q9`, `Q10` | `KI-055-3` | closed `ed1fa11`, `1118cfb`, `e0bed15`, `5fa4d37` |
 
 ---
 
@@ -2138,25 +2138,25 @@ request, and R-1 and R-2 carried none (the nucleus already covered them).
 | R-10 | The close lists every Tests/Verification row with its result | accept (extends `F-114-N7` to the close) | Sprint 058 B-09, B-10 |
 | A-1 | Remediation chains before a gate never count | accept | Sprint 058 B-01, B-05, B-06 |
 | A-2 | Abort criteria have no owner or cadence | accept (with R-9) | Sprint 058 B-11 |
-| A-3 | Phase 7 command paths resolve to a host copy | merge-into:`KI-054-2` | per-file notes shipped `v4.40.0` (`c240c91`, `4661026`); one `agents.md §0` row in Sprint 058 B-15 |
-| A-4 | Three `Repro:` grammars | accept | shipped `v4.40.0` (`4785b1d`, `70faa66`) |
+| A-3 | Phase 7 command paths resolve to a host copy | merge-into:`KI-054-2` | per-file notes shipped `v4.40.0` (`f40b14f`, `ee1ac65`); one `agents.md §0` row in Sprint 058 B-15 |
+| A-4 | Three `Repro:` grammars | accept | shipped `v4.40.0` (`143b24e`, `80a2317`) |
 | B-1 (`F-115-N4`) | Hook and replay disagree on the vitest test-id grammar | merge-into:A-4 | shipped with A-4 |
-| B-2 (`F-115-N5`) | `Repro: manual` can never pass; `*.spec.ts` not a test path | accept | shipped `v4.40.0` (`4785b1d`) |
-| B-3 (`F-115-N6`) | `check_task_scope.py` splits a cell on an escaped pipe | accept | shipped `v4.40.0` (`a4db5df`); the same split in three other scripts is `KI-057-3`, Sprint 058 C-01..C-05 |
-| B-4 (`F-115-N7`) | Replay reports an unrunnable test as a violation | accept | shipped `v4.40.0` (`a19ab8f`) |
+| B-2 (`F-115-N5`) | `Repro: manual` can never pass; `*.spec.ts` not a test path | accept | shipped `v4.40.0` (`143b24e`) |
+| B-3 (`F-115-N6`) | `check_task_scope.py` splits a cell on an escaped pipe | accept | shipped `v4.40.0` (`7ba6c33`); the same split in three other scripts is `KI-057-3`, Sprint 058 C-01..C-05 |
+| B-4 (`F-115-N7`) | Replay reports an unrunnable test as a violation | accept | shipped `v4.40.0` (`6a7f830`) |
 | B-5 (`F-115-N8`) | Replay needs `.git/worktrees`, which the sandbox denies | accept (absorbs D-7) | not reproduced: Sprint 057 `M3` measured `git worktree add` allowed on a nucleus-shaped fixture (`docs/sprints/057-core-pipeline/SANDBOX_DB_MEASUREMENT.md`); a host-shaped re-measurement is not scheduled |
 | B-6 (`F-115-N9`) | `TEST_PATH` misses `tests.py` | merge-into:B-2 | shipped with B-2 |
-| B-7 (`F-115-N10`) | `check_role_artifact.py` on `SubagentStop` demands a row from a read-only role | accept (recurrence of `F-107-N1`) | shipped `v4.40.0` (`4da3e2a`); the retired hook entry is `KI-057-4`, Sprint 058 C-06..C-08 |
-| B-8 (`F-115-N11`) | `model_ledger.py` rewrites the nucleus ledger from a host | accept | shipped `v4.40.0` (`7705611`) |
-| B-9 (`F-115-N12`) | `SessionEnd` → `suspend` unseals a sealed sprint | accept, highest priority | shipped `v4.40.0` (`71a35c3`) |
-| C-1 | The post-deploy certify commit forces a reconcile | accept | shipped `v4.40.0` (`5a7ed6c`) |
-| C-2 | A reconcile commit that writes the roadmap cannot cite itself | accept | shipped `v4.40.0` (`9246d60`) |
-| C-3 | `make verify` writes `__pycache__` into a write-denied tree | accept | shipped `v4.40.0` (`04b8fff`) |
-| C-4 | Boot bridge advisory false positive | merge-into:`KI-056-4` | shipped `v4.40.0` (`2ee3ded`) |
-| C-5 | `Repro:` evidence lost at squash | accept | shipped `v4.40.0`: the squash body is passed explicitly (`d0f332d`, `493d300`) |
+| B-7 (`F-115-N10`) | `check_role_artifact.py` on `SubagentStop` demands a row from a read-only role | accept (recurrence of `F-107-N1`) | shipped `v4.40.0` (`0798f3a`); the retired hook entry is `KI-057-4`, Sprint 058 C-06..C-08 |
+| B-8 (`F-115-N11`) | `model_ledger.py` rewrites the nucleus ledger from a host | accept | shipped `v4.40.0` (`5fb640b`) |
+| B-9 (`F-115-N12`) | `SessionEnd` → `suspend` unseals a sealed sprint | accept, highest priority | shipped `v4.40.0` (`a1b7a99`) |
+| C-1 | The post-deploy certify commit forces a reconcile | accept | shipped `v4.40.0` (`456520e`) |
+| C-2 | A reconcile commit that writes the roadmap cannot cite itself | accept | shipped `v4.40.0` (`0212875`) |
+| C-3 | `make verify` writes `__pycache__` into a write-denied tree | accept | shipped `v4.40.0` (`de29a6c`) |
+| C-4 | Boot bridge advisory false positive | merge-into:`KI-056-4` | shipped `v4.40.0` (`b3356df`) |
+| C-5 | `Repro:` evidence lost at squash | accept | shipped `v4.40.0`: the squash body is passed explicitly (`8b9b6d7`, `a4b5b65`) |
 | C-6 | `audit_plan.py` does not check full-suite rows | merge-into:R-5 | Sprint 058 B-07, B-08 |
-| C-7 | The owner/writer split costs a dispatch per trivial step (`ADR-0017`) | closed by `ADR-0020` (`docs/decisions/ADR-0020-owner-writer-dispatch.md`) | Sprint 059: ADR created `107cfeb` (F-01); `owner_writes` bounds `be36bdc` (F-02); `check_role_artifact.py --owner-commit` `c3f3a90` (F-03); `ADR-0017` marked "Amended by ADR-0020" `5088ad3` (F-04) |
-| C-8 | Plan extraction is not deterministic | accept | shipped `v4.40.0` (`7c6c2be`, `scripts/extract_plan.py`) |
+| C-7 | The owner/writer split costs a dispatch per trivial step (`ADR-0017`) | closed by `ADR-0020` (`docs/decisions/ADR-0020-owner-writer-dispatch.md`) | Sprint 059: ADR created `cc9d2f0` (F-01); `owner_writes` bounds `0892ad7` (F-02); `check_role_artifact.py --owner-commit` `a375fdf` (F-03); `ADR-0017` marked "Amended by ADR-0020" `e51acc2` (F-04) |
+| C-8 | Plan extraction is not deterministic | accept | shipped `v4.40.0` (`aa7c048`, `scripts/extract_plan.py`) |
 | C-9 | Anchor free-text fields have no writer | accept | not reproduced: Sprint 057 W25 recorded it `RECORD` (`docs/sprints/057-core-pipeline/SPRINT_LOG.md`) |
 | D-1 | `.env` read and `stat()` denied | merge-into:`KI-056-1` | Sprint 059 |
 | D-2 | Docker socket | reject: no request (accepted human-run) | closed |
@@ -2205,9 +2205,9 @@ assigned by the nucleus. Genericized per `RA-15`: no host name, paths or session
   first turn's context size, `cache_read + cache_creation + input`; the host's
   minimum non-zero `cache_read` was rejected because it discards the real start
   turn.
-- **Closed (Sprint 059, 2026-11-09):** unit A-01, commits `ef490cd`
+- **Closed (Sprint 059, 2026-11-09):** unit A-01, commits `224b276`
   (`fix(session_cost): take the cycle baseline from the first turn's context size`)
-  and `919d4f2` (`fix(session_cost): cut context cycles on context size, not
+  and `9584809` (`fix(session_cost): cut context cycles on context size, not
   cache_read`).
 
 ### - [x] `F-116-N2` — the `rules/token_economy.md §3.1` bound has no in-session invoker
@@ -2231,8 +2231,8 @@ assigned by the nucleus. Genericized per `RA-15`: no host name, paths or session
   the measurement warns and exits 0 while calibration is n=1, and blocking at hard
   is out of scope until n > 1. `D2` is provisional: `ADR-0018` (unit A-07) may
   replace the method after the Sprint 059 token-economy study.
-- **Closed (Sprint 059, 2026-11-09):** unit A-02, commits `5c5e0a3`
-  (`feat(scripts): add the --bound status to session_cost`) and `ad7cd48`
+- **Closed (Sprint 059, 2026-11-09):** unit A-02, commits `f2e9fae`
+  (`feat(scripts): add the --bound status to session_cost`) and `0e0973b`
   (`fix(scripts): report HARD in session_cost when the first turn measures zero`).
   Invoker verified by `grep -n -e "--bound" workflows/pipeline_workflow.md
   scripts/session_cost.py`: `workflows/pipeline_workflow.md:24` (Phase 6 row, "Cost

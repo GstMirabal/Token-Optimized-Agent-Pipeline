@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 057 — s0-lane-and-defect-block
 
 **Canonical path**: `docs/sprints/057-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/057` · **Base**: `main` at `5851b18` (`v4.39.1`)
+**Branch**: `ai-sprint/057` · **Base**: `main` at `93bdf1a` (`v4.39.1`)
 **Status**: `APPROVED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -38,11 +38,11 @@ Qué es verdad al terminar:
 | :--- | :--- |
 | Carril S0 medido | `SANDBOX_DB_MEASUREMENT.md` registra, en sesiones headless `claude -p` con el template, si el sandbox permite TCP a `localhost`, leer `./.env.agent` y escribir `.git/worktrees/` |
 | Tests con BD sin secretos reales | Si la medición lo permite: `.env.agent` legible desde el sandbox, con `denyWrite` en el template, comprobado contra `.env` por el hook `SessionStart` (higiene, D2), y sondeo de BD antes de ejecutar |
-| Hotfix publicable sin declarar un gate "no aplicable" | `session_state.py require-released --hotfix H-NNN` sale `0` sobre una punta de hotfix registrada (hoy `H-004`, `H-007`, `H-008` se publicaron declarando Phase 0 no aplicable: `git log --oneline -3 5851b18`) |
-| Defectos del bloque 1 corregidos | Cada fila `fix(` lleva su test pareado, que falla en `5851b18` y pasa en la punta |
+| Hotfix publicable sin declarar un gate "no aplicable" | `session_state.py require-released --hotfix H-NNN` sale `0` sobre una punta de hotfix registrada (hoy `H-004`, `H-007`, `H-008` se publicaron declarando Phase 0 no aplicable: `git log --oneline -3 93bdf1a`) |
+| Defectos del bloque 1 corregidos | Cada fila `fix(` lleva su test pareado, que falla en `93bdf1a` y pasa en la punta |
 | Escala S0–S3 vigente | Definición única en `rules/qa_and_testing.md §4`; columna `Severity` en `SPRINT_LOG_TEMPLATE.md`; `check_gate_log.py` cuenta `escape` |
 
-Confirmado en código en `5851b18` (no heredado del borrador, que medía `v4.39.0`):
+Confirmado en código en `93bdf1a` (no heredado del borrador, que medía `v4.39.0`):
 
 | Ítem | Evidencia en la base |
 | :--- | :--- |
@@ -151,7 +151,7 @@ en `agents.md §0` y `config/rule_triggers.json` antes de saber si el formato si
 B-4, B-5, B-7, C-1, C-2, C-5 y C-9 son `plausible` en el borrador. B-2 también:
 `rules/code_craft.md:80` ya define `Repro: manual` como alternativa, así que W16 reproduce
 primero que el hook exige un test staged con `Repro: manual` antes de cambiarlo. Su unidad empieza
-ejecutando la reproducción contra `5851b18`. Si no reproduce, la unidad se cierra sin
+ejecutando la reproducción contra `93bdf1a`. Si no reproduce, la unidad se cierra sin
 commit de código con una fila `RECORD` en `SPRINT_LOG.md` que nombra el comando y su
 salida, y el veredicto se comunica al host H1. Si reproduce, se corrige con test pareado.
 
@@ -273,11 +273,11 @@ una sesión por ola, `session_state.py suspend` entre olas (`rules/token_economy
 
 | Check | Fails against the current tree? | Observed at base |
 | :--- | :--- | :--- |
-| B-6: `TEST_PATH` no casa `src/a.spec.ts` ni `app/tests.py` (`python3 -c` con el regex de `hooks/on_commit.py:764`, sale `0` si ninguno casa) | **Yes** — this is the defect | exit `0` en `5851b18` (ninguno casa) |
-| C-3: `grep -q 'py_compile.compile(str(path), doraise=True)' scripts/py_compile_tree.py` | **Yes** — this is the defect | exit `0` en `5851b18` |
-| `KI-056-2`: `sed -n 49p scripts/check_fix_reproduces.py` contiene `".json"` | **Yes** — this is the defect | exit `0` en `5851b18` |
-| B-3: el split de `check_task_scope.py:109` sobre una fila de 3 celdas cuya segunda celda es un código con barra vertical escapada | **Yes** — this is the defect | 4 celdas en `5851b18` (la celda escapada se parte en dos), exit `0` |
-| B-9, E, D4 hotfix, A-4, B-2, B-8, C-4, `KI-056-3`, `KI-056-8`, hooks duplicados | **Yes** — this is the defect | `unverified` — el test pareado de cada fila es la reproducción; se ejecuta contra `5851b18` antes del fix y su SHA va en el trailer `Repro:` (`rules/code_craft.md §6`) |
+| B-6: `TEST_PATH` no casa `src/a.spec.ts` ni `app/tests.py` (`python3 -c` con el regex de `hooks/on_commit.py:764`, sale `0` si ninguno casa) | **Yes** — this is the defect | exit `0` en `93bdf1a` (ninguno casa) |
+| C-3: `grep -q 'py_compile.compile(str(path), doraise=True)' scripts/py_compile_tree.py` | **Yes** — this is the defect | exit `0` en `93bdf1a` |
+| `KI-056-2`: `sed -n 49p scripts/check_fix_reproduces.py` contiene `".json"` | **Yes** — this is the defect | exit `0` en `93bdf1a` |
+| B-3: el split de `check_task_scope.py:109` sobre una fila de 3 celdas cuya segunda celda es un código con barra vertical escapada | **Yes** — this is the defect | 4 celdas en `93bdf1a` (la celda escapada se parte en dos), exit `0` |
+| B-9, E, D4 hotfix, A-4, B-2, B-8, C-4, `KI-056-3`, `KI-056-8`, hooks duplicados | **Yes** — this is the defect | `unverified` — el test pareado de cada fila es la reproducción; se ejecuta contra `93bdf1a` antes del fix y su SHA va en el trailer `Repro:` (`rules/code_craft.md §6`) |
 | B-4, B-5, B-7, C-1, C-2, C-5, C-9 | **Yes** — plausible, no confirmado | `unverified` — reproduce-first (D8) al inicio de su unidad |
 | Suite existente | **No** — this is a regression to protect | `make verify` exit registrado en Verification |
 
@@ -344,7 +344,7 @@ una sesión por ola, `session_state.py suspend` entre olas (`rules/token_economy
 | :--- | :--- |
 | **Approved by** | GstMirabal (chat, Phase 5) |
 | **Date** | 2026-10-24 |
-| **Plan commit at approval** | `8d55058` |
+| **Plan commit at approval** | `2abc5e9` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

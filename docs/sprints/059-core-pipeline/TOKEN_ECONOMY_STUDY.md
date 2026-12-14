@@ -148,13 +148,13 @@ Data only. This section makes no recommendation and takes no decision.
 
 | Fact | Value |
 | :--- | :--- |
-| Squash-merge commits on main | `246cd20` (#90, Sprint 056), `15ac17f` (#93, Sprint 057), `000fd0d` (#94, Sprint 058) |
+| Squash-merge commits on main | `bb2c683` (#90, Sprint 056), `da8c120` (#93, Sprint 057), `873a6c4` (#94, Sprint 058) |
 | `✅` shas that resolve with `git show -s --format=%ct` | All 182; `unresolved 0` |
 | Shas that are ancestors of `HEAD` | None. `git merge-base --is-ancestor` returned 1 for all 109 + 44 + 29 shas |
 | Commits of `git rev-list <tip> --not main` | 36 (056), 164 (057), 53 (058) |
 | Status of the original commits | They survive as unreachable objects. They are exposed to garbage collection, so the study records the timestamps |
 
-Units: 181 across 056 (29), 057 (109) and 058 (43). One unit has two shas. `d40f3da` is shared by units 056 `A8` and `A16`.
+Units: 181 across 056 (29), 057 (109) and 058 (43). One unit has two shas. `07184ba` is shared by units 056 `A8` and `A16`.
 
 ### 6.2 Attribution rule P (primary)
 
@@ -184,8 +184,8 @@ All attributed turns carry the sprint's own `gitBranch` (`ai-sprint/056`, `/057`
 | Cause | Detail |
 | :--- | :--- |
 | Empty interval | 38 unit commits were committed at most 3 seconds after the previous sprint commit (`zero.py`: max gap 3 s). In 37 of them the previous commit is also a unit commit, which indicates batch commits from one command. They are 31 in 057 and 7 commits in 056 |
-| Shared sha | Units `A8` and `A16` of 056 share `d40f3da`, so rule P charges only `A16` |
-| Sha outside the tip chain | Unit `B7` of 056 has sha `5083e70`, which is outside the tip's chain, so it has no interval at all |
+| Shared sha | Units `A8` and `A16` of 056 share `07184ba`, so rule P charges only `A16` |
+| Sha outside the tip chain | Unit `B7` of 056 has sha `99a6e38`, which is outside the tip's chain, so it has no interval at all |
 
 ### 6.4 Attribution rule C (used for the group table)
 
@@ -555,8 +555,8 @@ Three inline checks, run as `python3 -I -` heredocs, gave these results:
 
 | Check | Result |
 | :--- | :--- |
-| Shared shas | `1 shared shas covering 2 units`, namely `d40f3da` for 056 `A8` and `A16` |
-| Unit shas outside the tip chain (`git rev-list <tip> --not main` against `git rev-parse <sha>`) | `056 36 unit shas outside tip chain: [('B7', ['5083e70'])]`; 057 and 058 have none |
+| Shared shas | `1 shared shas covering 2 units`, namely `07184ba` for 056 `A8` and `A16` |
+| Unit shas outside the tip chain (`git rev-list <tip> --not main` against `git rev-parse <sha>`) | `056 36 unit shas outside tip chain: [('B7', ['99a6e38'])]`; 057 and 058 have none |
 | Ancestry (`git merge-base --is-ancestor <sha> HEAD`) | `Counter({('057', 1): 109, ('058', 1): 44, ('056', 1): 29})`, so the return code is 1 for every sha |
 
 **`sessions.py`** (span and branch of every transcript): lists each main transcript with the first and last timestamp, `gitBranch` counts, turn count and subagent count. It is the 25-line script that globs `*.jsonl` and `*/subagents/*.jsonl`, and its output is the basis for the session-to-sprint mapping and the "5616 turns" snapshot. Reproduce with:

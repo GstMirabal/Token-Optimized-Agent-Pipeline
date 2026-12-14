@@ -1,6 +1,6 @@
 # Sprint Log — 027 (`autonomy-posture`)
 
-**Branch**: `ai-sprint/027` from `main` at `980f149`
+**Branch**: `ai-sprint/027` from `main` at `4d1957f`
 **Status**: **SESSION LOCKED** — Sprint 027 closed and deployed `v4.10.0` (2026-08-25).
 
 ---
@@ -8,7 +8,7 @@
 ## Phase 0 — Anchor and drift check
 
 - Session claimed at start: `20260825T062801Z-24754`, tool `cursor`, `delegation_mode: sequential`.
-- Drift verdict at start: clean (`S` / exit 0) against `last_close_commit` `5f101e1`; HEAD on `main` after release seal is `980f149` (`v4.9.2` + follow-on).
+- Drift verdict at start: clean (`S` / exit 0) against `last_close_commit` `5f101e1`; HEAD on `main` after release seal is `4d1957f` (`v4.9.2` + follow-on).
 - Knowledge graph present: `graphify-out/graph.json` (~5470 nodes at session start).
 
 ## Phase 1 — Planning
@@ -19,7 +19,7 @@
 
 ## Phase 2 — Green baseline
 
-Measured at `main` `980f149`, before any Work unit of Sprint `027`:
+Measured at `main` `4d1957f`, before any Work unit of Sprint `027`:
 
 | Check | Result |
 | :--- | :--- |
@@ -33,7 +33,7 @@ Measured at `main` `980f149`, before any Work unit of Sprint `027`:
 
 - `IMPLEMENTATION_PLAN.md` extracted to `docs/sprints/027-core-pipeline/IMPLEMENTATION_PLAN.md` (Ola 0–3 structure).
 - `SPRINT_LOG.md` opened at this same path.
-- Branch `ai-sprint/027` created from `main` at `980f149` (`RA-12`).
+- Branch `ai-sprint/027` created from `main` at `4d1957f` (`RA-12`).
 - Safety-net copy at `docs/plans/027-autonomy-posture-DRAFT.md` (not the triple_lock object).
 - **Approval is pending.** Phase 5 has not signed the plan.
 
@@ -56,7 +56,7 @@ Measured at `main` `980f149`, before any Work unit of Sprint `027`:
 | 2 Environment | ✅ baseline green |
 | 3 Roadmap | ✅ this file + branch |
 | 4.1–4.3 Assignment / skills / task_scope | ✅ `agent_assignment.md`, `skill_assignment.md`, `task_scope.md` |
-| 5 Approval Gate | ✅ Human OK 2026-08-25 (*"ok"*) over plan lineage `d874d7a`…`8bd62b9` |
+| 5 Approval Gate | ✅ Human OK 2026-08-25 (*"ok"*) over plan lineage `2183900`…`81d61b7` |
 | 6 Execution | ✅ Olas 0–3 complete (`task_scope` units ✅ through `D3`) |
 | 7 Quality Gate | ✅ Gate-1 PASS / Gate-2 PASS (see Phase 7 below) |
 | 8 Closeout | ✅ sealed 2026-08-25 |
@@ -76,7 +76,7 @@ Measured at `main` `980f149`, before any Work unit of Sprint `027`:
 
 | Check | Result |
 | :--- | :--- |
-| `ruff check` on sprint touchpoints (`hooks/on_init.py`, new scripts) | PASS after style commits `ffd8b71` / `2a7db71` / `97d837e` |
+| `ruff check` on sprint touchpoints (`hooks/on_init.py`, new scripts) | PASS after style commits `e91da55` / `3a4b5bb` / `8f10543` |
 | `scripts/verify_references.py` | PASS — every mechanism has an invoker |
 | `TODO`/`FIXME` in new scripts / template | Absent |
 | C1 keys (`SubagentStop`, `disableBypassPermissionsMode`, `defaultMode`) | Present |
@@ -136,14 +136,14 @@ Human confirmed (*"ok"*) retaining **`F-20260825-027`** in `memory_index.json` (
 
 | Step | Result |
 | :--- | :--- |
-| PR #55 | Sprint 027 merged to `main` (`8a71ecf`) |
+| PR #55 | Sprint 027 merged to `main` (`aa4cdd1`) |
 | `ci_gate.py` #55 | exit `0` (Analyze, CodeQL, audit) |
-| PR #56 | Ledger sealed `[4.10.0]` (`f82e8eb`) |
+| PR #56 | Ledger sealed `[4.10.0]` (`ff939e6`) |
 | `ci_gate.py` #56 | exit `0` |
 | Tag / Release | `v4.10.0` — GitHub Latest |
 | Post-merge prune | exit `0` |
 
-Anchor refreshed at close: `last_close_commit` → `f82e8eb`.
+Anchor refreshed at close: `last_close_commit` → `ff939e6`.
 
 ---
 

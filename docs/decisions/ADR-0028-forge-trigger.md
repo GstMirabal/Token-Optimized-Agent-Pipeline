@@ -30,7 +30,7 @@ Abbreviations: plan = `docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md`; D
 | Item | Fact | Source |
 | :--- | :--- | :--- |
 | Measurement | Phase 4.2 of Sprint 060 measured ladder step P3 (external discovery at `skills.sh`) as unreachable under the sandbox: `deny network-outbound skills.sh:443`, HTTP `403` | Plan D17 |
-| Change | `skills.sh` was added to `sandbox.network.allowedDomains` in `claude/settings.hooks.json` by unit O-11 (commit `ffe160b`), on the human decision of 2026-11-22 | Plan D17; the entry is present at line 92 of `claude/settings.hooks.json` (re-read for this ADR) |
+| Change | `skills.sh` was added to `sandbox.network.allowedDomains` in `claude/settings.hooks.json` by unit O-11 (commit `1a1970c`), on the human decision of 2026-11-22 | Plan D17; the entry is present at line 92 of `claude/settings.hooks.json` (re-read for this ADR) |
 | Governing ADR | `ADR-0024` governs the sandbox egress lists. Its row "3. D8" states that `allowedDomains` in the project file is not the egress control, that the user-scope list is, and that "any other domain only after it is measured" stands | `docs/decisions/ADR-0024-sandbox-egress-amendment.md` section 2.2 |
 
 ## 2. Decision
@@ -63,7 +63,7 @@ A candidate is mandatory when either condition holds:
 
 ### 2.4 `skills.sh` egress
 
-`skills.sh` is on `sandbox.network.allowedDomains` of `claude/settings.hooks.json` (unit O-11, commit `ffe160b`, human decision of 2026-11-22). The entry changes the egress list governed by `ADR-0024`; this is why `ADR-0024` carries the line `Amended by ADR-0028`.
+`skills.sh` is on `sandbox.network.allowedDomains` of `claude/settings.hooks.json` (unit O-11, commit `1a1970c`, human decision of 2026-11-22). The entry changes the egress list governed by `ADR-0024`; this is why `ADR-0024` carries the line `Amended by ADR-0028`.
 
 Limits: this ADR does not record a measurement of `skills.sh` reachability after the entry. Under `ADR-0024` section 2.2 row "1. Egress row", the project list is an allowlist that skips the approval prompt, and it is not honored where `strictAllowlist: true` is set at user scope; the user-scope list of each host is set by its human.
 

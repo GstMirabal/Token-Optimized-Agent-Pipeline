@@ -917,7 +917,7 @@ def block(reason: str) -> int:
 
     Writes `current_sprint.status = BLOCKED` and `current_sprint.blocked_reason`,
     preserving every other key. The top-level SESSION status and lock fields are
-    not touched. Never overwrites a sealed sprint's status (B-9, `71a35c3`).
+    not touched. Never overwrites a sealed sprint's status (B-9, `a1b7a99`).
 
     Args:
         reason: Why the sprint is blocked; must not be empty or whitespace.

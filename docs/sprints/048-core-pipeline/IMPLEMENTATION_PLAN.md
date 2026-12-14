@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 048 — jurisdictional-lock-reconciliation-and-047-residue
 
 **Canonical path**: `docs/sprints/048-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/048` · **Base**: `main` at `cb0b6bb`
+**Branch**: `ai-sprint/048` · **Base**: `main` at `06531f8`
 **Status**: `DRAFT` → `APPROVED` → `EXECUTING` → `CLOSED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -13,7 +13,7 @@
 
 ## Context
 
-Sprint 047 closed (`v4.30.0`, `cb0b6bb`) leaving five findings (the routed section
+Sprint 047 closed (`v4.30.0`, `06531f8`) leaving five findings (the routed section
 names six `KI-047-*` numbers, but `KI-047-2` was already absorbed into the `RA-14`
 amendment Sprint 047 itself applied and correctly carries no row) routed to a later
 program in `docs/roadmaps/core/pipeline/021-030-program-queue.md` under
@@ -35,7 +35,7 @@ fixed inside 047: `SPRINT_LOG.md:51-52` records U25 (`#loop_guard` in
 `pipeline_workflow.md`) and U26 (`#session_bound` in `rules/token_economy.md`) as
 landed. There is no anchor backlog. What remains is **checker coverage**.
 
-**Measured against the tree at `cb0b6bb`:**
+**Measured against the tree at `06531f8`:**
 
 | Fact | Command that reproduces it |
 | :--- | :--- |
@@ -99,7 +99,7 @@ decision as reasoned at the time, and its argument is unaffected — disjointnes
 ### D3 — `memory_index.json:89` must be replaced, not merely left
 
 That entry encodes the rejected framing verbatim: *"the **sanctioned exception** is
-the code file plus its one test together (Sprint 043 `96e3303` precedent)"*. After
+the code file plus its one test together (Sprint 043 `b6b1d54` precedent)"*. After
 U1 there is no exception to sanction, so the entry becomes false and would re-teach
 the discarded model to the next fresh-context agent. `agents.md §4
 definitive_amnesia` / `extract_workflow.md redundant_ki_purge` require its removal.
@@ -157,20 +157,20 @@ under it.
 
 | # | File | Operation | Risk | Assignee (proposed) | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| U1 | `agents.md` | modify — restate `§2 Isolation jurisdictional_lock` as its invariant (exactly one file as structural subject; subject is the unit of isolation, not a count of files in a commit; caps concurrent claim scope, not lifetime touches) | high | `rule_validator` | ✅ `9be872d` |
-| U2 | `docs/standards/templates/IMPLEMENTATION_PLAN_TEMPLATE.md` | modify — `## Work` gloss drops "touching", names the structural subject, and requires a `fix(`-typed unit to name its paired test in the same row (`KI-047-1`) | medium | `rule_validator` | ✅ `e4afc40` |
-| U3 | `workflows/pipeline_workflow.md` | modify — Phase 6 Done-criterion reads "one structural subject per commit"; a mandatory companion is not a second subject | medium | `rule_validator` | ✅ `aaefdfd` |
-| U4 | `agents/implementer_agent.md` | modify — frontmatter `description` (line 3) and `write_scope` (line 20) both restated to "one structural subject per task" | low | `rule_validator` | ✅ `ea33343` |
-| U5 | `rules/code_craft.md` | modify — §2 line 21 reads "bounds **which file** a subagent claims as its subject" | low | `rule_validator` | ✅ `81345d8` |
-| U6 | `memory_index.json` | modify — replace the superseded entry at line 89 encoding the void "sanctioned exception" framing (`redundant_ki_purge`) | low | `governance_learner` | ✅ `8037213` |
-| U7 | `agents/rule_validator.md` | modify — line 19 Model/Effort shape aligned to `check_task_scope.py:38` `MODEL_FROM_SPRINT = 28` under every harness (`D6`) | low | `rule_validator` | ✅ `f818ff0` |
-| U8 | `scripts/verify_references.py` (subject) **+ paired test** `tests/test_verify_references.py` | modify — **landed scope, corrected at Gate 1 remediation**: only `check_invoked_by_anchors` (the anchor-resolution half of check (d), line ~390) was extended to `skills/*/scripts/*.py` and `tests/*.py`; `check_invocation_coverage` (the sibling half, lines 234-236) was deliberately left at its original three trees. Extending both surfaced 59 findings, over Abort criterion 2's 10-item threshold; a human mid-execution decision scoped the unit down to the anchor-resolution half alone (0 new findings), leaving the coverage-half question for a dedicated future sweep (`KI-047-3`) | high | `implementer_agent` | ✅ `ffcb874` |
+| U1 | `agents.md` | modify — restate `§2 Isolation jurisdictional_lock` as its invariant (exactly one file as structural subject; subject is the unit of isolation, not a count of files in a commit; caps concurrent claim scope, not lifetime touches) | high | `rule_validator` | ✅ `941aa4f` |
+| U2 | `docs/standards/templates/IMPLEMENTATION_PLAN_TEMPLATE.md` | modify — `## Work` gloss drops "touching", names the structural subject, and requires a `fix(`-typed unit to name its paired test in the same row (`KI-047-1`) | medium | `rule_validator` | ✅ `0288717` |
+| U3 | `workflows/pipeline_workflow.md` | modify — Phase 6 Done-criterion reads "one structural subject per commit"; a mandatory companion is not a second subject | medium | `rule_validator` | ✅ `e898574` |
+| U4 | `agents/implementer_agent.md` | modify — frontmatter `description` (line 3) and `write_scope` (line 20) both restated to "one structural subject per task" | low | `rule_validator` | ✅ `d608b3e` |
+| U5 | `rules/code_craft.md` | modify — §2 line 21 reads "bounds **which file** a subagent claims as its subject" | low | `rule_validator` | ✅ `aa772cb` |
+| U6 | `memory_index.json` | modify — replace the superseded entry at line 89 encoding the void "sanctioned exception" framing (`redundant_ki_purge`) | low | `governance_learner` | ✅ `e5483c7` |
+| U7 | `agents/rule_validator.md` | modify — line 19 Model/Effort shape aligned to `check_task_scope.py:38` `MODEL_FROM_SPRINT = 28` under every harness (`D6`) | low | `rule_validator` | ✅ `9977ba1` |
+| U8 | `scripts/verify_references.py` (subject) **+ paired test** `tests/test_verify_references.py` | modify — **landed scope, corrected at Gate 1 remediation**: only `check_invoked_by_anchors` (the anchor-resolution half of check (d), line ~390) was extended to `skills/*/scripts/*.py` and `tests/*.py`; `check_invocation_coverage` (the sibling half, lines 234-236) was deliberately left at its original three trees. Extending both surfaced 59 findings, over Abort criterion 2's 10-item threshold; a human mid-execution decision scoped the unit down to the anchor-resolution half alone (0 new findings), leaving the coverage-half question for a dedicated future sweep (`KI-047-3`) | high | `implementer_agent` | ✅ `ffd4dbb` |
 | U9 | *contingency* — files named by U8's first run | modify — repair `invoked_by:#anchor` defects surfaced in newly covered trees; one commit per subject. **Abort if more than 10 defects surface** (see Abort criterion 2) | medium | `implementer_agent` | n/a — not triggered (0 fallout) |
-| U10 | `scripts/map_workflows.py` | modify — hoist the two trailing legend blocks (lines 266, 282) to module-level constants so `build()` is at or under 50 lines; output must be byte-identical (`KI-047-4`) | medium | `implementer_agent` | ✅ `f1c323b` |
-| U11 | `tests/test_mode.py` | modify — remove the unused `# noqa: E402` at line 30 after measuring with `ruff` (`KI-047-5a`) | low | `implementer_agent` | ✅ `a9ab722` |
-| U12 | `workflows/repository_hardening_workflow.md` | modify — restore Phase 4's "before any history decision" ordering constraint as a one-line note under the table, lost in the `S045-19` reshape (`KI-047-5b`) | low | `rule_validator` | ✅ `73ef5df` |
-| U13 | `tests/test_session_start.py` | modify — add `monkeypatch.setattr(session_start, "is_nucleus", lambda: True)` to `test_main_exits_zero_and_respects_line_cap` (`KI-047-6`) | low | `implementer_agent` | ✅ `b80063c` |
-| U14 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — "Six findings" to five with `KI-047-2` recorded as absorbed into `RA-14`; rewrite `KI-047-3`'s stale premise; mark the bucket applied | low | `orchestrator` | ✅ `c6b61d1` |
+| U10 | `scripts/map_workflows.py` | modify — hoist the two trailing legend blocks (lines 266, 282) to module-level constants so `build()` is at or under 50 lines; output must be byte-identical (`KI-047-4`) | medium | `implementer_agent` | ✅ `07bf37f` |
+| U11 | `tests/test_mode.py` | modify — remove the unused `# noqa: E402` at line 30 after measuring with `ruff` (`KI-047-5a`) | low | `implementer_agent` | ✅ `62867bc` |
+| U12 | `workflows/repository_hardening_workflow.md` | modify — restore Phase 4's "before any history decision" ordering constraint as a one-line note under the table, lost in the `S045-19` reshape (`KI-047-5b`) | low | `rule_validator` | ✅ `51e7fb1` |
+| U13 | `tests/test_session_start.py` | modify — add `monkeypatch.setattr(session_start, "is_nucleus", lambda: True)` to `test_main_exits_zero_and_respects_line_cap` (`KI-047-6`) | low | `implementer_agent` | ✅ `dfa1196` |
+| U14 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — "Six findings" to five with `KI-047-2` recorded as absorbed into `RA-14`; rewrite `KI-047-3`'s stale premise; mark the bucket applied | low | `orchestrator` | ✅ `b58ddd7` |
 
 **Ordering**: U1 before U2-U6 (they cite the restated rule). U1 before U8 (`D4`).
 U8 before U9. U10-U14 independent.
@@ -321,7 +321,7 @@ Stop and revert if any of these is observed:
 | :--- | :--- |
 | **Approved by** | GstMirabal (`gst.mirabal@gmail.com`) — Phase 5, attended, not in a `/loop` |
 | **Date** | 2026-09-17 |
-| **Plan commit at approval** | `1bde7d9` |
+| **Plan commit at approval** | `47dfd67` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

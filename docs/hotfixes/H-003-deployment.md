@@ -19,7 +19,7 @@ Two independent protocol holes; neither is a squash-blindness bug in `git cherry
 | # | Mechanism | Evidence |
 | :--- | :--- | :--- |
 | 1 | `deployment_workflow.md` Phase 4 named only `release_tagging` (`git tag -a`). No step created a GitHub Release. | `[4.3.0]` backfilled Releases once; Latest never moved. `gh release list` showed Latest `v4.3.0` while `git tag` listed `v4.9.1`. |
-| 2 | `close_workflow.md` 5.5 `local_prune` runs **before** `gh pr merge --squash`. Deployment never re-invoked prune. `prune` also only deleted the local ref (`git branch -D` + `git remote prune origin`), which cannot delete a live origin head. | `git cherry main hotfix/H-002` prints `- f52a60a` (integrated). `gh api … --jq .delete_branch_on_merge` is `false`. |
+| 2 | `close_workflow.md` 5.5 `local_prune` runs **before** `gh pr merge --squash`. Deployment never re-invoked prune. `prune` also only deleted the local ref (`git branch -D` + `git remote prune origin`), which cannot delete a live origin head. | `git cherry main hotfix/H-002` prints `- f3b64c0` (integrated). `gh api … --jq .delete_branch_on_merge` is `false`. |
 
 A branch named `fix/…` was opened for this work and abandoned: RA-03 requires `hotfix/H-00N` and `docs/hotfixes/`.
 

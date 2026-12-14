@@ -1,6 +1,6 @@
 # Sprint Log — 040 (`core-pipeline` / cursor-bridge-incremental)
 
-**Branch**: `ai-sprint/040` from `main` at `8268fc1` (`v4.22.0`)
+**Branch**: `ai-sprint/040` from `main` at `474989f` (`v4.22.0`)
 **Status**: **SESSION LOCKED** — Sprint 040 closed 2026-08-27; continuing `/agents:deployment`
 **Session**: `20260827T140724Z-10725` · tool `cursor` · `delegation_mode: sequential`
 
@@ -8,9 +8,9 @@
 
 ## Phase 0 — Anchor and drift check
 
-- `/agents:start` 2026-08-27: drift exit `0` (HEAD = sealed close `8268fc1`).
+- `/agents:start` 2026-08-27: drift exit `0` (HEAD = sealed close `474989f`).
   Claim OK. Upstream Still-open **0**.
-- Bridge advisory: lock `147868f` ≠ HEAD; `commands_stale` True; sandbox
+- Bridge advisory: lock `61c4ca3` ≠ HEAD; `commands_stale` True; sandbox
   denies `rmtree` on `.cursor/` (in-scope for this sprint).
 - Prior deploy: **039** (`v4.22.0`, PR #71). Program Next was unnamed until 040.
 
@@ -33,8 +33,8 @@
 
 ## Phase 3 — Roadmap extraction
 
-- Branch `ai-sprint/040` created from `main` @ `8268fc1` (`RA-12`).
-- Plan + Phase 4 artifacts committed `bba34a9` before Phase 5 (`triple_lock` lock 1).
+- Branch `ai-sprint/040` created from `main` @ `474989f` (`RA-12`).
+- Plan + Phase 4 artifacts committed `2968d1c` before Phase 5 (`triple_lock` lock 1).
 
 ## Phase 4 — Assignment
 
@@ -46,7 +46,7 @@
 ## Phase 5 — Approval Gate
 
 - Human OK 2026-08-27 («ok»). Lock 1:
-  `docs/sprints/040-core-pipeline/IMPLEMENTATION_PLAN.md` at `bba34a9`.
+  `docs/sprints/040-core-pipeline/IMPLEMENTATION_PLAN.md` at `2968d1c`.
   `audit_plan.py` exit 0 re-confirmed.
 
 ## Phase 6 — Execution
@@ -55,15 +55,15 @@ All **10** Work units landed on `ai-sprint/040`. DAG honored.
 
 | Unit | Commit |
 | :--- | :--- |
-| I1 | `309ccbd` |
-| I2 | `5a93c99` |
-| S1 | `4f29a8b` |
-| S2 | `7c3f52a` |
-| W1 | `9c3a080` |
-| D1 | `c233d9e` |
-| R1 | `7b670ef` |
-| R2 | `3ba1d1d` |
-| P1 | `f127e6d` |
+| I1 | `44e67d1` |
+| I2 | `fac87e6` |
+| S1 | `7809fc5` |
+| S2 | `c560a56` |
+| W1 | `bc218b8` |
+| D1 | `1017f71` |
+| R1 | `d7ca670` |
+| R2 | `870f4f4` |
+| P1 | `3e6942e` |
 
 Mechanical `Task` at map model hit usage limit; I2/S2/R2/P1 executed in-session
 under Cursor sequential (039 posture).

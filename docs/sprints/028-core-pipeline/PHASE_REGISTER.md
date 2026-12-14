@@ -4,13 +4,13 @@ What `close_workflow.md` Phase 2.6 `double_gate_evidence` reads: **did this phas
 
 | Phase | Artifact it must leave | Status |
 | :--- | :--- | :--- |
-| 1 · Planning | `IMPLEMENTATION_PLAN.md` | ✅ this directory (approved at `e52e2b6`) |
+| 1 · Planning | `IMPLEMENTATION_PLAN.md` | ✅ this directory (approved at `409247e`) |
 | 2 · Environment | `venv_skillopt/` present | ✅ verified (500 pytest at baseline) |
-| 3 · Roadmap Drafting | branch `ai-sprint/028` + this sprint dir | ✅ `RA-12` from `main` `0a175a2` |
+| 3 · Roadmap Drafting | branch `ai-sprint/028` + this sprint dir | ✅ `RA-12` from `main` `022e86f` |
 | 4.1 · Agent Assignment | `agent_assignment.md` | ✅ this directory |
 | 4.2 · Skill Assignment | `skill_assignment.md` | ✅ this directory |
 | 4.3 · Rule Audit | `task_scope.md` | ✅ this directory (Model/Effort columns) |
-| 5 · Approval Gate | Human authorisation | ✅ 2026-08-25 (*"si"*) over plan at `e52e2b6` |
+| 5 · Approval Gate | Human authorisation | ✅ 2026-08-25 (*"si"*) over plan at `409247e` |
 | 6 · Execution | Units A1–D3 | ✅ on `ai-sprint/028` (`task_scope` SHAs) |
 | 7 · Quality Gate | G1.q / G1.t in `SPRINT_LOG.md` | ✅ PASS / PASS |
 | 8 · Closeout | `CHANGELOG.md` `[Unreleased]`, roadmap, `graph_stats.json`, this register | ✅ this close |

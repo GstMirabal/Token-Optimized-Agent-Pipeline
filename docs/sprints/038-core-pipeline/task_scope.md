@@ -1,6 +1,6 @@
 # Task Scope — Sprint 038 (`core-pipeline` / family-trial)
 
-**Branch**: `ai-sprint/038` · **Base**: `main` at `171531a` (`v4.20.0` + reconcile)
+**Branch**: `ai-sprint/038` · **Base**: `main` at `39afbbe` (`v4.20.0` + reconcile)
 **Plan**: `docs/sprints/038-core-pipeline/IMPLEMENTATION_PLAN.md`
 **Phase**: 4.3 (Rule Audit) — after `agent_assignment.md` (4.1) and
 `skill_assignment.md` (4.2).
@@ -75,17 +75,17 @@ remains accountable owner (`tier_ownership`) without `Write`/`Edit`.
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| C1 | `config/model_tiers.json` | modify | medium | `implementer_agent` | `glm-5.2` | `high` | ✅ `0d69f0c` |
-| T1 | `tests/test_session_start.py` | modify | medium | `implementer_agent` | `composer-2.5` | `N/A` | ✅ `ade6fb0` |
-| M1 | `scripts/session_start.py` | modify | high | `implementer_agent` | `glm-5.2` | `high` | ✅ `238ff4a` |
-| D1 | `docs/guides/MODEL_TIER_TRIAL_GUIDE.md` | modify | low | `doc_orchestrator` | `glm-5.2` | `high` | ✅ `00f9687` |
-| D2 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | `glm-5.2` | `high` | ✅ `c815135` |
+| C1 | `config/model_tiers.json` | modify | medium | `implementer_agent` | `glm-5.2` | `high` | ✅ `27ca558` |
+| T1 | `tests/test_session_start.py` | modify | medium | `implementer_agent` | `composer-2.5` | `N/A` | ✅ `275020f` |
+| M1 | `scripts/session_start.py` | modify | high | `implementer_agent` | `glm-5.2` | `high` | ✅ `a883cd9` |
+| D1 | `docs/guides/MODEL_TIER_TRIAL_GUIDE.md` | modify | low | `doc_orchestrator` | `glm-5.2` | `high` | ✅ `9c2ba7f` |
+| D2 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | `glm-5.2` | `high` | ✅ `c638569` |
 
 ## Work — Track R
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| R1 | `docs/sprints/038-core-pipeline/GATE_REPLAY.md` | create | medium | `orchestrator` | `claude-opus-5` | `max` | ✅ `2a0165f` |
+| R1 | `docs/sprints/038-core-pipeline/GATE_REPLAY.md` | create | medium | `orchestrator` | `claude-opus-5` | `max` | ✅ `b265ac3` |
 
 ---
 

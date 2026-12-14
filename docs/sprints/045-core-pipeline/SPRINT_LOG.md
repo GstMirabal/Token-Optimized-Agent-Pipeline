@@ -16,10 +16,10 @@
 
 ## 🏁 Sprint Progression
 
-- [x] **Objective 1**: `NUCLEUS_RULESET_AUDIT_REPORT-045.md` — `agents.md` §0–§8 + RA-01..RA-18 + 11 `rules/*.md` classified (38 norms: 22 VIGENTE / 14 MEJORAR register rows = 9 distinct findings / 2 OBSOLETA). Commit `faa2a7c`; counts corrected after Gate 2 (T2).
-- [x] **Objective 2**: `NUCLEUS_WORKFLOW_AUDIT_REPORT-045.md` — 12 `workflows/*.md` classified (6 VIGENTE / 6 MEJORAR / 0 OBSOLETA; 7 dead references). Commit `543325d`.
-- [x] **Objective 3**: `NUCLEUS_MECHANISM_AUDIT_REPORT-045.md` — `RA-16`/`RA-11`/`RA-17` + Three-File coverage over `scripts/`/`hooks/`/`skills/` (79 mechanisms: 75 VIGENTE / 8 MEJORAR / 0 OBSOLETA). Commit `bffbb47`.
-- [x] **Objective 4**: `NUCLEUS_AUDIT_SYNTHESIS-045.md` — ranked register (`S045-01`..`S045-29` actionable, all `routing_class: nucleus`), drafted amendment per row, execution buckets (046 = 18, 047 = 10, defer = 1). Commit `2dc9048`.
+- [x] **Objective 1**: `NUCLEUS_RULESET_AUDIT_REPORT-045.md` — `agents.md` §0–§8 + RA-01..RA-18 + 11 `rules/*.md` classified (38 norms: 22 VIGENTE / 14 MEJORAR register rows = 9 distinct findings / 2 OBSOLETA). Commit `fd43d7b`; counts corrected after Gate 2 (T2).
+- [x] **Objective 2**: `NUCLEUS_WORKFLOW_AUDIT_REPORT-045.md` — 12 `workflows/*.md` classified (6 VIGENTE / 6 MEJORAR / 0 OBSOLETA; 7 dead references). Commit `62b0507`.
+- [x] **Objective 3**: `NUCLEUS_MECHANISM_AUDIT_REPORT-045.md` — `RA-16`/`RA-11`/`RA-17` + Three-File coverage over `scripts/`/`hooks/`/`skills/` (79 mechanisms: 75 VIGENTE / 8 MEJORAR / 0 OBSOLETA). Commit `62982d6`.
+- [x] **Objective 4**: `NUCLEUS_AUDIT_SYNTHESIS-045.md` — ranked register (`S045-01`..`S045-29` actionable, all `routing_class: nucleus`), drafted amendment per row, execution buckets (046 = 18, 047 = 10, defer = 1). Commit `86da275`.
 
 ---
 
@@ -48,7 +48,7 @@
 | Gate | Round | Verdict | Class | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | QA Agent (Gate 1) | 1 | RECORD | testifying | Structural pass — no edits outside `docs/audits/*-045.md` + `docs/sprints/045-core-pipeline/`; `make verify` and `verify_references.py` exit 0; coverage verified 38/38 (9 sections, 18/18 RA, 11/11 rules). Recorded, not bounced: `react-quality-auditor` nonexistent (real: `skills/js-standardizer`, refs `:43,:48`) — R1; `config/invocation_exceptions.json` holds 11 entries not 12 — R2; plan Verification row `:183` malformed, returned 0 vs `≥41` — R3; `SPRINT_LOG.md` metadata was Spanish — R4. All four fixed in-phase before Gate 2. |
-| Tester Agent (Gate 2) | 1 | RECORD | testifying | Zero regression: `pytest tests/ -q` 701 passed (identical to baseline `e0189a3`), `test_installer.sh` 4/4, tree unmodified outside the sprint's own files, `verify_references.py` exit 0; diff vs `e0189a3` confined to `docs/audits/*-045.md` + `docs/sprints/045-core-pipeline/` (`D1` honoured); plan Verification 10/11 green (S045 rows 30 ≥29, ruleset classifications ≥38, RA coverage 18/18); Gate 1 R1–R4 confirmed landed; 5/5 evidence claims reproduce. Recorded, not bounced (`RA-17`): (T1) `make verify` exited 2 only because this Gate-2 cell held `_(pending)_` — `check_gate_log.py` rejects it as unknown vocabulary; clears once this verdict is transcribed (done here). (T2) `NUCLEUS_RULESET_AUDIT_REPORT-045.md` headline said 27 VIGENTE / 9 MEJORAR against a register of 22 / 14 / 2 — corrected in the report, synthesis and this log under `RA-14`. |
+| Tester Agent (Gate 2) | 1 | RECORD | testifying | Zero regression: `pytest tests/ -q` 701 passed (identical to baseline `a63c99e`), `test_installer.sh` 4/4, tree unmodified outside the sprint's own files, `verify_references.py` exit 0; diff vs `a63c99e` confined to `docs/audits/*-045.md` + `docs/sprints/045-core-pipeline/` (`D1` honoured); plan Verification 10/11 green (S045 rows 30 ≥29, ruleset classifications ≥38, RA coverage 18/18); Gate 1 R1–R4 confirmed landed; 5/5 evidence claims reproduce. Recorded, not bounced (`RA-17`): (T1) `make verify` exited 2 only because this Gate-2 cell held `_(pending)_` — `check_gate_log.py` rejects it as unknown vocabulary; clears once this verdict is transcribed (done here). (T2) `NUCLEUS_RULESET_AUDIT_REPORT-045.md` headline said 27 VIGENTE / 9 MEJORAR against a register of 22 / 14 / 2 — corrected in the report, synthesis and this log under `RA-14`. |
 
 ---
 

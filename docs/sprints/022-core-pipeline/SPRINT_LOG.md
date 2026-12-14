@@ -12,7 +12,7 @@
 | **Active Layer** | `core` / `pipeline` |
 | **Strategic Goal** | Role class decides model, and two gates keep the map true |
 | **Intelligence State** | `CERTIFIED` — `make verify` green, 161 tests |
-| **Base** | `main` at `2d5f056` (`v4.6.0`) |
+| **Base** | `main` at `a2a9e79` (`v4.6.0`) |
 
 ---
 

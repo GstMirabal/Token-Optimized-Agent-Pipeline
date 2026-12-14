@@ -17,8 +17,8 @@ from _repro_grammar import (
 )
 
 ACCEPTED = [
-    ("Repro: tests/test_on_commit.py::test_x — fails at 46d07cf",
-     ReproClaim("test", "tests/test_on_commit.py", "test_x", "46d07cf")),
+    ("Repro: tests/test_on_commit.py::test_x — fails at 948e91e",
+     ReproClaim("test", "tests/test_on_commit.py", "test_x", "948e91e")),
     ("Repro: tests/test_on_commit.py -- fails at 46d07cf0a1b2c3d4e5f60718293a4b5c6d7e8f90",
      ReproClaim("test", "tests/test_on_commit.py", "", "46d07cf0a1b2c3d4e5f60718293a4b5c6d7e8f90")),
     ("Repro: tests/test_on_commit.py — fails at abc1234",

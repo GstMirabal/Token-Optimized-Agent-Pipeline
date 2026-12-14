@@ -1,7 +1,7 @@
 # Task Scope — Sprint 030 (`token-economy-enforcement`)
 
-**Branch**: `ai-sprint/030` · **Base**: `main` at `65dbaaf`
-**Plan**: `docs/sprints/030-core-pipeline/IMPLEMENTATION_PLAN.md` (committed `9d5ce94`)
+**Branch**: `ai-sprint/030` · **Base**: `main` at `6efda96`
+**Plan**: `docs/sprints/030-core-pipeline/IMPLEMENTATION_PLAN.md` (committed `b14c72e`)
 **Phase**: 4.3 (Rule Audit) — after `agent_assignment.md` (4.1) and
 `skill_assignment.md` (4.2).
 
@@ -70,51 +70,51 @@ profiles use `grok-4.6` / `high`. Gate-tier rows use log-from-disk / N/A.
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| A0 | `tests/test_token_saver_auditor.py` | create | medium | `devops_agent` — deviation (tests/) | `composer-2.5` | N/A | ✅ `f794b19` |
-| T0 | `tests/test_check_task_scope.py` | create | medium | `devops_agent` — deviation (tests/) | `composer-2.5` | N/A | ✅ `f794b19` |
-| C0 | `tests/test_session_protocol.py` | modify | medium | `devops_agent` — deviation (tests/) | `composer-2.5` | N/A | ✅ `f794b19` |
+| A0 | `tests/test_token_saver_auditor.py` | create | medium | `devops_agent` — deviation (tests/) | `composer-2.5` | N/A | ✅ `3886ae3` |
+| T0 | `tests/test_check_task_scope.py` | create | medium | `devops_agent` — deviation (tests/) | `composer-2.5` | N/A | ✅ `3886ae3` |
+| C0 | `tests/test_session_protocol.py` | modify | medium | `devops_agent` — deviation (tests/) | `composer-2.5` | N/A | ✅ `3886ae3` |
 
 ## Ola 1 — Auditor
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| A1 | `skills/token-saver-auditor/scripts/__init__.py` | create | low | `skill_architect` | `grok-4.6` | `high` | ✅ `f794b19` |
-| A2 | `skills/token-saver-auditor/scripts/audit_plan.py` | create | high | `devops_agent` — escalated (mechanical → author; see Declared escalations) | `grok-4.6` | `high` | ✅ `f794b19` |
-| A3 | `skills/token-saver-auditor/SKILL.md` | modify | medium | `token_economy_agent` | `grok-4.6` | `high` | ✅ `f794b19` |
-| A4 | `skills/token-saver-auditor/README.md` | modify | low | `skill_architect` | `grok-4.6` | `high` | ✅ `f794b19` |
+| A1 | `skills/token-saver-auditor/scripts/__init__.py` | create | low | `skill_architect` | `grok-4.6` | `high` | ✅ `3886ae3` |
+| A2 | `skills/token-saver-auditor/scripts/audit_plan.py` | create | high | `devops_agent` — escalated (mechanical → author; see Declared escalations) | `grok-4.6` | `high` | ✅ `3886ae3` |
+| A3 | `skills/token-saver-auditor/SKILL.md` | modify | medium | `token_economy_agent` | `grok-4.6` | `high` | ✅ `3886ae3` |
+| A4 | `skills/token-saver-auditor/README.md` | modify | low | `skill_architect` | `grok-4.6` | `high` | ✅ `3886ae3` |
 
 ## Ola 2 — Consumo
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| C1 | `scripts/session_cost.py` | modify | high | `devops_agent` — escalated (mechanical → author; see Declared escalations) | `grok-4.6` | `high` | ✅ `f794b19` |
-| C2 | `scripts/session_probe.py` | modify | high | `devops_agent` — escalated (mechanical → author; see Declared escalations) | `grok-4.6` | `high` | ✅ `f794b19` |
-| C3 | `config/rule_triggers.json` | modify | medium | `devops_agent` | `composer-2.5` | N/A | ✅ `f794b19` |
-| C4 | `rules/token_economy.md` | modify | medium | `token_economy_agent` | `grok-4.6` | `high` | ✅ `f794b19` |
-| C5 | `docs/standards/templates/IMPLEMENTATION_PLAN_TEMPLATE.md` | modify | medium | `governance_learner` | `grok-4.6` | `high` | ✅ `f794b19` |
-| C6 | `agents.md` | modify | high | `governance_learner` | `grok-4.6` | `high` | ✅ `f794b19` |
+| C1 | `scripts/session_cost.py` | modify | high | `devops_agent` — escalated (mechanical → author; see Declared escalations) | `grok-4.6` | `high` | ✅ `3886ae3` |
+| C2 | `scripts/session_probe.py` | modify | high | `devops_agent` — escalated (mechanical → author; see Declared escalations) | `grok-4.6` | `high` | ✅ `3886ae3` |
+| C3 | `config/rule_triggers.json` | modify | medium | `devops_agent` | `composer-2.5` | N/A | ✅ `3886ae3` |
+| C4 | `rules/token_economy.md` | modify | medium | `token_economy_agent` | `grok-4.6` | `high` | ✅ `3886ae3` |
+| C5 | `docs/standards/templates/IMPLEMENTATION_PLAN_TEMPLATE.md` | modify | medium | `governance_learner` | `grok-4.6` | `high` | ✅ `3886ae3` |
+| C6 | `agents.md` | modify | high | `governance_learner` | `grok-4.6` | `high` | ✅ `3886ae3` |
 
 ## Ola 3 — F-026-A2
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| F1 | `scripts/check_task_scope.py` | create | high | `devops_agent` — escalated (mechanical → author; see Declared escalations) | `grok-4.6` | `high` | ✅ `f794b19` |
-| F2 | `agents/rule_validator.md` | modify | medium | `rule_validator` | `grok-4.6` | `high` | ✅ `f794b19` |
-| F3 | `agents/token_economy_agent.md` | modify | medium | `token_economy_agent` | `grok-4.6` | `high` | ✅ `f794b19` |
-| F4 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `governance_learner` | `grok-4.6` | `high` | ✅ `f794b19` |
+| F1 | `scripts/check_task_scope.py` | create | high | `devops_agent` — escalated (mechanical → author; see Declared escalations) | `grok-4.6` | `high` | ✅ `3886ae3` |
+| F2 | `agents/rule_validator.md` | modify | medium | `rule_validator` | `grok-4.6` | `high` | ✅ `3886ae3` |
+| F3 | `agents/token_economy_agent.md` | modify | medium | `token_economy_agent` | `grok-4.6` | `high` | ✅ `3886ae3` |
+| F4 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `governance_learner` | `grok-4.6` | `high` | ✅ `3886ae3` |
 
 ## Ola 4 — Invocadores
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| I1 | `workflows/pipeline_workflow.md` | modify | medium | `orchestrator` | `grok-4.6` | `high` | ✅ `f794b19` |
-| I2 | `workflows/close_workflow.md` | modify | medium | `orchestrator` | `grok-4.6` | `high` | ✅ `f794b19` |
-| I3 | `Makefile` | modify | medium | `devops_agent` | `composer-2.5` | N/A | ✅ `f794b19` |
+| I1 | `workflows/pipeline_workflow.md` | modify | medium | `orchestrator` | `grok-4.6` | `high` | ✅ `3886ae3` |
+| I2 | `workflows/close_workflow.md` | modify | medium | `orchestrator` | `grok-4.6` | `high` | ✅ `3886ae3` |
+| I3 | `Makefile` | modify | medium | `devops_agent` | `composer-2.5` | N/A | ✅ `3886ae3` |
 
 ## Ola 5 — Protocolo y ledger
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| E1 | `docs/guides/MODEL_TIER_TRIAL_GUIDE.md` | create | low | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `f794b19` |
-| E2 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `orchestrator` | `grok-4.6` | `high` | ✅ `f794b19` |
-| L1 | `CHANGELOG.md` | modify | low | `principal_agent` | log from disk | N/A | ✅ `f794b19` |
+| E1 | `docs/guides/MODEL_TIER_TRIAL_GUIDE.md` | create | low | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `3886ae3` |
+| E2 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `orchestrator` | `grok-4.6` | `high` | ✅ `3886ae3` |
+| L1 | `CHANGELOG.md` | modify | low | `principal_agent` | log from disk | N/A | ✅ `3886ae3` |

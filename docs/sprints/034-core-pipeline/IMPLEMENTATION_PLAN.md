@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 034 — close, graph, gates, Cursor agents
 
 **Canonical path**: `docs/sprints/034-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/034` (existe; Lock 1 del plan está comiteado) · **Base**: `main` en `76ae9b3` (`v4.16.0`)
+**Branch**: `ai-sprint/034` (existe; Lock 1 del plan está comiteado) · **Base**: `main` en `298a6be` (`v4.16.0`)
 **Status**: `CLOSED` — SESSION LOCKED 2026-08-26. DAG `A → B → P → I → K → J → N` entregado. Same-turn `/agents:deployment` (no «awaiting»).
 
 > Redactado en Phase 1 (Planning) por `principal_agent`. Español permitido aquí
@@ -102,7 +102,7 @@ Reproducir cada fila antes de tratarla como vigente en una sesión posterior.
 | Afirmación | Resultado | Reproducir |
 | :--- | :--- | :--- |
 | Close no ejecuta deploy solo | Instrucción + escape hatch; logs 031–033 dicen «awaiting `/agents:deployment`» | `rg -n 'awaiting.*deployment' docs/sprints/03{1,2,3}-core-pipeline/SPRINT_LOG.md` |
-| Grafo «behind» tras close | El probe usa **mtime vs `git log %ct`**, ignora `built_at_commit`. Grafo `adbe0b8`; HEAD `76ae9b3` | `python3 scripts/session_probe.py`; `python3 -c "import json; print(json.load(open('graphify-out/graph.json')).get('built_at_commit'))"` |
+| Grafo «behind» tras close | El probe usa **mtime vs `git log %ct`**, ignora `built_at_commit`. Grafo `d62b83b`; HEAD `298a6be` | `python3 scripts/session_probe.py`; `python3 -c "import json; print(json.load(open('graphify-out/graph.json')).get('built_at_commit'))"` |
 | `/start` es caro en tokens | `workflows/start_workflow.md` ≈ **18 794 B**, 32 líneas, línea máx. ≈ 2 569 | `wc -c workflows/start_workflow.md` |
 | Chat ≠ mapa | Chat aplicado fue `grok-4.6`; mapa `cursor.author` = `grok-4.5` / `high`; `cursor.gate.model` = `null`; mechanical = `composer-2.5` | `make cursor-tiers`; `python3 -c "import json; t=json.load(open('config/model_tiers.json'))['tiers']; print(t['author']['cursor'], t['mechanical']['cursor'], t['gate']['cursor'])"` |
 | Tamaño del catálogo | **35** modelos agent-capable tras hard filters | `make cursor-tiers` |
@@ -117,7 +117,7 @@ Reproducir cada fila antes de tratarla como vigente en una sesión posterior.
 | **El medidor está ciego al chat** | La sesión corre en Claude Opus 5 y la herramienta reporta `grok-4.6`: lee `applicationOpenModelAppliedConfig`, que un override por chat no escribe | `python3 scripts/audit_cursor_models.py \| head -3` |
 | **Los gate rounds YA son parseables** | `SPRINT_LOG.md` de 033 lleva tabla `\| Gate \| Round \| Verdict \| Class \| Notes \|`, y `check_gate_log.py` ya tiene el parser (`gate_tables`) | `rg -n 'Gate .*Round .*Verdict' docs/sprints/033-core-pipeline/SPRINT_LOG.md` |
 | **`task_scope.md` es versionado y lleva Model/Effort** | 033 tiene `task_scope.md` en el directorio de sprint con cabecera `# \| File \| Operation \| Risk \| Assignee \| Model \| Effort \| Status`; `check_task_scope.py` ya la parsea | `rg -n 'Model .*Effort' docs/sprints/033-core-pipeline/task_scope.md` |
-| **`check_role_artifact.py` aprueba un directorio vacío** | **Histórico (pre-K1, 2026-08-25).** Tras `9e8c0d3`: `--role rule_validator` sobre dir vacío → exit `2` (`missing: task_scope.md`) | `python3 scripts/check_role_artifact.py --role rule_validator --sprint-dir <dir-vacío>` |
+| **`check_role_artifact.py` aprueba un directorio vacío** | **Histórico (pre-K1, 2026-08-25).** Tras `2a1e20d`: `--role rule_validator` sobre dir vacío → exit `2` (`missing: task_scope.md`) | `python3 scripts/check_role_artifact.py --role rule_validator --sprint-dir <dir-vacío>` |
 | **Ningún rol de gate deja artefacto requerido** | **Histórico (pre-K2).** `gate_evidence` está en `config/artifact_registry.json`; QA/Tester sin fila de gate en `SPRINT_LOG.md` → exit `2` | `python3 -c "import json; print(json.load(open('config/artifact_registry.json')).get('gate_evidence'))"` |
 | **El único invocador automático es ciego en Cursor** | `check_role_artifact.py --from-hook` cuelga de `SubagentStop` en `claude/settings.hooks.json:115`, y `start_workflow.md:27` dice literalmente «**Cursor does not read that file**» | `rg -n 'check_role_artifact' claude/settings.hooks.json workflows/start_workflow.md` |
 | **Era Cursor = sprints 026–033** | Los ocho `SPRINT_LOG.md` declaran `session_tool: cursor` y `delegation_mode: sequential`. 026 es la Puerta de Migración (`M1`–`M7` PASSED) | `rg -l 'delegation_mode: sequential' docs/sprints/02{6,7,8,9}-core-pipeline/SPRINT_LOG.md docs/sprints/03{0,1,2,3}-core-pipeline/SPRINT_LOG.md` |
@@ -857,8 +857,8 @@ Los assignees son rulesets bajo `delegation_mode: sequential`.
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| A1 | `commands/close.md` | modify | medium | `orchestrator` | ✅ `c15b4f5` |
-| A2 | `workflows/close_workflow.md` | modify | high | `orchestrator` | ✅ `611da90` |
+| A1 | `commands/close.md` | modify | medium | `orchestrator` | ✅ `cb7e778` |
+| A2 | `workflows/close_workflow.md` | modify | high | `orchestrator` | ✅ `ed0f5d6` |
 
 A1: tras seal + `release`, exigir `@workflows/deployment_workflow.md` en el
 mismo turno.
@@ -869,8 +869,8 @@ A2: quitar el default «wait for deploy now»; mover `graph_rebuild` tras
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| B1 | `scripts/session_probe.py` | modify | high | `implementer_agent` | ✅ `c2fc750` |
-| B2 | `tests/test_session_probe.py` | create | medium | `implementer_agent` | ✅ `c2fc750` |
+| B1 | `scripts/session_probe.py` | modify | high | `implementer_agent` | ✅ `43a054a` |
+| B2 | `tests/test_session_probe.py` | create | medium | `implementer_agent` | ✅ `43a054a` |
 
 B1: `built_at_commit` + ancestría. B2: mtime viejo + campo de commit actual →
 sin false behind.
@@ -888,9 +888,9 @@ P3 toca `start_workflow.md` **antes** de C2 (035). C2 no reabre la celda
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| P1 | `scripts/sync_agents_pin.py` | create | high | `implementer_agent` | ✅ `25b48af` |
-| P2 | `tests/test_sync_agents_pin.py` | create | medium | `implementer_agent` | ✅ `25b48af` (con P1) |
-| P3 | `workflows/start_workflow.md` | modify | high | `orchestrator` | ✅ `06a532a` |
+| P1 | `scripts/sync_agents_pin.py` | create | high | `implementer_agent` | ✅ `9ad1713` |
+| P2 | `tests/test_sync_agents_pin.py` | create | medium | `implementer_agent` | ✅ `9ad1713` (con P1) |
+| P3 | `workflows/start_workflow.md` | modify | high | `orchestrator` | ✅ `4c008f5` |
 
 Criterio de hecho: `python3 scripts/sync_agents_pin.py; echo $?` en núcleo es
 `0` y imprime `nucleus: skip`. En host, un tag `v*` más nuevo que
@@ -1088,13 +1088,13 @@ porque el check de ruta contra jurisdicción queda fuera de 034 por diseño.
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| I1 | `docs/standards/templates/IMPLEMENTATION_PLAN_TEMPLATE.md` | modify | medium | `doc_orchestrator` | ✅ `306eba1` |
-| I2 | `workflows/pipeline_workflow.md` | modify | high | `orchestrator` | ✅ `53c596d` |
-| I3 | `agents/agent_orchestrator.md` | modify | high | `agent_orchestrator` | ✅ `d3f284d` |
-| I4 | `scripts/check_task_scope.py` | modify | high | `implementer_agent` | ✅ `3dc95db` (capacidad; transcripción pendiente de I7) |
-| I5 | `tests/test_check_task_scope.py` | modify | medium | `implementer_agent` | ✅ `3dc95db` (con I4/K3/K5) |
-| I6 | `docs/hotfixes/H-005-pipeline.md` | create | medium | `doc_orchestrator` | ✅ `18b78ab` |
-| I7 | `docs/standards/templates/AGENT_ASSIGNMENT_TEMPLATE.md` | create | medium | `doc_orchestrator` | ✅ `3182b00` |
+| I1 | `docs/standards/templates/IMPLEMENTATION_PLAN_TEMPLATE.md` | modify | medium | `doc_orchestrator` | ✅ `8951144` |
+| I2 | `workflows/pipeline_workflow.md` | modify | high | `orchestrator` | ✅ `7015dcb` |
+| I3 | `agents/agent_orchestrator.md` | modify | high | `agent_orchestrator` | ✅ `32dde35` |
+| I4 | `scripts/check_task_scope.py` | modify | high | `implementer_agent` | ✅ `d5dd73a` (capacidad; transcripción pendiente de I7) |
+| I5 | `tests/test_check_task_scope.py` | modify | medium | `implementer_agent` | ✅ `d5dd73a` (con I4/K3/K5) |
+| I6 | `docs/hotfixes/H-005-pipeline.md` | create | medium | `doc_orchestrator` | ✅ `5ce3b7d` |
+| I7 | `docs/standards/templates/AGENT_ASSIGNMENT_TEMPLATE.md` | create | medium | `doc_orchestrator` | ✅ `1156af2` |
 
 I1: renombrar la columna a `Assignee (proposed)` **solo en esta plantilla** y
 añadir una línea que nombre Phase 4.1 como autoridad. Criterio de hecho: la
@@ -1193,12 +1193,12 @@ la ejecución del gate no sea verificable.
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| K1 | `scripts/check_role_artifact.py` | modify | high | `implementer_agent` | ✅ `9e8c0d3` |
-| K2 | `config/artifact_registry.json` | modify | high | `rule_validator` | ✅ `ca203ce` |
-| K3 | `scripts/check_task_scope.py` | modify | medium | `implementer_agent` | ✅ `3dc95db` (con I4) |
-| K4 | `tests/test_check_role_artifact.py` | modify | medium | `implementer_agent` | ✅ `9e8c0d3` (con K1) |
-| K5 | `tests/test_check_task_scope.py` | modify | medium | `implementer_agent` | ✅ `3dc95db` (con I4/K3) |
-| K6 | `workflows/pipeline_workflow.md` | modify | high | `orchestrator` | ✅ `2a2dbc9` |
+| K1 | `scripts/check_role_artifact.py` | modify | high | `implementer_agent` | ✅ `2a1e20d` |
+| K2 | `config/artifact_registry.json` | modify | high | `rule_validator` | ✅ `631e4bd` |
+| K3 | `scripts/check_task_scope.py` | modify | medium | `implementer_agent` | ✅ `d5dd73a` (con I4) |
+| K4 | `tests/test_check_role_artifact.py` | modify | medium | `implementer_agent` | ✅ `2a1e20d` (con K1) |
+| K5 | `tests/test_check_task_scope.py` | modify | medium | `implementer_agent` | ✅ `d5dd73a` (con I4/K3) |
+| K6 | `workflows/pipeline_workflow.md` | modify | high | `orchestrator` | ✅ `c828b87` |
 
 **Corrección de granularidad, descubierta al ejecutar.** Separar el arreglo de
 su test en dos unidades es **imposible**: `hooks/on_commit.py` rechaza todo
@@ -1260,7 +1260,7 @@ K6: Phase 7 declara qué deja cada gate y con qué comando se comprueba. Va
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| J1 | `AGENTS.md` | modify | high | `rule_validator` | ✅ `c61dd89` |
+| J1 | `AGENTS.md` | modify | high | `rule_validator` | ✅ `6bb8a61` |
 
 `AGENTS.md:17` dice literalmente que «in nucleus mode `docs/active_state.json`
 does not exist (by design, see `§5`)». Es falso, y lo desmienten tres fuentes
@@ -1436,12 +1436,12 @@ M (el censo fija los 14) y no bloquea G. Independiente de L.
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| N1 | `scripts/cursor_adapter.py` | modify | high | `implementer_agent` | ✅ `676b72a` |
-| N2 | `tests/test_cursor_adapter.py` | modify | medium | `implementer_agent` | ✅ `676b72a` (con N1) |
-| N3 | `.gitignore` | modify | low | `implementer_agent` | ✅ `89861df` |
-| N4 | `scripts/install.py` | modify | medium | `implementer_agent` | ✅ `7fb98cf` |
-| N5 | `tests/test_installer.sh` | modify | medium | `implementer_agent` | ✅ `7fb98cf` (con N4) |
-| N6 | `docs/guides/AGENTS_SLASH_COMMANDS_GUIDE.md` | modify | low | `doc_orchestrator` | ✅ `8978a56` |
+| N1 | `scripts/cursor_adapter.py` | modify | high | `implementer_agent` | ✅ `4ba873b` |
+| N2 | `tests/test_cursor_adapter.py` | modify | medium | `implementer_agent` | ✅ `4ba873b` (con N1) |
+| N3 | `.gitignore` | modify | low | `implementer_agent` | ✅ `a6fc615` |
+| N4 | `scripts/install.py` | modify | medium | `implementer_agent` | ✅ `3c8f840` |
+| N5 | `tests/test_installer.sh` | modify | medium | `implementer_agent` | ✅ `3c8f840` (con N4) |
+| N6 | `docs/guides/AGENTS_SLASH_COMMANDS_GUIDE.md` | modify | low | `doc_orchestrator` | ✅ `45869ad` |
 
 N1 escribe `.cursor/rules/01-chat-title.mdc` (`alwaysApply: true`: el tab se
 llama como las ramas sprint de la conversación) y `.cursor/agents/{name}.md`
@@ -1523,8 +1523,8 @@ close de 034.
 | `make cursor-tiers` sale `0` con la base ausente (éxito silencioso) | **Sí** — E6 |
 | El guard `--check` afirma que `gate` debe estar vacío, y además no lo invoca nadie | **Sí** — E6 (invertir + cablear en `Makefile`) |
 | `AGENTS.md:17` declara inexistente el ancla de estado del núcleo, que existe | **Sí** — J1 |
-| `check_role_artifact.py` aprueba un directorio vacío con el nombre de rol que usa el framework | **No** — K1 `9e8c0d3`; `--role rule_validator` sobre dir vacío sale `2` |
-| `QA Agent` y `Tester Agent` no deben dejar ningún artefacto | **No** — K2 `ca203ce`; `gate_evidence` en el registro |
+| `check_role_artifact.py` aprueba un directorio vacío con el nombre de rol que usa el framework | **No** — K1 `2a1e20d`; `--role rule_validator` sobre dir vacío sale `2` |
+| `QA Agent` y `Tester Agent` no deben dejar ningún artefacto | **No** — K2 `631e4bd`; `gate_evidence` en el registro |
 | `check_task_scope.py` aprueba la ausencia del propio `task_scope.md` | **Sí** — K3 (dir ausente o vacío sigue `skip` / exit `0`) |
 | `tiers.gate.cursor.model` es `null` | **Sí** — H2 |
 | Coherencia `model:` del perfil vs celda del tier, los 14 perfiles | **Sí** — ensayo en seco de `(f)`: **0 divergencias** hoy. `H3` es protección de regresión, no arreglo: fija un estado correcto antes de que derive |
@@ -1717,7 +1717,7 @@ ya parcheados en este archivo.
 | :--- | :--- |
 | **Approved by** | Gustavo (chat, «ok, comenzamos»; confirmado «phase 5 ok» 2026-08-26) |
 | **Date** | 2026-08-26 |
-| **Plan commit at approval** | `ffd33e0` |
+| **Plan commit at approval** | `5914476` |
 | **Remaining locks** | Active Sprint · QA + Tester · Human OK al close |
 
 *Phase 5 es una única autorización humana atendida. Nunca envolver en `/loop`.*
@@ -1734,6 +1734,6 @@ ya parcheados en este archivo.
    desempate de familia de D13 = misma que `gate.claude_code`, luego mayor
    ventana de contexto. No quedan huecos de decisión abiertos en el diseño.
 5. Phase 5 **autorizada** 2026-08-26. Phases 3–4 se **backfillearon el mismo
-   día**. Work 034 **completo** (K6 `2a2dbc9`, J1 `c61dd89`). Siguiente: Phase 7
+   día**. Work 034 **completo** (K6 `c828b87`, J1 `6bb8a61`). Siguiente: Phase 7
    Double-Gate. No ejecutar filas `⏭`.
 6. Tras A–N: close+deploy de 034. Primer pin de hosts a ese tag.

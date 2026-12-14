@@ -18,18 +18,18 @@ Check: `python3 scripts/check_task_scope.py --sprint-dir docs/sprints/044-core-p
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| U1 | `scripts/session_start.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ a0cf769 |
-| U2 | `tests/test_session_start.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ a0cf769 |
-| U3 | `scripts/session_start.py` | modify | high | `implementer_agent` | opus | high | ✅ a2fcdbb (tier_escalation) |
-| U4 | `tests/test_session_start.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ a2fcdbb |
-| U5 | `scripts/ci_gate.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ 53786db |
-| U6 | `tests/test_ci_gate.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ 53786db |
-| U7 | `scripts/detect_drift.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ 502b5a9 |
-| U8 | `tests/test_detect_drift.py` | create | low | `implementer_agent` | sonnet | medium | ✅ 502b5a9 |
-| U9 | `Makefile` | modify | medium | `implementer_agent` | sonnet | medium | ✅ aa69f08 |
-| U10 | `scripts/check_venv_relocatable.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ 44e0e65 |
-| U11 | `tests/test_check_venv_relocatable.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ 44e0e65 |
-| U12 | `docs/decisions/ADR-0014-ci-gate-record-on-uninspectable-protection.md` | create | low | `doc_orchestrator` | sonnet | medium | ✅ 8de8eb7 |
+| U1 | `scripts/session_start.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ a5987ec |
+| U2 | `tests/test_session_start.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ a5987ec |
+| U3 | `scripts/session_start.py` | modify | high | `implementer_agent` | opus | high | ✅ bab66e3 (tier_escalation) |
+| U4 | `tests/test_session_start.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ bab66e3 |
+| U5 | `scripts/ci_gate.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ dc13580 |
+| U6 | `tests/test_ci_gate.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ dc13580 |
+| U7 | `scripts/detect_drift.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ e300d4b |
+| U8 | `tests/test_detect_drift.py` | create | low | `implementer_agent` | sonnet | medium | ✅ e300d4b |
+| U9 | `Makefile` | modify | medium | `implementer_agent` | sonnet | medium | ✅ 98c4e3f |
+| U10 | `scripts/check_venv_relocatable.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ 025809a |
+| U11 | `tests/test_check_venv_relocatable.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ 025809a |
+| U12 | `docs/decisions/ADR-0014-ci-gate-record-on-uninspectable-protection.md` | create | low | `doc_orchestrator` | sonnet | medium | ✅ 7019cc7 |
 
 **Plan deviations (recorded for `RA-14`):**
 
@@ -38,7 +38,7 @@ Check: `python3 scripts/check_task_scope.py --sprint-dir docs/sprints/044-core-p
    cwd-kwarg mock updates) and the new F-BOOT-2 boot-path cases both belong
    beside the existing Claude-boot suite, and the `fix(` hook
    (`rules/code_craft.md §6`) requires the proving test in U3's own commit. U3
-   and U4 committed together (`a2fcdbb`).
+   and U4 committed together (`bab66e3`).
 
 2. **F-BOOT-3 fires on HTTP 403 only, not "403/404"** (Phase 7 Gate 1, QA C-2).
    The plan bullet, Design row and Documentary-impact row said "403/404"; the
@@ -70,7 +70,7 @@ Check: `python3 scripts/check_task_scope.py --sprint-dir docs/sprints/044-core-p
 | `rules/qa_and_testing.md §3.1` | U2, U4, U6, U8, U11 | Reproduce before repairing. Each test case must fail against the pre-fix tree and pass after; each is mutation-checked (revert the fix → new case reds). U8 is a new file following the `git init` in `tmp_path` pattern already in `test_detect_drift`-adjacent suites. |
 | `rules/documentation_standard.md §3` | U12 | ADR-0014 from `ADR_TEMPLATE.md`, metadata block stamped, `Consequences` populated. Cross-references `ADR-0002` (drift verdict exit codes) and `RA-13`/`RA-17`. |
 | `ADR-0009` | U1–U11 | `scripts/`, `tests/` and the framework-root `Makefile` are `implementer_agent`'s exclusive authorship. PASS. |
-| `RA-12 BRANCH_DISCIPLINE` | all | Execution on `ai-sprint/044` (cut from `main` @ `2bbfa60` before the plan commit). No commit to `main` during Execution. |
+| `RA-12 BRANCH_DISCIPLINE` | all | Execution on `ai-sprint/044` (cut from `main` @ `6ab2efe` before the plan commit). No commit to `main` during Execution. |
 | `RA-08 COMMIT_SQUASH` | all | Atomic local commits, one per unit, each carrying `#044`. Squash & push at `close_workflow.md` Phase 5. |
 
 ## Capability check

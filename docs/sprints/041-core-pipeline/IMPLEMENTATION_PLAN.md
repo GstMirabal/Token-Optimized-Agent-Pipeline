@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 041 — bi-harness-bridge-parity
 
 **Canonical path**: `docs/sprints/041-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/041` · **Base**: `main` at `d258b43`
+**Branch**: `ai-sprint/041` · **Base**: `main` at `5b591c5`
 **Status**: `DRAFT` → `APPROVED` → **`EXECUTING`** → `CLOSED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -35,7 +35,7 @@ El mecanismo existe; nunca se cableó al arranque portable.
 
 ### Medición — mismo commit, mismo comando, solo cambia `--tool`
 
-Reproducido 2026-08-30 sobre un clon limpio en `$SCRATCH/repro` (`d258b43`), sin
+Reproducido 2026-08-30 sobre un clon limpio en `$SCRATCH/repro` (`5b591c5`), sin
 `.claude/` ni `.cursor/` (ambos están en `.gitignore`):
 
 ```
@@ -45,7 +45,7 @@ cd "$SCRATCH/repro" && python3 scripts/session_start.py --boot --tool claude-cod
 
 | `--tool` | Salida decisiva | Mirror tras el boot | Git hooks instalados | Exit |
 | :--- | :--- | :--- | :--- | ---: |
-| `claude-code` | `boot: bridge lock refreshed to d258b43e1ce7 (content fresh).` | **`.claude/` inexistente** | **ninguno** | `0` |
+| `claude-code` | `boot: bridge lock refreshed to 5b591c55a863 (content fresh).` | **`.claude/` inexistente** | **ninguno** | `0` |
 | `cursor` | `✅ Cursor bridge written under …/.cursor` | `.cursor/` completo | `pre-commit`, `commit-msg`, `pre-push` | `0` |
 
 El boot Claude declaró *"content fresh"* sobre un checkout **sin directorio `.claude/`
@@ -428,7 +428,7 @@ Exit codes read with `$?` directly, **never through a pipe**.
 
 **Si `tests/test_cursor_adapter.py`, `tests/test_on_init.py` o `tests/test_installer.sh`
 quedan en rojo por U1–U4 y no se reparan dentro del mismo sprint, se revierte la rama
-completa a `d258b43` y el sprint se cierra sin entregar.**
+completa a `5b591c5` y el sprint se cierra sin entregar.**
 
 Escrito antes de ejecutar y por la restricción explícita del humano: este árbol se
 comparte con Cursor. La paridad Claude **no** se compra rompiendo el arranque de
@@ -443,7 +443,7 @@ una semana más; un arranque Cursor roto detiene el trabajo que sí está corrie
 | :--- | :--- |
 | **Approved by** | GstMirabal (human, attended) |
 | **Date** | 2026-08-30 |
-| **Plan commit at approval** | `3ec3d80` |
+| **Plan commit at approval** | `ace44d1` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

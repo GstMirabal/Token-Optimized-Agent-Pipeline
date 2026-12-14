@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 037 — core-pipeline (Track G + rider S)
 
 **Canonical path**: `docs/sprints/037-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/037` · **Base**: `main` at `6a87cf0` (`v4.19.0`)
+**Branch**: `ai-sprint/037` · **Base**: `main` at `1c8f336` (`v4.19.0`)
 **Status**: `DRAFT`
 
 > Authored at Phase 1 (Planning) by `principal_agent`. Under `session_tool: cursor`,

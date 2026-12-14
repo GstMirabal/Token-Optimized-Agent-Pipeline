@@ -55,7 +55,7 @@ over framework-root `scripts/`).
 
 ### 1.2 What implementation found false
 
-Companion unit `U9` (commit `0a55351`) wired `writer` into every entry of
+Companion unit `U9` (commit `cef3fd3`) wired `writer` into every entry of
 `config/artifact_registry.json` and into `tests/test_artifact_registry.py`.
 Doing so for the full artifact set — not only the three Principal-Agent-owned
 documents ADR-0015 examined — found artifacts ADR-0015 did not name, whose

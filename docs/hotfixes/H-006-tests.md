@@ -7,7 +7,7 @@
 
 ## 1. Symptom
 
-`make verify` exits `1` on `main` at `e29ac98`, and so does CI, which invokes that
+`make verify` exits `1` on `main` at `df41522`, and so does CI, which invokes that
 target rather than listing its own steps. The failing assertion is
 `tests/test_session_protocol.py::test_fresh_ttl_does_not_rewrite_last_platform_probe`.
 Nothing was committed to cause it: the suite was green on 2026-08-31 and red on
@@ -18,7 +18,7 @@ recover on a later date.
 Found on 2026-09-02 during Sprint 042 Phase 7, after both Double-Gate agents had
 measured `make verify` at exit `0` earlier the same sprint. Both measurements were
 correct when taken; the clock moved, not the tree. The sprint did not cause it,
-verified by running the single test in a detached worktree at `e29ac98`:
+verified by running the single test in a detached worktree at `df41522`:
 `1 failed`.
 
 ## 2. Root Cause

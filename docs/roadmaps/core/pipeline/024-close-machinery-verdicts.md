@@ -14,7 +14,7 @@ version: 1.0.0
   own start. IDs are labels, not positions; renumbering was rejected because it was the single
   largest source of defects in that program's own audit. This directory therefore reads
   `018, 019, 020, 024, 021, …`. **That gap is a decision, not lost files.**
-- **Branch:** `ai-sprint/024`, from `main` at `a3c6f5f` (tag `v4.4.0`).
+- **Branch:** `ai-sprint/024`, from `main` at `860bcba` (tag `v4.4.0`).
 - **`RA-06` deviation, declared:** this file is named `[NNN]-[slug].md`, not `[MODULE]_[TYPE].md`.
   The deviation is the standing convention of this directory — every file from `000-` onward uses
   it, because a roadmap sorts by phase and `[MODULE]_[TYPE]` does not sort at all. Renaming this
@@ -38,10 +38,10 @@ command; verifying it surfaced the second; siting this file surfaced the third.
 
 | Commit | Track | Scope | Status |
 | :--- | :--- | :--- | :--- |
-| 0 | **Documentation** | This roadmap and the Implementation Plan, written before any code | ✅ `30d2fa6` |
-| 1 | **A — drift verdicts** | `detect_drift.py`: orphaned baseline, five verdicts, exit code follows required action | ✅ `6bfd3a2` |
-| 2 | **B — branch sovereignty** | `branch_sovereignty.py`: the checked-out branch is not an abandoned branch | ✅ `6aaeaf2` |
-| 3 | **C — protocol text** | `start_workflow.md` Phase 0.4 states the verdicts | ✅ `6c35209` |
+| 0 | **Documentation** | This roadmap and the Implementation Plan, written before any code | ✅ `09edaf3` |
+| 1 | **A — drift verdicts** | `detect_drift.py`: orphaned baseline, five verdicts, exit code follows required action | ✅ `612ed14` |
+| 2 | **B — branch sovereignty** | `branch_sovereignty.py`: the checked-out branch is not an abandoned branch | ✅ `a85879d` |
+| 3 | **C — protocol text** | `start_workflow.md` Phase 0.4 states the verdicts | ✅ `22edfb5` |
 
 ## The three defects
 
@@ -63,8 +63,8 @@ Measured against `v4.4.0` on a clean tree:
 | `git status --porcelain` | empty |
 | `python3 scripts/detect_drift.py` | exit `2` |
 | `#37` in the ledger | `CHANGELOG.md:51`, described in full |
-| `a3c6f5f` | is the commit that *sealed* `[Unreleased]` as `[4.4.0]` |
-| `git tag --points-at a3c6f5f` | `v4.4.0` |
+| `860bcba` | is the commit that *sealed* `[Unreleased]` as `[4.4.0]` |
+| `git tag --points-at 860bcba` | `v4.4.0` |
 | Both ancestors of `v4.4.0` | yes (`git merge-base --is-ancestor`) |
 
 ### A.2 — the baseline is orphaned by every deployment
@@ -75,7 +75,7 @@ Measured against `v4.4.0` on a clean tree:
 
 `git cat-file -e` does not catch it: an orphaned commit still exists as a local object.
 
-**It has never fired.** `last_close_commit` was introduced in `7ccbde6` (Phase 019), and its only
+**It has never fired.** `last_close_commit` was introduced in `0599128` (Phase 019), and its only
 present value was set by hand during that phase's reconciliation. The first normal close to write
 it would be this one — which is why the fix ships before the close that would need it.
 

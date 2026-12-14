@@ -15,7 +15,7 @@ Abbreviations: plan = `docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md` (d
 
 | Item | Statement | Source |
 | :--- | :--- | :--- |
-| Current state | `~/.claude/projects` is in `sandbox.filesystem.denyRead` of `claude/settings.hooks.json` (line 88 at `484744d`; line 81 when D16 was written). The session transcript of the current project lives under that path | plan D16; `ADR-0019` section 2.3 |
+| Current state | `~/.claude/projects` is in `sandbox.filesystem.denyRead` of `claude/settings.hooks.json` (line 88 at `a55af69`; line 81 when D16 was written). The session transcript of the current project lives under that path | plan D16; `ADR-0019` section 2.3 |
 | Instruments | `scripts/session_cost.py` and `scripts/prompt_count.py` read the session transcript. Both are framework base instruments | Human decision, 2026-11-21 (plan D16) |
 | Observed fact | Under the sandbox with the current deny, `session_cost.py --from-anchor` returns `measurable: false` and `prompt_count.py` exits `2` | plan D16; reproduce with `python3 scripts/session_cost.py --from-anchor --json` and `python3 scripts/prompt_count.py` |
 | Dependent work | The Cost section of the sprint record and the graph A/B of unit M-16 need `fresh` tokens from `session_cost.py` | plan D16; `task_scope.md` row M-16 |

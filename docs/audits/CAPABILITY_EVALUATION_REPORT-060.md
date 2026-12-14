@@ -2,7 +2,7 @@
 **Audit ID**: #A060-O09
 **Auditor**: implementer_agent (evidence only; the `forge`/`reuse`/`none` decisions are written by O-13 and O-14)
 **Date**: 2026-12-05
-**Repository state**: branch `ai-sprint/060`, HEAD `0be1a27` (`git log -1 --format=%H` prints `0be1a27eee2cde6506d715019559a392fa944841`)
+**Repository state**: branch `ai-sprint/060`, HEAD `81c7acd` (`git log -1 --format=%H` prints `81c7acdbfcf91c5a7aa5fef5590bc333bb11a298`)
 
 ---
 
@@ -60,7 +60,7 @@ Attribution limits, stated plainly:
 | :--- | :--- |
 | A-10 | The subagent covers only the report-writing step. The live probes M1-M4 ran in main sessions before (`SPRINT_LOG.md` lines 49-51 and 158 name sessions 104, 105 and 106); their cost is in those main transcripts together with other work and is not separable. Arm A for A-10 is 46390 as a lower bound. |
 | N-04 | Both N-04 subagents are measured (their descriptions: "N-04 transcript read measurement", "N-04 report: add probe 4c"). Whether any probe ran in the main session instead is not shown by the transcripts read. Main-session orchestration is in the 93533 session figure and is not separable. Arm A is 56482 as a lower bound. |
-| H-01 | The subagent is the sandboxed half only; the unsandboxed half ran in a separate human-run session (`SPRINT_LOG.md` line 158: "H-01 completed in an unsandboxed session (`d65865c`, KI-060-09)"). Arm A is 83206 as a lower bound for the sandboxed half; the unsandboxed half is not measurable by this method. |
+| H-01 | The subagent is the sandboxed half only; the unsandboxed half ran in a separate human-run session (`SPRINT_LOG.md` line 158: "H-01 completed in an unsandboxed session (`71756cf`, KI-060-09)"). Arm A is 83206 as a lower bound for the sandboxed half; the unsandboxed half is not measurable by this method. |
 | M-07..M-11 | No subagent `description` names M-07..M-11 (command: the `M-0[7-9]\|M-1[01]` grep in Reproduce, item 14, matched M-20 and M-21 only). Per-unit attribution for the five C1 consumer units is not possible. |
 
 ---

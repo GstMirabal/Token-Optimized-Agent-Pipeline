@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 056 — sandbox-enumeration-and-instrument-residue
 
 **Canonical path**: `docs/sprints/056-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/056` · **Base**: `main` at `d88593c`
+**Branch**: `ai-sprint/056` · **Base**: `main` at `fe0fff8`
 **Status**: `APPROVED` (2026-10-12) → `EXECUTING` → `CLOSED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -23,7 +23,7 @@ restos de instrumentos decididos el 2026-10-05 (`KI-052-1`, `KI-052-3`, `KI-052-
 del Sprint 055** (`KI-055-1`..`KI-055-8`). El alcance de 13 ítems en dos olas lo
 confirmó el humano el 2026-10-12.
 
-Mediciones en la base `d88593c`. Cada cifra lleva el comando que la reproduce; las
+Mediciones en la base `fe0fff8`. Cada cifra lleva el comando que la reproduce; las
 sondas usan fixtures en el scratchpad y no modifican el árbol:
 
 | Ítem | Defecto medido en la base | Comando |
@@ -88,42 +88,42 @@ una regla sin la condición que la justifica.
 
 | # | File | Operation | Risk | Assignee (proposed) | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `A1` | `scripts/docs_freshness_check.py` (+ `tests/test_docs_freshness_check.py`, `fix(`) | modify: `ADR_STATUS_SUPERSEDED_RE` acepta `**Status**: \`Superseded` (`D2`, `KI-052-1`) | low | `implementer_agent` | ✅ `7f0f926` |
-| `A2` | `scripts/verify_references.py` (+ `tests/test_verify_references.py`, `fix(`) | modify: las tres comprobaciones por subcadena de `invoked_by:` usan `_invoked_by_line` (`D3`, `NF-2`) | medium | `implementer_agent` | ✅ `a740f88` |
-| `A3` | `scripts/verify_references.py` (+ `tests/test_verify_references.py`, `fix(`) | modify: frontera de token entre rutas en `_skill_doc_names_script` (`D3`, `NF-1`) | medium | `implementer_agent` | ✅ `b083715` |
-| `A4` | `tests/test_root_resolution.py` | modify: aserción por forma de checkout, válida en worktrees (`D4`, `KI-052-4`); commit `test(` | low | `implementer_agent` | ✅ `eccb6ea` |
-| `A5` | `skills/env-shielding-auditor/README.md` | modify: nombrar `scripts/env_shielding_auditor.py` (`D5`, `KI-052-7`) | low | `doc_orchestrator` | ✅ `77eb3c4` |
-| `A6` | `scripts/quality_audit.py` (+ `tests/test_quality_audit.py`, `fix(`) | modify: frontera de función anidada en JS/TS (`D6` a) | medium | `implementer_agent` | ✅ `2e4487c` |
-| `A7` | `scripts/quality_audit.py` (+ `tests/test_quality_audit.py`, `fix(`) | modify: excluir filas en blanco y de solo comentario dentro de sentencias de varias filas, en Python y en JS/TS (`D6` b) | medium | `implementer_agent` | ✅ `9f02419` |
-| `A8` | `agents.md` | modify: `§1` `max_lines_per_func` y la fila JS/TS de `linter_command` declaran las dos reglas de `D6` | low | `rule_validator` | ✅ `d40f3da` |
-| `A9` | `scripts/install.py` (+ `tests/test_install_with_env_render.py`, `fix(`) | modify: `RENDER_OWNED_RE` con rutas con espacios y docstring alineado con `T2-1` (`D7`, `Q9`) | low | `implementer_agent` | ✅ `b2bf703` |
-| `A10` | `scripts/install.py` (+ `tests/test_install_with_env_render.py`, `fix(`) | modify: sin crash cuando la raíz no es un dict (`D7`, `Q10`) | low | `implementer_agent` | ✅ `8dba69b` |
-| `A11` | `tests/test_template_sandbox.py` | modify: fijar `Edit(/.agents/venv_skillopt/**)` (`Q10`); commit `test(` | low | `implementer_agent` | ✅ `40b2ffc` |
-| `A12` | `tests/test_install_with_env_render.py` | modify: tipos de retorno y docstrings (`Q10`); commit `test(` | low | `implementer_agent` | ✅ `2016dad` |
-| `A13` | `scripts/session_state.py` (+ `tests/test_session_state.py`) | modify: subcomando `mark-audited` (`D9`, `KI-055-7`); commit `feat(` | medium | `implementer_agent` | ✅ `46059d8, 076145c` |
-| `A14` | `workflows/audit_workflow.md` (+ `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` regenerada con `python3 scripts/map_workflows.py`, compañero generado que `make verify` exige) | modify: el último paso invoca `session_state.py mark-audited` (`D9`, `RA-16`) | low | `doc_orchestrator` | ✅ `8035aea` |
-| `A15` | `rules/project_topology.md` | modify: fila `gh` de §4 con la condición "bajo el sandbox" (`D10`, `KI-055-8`) | medium | `rule_validator` | ✅ `45743dd, c025350` |
-| `A16` | `agents.md` | modify: `RA-09` referencia la condición de `A15` (`D10`) | medium | `rule_validator` | ✅ `d40f3da` |
-| `A17` | `workflows/deployment_workflow.md` (+ `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` regenerada con `python3 scripts/map_workflows.py`, compañero generado que `make verify` exige) | modify: `pr_flow`, `github_release` y la nota de la línea 31 con la condición (`D10`) | medium | `doc_orchestrator` | ✅ `d2c3aa4` |
-| `A18` | `rules/qa_and_testing.md` | modify: `§5`, la frase de `with_env.py` nombra al actor y apunta a `S-3` (`D16`, `F1`) | low | `rule_validator` | ✅ `a86570f` |
-| `A19` | `workflows/pipeline_workflow.md` (+ `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` regenerada con `python3 scripts/map_workflows.py`, compañero generado que `make verify` exige) | modify: Phase 2 apunta a `S-3` y nombra al humano (`D16`, `R7-4`) | low | `doc_orchestrator` | ✅ `29781aa` |
-| `A20` | `docs/standards/templates/README_TEMPLATE.md` | modify: línea 91 (`D16`, `R7-4`) | low | `doc_orchestrator` | ✅ `6f1cc0c` |
-| `A21` | `agents/devops_agent.md` | modify: línea 16 cita la fila de riesgo residual (`D16`, `R7-5`) | low | `doc_orchestrator` | ✅ `be7c041` |
-| `A22` | `workflows/repository_hardening_workflow.md` | modify: la nota de `gh` (línea 44) apunta a la fila `gh` de §4 con la condición de sandbox (`D10`). **Unidad descubierta en la Fase 6** por el grep de propagación `RA-14` de `D10`; no estaba en el plan aprobado | low | `doc_orchestrator` | ✅ `3d8fe3f` |
+| `A1` | `scripts/docs_freshness_check.py` (+ `tests/test_docs_freshness_check.py`, `fix(`) | modify: `ADR_STATUS_SUPERSEDED_RE` acepta `**Status**: \`Superseded` (`D2`, `KI-052-1`) | low | `implementer_agent` | ✅ `377eb24` |
+| `A2` | `scripts/verify_references.py` (+ `tests/test_verify_references.py`, `fix(`) | modify: las tres comprobaciones por subcadena de `invoked_by:` usan `_invoked_by_line` (`D3`, `NF-2`) | medium | `implementer_agent` | ✅ `b65d654` |
+| `A3` | `scripts/verify_references.py` (+ `tests/test_verify_references.py`, `fix(`) | modify: frontera de token entre rutas en `_skill_doc_names_script` (`D3`, `NF-1`) | medium | `implementer_agent` | ✅ `f04b8c5` |
+| `A4` | `tests/test_root_resolution.py` | modify: aserción por forma de checkout, válida en worktrees (`D4`, `KI-052-4`); commit `test(` | low | `implementer_agent` | ✅ `bfea8c1` |
+| `A5` | `skills/env-shielding-auditor/README.md` | modify: nombrar `scripts/env_shielding_auditor.py` (`D5`, `KI-052-7`) | low | `doc_orchestrator` | ✅ `6f88de8` |
+| `A6` | `scripts/quality_audit.py` (+ `tests/test_quality_audit.py`, `fix(`) | modify: frontera de función anidada en JS/TS (`D6` a) | medium | `implementer_agent` | ✅ `ed14ad4` |
+| `A7` | `scripts/quality_audit.py` (+ `tests/test_quality_audit.py`, `fix(`) | modify: excluir filas en blanco y de solo comentario dentro de sentencias de varias filas, en Python y en JS/TS (`D6` b) | medium | `implementer_agent` | ✅ `1db2f9f` |
+| `A8` | `agents.md` | modify: `§1` `max_lines_per_func` y la fila JS/TS de `linter_command` declaran las dos reglas de `D6` | low | `rule_validator` | ✅ `07184ba` |
+| `A9` | `scripts/install.py` (+ `tests/test_install_with_env_render.py`, `fix(`) | modify: `RENDER_OWNED_RE` con rutas con espacios y docstring alineado con `T2-1` (`D7`, `Q9`) | low | `implementer_agent` | ✅ `ed1fa11` |
+| `A10` | `scripts/install.py` (+ `tests/test_install_with_env_render.py`, `fix(`) | modify: sin crash cuando la raíz no es un dict (`D7`, `Q10`) | low | `implementer_agent` | ✅ `1118cfb` |
+| `A11` | `tests/test_template_sandbox.py` | modify: fijar `Edit(/.agents/venv_skillopt/**)` (`Q10`); commit `test(` | low | `implementer_agent` | ✅ `e0bed15` |
+| `A12` | `tests/test_install_with_env_render.py` | modify: tipos de retorno y docstrings (`Q10`); commit `test(` | low | `implementer_agent` | ✅ `5fa4d37` |
+| `A13` | `scripts/session_state.py` (+ `tests/test_session_state.py`) | modify: subcomando `mark-audited` (`D9`, `KI-055-7`); commit `feat(` | medium | `implementer_agent` | ✅ `e06eb65, 4f05316` |
+| `A14` | `workflows/audit_workflow.md` (+ `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` regenerada con `python3 scripts/map_workflows.py`, compañero generado que `make verify` exige) | modify: el último paso invoca `session_state.py mark-audited` (`D9`, `RA-16`) | low | `doc_orchestrator` | ✅ `c55c6fd` |
+| `A15` | `rules/project_topology.md` | modify: fila `gh` de §4 con la condición "bajo el sandbox" (`D10`, `KI-055-8`) | medium | `rule_validator` | ✅ `b13075c, 309f6ff` |
+| `A16` | `agents.md` | modify: `RA-09` referencia la condición de `A15` (`D10`) | medium | `rule_validator` | ✅ `07184ba` |
+| `A17` | `workflows/deployment_workflow.md` (+ `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` regenerada con `python3 scripts/map_workflows.py`, compañero generado que `make verify` exige) | modify: `pr_flow`, `github_release` y la nota de la línea 31 con la condición (`D10`) | medium | `doc_orchestrator` | ✅ `89046b5` |
+| `A18` | `rules/qa_and_testing.md` | modify: `§5`, la frase de `with_env.py` nombra al actor y apunta a `S-3` (`D16`, `F1`) | low | `rule_validator` | ✅ `cf47ccb` |
+| `A19` | `workflows/pipeline_workflow.md` (+ `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` regenerada con `python3 scripts/map_workflows.py`, compañero generado que `make verify` exige) | modify: Phase 2 apunta a `S-3` y nombra al humano (`D16`, `R7-4`) | low | `doc_orchestrator` | ✅ `df337db` |
+| `A20` | `docs/standards/templates/README_TEMPLATE.md` | modify: línea 91 (`D16`, `R7-4`) | low | `doc_orchestrator` | ✅ `3635783` |
+| `A21` | `agents/devops_agent.md` | modify: línea 16 cita la fila de riesgo residual (`D16`, `R7-5`) | low | `doc_orchestrator` | ✅ `ce7199f` |
+| `A22` | `workflows/repository_hardening_workflow.md` | modify: la nota de `gh` (línea 44) apunta a la fila `gh` de §4 con la condición de sandbox (`D10`). **Unidad descubierta en la Fase 6** por el grep de propagación `RA-14` de `D10`; no estaba en el plan aprobado | low | `doc_orchestrator` | ✅ `4519e5d` |
 
 **Ola B**: sandbox.
 
 | # | File | Operation | Risk | Assignee (proposed) | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `B1` | `docs/sprints/056-core-pipeline/SANDBOX_ENUMERATION.md` | create: enumeración medida en la base (`D11`, `KI-055-1`, `F4`) | high | `doc_orchestrator` (escritura; la medición `claude -p` la ejecuta la sesión padre, porque `principal_agent` no tiene `Bash` ni `Write`) | ✅ `c7c0701` |
-| `B2` | `claude/settings.hooks.json` (+ `tests/test_template_sandbox.py`, `fix(`) | modify: deny de escritura de `./.agents` completo y `Edit(/.agents/**)`; denies de `.git` solo si `B1` los justifica (`D12`) | high | `implementer_agent` | ✅ `d70d00c` |
-| `B3` | `claude/mcp.json` (+ `tests/test_mcp_template.py`, nuevo, `fix(`) | modify: `-I` en el lanzador `graphify` (`D12`, `Q3`) | medium | `implementer_agent` | ✅ `05c74a6` |
-| `B4` | `docs/sprints/056-core-pipeline/SANDBOX_ENUMERATION.md` | modify: nueva medición de cada vector tras `B2`/`B3` (`D12`, `D13`) | high | `doc_orchestrator` (escritura; medición en la sesión padre) | ✅ `6fd75ec` |
-| `B5` | `scripts/install.py` (+ `tests/test_install_with_env_render.py`, `fix(`) | modify: rechazo con exit `2` de un `excludedCommands` del host (`D8`, `KI-055-2`) | medium | `implementer_agent` | ✅ `3bfa1d9` |
-| `B6` | `rules/project_topology.md` | modify: filas `N3` y de riesgo residual según la enumeración; tres filas de scripts `gh` (`D13`, `D15`, `KI-055-4`) | medium | `rule_validator` | ✅ `9171740` |
-| `B7` | `agents.md` | modify: `RA-19` amplía la prohibición a procedimientos prescritos (`D14`, `KI-055-6`); lista de trees de `RA-09` según `B2` | high | `rule_validator` | ✅ `5083e70` |
-| `B8` | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify: estado de `F-055-N1` según `D13` y correspondencia de `Q` (`D16`, `F2`) | low | `doc_orchestrator` | ✅ `50b5281` |
-| `B9` | `scripts/session_start.py` (+ `tests/test_session_start.py`) | modify: aviso de readiness del boot cuando `claude --version` no coincide con la fila `Measuring CLI` de `rules/project_topology.md` §4; no bloquea (`D17`); commit `feat(` | medium | `implementer_agent` | ✅ `8bb0d1a` |
+| `B1` | `docs/sprints/056-core-pipeline/SANDBOX_ENUMERATION.md` | create: enumeración medida en la base (`D11`, `KI-055-1`, `F4`) | high | `doc_orchestrator` (escritura; la medición `claude -p` la ejecuta la sesión padre, porque `principal_agent` no tiene `Bash` ni `Write`) | ✅ `993c5e2` |
+| `B2` | `claude/settings.hooks.json` (+ `tests/test_template_sandbox.py`, `fix(`) | modify: deny de escritura de `./.agents` completo y `Edit(/.agents/**)`; denies de `.git` solo si `B1` los justifica (`D12`) | high | `implementer_agent` | ✅ `bb2463a` |
+| `B3` | `claude/mcp.json` (+ `tests/test_mcp_template.py`, nuevo, `fix(`) | modify: `-I` en el lanzador `graphify` (`D12`, `Q3`) | medium | `implementer_agent` | ✅ `a6d5687` |
+| `B4` | `docs/sprints/056-core-pipeline/SANDBOX_ENUMERATION.md` | modify: nueva medición de cada vector tras `B2`/`B3` (`D12`, `D13`) | high | `doc_orchestrator` (escritura; medición en la sesión padre) | ✅ `82314ca` |
+| `B5` | `scripts/install.py` (+ `tests/test_install_with_env_render.py`, `fix(`) | modify: rechazo con exit `2` de un `excludedCommands` del host (`D8`, `KI-055-2`) | medium | `implementer_agent` | ✅ `afe4552` |
+| `B6` | `rules/project_topology.md` | modify: filas `N3` y de riesgo residual según la enumeración; tres filas de scripts `gh` (`D13`, `D15`, `KI-055-4`) | medium | `rule_validator` | ✅ `aa7c419` |
+| `B7` | `agents.md` | modify: `RA-19` amplía la prohibición a procedimientos prescritos (`D14`, `KI-055-6`); lista de trees de `RA-09` según `B2` | high | `rule_validator` | ✅ `99a6e38` |
+| `B8` | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify: estado de `F-055-N1` según `D13` y correspondencia de `Q` (`D16`, `F2`) | low | `doc_orchestrator` | ✅ `d4f04bb` |
+| `B9` | `scripts/session_start.py` (+ `tests/test_session_start.py`) | modify: aviso de readiness del boot cuando `claude --version` no coincide con la fila `Measuring CLI` de `rules/project_topology.md` §4; no bloquea (`D17`); commit `feat(` | medium | `implementer_agent` | ✅ `68f13b5` |
 
 Los ficheros de cierre del directorio del sprint (`SPRINT_LOG.md`, `task_scope.md`,
 `agent_assignment.md`, `skill_assignment.md`) los producen las Fases 3 y 4. No son
@@ -189,7 +189,7 @@ None.
 | `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider tests/test_docs_freshness_check.py tests/test_verify_references.py tests/test_quality_audit.py tests/test_install_with_env_render.py tests/test_template_sandbox.py tests/test_session_state.py tests/test_root_resolution.py` | exit `0` | exit `0`, `204 passed` | n/a |
 | `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/056-core-pipeline/IMPLEMENTATION_PLAN.md` | exit `0` | exit `0` (`[OK]`) tras corregir una tubería escapada en Tests (primera ejecución: exit `2`) | n/a |
 | `grep -c -i 'unsandboxed session' rules/project_topology.md` (fila canónica de `D10`); `RA-09` y `deployment_workflow.md` la citan en lugar de reformularla (`RA-14`, hallazgo 6 de Phase 4.3) | `≥ 1` | `0`, exit `1`: el defecto está presente | n/a |
-| `python3 scripts/check_fix_reproduces.py --range d88593c..HEAD` | exit `0` | run at close: necesita los commits `fix(` del sprint en `ai-sprint/056`, que todavía no existen | n/a |
+| `python3 scripts/check_fix_reproduces.py --range fe0fff8..HEAD` | exit `0` | run at close: necesita los commits `fix(` del sprint en `ai-sprint/056`, que todavía no existen | n/a |
 | `grep -rn -i -e 'is the boundary' -e 'boundary is that' -e 'framework-level boundary' -e 'has no secret path' -e 'no autonomous secret path' agents.md agents rules workflows docs/standards config scripts/with_env.py Makefile` | sin salida, exit `1` | sin salida, exit `1` | `grep -rn -i -e 'is the boundary' <scratch>/pc.md` sobre un fichero con `the write-deny is the boundary` → 1 hit, exit `0` |
 | `grep -n shield_audit.sh skills/env-shielding-auditor/README.md` | sin salida, exit `1` | 1 hit, exit `0`: el defecto está presente, y la misma ejecución sirve de control positivo | El dry run de esta misma fila (1 hit) |
 | `grep -c -e branch_sovereignty.py -e ci_gate.py -e session_probe.py rules/project_topology.md` | `≥ 3` | `0`, exit `1` | n/a |
@@ -259,7 +259,7 @@ la misma fila o en la tabla de mediciones de Context.
 | :--- | :--- |
 | **Approved by** | GstMirabal (human, attended chat approval) |
 | **Date** | 2026-10-12 |
-| **Plan commit at approval** | `2d5504e` |
+| **Plan commit at approval** | `fa7ce67` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

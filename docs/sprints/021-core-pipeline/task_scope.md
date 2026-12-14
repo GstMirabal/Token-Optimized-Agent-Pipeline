@@ -1,6 +1,6 @@
 # Task Scope — Sprint 021 (`cost-instrumentation`)
 
-**Branch**: `ai-sprint/021` · **Base**: `main` at `36dd96a` (`v4.5.0`)
+**Branch**: `ai-sprint/021` · **Base**: `main` at `a8a5a10` (`v4.5.0`)
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |

@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 040 — cursor-bridge-incremental
 
 **Canonical path**: `docs/sprints/040-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/040` · **Base**: `main` at `8268fc1` (`v4.22.0`)
+**Branch**: `ai-sprint/040` · **Base**: `main` at `474989f` (`v4.22.0`)
 **Status**: `CLOSED` (Phase 8 Human OK 2026-08-27 — «ok»)
 
 > Authored at Phase 1 (Planning) by `principal_agent`. Under `session_tool: cursor`,
@@ -18,13 +18,13 @@ La reparación sigue siendo **wipe-and-rebuild**: `shutil.rmtree(.cursor)` antes
 de reescribir. Bajo el **agent sandbox de Cursor** ese `rmtree` falla; el boot
 ya reclamó la sesión y aun así sale exit `2`.
 
-Medido 2026-08-27, sesión Cursor `20260827T140724Z-10725`, `HEAD` `8268fc1`
+Medido 2026-08-27, sesión Cursor `20260827T140724Z-10725`, `HEAD` `474989f`
 (`v4.22.0`), agent sandbox activo:
 
 | Fact | Measurement | Reproduce |
 | :--- | :--- | :--- |
-| `.bridge_cursor.lock` | `147868f…` | `cat .bridge_cursor.lock` |
-| `HEAD` | `8268fc1…` | `git rev-parse HEAD` |
+| `.bridge_cursor.lock` | `61c4ca3…` | `cat .bridge_cursor.lock` |
+| `HEAD` | `474989f…` | `git rev-parse HEAD` |
 | Lock stale | **True** | compare lock text ≠ `git rev-parse HEAD` |
 | `commands_stale` | **True** | `python3 -c "from pathlib import Path; import sys; sys.path.insert(0,'scripts'); from cursor_adapter import commands_stale; print(commands_stale(Path('.'), nucleus=True))"` |
 | `os.access('.cursor', W_OK)` | **False** | `python3 -c "import os; print(os.access('.cursor', os.W_OK))"` |
@@ -255,7 +255,7 @@ boot con error genérico de install (no PermissionError) sigue exit `2`.
 | :--- | :--- |
 | **Approved by** | Gustavo |
 | **Date** | 2026-08-27 |
-| **Plan commit at approval** | `bba34a9` |
+| **Plan commit at approval** | `2968d1c` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

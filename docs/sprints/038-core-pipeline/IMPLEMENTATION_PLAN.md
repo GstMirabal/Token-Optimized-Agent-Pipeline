@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 038 — family-trial
 
 **Canonical path**: `docs/sprints/038-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/038` · **Base**: `main` at `171531a` (`v4.20.0` + reconcile `#037`)
+**Branch**: `ai-sprint/038` · **Base**: `main` at `39afbbe` (`v4.20.0` + reconcile `#037`)
 **Status**: `APPROVED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`. Under `session_tool: cursor`,
@@ -17,7 +17,7 @@ trial of `cursor.author`** plus **execution of gate-replay (D16)**. Protocol
 sprints 034–037 are deployed (`v4.17.0`–`v4.20.0`). 037 Q7: first usable ledger
 row + baseline 032/033 is enough to start. Ledger exists.
 
-Medido 2026-08-26, sesión Cursor `20260826T100341Z-67664`, `HEAD` `171531a`:
+Medido 2026-08-26, sesión Cursor `20260826T100341Z-67664`, `HEAD` `39afbbe`:
 
 | Fact | Measurement | Reproduce |
 | :--- | :--- | :--- |
@@ -63,7 +63,7 @@ author: **una** por ciclo de release (D12).
 | **D-T2** | Candidato = `glm-5.2` (Q1). Promoción solo al close con D12 sobre ledger 038 vs línea base **036+037**: cero `REJECTED` `charter`; `instructing` ≤ incumbente; empate → menos rondas; Human OK (D6-P4/P6) | Rechazado: promover por anuncio, benchmark o replay limpio (D7) |
 | **D-T3** | Evidencia de autoría = mapa C1 **más** atestación humana si el medidor global no coincide (Q4) | Igual que 032 D2. El mapa no cambia el modelo del chat |
 | **D-T4** | Payload = `section_upstream` lee **solo** la tabla `**Status at Sprint NNN**` con N máximo; reporta esa celda Still open. Historial no suma | Rechazado: reescribir UPSTREAM; contar hallazgos sueltos en prosa (línea 288) |
-| **D-R1** | Replay = pasar `cursor.gate` vivo sobre el merge range de **032** (`d5fd1e9` vs base) y **033** (`05556f1` vs base). Registrar cada hallazgo `APPROVED` \| `REJECTED` \| `RECORD` + clase. Un replay limpio **no** prueba superioridad (guía §5.1) | Rechazado: replay de un candidato de gate más barato en 038 (segunda variable; abaratar gate está fuera de 034–038) |
+| **D-R1** | Replay = pasar `cursor.gate` vivo sobre el merge range de **032** (`533a233` vs base) y **033** (`dc29498` vs base). Registrar cada hallazgo `APPROVED` \| `REJECTED` \| `RECORD` + clase. Un replay limpio **no** prueba superioridad (guía §5.1) | Rechazado: replay de un candidato de gate más barato en 038 (segunda variable; abaratar gate está fuera de 034–038) |
 | **D-R2** | Artefacto `docs/sprints/038-core-pipeline/GATE_REPLAY.md` (no editar `SPRINT_LOG` de 032/033). `SPRINT_LOG` de 038 apunta a ese fichero | Rechazado: reescribir logs cerrados; afirmar calidad interfamiliar |
 
 ---
@@ -224,7 +224,7 @@ Stop and revert the offending unit (do not ship a partial trial as "promoted") i
 | :--- | :--- |
 | **Approved by** | Gustavo |
 | **Date** | 2026-08-26 |
-| **Plan commit at approval** | `05b4d7b` |
+| **Plan commit at approval** | `5edb01f` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

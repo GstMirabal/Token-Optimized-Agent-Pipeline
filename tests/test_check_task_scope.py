@@ -533,7 +533,7 @@ def test_recognised_status_forms_pass_the_audit_and_batches(tmp_path: Path) -> N
     sprint = _dep_scope(
         tmp_path,
         [
-            ("A", "a.py", "-", "✅ `0cbf261`"),
+            ("A", "a.py", "-", "✅ `e379e13`"),
             ("C", "c.py", "-", "replaced by D (D37)"),
             ("D", "d.py", "-", "RECORD"),
             ("B", "b.py", "A", "⏳"),

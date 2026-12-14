@@ -1,7 +1,7 @@
 # Skill Assignment — Sprint 027 (`autonomy-posture`)
 
 Phase 4.2 of `workflows/pipeline_workflow.md`. Implementation Plan committed at
-`d874d7a` (`docs/sprints/027-core-pipeline/IMPLEMENTATION_PLAN.md`).
+`2183900` (`docs/sprints/027-core-pipeline/IMPLEMENTATION_PLAN.md`).
 
 A tool that was considered and rejected is a decision; a tool that was never
 seen is a gap. Both halves are recorded below.

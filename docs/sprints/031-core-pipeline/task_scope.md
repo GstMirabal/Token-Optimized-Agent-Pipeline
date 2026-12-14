@@ -1,7 +1,7 @@
 # Task Scope — Sprint 031 (`gate-verdict-classes`)
 
-**Branch**: `ai-sprint/031` · **Base**: `main` at `85f338e` (`v4.13.1`)
-**Plan**: `docs/sprints/031-core-pipeline/IMPLEMENTATION_PLAN.md` (committed `61581b6`)
+**Branch**: `ai-sprint/031` · **Base**: `main` at `fdab013` (`v4.13.1`)
+**Plan**: `docs/sprints/031-core-pipeline/IMPLEMENTATION_PLAN.md` (committed `8833b6f`)
 **Phase**: 4.3 (Rule Audit) — after `agent_assignment.md` (4.1) and
 `skill_assignment.md` (4.2).
 
@@ -67,32 +67,32 @@ profiles use `grok-4.6` / `high`. Gate-tier rows use log-from-disk / N/A.
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| T1 | `tests/test_check_gate_log.py` | create | medium | `devops_agent` — deviation (tests/) | `composer-2.5` | N/A | ✅ `ebd3050` |
+| T1 | `tests/test_check_gate_log.py` | create | medium | `devops_agent` — deviation (tests/) | `composer-2.5` | N/A | ✅ `c415258` |
 
 ## Ola 1 — Documents that instruct
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| R1 | `rules/qa_and_testing.md` | modify | high | `governance_learner` | `grok-4.6` | `high` | ✅ `f62d193` |
-| R2 | `agents/qa_agent.md` | modify | high | `qa_agent` | `grok-4.6` | `high` | ✅ `4b3b030` |
-| R3 | `agents/tester_agent.md` | modify | high | `tester_agent` | `grok-4.6` | `high` | ✅ `5cd7cc2` |
-| R4 | `workflows/pipeline_workflow.md` | modify | high | `governance_learner` | `grok-4.6` | `high` | ✅ `19a6d80` |
-| R5 | `workflows/remediation_workflow.md` | modify | high | `governance_learner` | `grok-4.6` | `high` | ✅ `260b852` |
-| R6 | `agents/orchestrator.md` | modify | medium | `orchestrator` | `grok-4.6` | `high` | ✅ `5e1fea3` |
-| R7 | `agents.md` | modify | high | `governance_learner` | `grok-4.6` | `high` | ✅ `3dd3114` |
+| R1 | `rules/qa_and_testing.md` | modify | high | `governance_learner` | `grok-4.6` | `high` | ✅ `fb438ed` |
+| R2 | `agents/qa_agent.md` | modify | high | `qa_agent` | `grok-4.6` | `high` | ✅ `2a7cc27` |
+| R3 | `agents/tester_agent.md` | modify | high | `tester_agent` | `grok-4.6` | `high` | ✅ `1790f1d` |
+| R4 | `workflows/pipeline_workflow.md` | modify | high | `governance_learner` | `grok-4.6` | `high` | ✅ `c07e253` |
+| R5 | `workflows/remediation_workflow.md` | modify | high | `governance_learner` | `grok-4.6` | `high` | ✅ `8c194e0` |
+| R6 | `agents/orchestrator.md` | modify | medium | `orchestrator` | `grok-4.6` | `high` | ✅ `835dd40` |
+| R7 | `agents.md` | modify | high | `governance_learner` | `grok-4.6` | `high` | ✅ `fda7da8` |
 
 ## Ola 2 — Mechanism
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| M1 | `scripts/check_gate_log.py` | create | high | `devops_agent` — escalated (mechanical → author; see Declared escalations) | `grok-4.6` | `high` | ✅ `91d1d90` |
-| M2 | `Makefile` | modify | medium | `devops_agent` | `composer-2.5` | N/A | ✅ `2293287` |
-| M3 | `workflows/close_workflow.md` | modify | high | `governance_learner` | `grok-4.6` | `high` | ✅ `3f3481e` |
+| M1 | `scripts/check_gate_log.py` | create | high | `devops_agent` — escalated (mechanical → author; see Declared escalations) | `grok-4.6` | `high` | ✅ `a48beaa` |
+| M2 | `Makefile` | modify | medium | `devops_agent` | `composer-2.5` | N/A | ✅ `3672300` |
+| M3 | `workflows/close_workflow.md` | modify | high | `governance_learner` | `grok-4.6` | `high` | ✅ `ec3f612` |
 
 ## Ola 3 — Documentary (not closeout ledger)
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| D1 | `docs/decisions/ADR-0008-gate-verdict-classes.md` | create | medium | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `e1cae67` |
-| D2 | `docs/guides/MODEL_TIER_TRIAL_GUIDE.md` | modify | medium | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `a169b20` |
-| D3 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `cbcea1e` |
+| D1 | `docs/decisions/ADR-0008-gate-verdict-classes.md` | create | medium | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `8d1d571` |
+| D2 | `docs/guides/MODEL_TIER_TRIAL_GUIDE.md` | modify | medium | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `8c7b542` |
+| D3 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | `grok-4.6` | `high` | ✅ `9bb97c6` |

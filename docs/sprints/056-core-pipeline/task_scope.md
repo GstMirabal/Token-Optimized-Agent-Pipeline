@@ -24,42 +24,42 @@ Sequencing rule (`agents.md §2 no_interference`): rows that share a structural 
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `A1` | `scripts/docs_freshness_check.py` (companion: `tests/test_docs_freshness_check.py`, `fix(`) | modify: `ADR_STATUS_SUPERSEDED_RE` accepts ``**Status**: `Superseded`` (`D2`, `KI-052-1`) | low | `implementer_agent` | sonnet | medium | ✅ `7f0f926` |
-| `A2` | `scripts/verify_references.py` (companion: `tests/test_verify_references.py`, `fix(`) | modify: the three `invoked_by:` substring checks use `_invoked_by_line` (`D3`, `NF-2`) | medium | `implementer_agent` | sonnet | medium | ✅ `a740f88` |
-| `A3` | `scripts/verify_references.py` (companion: `tests/test_verify_references.py`, `fix(`) | modify: token boundary between paths in `_skill_doc_names_script` (`D3`, `NF-1`) | medium | `implementer_agent` | sonnet | medium | ✅ `b083715` |
-| `A4` | `tests/test_root_resolution.py` | modify: assertion by checkout shape, valid in linked worktrees (`D4`, `KI-052-4`); commit `test(` | low | `implementer_agent` | sonnet | medium | ✅ `eccb6ea` |
-| `A5` | `skills/env-shielding-auditor/README.md` | modify: name `scripts/env_shielding_auditor.py` (`D5`, `KI-052-7`) | low | `skill_architect` | sonnet | medium | ✅ `77eb3c4` |
-| `A6` | `scripts/quality_audit.py` (companion: `tests/test_quality_audit.py`, `fix(`) | modify: nested-function boundary in JS/TS (`D6` a) | medium | `implementer_agent` | sonnet | medium | ✅ `2e4487c` |
-| `A7` | `scripts/quality_audit.py` (companion: `tests/test_quality_audit.py`, `fix(`) | modify: exclude blank and comment-only rows inside multi-row statements, Python and JS/TS (`D6` b) | medium | `implementer_agent` | sonnet | medium | ✅ `9f02419` |
-| `A8` | `agents.md` | modify: `§1` `max_lines_per_func` and the JS/TS `linter_command` row declare the two `D6` rules | low | `rule_validator` | sonnet | medium | ✅ `d40f3da` |
-| `A9` | `scripts/install.py` (companion: `tests/test_install_with_env_render.py`, `fix(`) | modify: `RENDER_OWNED_RE` accepts paths with spaces; docstring aligned with `T2-1` (`D7`, `Q9`) | low | `implementer_agent` | sonnet | medium | ✅ `b2bf703` |
-| `A10` | `scripts/install.py` (companion: `tests/test_install_with_env_render.py`, `fix(`) | modify: no crash when the JSON root is not a dict (`D7`, `Q10`) | low | `implementer_agent` | sonnet | medium | ✅ `8dba69b` |
-| `A11` | `tests/test_template_sandbox.py` | modify: pin `Edit(/.agents/venv_skillopt/**)` (`Q10`); commit `test(` | low | `implementer_agent` | sonnet | medium | ✅ `40b2ffc` |
-| `A12` | `tests/test_install_with_env_render.py` | modify: return types and docstrings (`Q10`); commit `test(` | low | `implementer_agent` | sonnet | medium | ✅ `2016dad` |
-| `A13` | `scripts/session_state.py` (companion: `tests/test_session_state.py`) | modify: subcommand `mark-audited` (`D9`, `KI-055-7`); commit `feat(` | medium | `implementer_agent` | sonnet | medium | ✅ `46059d8, 076145c` |
-| `A14` | `workflows/audit_workflow.md` | modify: last step invokes `session_state.py mark-audited` (`D9`, `RA-16`) | low | `doc_orchestrator` | sonnet | medium | ✅ `8035aea` |
-| `A15` | `rules/project_topology.md` | modify: `gh` row of §4 with the "under the sandbox" condition (`D10`, `KI-055-8`) | medium | `rule_validator` | sonnet | medium | ✅ `45743dd, c025350` |
-| `A16` | `agents.md` | modify: `RA-09` references the `A15` condition (`D10`) | medium | `rule_validator` | sonnet | medium | ✅ `d40f3da` |
-| `A17` | `workflows/deployment_workflow.md` | modify: `pr_flow`, `github_release` and the line-31 note carry the condition (`D10`) | medium | `doc_orchestrator` | sonnet | medium | ✅ `d2c3aa4` |
-| `A18` | `rules/qa_and_testing.md` | modify: `§5` `with_env.py` sentence names the actor and points to `S-3` (`D16`, `F1`) | low | `rule_validator` | sonnet | medium | ✅ `a86570f` |
-| `A19` | `workflows/pipeline_workflow.md` | modify: Phase 2 points to `S-3` and names the human (`D16`, `R7-4`) | low | `doc_orchestrator` | sonnet | medium | ✅ `29781aa` |
-| `A20` | `docs/standards/templates/README_TEMPLATE.md` | modify: line 91 (`D16`, `R7-4`) | low | `doc_orchestrator` | sonnet | medium | ✅ `6f1cc0c` |
-| `A21` | `agents/devops_agent.md` | modify: line 16 cites the residual-risk row (`D16`, `R7-5`) | low | `doc_orchestrator` | sonnet | medium | ✅ `be7c041` |
-| `A22` | `workflows/repository_hardening_workflow.md` | modify: `gh` note (line 44) points at the §4 `gh` row with the sandbox condition (`D10`); discovered in Phase 6 by the `RA-14` propagation grep | low | `doc_orchestrator` | sonnet | medium | ✅ `3d8fe3f` |
+| `A1` | `scripts/docs_freshness_check.py` (companion: `tests/test_docs_freshness_check.py`, `fix(`) | modify: `ADR_STATUS_SUPERSEDED_RE` accepts ``**Status**: `Superseded`` (`D2`, `KI-052-1`) | low | `implementer_agent` | sonnet | medium | ✅ `377eb24` |
+| `A2` | `scripts/verify_references.py` (companion: `tests/test_verify_references.py`, `fix(`) | modify: the three `invoked_by:` substring checks use `_invoked_by_line` (`D3`, `NF-2`) | medium | `implementer_agent` | sonnet | medium | ✅ `b65d654` |
+| `A3` | `scripts/verify_references.py` (companion: `tests/test_verify_references.py`, `fix(`) | modify: token boundary between paths in `_skill_doc_names_script` (`D3`, `NF-1`) | medium | `implementer_agent` | sonnet | medium | ✅ `f04b8c5` |
+| `A4` | `tests/test_root_resolution.py` | modify: assertion by checkout shape, valid in linked worktrees (`D4`, `KI-052-4`); commit `test(` | low | `implementer_agent` | sonnet | medium | ✅ `bfea8c1` |
+| `A5` | `skills/env-shielding-auditor/README.md` | modify: name `scripts/env_shielding_auditor.py` (`D5`, `KI-052-7`) | low | `skill_architect` | sonnet | medium | ✅ `6f88de8` |
+| `A6` | `scripts/quality_audit.py` (companion: `tests/test_quality_audit.py`, `fix(`) | modify: nested-function boundary in JS/TS (`D6` a) | medium | `implementer_agent` | sonnet | medium | ✅ `ed14ad4` |
+| `A7` | `scripts/quality_audit.py` (companion: `tests/test_quality_audit.py`, `fix(`) | modify: exclude blank and comment-only rows inside multi-row statements, Python and JS/TS (`D6` b) | medium | `implementer_agent` | sonnet | medium | ✅ `1db2f9f` |
+| `A8` | `agents.md` | modify: `§1` `max_lines_per_func` and the JS/TS `linter_command` row declare the two `D6` rules | low | `rule_validator` | sonnet | medium | ✅ `07184ba` |
+| `A9` | `scripts/install.py` (companion: `tests/test_install_with_env_render.py`, `fix(`) | modify: `RENDER_OWNED_RE` accepts paths with spaces; docstring aligned with `T2-1` (`D7`, `Q9`) | low | `implementer_agent` | sonnet | medium | ✅ `ed1fa11` |
+| `A10` | `scripts/install.py` (companion: `tests/test_install_with_env_render.py`, `fix(`) | modify: no crash when the JSON root is not a dict (`D7`, `Q10`) | low | `implementer_agent` | sonnet | medium | ✅ `1118cfb` |
+| `A11` | `tests/test_template_sandbox.py` | modify: pin `Edit(/.agents/venv_skillopt/**)` (`Q10`); commit `test(` | low | `implementer_agent` | sonnet | medium | ✅ `e0bed15` |
+| `A12` | `tests/test_install_with_env_render.py` | modify: return types and docstrings (`Q10`); commit `test(` | low | `implementer_agent` | sonnet | medium | ✅ `5fa4d37` |
+| `A13` | `scripts/session_state.py` (companion: `tests/test_session_state.py`) | modify: subcommand `mark-audited` (`D9`, `KI-055-7`); commit `feat(` | medium | `implementer_agent` | sonnet | medium | ✅ `e06eb65, 4f05316` |
+| `A14` | `workflows/audit_workflow.md` | modify: last step invokes `session_state.py mark-audited` (`D9`, `RA-16`) | low | `doc_orchestrator` | sonnet | medium | ✅ `c55c6fd` |
+| `A15` | `rules/project_topology.md` | modify: `gh` row of §4 with the "under the sandbox" condition (`D10`, `KI-055-8`) | medium | `rule_validator` | sonnet | medium | ✅ `b13075c, 309f6ff` |
+| `A16` | `agents.md` | modify: `RA-09` references the `A15` condition (`D10`) | medium | `rule_validator` | sonnet | medium | ✅ `07184ba` |
+| `A17` | `workflows/deployment_workflow.md` | modify: `pr_flow`, `github_release` and the line-31 note carry the condition (`D10`) | medium | `doc_orchestrator` | sonnet | medium | ✅ `89046b5` |
+| `A18` | `rules/qa_and_testing.md` | modify: `§5` `with_env.py` sentence names the actor and points to `S-3` (`D16`, `F1`) | low | `rule_validator` | sonnet | medium | ✅ `cf47ccb` |
+| `A19` | `workflows/pipeline_workflow.md` | modify: Phase 2 points to `S-3` and names the human (`D16`, `R7-4`) | low | `doc_orchestrator` | sonnet | medium | ✅ `df337db` |
+| `A20` | `docs/standards/templates/README_TEMPLATE.md` | modify: line 91 (`D16`, `R7-4`) | low | `doc_orchestrator` | sonnet | medium | ✅ `3635783` |
+| `A21` | `agents/devops_agent.md` | modify: line 16 cites the residual-risk row (`D16`, `R7-5`) | low | `doc_orchestrator` | sonnet | medium | ✅ `ce7199f` |
+| `A22` | `workflows/repository_hardening_workflow.md` | modify: `gh` note (line 44) points at the §4 `gh` row with the sandbox condition (`D10`); discovered in Phase 6 by the `RA-14` propagation grep | low | `doc_orchestrator` | sonnet | medium | ✅ `4519e5d` |
 
 ### Wave B
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `B1` | `docs/sprints/056-core-pipeline/SANDBOX_ENUMERATION.md` | create: measured enumeration at base (`D11`, `KI-055-1`, `F4`); measurement handed over by `principal_agent`, which writes nothing | high | `doc_orchestrator` | sonnet | medium | ✅ `c7c0701` |
-| `B2` | `claude/settings.hooks.json` (companion: `tests/test_template_sandbox.py`, `fix(`) | modify: write-deny of all `./.agents` and `Edit(/.agents/**)`; `.git` denies only if `B1` justifies them (`D12`) | high | `implementer_agent` | opus | high | ✅ `d70d00c` |
-| `B3` | `claude/mcp.json` (companion: `tests/test_mcp_template.py` (new), `fix(`; named in the plan after finding F-4) | modify: `-I` on the `graphify` launcher (`D12`, `Q3`) | medium | `implementer_agent` | sonnet | medium | ✅ `05c74a6` |
-| `B4` | `docs/sprints/056-core-pipeline/SANDBOX_ENUMERATION.md` | modify: re-measurement of each vector after `B2`/`B3`, handed over by `principal_agent` (`D12`, `D13`) | high | `doc_orchestrator` | sonnet | medium | ✅ `6fd75ec` |
-| `B5` | `scripts/install.py` (companion: `tests/test_install_with_env_render.py`, `fix(`) | modify: exit `2` refusal of a host `excludedCommands` entry (`D8`, `KI-055-2`) | medium | `implementer_agent` | sonnet | medium | ✅ `3bfa1d9` |
-| `B6` | `rules/project_topology.md` | modify: `N3` and residual-risk rows per the enumeration; three `gh` script rows (`D13`, `D15`, `KI-055-4`) | medium | `rule_validator` | sonnet | medium | ✅ `9171740` |
-| `B7` | `agents.md` | modify: `RA-19` extends the prohibition to prescribed procedures (`D14`, `KI-055-6`); `RA-09` tree list per `B2` | high | `rule_validator` | sonnet | medium | ✅ `5083e70` |
-| `B8` | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify: `F-055-N1` status per `D13` and `Q` correspondence (`D16`, `F2`) | low | `doc_orchestrator` | sonnet | medium | ✅ `50b5281` |
-| `B9` | `scripts/session_start.py` (companion: `tests/test_session_start.py`) | modify: advisory readiness finding when `claude --version` differs from the `Measuring CLI` row of `rules/project_topology.md` §4 (`D17`); `feat(` | medium | `implementer_agent` | sonnet | medium | ✅ `8bb0d1a` |
+| `B1` | `docs/sprints/056-core-pipeline/SANDBOX_ENUMERATION.md` | create: measured enumeration at base (`D11`, `KI-055-1`, `F4`); measurement handed over by `principal_agent`, which writes nothing | high | `doc_orchestrator` | sonnet | medium | ✅ `993c5e2` |
+| `B2` | `claude/settings.hooks.json` (companion: `tests/test_template_sandbox.py`, `fix(`) | modify: write-deny of all `./.agents` and `Edit(/.agents/**)`; `.git` denies only if `B1` justifies them (`D12`) | high | `implementer_agent` | opus | high | ✅ `bb2463a` |
+| `B3` | `claude/mcp.json` (companion: `tests/test_mcp_template.py` (new), `fix(`; named in the plan after finding F-4) | modify: `-I` on the `graphify` launcher (`D12`, `Q3`) | medium | `implementer_agent` | sonnet | medium | ✅ `a6d5687` |
+| `B4` | `docs/sprints/056-core-pipeline/SANDBOX_ENUMERATION.md` | modify: re-measurement of each vector after `B2`/`B3`, handed over by `principal_agent` (`D12`, `D13`) | high | `doc_orchestrator` | sonnet | medium | ✅ `82314ca` |
+| `B5` | `scripts/install.py` (companion: `tests/test_install_with_env_render.py`, `fix(`) | modify: exit `2` refusal of a host `excludedCommands` entry (`D8`, `KI-055-2`) | medium | `implementer_agent` | sonnet | medium | ✅ `afe4552` |
+| `B6` | `rules/project_topology.md` | modify: `N3` and residual-risk rows per the enumeration; three `gh` script rows (`D13`, `D15`, `KI-055-4`) | medium | `rule_validator` | sonnet | medium | ✅ `aa7c419` |
+| `B7` | `agents.md` | modify: `RA-19` extends the prohibition to prescribed procedures (`D14`, `KI-055-6`); `RA-09` tree list per `B2` | high | `rule_validator` | sonnet | medium | ✅ `99a6e38` |
+| `B8` | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify: `F-055-N1` status per `D13` and `Q` correspondence (`D16`, `F2`) | low | `doc_orchestrator` | sonnet | medium | ✅ `d4f04bb` |
+| `B9` | `scripts/session_start.py` (companion: `tests/test_session_start.py`) | modify: advisory readiness finding when `claude --version` differs from the `Measuring CLI` row of `rules/project_topology.md` §4 (`D17`); `feat(` | medium | `implementer_agent` | sonnet | medium | ✅ `68f13b5` |
 
 ## Locks (`jurisdictional_lock` / `no_interference`)
 

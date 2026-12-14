@@ -12,7 +12,7 @@
 | **Active Layer** | `core` / `pipeline` |
 | **Strategic Goal** | Build the instrument before the rule, then bound the session it measures |
 | **Intelligence State** | `CERTIFIED` — `make verify` green, 151 tests |
-| **Base** | `main` at `36dd96a` (`v4.5.0`) |
+| **Base** | `main` at `a8a5a10` (`v4.5.0`) |
 
 ---
 

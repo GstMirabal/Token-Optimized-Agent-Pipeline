@@ -1,7 +1,7 @@
 # Task Scope — Sprint 027 (`autonomy-posture`)
 
-**Branch**: `ai-sprint/027` · **Base**: `main` at `980f149`
-**Plan**: `docs/sprints/027-core-pipeline/IMPLEMENTATION_PLAN.md`, committed `d874d7a`
+**Branch**: `ai-sprint/027` · **Base**: `main` at `4d1957f`
+**Plan**: `docs/sprints/027-core-pipeline/IMPLEMENTATION_PLAN.md`, committed `2183900`
 **Phase**: 4.3 (Rule Audit) — after `agent_assignment.md` (4.1) and
 `skill_assignment.md` (4.2).
 
@@ -139,39 +139,39 @@ row for that intent (`A1`–`A1.2`, `C2`–`C3`, `D1`–`D2` → `grok-4.6`/`hig
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| A1 | `agents/tester_agent.md` | modify | medium | `agent_orchestrator`; Cursor `grok-4.6`, effort `high` | ✅ `ab521b7` |
-| A1.1 | `agents/qa_agent.md` | modify | low | `agent_orchestrator`; Cursor `grok-4.6`, effort `high` | ✅ `bbdfe59` |
-| A1.2 | `agents/orchestrator.md` | modify | low | `agent_orchestrator`; Cursor `grok-4.6`, effort `high` | ✅ `c524794` |
-| A3 | `hooks/on_init.py` | modify | high | `devops_agent` — escalated (mechanical → author; Cursor `grok-4.6`, effort `high`; see Declared escalations) | ✅ `573660e` (with A3.1; `fix(`+test gate) |
-| A3.1 | `tests/test_on_init.py` | create | medium | `devops_agent` — deviation (tests/); Cursor `composer-2.5` | ✅ `573660e` |
+| A1 | `agents/tester_agent.md` | modify | medium | `agent_orchestrator`; Cursor `grok-4.6`, effort `high` | ✅ `c7a66ca` |
+| A1.1 | `agents/qa_agent.md` | modify | low | `agent_orchestrator`; Cursor `grok-4.6`, effort `high` | ✅ `33f1bb2` |
+| A1.2 | `agents/orchestrator.md` | modify | low | `agent_orchestrator`; Cursor `grok-4.6`, effort `high` | ✅ `4da3435` |
+| A3 | `hooks/on_init.py` | modify | high | `devops_agent` — escalated (mechanical → author; Cursor `grok-4.6`, effort `high`; see Declared escalations) | ✅ `1080e65` (with A3.1; `fix(`+test gate) |
+| A3.1 | `tests/test_on_init.py` | create | medium | `devops_agent` — deviation (tests/); Cursor `composer-2.5` | ✅ `1080e65` |
 
 ## Ola 1 — Portable
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| P1 | `scripts/persist_session_context.py` | create | medium | `devops_agent` — escalated (mechanical → author; Cursor `grok-4.6`, effort `high`; see Declared escalations) | ✅ `3a630e3` |
-| P1.1 | `tests/test_persist_session_context.py` | create | medium | `devops_agent` — deviation (tests/); Cursor `composer-2.5` | ✅ `5ae353e` |
-| P2 | `scripts/check_role_artifact.py` | create | medium | `devops_agent` — escalated (mechanical → author; Cursor `grok-4.6`, effort `high`; see Declared escalations) | ✅ `9d5c68c` |
-| P2.1 | `tests/test_check_role_artifact.py` | create | medium | `devops_agent` — deviation (tests/); Cursor `composer-2.5` | ✅ `7a80479` |
-| P2.2 | `Makefile` | modify | medium | `devops_agent`; Cursor `composer-2.5` | ✅ `c30c3a0` |
-| P3 | `scripts/session_end_hook.py` | create | medium | `devops_agent` — escalated (mechanical → author; Cursor `grok-4.6`, effort `high`; see Declared escalations) | ✅ `bbb48aa` |
-| P3.1 | `tests/test_session_end_hook.py` | create | low | `devops_agent` — deviation (tests/); Cursor `composer-2.5` | ✅ `e499b71` |
+| P1 | `scripts/persist_session_context.py` | create | medium | `devops_agent` — escalated (mechanical → author; Cursor `grok-4.6`, effort `high`; see Declared escalations) | ✅ `e7dcbdb` |
+| P1.1 | `tests/test_persist_session_context.py` | create | medium | `devops_agent` — deviation (tests/); Cursor `composer-2.5` | ✅ `8932d1a` |
+| P2 | `scripts/check_role_artifact.py` | create | medium | `devops_agent` — escalated (mechanical → author; Cursor `grok-4.6`, effort `high`; see Declared escalations) | ✅ `9ea5f91` |
+| P2.1 | `tests/test_check_role_artifact.py` | create | medium | `devops_agent` — deviation (tests/); Cursor `composer-2.5` | ✅ `e2ef8a1` |
+| P2.2 | `Makefile` | modify | medium | `devops_agent`; Cursor `composer-2.5` | ✅ `ab8c14f` |
+| P3 | `scripts/session_end_hook.py` | create | medium | `devops_agent` — escalated (mechanical → author; Cursor `grok-4.6`, effort `high`; see Declared escalations) | ✅ `16d3766` |
+| P3.1 | `tests/test_session_end_hook.py` | create | low | `devops_agent` — deviation (tests/); Cursor `composer-2.5` | ✅ `d3d0d20` |
 
 ## Ola 2 — Template Claude Code
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| C1 | `claude/settings.hooks.json` | modify | high | `devops_agent` — escalated (mechanical → author; Cursor `grok-4.6`, effort `high`; see Declared escalations) | ✅ `eded4ef` |
-| C2 | `docs/guides/AUTONOMY_POSTURE_GUIDE.md` | create | low | `doc_orchestrator`; Cursor `grok-4.6`, effort `high` | ✅ `eeb895f` |
-| C3 | `workflows/start_workflow.md` | modify | medium | `doc_orchestrator`; Cursor `grok-4.6`, effort `high` | ✅ `3233536` |
+| C1 | `claude/settings.hooks.json` | modify | high | `devops_agent` — escalated (mechanical → author; Cursor `grok-4.6`, effort `high`; see Declared escalations) | ✅ `f8d4f48` |
+| C2 | `docs/guides/AUTONOMY_POSTURE_GUIDE.md` | create | low | `doc_orchestrator`; Cursor `grok-4.6`, effort `high` | ✅ `84776e1` |
+| C3 | `workflows/start_workflow.md` | modify | medium | `doc_orchestrator`; Cursor `grok-4.6`, effort `high` | ✅ `407aa45` |
 
 ## Ola 3 — Cierre
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| D1 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `governance_learner`; Cursor `grok-4.6`, effort `high` | ✅ `73f3658` |
-| D2 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `orchestrator`; Cursor `grok-4.6`, effort `high` | ✅ `639e80e` |
-| D3 | `CHANGELOG.md` | modify | low | `principal_agent`; Cursor gate config `null` (log model from disk) | ✅ `9170dc5` |
+| D1 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `governance_learner`; Cursor `grok-4.6`, effort `high` | ✅ `121dca1` |
+| D2 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `orchestrator`; Cursor `grok-4.6`, effort `high` | ✅ `bdbdcaf` |
+| D3 | `CHANGELOG.md` | modify | low | `principal_agent`; Cursor gate config `null` (log model from disk) | ✅ `112272c` |
 
 ## Phase 7 — Quality Gate (transcription)
 

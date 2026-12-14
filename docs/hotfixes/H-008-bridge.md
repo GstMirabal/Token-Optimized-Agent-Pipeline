@@ -8,10 +8,10 @@
 ## 1. Symptom
 
 Sprint 056 closed `SANDBOX_ENUMERATION.md` `E10` by adding `-I` to the `graphify` MCP server of
-the template (`246cd20`). Without `-I`, `python -m graphify.serve` puts the host root first on
+the template (`bb2c683`). Without `-I`, `python -m graphify.serve` puts the host root first on
 `sys.path`, so a `graphify/serve.py` that the sandboxed agent writes in the host root runs outside
 the sandbox when Claude Code starts the server. The fix reached fresh installs only. Measured on
-2026-10-23, five local hosts bridged before `246cd20` (all at `v4.38.0` or earlier) still carry
+2026-10-23, five local hosts bridged before `bb2c683` (all at `v4.38.0` or earlier) still carry
 `"args": ["-m", "graphify.serve", "graphify-out/graph.json"]`. Re-running the installer does not
 repair them. It produces `["-m", "graphify.serve", "graphify-out/graph.json", "-I"]`, where `-I`
 is an argument to the module and does not isolate the interpreter. QA Gate round 5 of Hotfix
@@ -37,13 +37,13 @@ strings, not mapping keys.
 | `scripts/merge_json.py` | In `mcpServers`, every server the template defines replaces the host entry of that name as a whole. A host entry that differed is reported. A retired server is removed when its launch equals a launch the framework shipped. A host-changed retired entry is kept and reported |
 | `tests/test_merge_json.py` | Pin that after a merge, every template-defined server equals the template entry, for each historical host shape. Pin that retired servers are removed only when their launch matches |
 
-Branch/commit: `hotfix/H008` → `f98f4d2`, `c78dbb2` (QA round 1 `R1-1`); `E10` correction in `SANDBOX_ENUMERATION.md` `86bab2a` (hotfixes may merge outside the sprint cycle, but never unreviewed). **Branch prefix is mandatory (`agents.md` RA-03)** — `fix/`, `feat/`, and `chore/` branch names are protocol loss even when the Conventional Commits message type is `fix`.
+Branch/commit: `hotfix/H008` → `4e29f84`, `32fe303` (QA round 1 `R1-1`); `E10` correction in `SANDBOX_ENUMERATION.md` `dbff4cc` (hotfixes may merge outside the sprint cycle, but never unreviewed). **Branch prefix is mandatory (`agents.md` RA-03)** — `fix/`, `feat/`, and `chore/` branch names are protocol loss even when the Conventional Commits message type is `fix`.
 
 **Perimeter (`agents.md §1 fail_closed_claims`).** Covered: the `mcpServers` entries the template
 defines, and the retired servers listed in `scripts/merge_json.py`, in a `.mcp.json` the merge
 writes (`scripts/install.py` `merge_into` and `scripts/merge_json.py` `main`) whose `mcpServers` is a
 mapping or absent. If the host `mcpServers` is any other value, it is left as is, no template server
-is merged, and the merge reports it (`c78dbb2`). The Cursor bridge does not merge:
+is merged, and the merge reports it (`32fe303`). The Cursor bridge does not merge:
 `scripts/cursor_adapter.py` `_write_mcp` overwrites `.cursor/mcp.json` with the whole template, so its
 result is the template with only the `.agents/` prefix of `command`/`args` strings removed in
 nucleus mode (`_rewrite_mcp_config`); no argument is dropped or reordered. Not covered:
@@ -61,7 +61,7 @@ nucleus mode (`_rewrite_mcp_config`); no argument is dropped or reordered. Not c
 
 ## 4. Verification
 
-- The new tests fail on the parent commit and pass at the fix (`Repro:` trailer on `f98f4d2`;
+- The new tests fail on the parent commit and pass at the fix (`Repro:` trailer on `4e29f84`;
   `python3 scripts/check_fix_reproduces.py --range main..HEAD` exits `0`).
 - Copies of the `.mcp.json` of the five local hosts, merged with `scripts/merge_json.py`: every
   template-defined server equals the template entry, and `github-sentinel` is removed.

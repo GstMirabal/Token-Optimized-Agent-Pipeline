@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 058 — upstream-channel-and-reproduce-first
 
 **Canonical path**: `docs/sprints/058-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/058` · **Base**: `main` at `f0b11f8` (`v4.40.0`)
+**Branch**: `ai-sprint/058` · **Base**: `main` at `e486b23` (`v4.40.0`)
 **Status**: `APPROVED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -98,7 +98,7 @@ libre del host nunca entra solo por ejecutar `--boot`.
 
 > **Enmienda (2026-10-31, QA Gate 1 ronda 1, hallazgo QA1-3; aprobada por el humano en chat, opción b).**
 > El texto anterior se contradecía: `title`, el `name` del host, `nucleus_artifact` y la referencia
-> de `sent:<ref>` son texto libre del host, y el gate lo reprodujo. Desde `bba11b5`,
+> de `sent:<ref>` son texto libre del host, y el gate lo reprodujo. Desde `1ac611d`,
 > `upstream_intake.py` no imprime `title`; imprime `id`, `status`, `channel` y `nucleus_artifact`
 > solo cuando cada campo es un token (`<ref>` y `nucleus_artifact` se validan con regex, sin
 > segmentos `..`), y rechaza con exit `2` un `name` de host que no sea token. `title` se lee en el
@@ -159,7 +159,7 @@ parser ya respeta `\|`.
 
 | KI | Decisión |
 | :--- | :--- |
-| `KI-057-3` | Se crea `scripts/_md_table.py` con el separador de celdas de `a4db5df` (`check_task_scope.py` `_cells`). Lo usarán 4 sitios, así que la extracción se justifica (`rules/code_craft.md §1`: dos sitios ya bastan). Cada script se corrige en su propio commit `fix(` con test |
+| `KI-057-3` | Se crea `scripts/_md_table.py` con el separador de celdas de `7ba6c33` (`check_task_scope.py` `_cells`). Lo usarán 4 sitios, así que la extracción se justifica (`rules/code_craft.md §1`: dos sitios ya bastan). Cada script se corrige en su propio commit `fix(` con test |
 | `KI-057-4` | Se quita la entrada `SubagentStop` de `check_role_artifact.py --from-hook` de `claude/settings.hooks.json`, y `scripts/merge_json.py` poda esa entrada retirada de los hosts. El invocador que queda es Phase 7 (`RA-16`). Se corrige el texto de cierre de `F-107-N1` |
 | `KI-057-6` | `_hotfix_refusal` (`scripts/session_state.py:460`) exige además que cada commit de `last_close_commit..tip` tenga un asunto que termine en `#H<NNN>` o contenga `(H-NNN)` |
 
@@ -169,7 +169,7 @@ parser ya respeta `\|`.
   el 2026-10-28: `0.2.174`). Se cierra el PR #88 como sustituido y se cita el commit.
 - **#89 (decisión humana 2026-10-28: medir y decidir)**: D-02 instala la última `0.9.x` en un
   venv desechable del scratchpad y mide (a) si alguna opción del CLI o de configuración
-  vuelve a incluir el JSON de datos, (b) el recuento de nodos frente a `0.8.30` sobre `f0b11f8`
+  vuelve a incluir el JSON de datos, (b) el recuento de nodos frente a `0.8.30` sobre `e486b23`
   y (c) qué variables de proveedor lee.
   - **Rama sí** (existe la opción): se ejecutan D-03..D-07.
   - **Rama no**: `graphifyy==0.8.30` se queda; se cierra #89 citando la medición y se abre
@@ -323,21 +323,21 @@ gates. `session_state.py suspend` se ejecuta en el soft 5× si queda más de una
 
 | Check | Fails against the current tree? | Observed at base |
 | :--- | :--- | :--- |
-| `test -f scripts/upstream_outbox.py` | **Yes** — no hay validador del outbox (Q1) | exit `1` en `f0b11f8` |
-| `test -f .github/ISSUE_TEMPLATE/host-finding.yml` | **Yes** — no hay canal B | exit `1` en `f0b11f8` |
-| `test -f scripts/check_remediation_chain.py` | **Yes** — A-1 sin instrumento | exit `1` en `f0b11f8` |
-| `test -f scripts/check_plan_closure.py` | **Yes** — R-9/R-10 sin instrumento | exit `1` en `f0b11f8` |
-| `test -f config/blast_radius.json` | **Yes** — R-5 sin lista | exit `1` en `f0b11f8` |
-| `rg -q "Remediation notes" docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | **Yes** — R-4 sin tabla | exit `1` en `f0b11f8` |
-| `rg -q "Command paths" agents.md` | **Yes** — A-3 / `KI-054-2` | exit `1` en `f0b11f8` |
-| `rg -q -F "Ships host findings" scripts/sync_agents_pin.py` | **Yes** — (5) sin señal | exit `1` en `f0b11f8` |
-| `rg -q -F "pytest replays .py only" scripts/check_fix_reproduces.py` | **Yes** — R-6 / `KI-054-1`: el mensaje `UNREPLAYED` existe | exit `0` en `f0b11f8` (el defecto está presente) |
+| `test -f scripts/upstream_outbox.py` | **Yes** — no hay validador del outbox (Q1) | exit `1` en `e486b23` |
+| `test -f .github/ISSUE_TEMPLATE/host-finding.yml` | **Yes** — no hay canal B | exit `1` en `e486b23` |
+| `test -f scripts/check_remediation_chain.py` | **Yes** — A-1 sin instrumento | exit `1` en `e486b23` |
+| `test -f scripts/check_plan_closure.py` | **Yes** — R-9/R-10 sin instrumento | exit `1` en `e486b23` |
+| `test -f config/blast_radius.json` | **Yes** — R-5 sin lista | exit `1` en `e486b23` |
+| `rg -q "Remediation notes" docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | **Yes** — R-4 sin tabla | exit `1` en `e486b23` |
+| `rg -q "Command paths" agents.md` | **Yes** — A-3 / `KI-054-2` | exit `1` en `e486b23` |
+| `rg -q -F "Ships host findings" scripts/sync_agents_pin.py` | **Yes** — (5) sin señal | exit `1` en `e486b23` |
+| `rg -q -F "pytest replays .py only" scripts/check_fix_reproduces.py` | **Yes** — R-6 / `KI-054-1`: el mensaje `UNREPLAYED` existe | exit `0` en `e486b23` (el defecto está presente) |
 | `rg -n 'split\("\x7c"\)' scripts/` | **Yes** — `KI-057-3` | exit `0`, 3 líneas: `detect_new_models.py:142`, `check_gate_log.py:64`, `check_forge_ladder.py:58` |
 | `rg -n -F 'check_role_artifact.py --from-hook' claude/settings.hooks.json` | **Yes** — `KI-057-4` | exit `0`, línea `129` |
 | `KI-057-6`: un hotfix cuyo rango contiene un commit `#058` pasa `require-released --hotfix` | **Yes** | unverified — el escenario necesita un repo fixture con un sello y una rama `hotfix/`; lo construye el test de C-09 y lo reproduce `check_fix_reproduces.py` en QA Gate 1 |
-| `rg -q -F 'claude-agent-sdk==0.2.88' requirements-skillopt.txt` | **Yes** — #88 | exit `0` en `f0b11f8` (pin antiguo presente) |
-| `make verify` | **No** — regresión a proteger | exit `0` en `f0b11f8` |
-| `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` | **No** — regresión a proteger | exit `0`, `1288 passed` en `f0b11f8` |
+| `rg -q -F 'claude-agent-sdk==0.2.88' requirements-skillopt.txt` | **Yes** — #88 | exit `0` en `e486b23` (pin antiguo presente) |
+| `make verify` | **No** — regresión a proteger | exit `0` en `e486b23` |
+| `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` | **No** — regresión a proteger | exit `0`, `1288 passed` en `e486b23` |
 
 ---
 
@@ -345,17 +345,17 @@ gates. `session_state.py suspend` se ejecuta en el soft 5× si queda más de una
 
 | Command | Expected | Dry run | Positive control |
 | :--- | :--- | :--- | :--- |
-| `make verify` | exit `0` | exit `0` en `f0b11f8` | n/a (`Expected` no es «no output») |
+| `make verify` | exit `0` | exit `0` en `e486b23` | n/a (`Expected` no es «no output») |
 | `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` (suite completa, R-5) | exit `0` | exit `0`, `1288 passed` | n/a |
-| `rg -n 'split\("\x7c"\)' scripts/` | no output | 3 líneas (el defecto, antes de C-03..C-05) | la misma orden en `f0b11f8` imprimió 3 líneas |
-| `rg -n -F 'check_role_artifact.py --from-hook' claude/settings.hooks.json` | no output | 1 línea (`129`, antes de C-06) | la misma orden en `f0b11f8` imprimió la línea `129` |
+| `rg -n 'split\("\x7c"\)' scripts/` | no output | 3 líneas (el defecto, antes de C-03..C-05) | la misma orden en `e486b23` imprimió 3 líneas |
+| `rg -n -F 'check_role_artifact.py --from-hook' claude/settings.hooks.json` | no output | 1 línea (`129`, antes de C-06) | la misma orden en `e486b23` imprimió la línea `129` |
 | `rg -n '\$\{\{ *github\.event\.issue' .github/workflows/` | no output | exit `1`, sin salida (el fichero de A-08 aún no existe) | la misma expresión sobre un fichero de scratchpad con `run: echo ${{ github.event.issue.body }}` imprimió esa línea, exit `0` |
 | `python3 scripts/upstream_outbox.py check docs/standards/templates/UPSTREAM_OUTBOX_TEMPLATE.json` | exit `0` | run at close — el script y el template los crean A-01 y A-02 | n/a |
-| `python3 scripts/check_fix_reproduces.py --range f0b11f8..HEAD` | exit `0` | run at close — necesita los commits `fix(` del sprint | n/a |
-| `python3 scripts/check_remediation_chain.py --range f0b11f8..HEAD` | exit `0`: menos de dos cadenas dentro del sprint. Solo cuentan commits del rango, así que una corrección sobre una línea de un `fix(` de un sprint anterior no es un eslabón. Un exit `2` no es un fallo del check: es la parada de A-1, y el bloque se re-planifica con el humano (Phase 4.3 F-3) | run at close — el script lo crea B-05 | n/a |
+| `python3 scripts/check_fix_reproduces.py --range e486b23..HEAD` | exit `0` | run at close — necesita los commits `fix(` del sprint | n/a |
+| `python3 scripts/check_remediation_chain.py --range e486b23..HEAD` | exit `0`: menos de dos cadenas dentro del sprint. Solo cuentan commits del rango, así que una corrección sobre una línea de un `fix(` de un sprint anterior no es un eslabón. Un exit `2` no es un fallo del check: es la parada de A-1, y el bloque se re-planifica con el humano (Phase 4.3 F-3) | run at close — el script lo crea B-05 | n/a |
 | `python3 scripts/check_plan_closure.py --sprint-dir docs/sprints/058-core-pipeline` | exit `0` | run at close — el script lo crea B-09 y se ejecuta sobre el `SPRINT_LOG.md` final | n/a |
 | `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/058-core-pipeline/IMPLEMENTATION_PLAN.md` | exit `0` | se ejecuta sobre este borrador antes de Phase 3 | n/a |
-| `rg -n -F 'claude-agent-sdk==0.2.88' requirements-skillopt.txt` | no output | 1 línea (antes de D-01) | la misma orden en `f0b11f8` imprimió la línea `6` |
+| `rg -n -F 'claude-agent-sdk==0.2.88' requirements-skillopt.txt` | no output | 1 línea (antes de D-01) | la misma orden en `e486b23` imprimió la línea `6` |
 
 ---
 
@@ -418,7 +418,7 @@ gates. `session_state.py suspend` se ejecuta en el soft 5× si queda más de una
 | :--- | :--- |
 | **Approved by** | GstMirabal (chat, «ok», 2026-10-28) |
 | **Date** | 2026-10-28 |
-| **Plan commit at approval** | `232efdd` |
+| **Plan commit at approval** | `e812368` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

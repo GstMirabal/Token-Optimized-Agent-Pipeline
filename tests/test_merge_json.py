@@ -198,7 +198,7 @@ RETIRED_EXCLUDED = frozenset({
 })
 
 
-# KI-056-3: the per-subtree entries `d70d00c` replaced with the whole submodule.
+# KI-056-3: the per-subtree entries `bb2463a` replaced with the whole submodule.
 _SUBTREES = ("hooks", "scripts", "config", "skills", "claude")
 RETIRED_SUBTREE_DENY = frozenset({
     "Edit(/.agents/scripts/with_env.py)",
@@ -220,7 +220,7 @@ def _real_settings_template() -> dict:
 
 
 class TestSubtreeDenyRetirement:
-    """Hosts bridged before `d70d00c` lose the per-subtree denies, keep their own."""
+    """Hosts bridged before `bb2463a` lose the per-subtree denies, keep their own."""
 
     def test_old_subtree_denies_are_pruned_and_host_entries_survive(self):
         dest = {
@@ -296,7 +296,7 @@ class TestShippedRetiredValues:
 
 
 # MCP server entries the template has shipped, and the shapes the additive merge
-# left in hosts bridged before `246cd20` (Hotfix H-008).
+# left in hosts bridged before `bb2c683` (Hotfix H-008).
 GRAPHIFY_PRE_246CD20 = {
     "command": ".agents/venv_skillopt/bin/python",
     "args": ["-m", "graphify.serve", "graphify-out/graph.json"],
@@ -309,13 +309,13 @@ def _graphify_host_shapes() -> dict[str, dict]:
     """Return the host `graphify` entries that a template merge must repair.
 
     Returns:
-        Named host entries: the pre-`246cd20` shape, that shape after an
+        Named host entries: the pre-`bb2c683` shape, that shape after an
         additive re-merge appended `-I` at the end, and a host-changed command.
     """
     appended = copy.deepcopy(GRAPHIFY_PRE_246CD20)
     appended["args"].append("-I")
     changed = {**copy.deepcopy(GRAPHIFY_PRE_246CD20), "command": "python3"}
-    return {"pre-246cd20": GRAPHIFY_PRE_246CD20, "appended -I": appended, "host command": changed}
+    return {"pre-bb2c683": GRAPHIFY_PRE_246CD20, "appended -I": appended, "host command": changed}
 
 
 def _real_mcp_template() -> dict:

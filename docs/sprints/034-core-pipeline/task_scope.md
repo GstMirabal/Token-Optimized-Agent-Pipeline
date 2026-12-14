@@ -1,7 +1,7 @@
 # Task Scope — Sprint 034 (`core-pipeline`)
 
-**Branch**: `ai-sprint/034` · **Base**: `main` at `76ae9b3` (`v4.16.0`)
-**Plan**: `docs/sprints/034-core-pipeline/IMPLEMENTATION_PLAN.md` (committed `ffd33e0`)
+**Branch**: `ai-sprint/034` · **Base**: `main` at `298a6be` (`v4.16.0`)
+**Plan**: `docs/sprints/034-core-pipeline/IMPLEMENTATION_PLAN.md` (committed `5914476`)
 **Phase**: 4.3 (Rule Audit) — after `agent_assignment.md` (4.1) and
 `skill_assignment.md` (4.2).
 
@@ -14,7 +14,7 @@
 **Backfill.** This file was written 2026-08-26 after Phase 6 had already
 committed tracks A, B, P, I (partial), K (partial), and N. `jurisdictional_lock`
 could not be enforced on those writes. **No remaining 034 Work locks.** K6
-`2a2dbc9`, J1 `c61dd89`. Out-of-sprint rows (C/E/H/F, M/L, G, 038) are absent
+`c828b87`, J1 `6bb8a61`. Out-of-sprint rows (C/E/H/F, M/L, G, 038) are absent
 on purpose.
 
 ---
@@ -75,15 +75,15 @@ No mechanical→author row.
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| A1 | `commands/close.md` | modify | medium | `orchestrator` | `grok-4.5` | `high` | ✅ `c15b4f5` |
-| A2 | `workflows/close_workflow.md` | modify | high | `orchestrator` | `grok-4.5` | `high` | ✅ `611da90` |
+| A1 | `commands/close.md` | modify | medium | `orchestrator` | `grok-4.5` | `high` | ✅ `cb7e778` |
+| A2 | `workflows/close_workflow.md` | modify | high | `orchestrator` | `grok-4.5` | `high` | ✅ `ed0f5d6` |
 
 ## Track B — graph probe truth
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| B1 | `scripts/session_probe.py` | modify | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `c2fc750` |
-| B2 | `tests/test_session_probe.py` | create | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `c2fc750` |
+| B1 | `scripts/session_probe.py` | modify | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `43a054a` |
+| B2 | `tests/test_session_probe.py` | create | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `43a054a` |
 
 B1+B2 share one `fix(` commit (`hooks/on_commit.py` regression-test rule).
 
@@ -91,9 +91,9 @@ B1+B2 share one `fix(` commit (`hooks/on_commit.py` regression-test rule).
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| P1 | `scripts/sync_agents_pin.py` | create | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `25b48af` |
-| P2 | `tests/test_sync_agents_pin.py` | create | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `25b48af` |
-| P3 | `workflows/start_workflow.md` | modify | high | `orchestrator` | `grok-4.5` | `high` | ✅ `06a532a` |
+| P1 | `scripts/sync_agents_pin.py` | create | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `9ad1713` |
+| P2 | `tests/test_sync_agents_pin.py` | create | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `9ad1713` |
+| P3 | `workflows/start_workflow.md` | modify | high | `orchestrator` | `grok-4.5` | `high` | ✅ `4c008f5` |
 
 P1+P2 share one `fix(` commit.
 
@@ -101,46 +101,46 @@ P1+P2 share one `fix(` commit.
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| I1 | `docs/standards/templates/IMPLEMENTATION_PLAN_TEMPLATE.md` | modify | medium | `doc_orchestrator` | `grok-4.5` | `high` | ✅ `306eba1` |
-| I2 | `workflows/pipeline_workflow.md` | modify | high | `orchestrator` | `grok-4.5` | `high` | ✅ `53c596d` |
-| I3 | `agents/agent_orchestrator.md` | modify | high | `agent_orchestrator` | `grok-4.5` | `high` | ✅ `d3f284d` |
-| I4 | `scripts/check_task_scope.py` | modify | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `3dc95db` |
-| I5 | `tests/test_check_task_scope.py` | modify | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `3dc95db` |
-| I6 | `docs/hotfixes/H-005-pipeline.md` | create | medium | `doc_orchestrator` | `grok-4.5` | `high` | ✅ `18b78ab` |
-| I7 | `docs/standards/templates/AGENT_ASSIGNMENT_TEMPLATE.md` | create | medium | `doc_orchestrator` | `grok-4.5` | `high` | ✅ `3182b00` |
+| I1 | `docs/standards/templates/IMPLEMENTATION_PLAN_TEMPLATE.md` | modify | medium | `doc_orchestrator` | `grok-4.5` | `high` | ✅ `8951144` |
+| I2 | `workflows/pipeline_workflow.md` | modify | high | `orchestrator` | `grok-4.5` | `high` | ✅ `7015dcb` |
+| I3 | `agents/agent_orchestrator.md` | modify | high | `agent_orchestrator` | `grok-4.5` | `high` | ✅ `32dde35` |
+| I4 | `scripts/check_task_scope.py` | modify | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `d5dd73a` |
+| I5 | `tests/test_check_task_scope.py` | modify | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `d5dd73a` |
+| I6 | `docs/hotfixes/H-005-pipeline.md` | create | medium | `doc_orchestrator` | `grok-4.5` | `high` | ✅ `5ce3b7d` |
+| I7 | `docs/standards/templates/AGENT_ASSIGNMENT_TEMPLATE.md` | create | medium | `doc_orchestrator` | `grok-4.5` | `high` | ✅ `1156af2` |
 
-I4+I5+K3+K5 share commit `3dc95db`. I2 precedes K6 on the same file.
+I4+I5+K3+K5 share commit `d5dd73a`. I2 precedes K6 on the same file.
 
 ## Track K — absence gates
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| K1 | `scripts/check_role_artifact.py` | modify | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `9e8c0d3` |
-| K2 | `config/artifact_registry.json` | modify | high | `rule_validator` | `grok-4.5` | `high` | ✅ `ca203ce` |
-| K3 | `scripts/check_task_scope.py` | modify | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `3dc95db` |
-| K4 | `tests/test_check_role_artifact.py` | modify | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `9e8c0d3` |
-| K5 | `tests/test_check_task_scope.py` | modify | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `3dc95db` |
-| K6 | `workflows/pipeline_workflow.md` | modify | high | `orchestrator` | `grok-4.5` | `high` | ✅ `2a2dbc9` |
+| K1 | `scripts/check_role_artifact.py` | modify | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `2a1e20d` |
+| K2 | `config/artifact_registry.json` | modify | high | `rule_validator` | `grok-4.5` | `high` | ✅ `631e4bd` |
+| K3 | `scripts/check_task_scope.py` | modify | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `d5dd73a` |
+| K4 | `tests/test_check_role_artifact.py` | modify | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `2a1e20d` |
+| K5 | `tests/test_check_task_scope.py` | modify | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `d5dd73a` |
+| K6 | `workflows/pipeline_workflow.md` | modify | high | `orchestrator` | `grok-4.5` | `high` | ✅ `c828b87` |
 
-K1+K4 share commit `9e8c0d3`.
+K1+K4 share commit `2a1e20d`.
 
 ## Track J — constitution anchor
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| J1 | `AGENTS.md` | modify | high | `rule_validator` | `grok-4.5` | `high` | ✅ `c61dd89` |
+| J1 | `AGENTS.md` | modify | high | `rule_validator` | `grok-4.5` | `high` | ✅ `6bb8a61` |
 
-**J1 landed** `c61dd89` (`agents.md` on disk; same inode as `AGENTS.md`).
+**J1 landed** `6bb8a61` (`agents.md` on disk; same inode as `AGENTS.md`).
 
 ## Track N — Cursor agent emission
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| N1 | `scripts/cursor_adapter.py` | modify | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `676b72a` |
-| N2 | `tests/test_cursor_adapter.py` | modify | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `676b72a` |
-| N3 | `.gitignore` | modify | low | `implementer_agent` | `grok-4.5` | `high` | ✅ `89861df` |
-| N4 | `scripts/install.py` | modify | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `7fb98cf` |
-| N5 | `tests/test_installer.sh` | modify | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `7fb98cf` |
-| N6 | `docs/guides/AGENTS_SLASH_COMMANDS_GUIDE.md` | modify | low | `doc_orchestrator` | `grok-4.5` | `high` | ✅ `8978a56` |
+| N1 | `scripts/cursor_adapter.py` | modify | high | `implementer_agent` | `grok-4.5` | `high` | ✅ `4ba873b` |
+| N2 | `tests/test_cursor_adapter.py` | modify | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `4ba873b` |
+| N3 | `.gitignore` | modify | low | `implementer_agent` | `grok-4.5` | `high` | ✅ `a6fc615` |
+| N4 | `scripts/install.py` | modify | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `3c8f840` |
+| N5 | `tests/test_installer.sh` | modify | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `3c8f840` |
+| N6 | `docs/guides/AGENTS_SLASH_COMMANDS_GUIDE.md` | modify | low | `doc_orchestrator` | `grok-4.5` | `high` | ✅ `45869ad` |
 
-N1+N2 share commit `676b72a`. N4+N5 share commit `7fb98cf`.
+N1+N2 share commit `4ba873b`. N4+N5 share commit `3c8f840`.

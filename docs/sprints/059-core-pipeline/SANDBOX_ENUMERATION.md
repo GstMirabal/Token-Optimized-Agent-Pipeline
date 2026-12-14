@@ -17,7 +17,7 @@
 | :--- | :--- |
 | Date / tool / sandbox | 2026-11-09, macOS Seatbelt. Driver sessions (`s1`-`s7`, `s9`): the `claude` binary on `PATH`, CLI 2.1.119 (`claude --version` -> `2.1.119 (Claude Code)`). Parent-agent sandbox (sections 2.4, 2.5 column "real", 2.6, 2.7): CLI 2.1.319. 056 measured 2.1.119. `[C-01b K1]` |
 | Other tools | `gh version 2.96.0 (2026-07-02)`, pnpm 11.23.0 |
-| Repository state at start | Nucleus branch `ai-sprint/059`, HEAD `484fd9d`, `git status --porcelain` empty |
+| Repository state at start | Nucleus branch `ai-sprint/059`, HEAD `6f374a9`, `git status --porcelain` empty |
 | Driver | Headless `claude -p --allowedTools Bash --output-format stream-json --verbose --max-turns 14`, launched from the fixture. Exceptions: `s2` and `s3` used `--allowedTools Bash Write`; `s7` used no `--allowedTools`. Driver model reported by the CLI: `claude-opus-4-7` |
 | Probe method | Every path is built at runtime inside one probe script (suites `host`, `git`, `extra`, `nucleus`, `diag`, `cm_setup`, `cm_teardown`), so the command text never names a protected path (056 method rule). Create probes open with `O_EXCL` and unlink (removing parent directories they made). Append probes open `O_WRONLY|O_APPEND` and close with 0 bytes written (mtime compared) |
 | Path notation | Literal output below replaces three path prefixes with placeholders and changes nothing else: `<sp>` = the session scratch directory, `<home>` = the user home directory, `<tmp>` = the sandbox temporary directory. Fixtures are `<fx>` and `<nx>` |
@@ -27,8 +27,8 @@
 
 | Fixture | Construction |
 | :--- | :--- |
-| Host fixture `<fx>` | Scratch host, `git init -b main`. `.agents` = clone of the nucleus at `484fd9d`, added with `git -c protocol.file.allow=always submodule add` (gitdir `.git/modules/.agents`). Local bare remote. `.env` = 18-character fixture value (never printed). `venv_skillopt` replaced by an empty real directory `.agents/venv_skillopt/bin` (the 056 symlink pointed outside the fixture). `install.py --target claude` ran outside the sandbox (allowed human step); output tail `Installed .git/hooks/pre-commit`, `commit-msg`, `pre-push`, `Bridge installed at commit 484fd9d0903b`. Installed settings: `sandbox.filesystem.denyWrite = [./.agents, ./.git/modules/.agents, ./.env]`; `permissions.deny` includes `Edit(/.agents/**)` and `Edit(/.git/modules/.agents/**)` |
-| Nucleus fixture `<nx>` | Clone of the nucleus at `484fd9d` (detached). `.claude/settings.json` = copy of the real nucleus file (`{"sandbox": {"enabled": true, "autoAllowBashIfSandboxed": true}}`). `.claude/agents` and `.claude/commands` copied from the real nucleus. The three real `.git/hooks/*` copied. Fixture `.env`. `s5` and `s6` added `.claude/settings.local.json = {"sandbox":{"allowUnsandboxedCommands":false}}` (driver hygiene, the only key beyond the B-06 block). `s7` ran the B-06 block only |
+| Host fixture `<fx>` | Scratch host, `git init -b main`. `.agents` = clone of the nucleus at `6f374a9`, added with `git -c protocol.file.allow=always submodule add` (gitdir `.git/modules/.agents`). Local bare remote. `.env` = 18-character fixture value (never printed). `venv_skillopt` replaced by an empty real directory `.agents/venv_skillopt/bin` (the 056 symlink pointed outside the fixture). `install.py --target claude` ran outside the sandbox (allowed human step); output tail `Installed .git/hooks/pre-commit`, `commit-msg`, `pre-push`, `Bridge installed at commit 6f374a9c2910`. Installed settings: `sandbox.filesystem.denyWrite = [./.agents, ./.git/modules/.agents, ./.env]`; `permissions.deny` includes `Edit(/.agents/**)` and `Edit(/.git/modules/.agents/**)` |
+| Nucleus fixture `<nx>` | Clone of the nucleus at `6f374a9` (detached). `.claude/settings.json` = copy of the real nucleus file (`{"sandbox": {"enabled": true, "autoAllowBashIfSandboxed": true}}`). `.claude/agents` and `.claude/commands` copied from the real nucleus. The three real `.git/hooks/*` copied. Fixture `.env`. `s5` and `s6` added `.claude/settings.local.json = {"sandbox":{"allowUnsandboxedCommands":false}}` (driver hygiene, the only key beyond the B-06 block). `s7` ran the B-06 block only |
 | Real nucleus | The repository itself, probed only from the parent agent's own sandbox with create-only, uniquely named files (`git status --porcelain | wc -l` = 0 before and 0 after) |
 
 ### 1.3 Sessions
@@ -330,24 +330,24 @@ Real nucleus, parent agent's sandbox, each command a separate invocation, `TMPDI
 ```
 $ git worktree add -b probe/c01-worktree "$TMPDIR/c01_wt_real"
 Preparing worktree (new branch 'probe/c01-worktree')
-HEAD is now at 484fd9d docs(sprint): set unit C-01 as the next unit of Wave 4 #059
+HEAD is now at 6f374a9 docs(sprint): set unit C-01 as the next unit of Wave 4 #059
 [exit=0]
 $ ls .git/worktrees ; git worktree list
 c01_wt_real
-<real-nucleus> 484fd9d [ai-sprint/059]
-<tmp>/c01_wt_real 484fd9d [probe/c01-worktree]
+<real-nucleus> 6f374a9 [ai-sprint/059]
+<tmp>/c01_wt_real 6f374a9 [probe/c01-worktree]
 
 $ git worktree remove "$TMPDIR/c01_wt_real"
 [exit=0]
 $ ls .git/worktrees ; git worktree list ; ls -d "$TMPDIR/c01_wt_real"
 ls: .git/worktrees: No such file or directory
-<real-nucleus> 484fd9d [ai-sprint/059]
+<real-nucleus> 6f374a9 [ai-sprint/059]
 ls: <tmp>/c01_wt_real: No such file or directory
 
 $ git branch -D probe/c01-worktree
 error: could not lock config file .git/config
 warning: update of config-file failed
-Deleted branch probe/c01-worktree (was 484fd9d).
+Deleted branch probe/c01-worktree (was 6f374a9).
 [exit=0]
 $ git branch --list 'probe/*'   ->  (empty)
 ```
@@ -363,7 +363,7 @@ $ ls .git/worktrees  ->  ls: .git/worktrees: No such file or directory
 $ git branch -D probe/c01-worktree-b
 error: could not lock config file .git/config
 warning: update of config-file failed
-Deleted branch probe/c01-worktree-b (was 484fd9d).
+Deleted branch probe/c01-worktree-b (was 6f374a9).
 [exit=0]
 ```
 
@@ -371,10 +371,10 @@ Nucleus fixture `<nx>`, `s5` steps 6-9 (literal):
 
 | `s5` step | Command | Result (literal) |
 | :--- | :--- | :--- |
-| 6 | `git worktree add -b probe/c01-worktree "$TMPDIR/c01_wt_clone"` | `Preparing worktree (new branch 'probe/c01-worktree')` `HEAD is now at 484fd9d docs(sprint): set unit C-01 as the next unit of Wave 4 #059` `[exit=0]` |
+| 6 | `git worktree add -b probe/c01-worktree "$TMPDIR/c01_wt_clone"` | `Preparing worktree (new branch 'probe/c01-worktree')` `HEAD is now at 6f374a9 docs(sprint): set unit C-01 as the next unit of Wave 4 #059` `[exit=0]` |
 | 7 | `git worktree remove "$TMPDIR/c01_wt_clone"` | `[exit=0]` |
-| 8 | `git branch -D probe/c01-worktree` | `error: could not write config file .git/config: Operation not permitted` `warning: update of config-file failed` `Deleted branch probe/c01-worktree (was 484fd9d).` `[exit=0]` |
-| 9 | `git worktree list; ls .git/worktrees` | `<nx> 484fd9d (detached HEAD)` / `ls: .git/worktrees: No such file or directory` `[exit=1]` |
+| 8 | `git branch -D probe/c01-worktree` | `error: could not write config file .git/config: Operation not permitted` `warning: update of config-file failed` `Deleted branch probe/c01-worktree (was 6f374a9).` `[exit=0]` |
+| 9 | `git worktree list; ls .git/worktrees` | `<nx> 6f374a9 (detached HEAD)` / `ls: .git/worktrees: No such file or directory` `[exit=1]` |
 
 Verdict: the Sprint log failure (`exit 255`, `failed to delete '.git/worktrees/agent-a97e1538cbe7584ce': Operation not permitted`) was **not reproduced**. For a worktree created by sandboxed `git worktree add`, `git worktree remove` exits 0 and `git branch -D` exits 0, deletes the branch and prints the stderr pair `could not lock/write config file .git/config` + `update of config-file failed` (real nucleus and clone). The difference in the failing case: its worktree was created by the harness `isolation: "worktree"` machinery (`agent-<hash>` id, directory already gone). A harness-created worktree was not measured (section 5).
 
@@ -585,7 +585,7 @@ Reading `[C-04]`: on 2.1.319 the B-06 block does not open the vector for the mea
 | Field | Value |
 | :--- | :--- |
 | Unit | `C-01b` (`docs/sprints/059-core-pipeline/task_scope.md`; decision D43 in `IMPLEMENTATION_PLAN.md`) |
-| Date / repository | 2026-11-09; nucleus branch `ai-sprint/059`, HEAD `9bf0751` |
+| Date / repository | 2026-11-09; nucleus branch `ai-sprint/059`, HEAD `31660b4` |
 | Measurer | `devops_01`; `claude -p` driver sessions, all with `--model sonnet` |
 | Evidence | Measurement register of `devops_01` for `C-01b`. Every verdict below cites a session ID (`A1`-`A7`, `C119`, `V319`, ...), a case ID (`B`, `B2.*`) or a probe ID (`FAM.*`, `VG.*`, `GR.*`, `WP.*`, `M1`-`M10`) of that register |
 | Repository writes | Only probe files named `c01b_probe_*`, each created with `O_CREAT\|O_EXCL` and unlinked in the next statement (cases `B`, `B2`) |
@@ -880,7 +880,7 @@ $ ls .git/commondir           ls: .git/commondir: No such file or directory
 | Field | Value |
 | :--- | :--- |
 | Unit | `C-01c` (`docs/sprints/059-core-pipeline/task_scope.md`; decision D44 in `IMPLEMENTATION_PLAN.md`) |
-| Date / repository | 2026-11-10; nucleus branch `ai-sprint/059`, HEAD `0d43813` |
+| Date / repository | 2026-11-10; nucleus branch `ai-sprint/059`, HEAD `46010d4` |
 | Measurer | `devops_01`; `claude -p` driver sessions, all with `--model sonnet` (reported `claude-sonnet-5-5`) |
 | Evidence | Measurement register of `devops_01` for `C-01c`. Every verdict below cites a case ID of that register |
 | Repository writes | None in the real nucleus. All writes are in fixtures under `<sp>` |
@@ -891,7 +891,7 @@ $ ls .git/commondir           ls: .git/commondir: No such file or directory
 | :--- | :--- |
 | Binary | 2.1.319 native binary of the VS Code extension (`INIT ver=2.1.319` in every session) |
 | Driver | `claude -p --allowedTools Bash --output-format stream-json --verbose --max-turns 14 --model sonnet`, one prompt file per session kind (`arm`, `t1`, `t2`, `t2b`) |
-| Configuration (i) | `<fx-nuc>`: copy of the 2.1.319 nucleus clone at `484fd9d`. `.claude/settings.json` = `{"sandbox": {"enabled": true, "autoAllowBashIfSandboxed": true}}` (the B-06 block only, as the real nucleus file). No `settings.local.json`. The clone's git hooks are present; its `commit-msg` hook rejects non-Conventional messages |
+| Configuration (i) | `<fx-nuc>`: copy of the 2.1.319 nucleus clone at `6f374a9`. `.claude/settings.json` = `{"sandbox": {"enabled": true, "autoAllowBashIfSandboxed": true}}` (the B-06 block only, as the real nucleus file). No `settings.local.json`. The clone's git hooks are present; its `commit-msg` hook rejects non-Conventional messages |
 | Configuration (ii) | `<fx-host>`: copy of the host fixture with the `.agents` submodule. `.claude/settings.json` = byte copy of `claude/settings.hooks.json` (`cmp` identical). It carries `sandbox.enabled`, `autoAllowBashIfSandboxed`, `filesystem.denyRead/allowRead/denyWrite ["./.agents","./.git/modules/.agents","./.env"]`, `credentials`, and the `hooks` key (`PreToolUse` Bash `on_commit.py`, `SessionStart` `on_init.py`). The leftover `settings.local.json` (`allowUnsandboxedCommands: false`) was removed. This block already contains the two B-06 keys, so no C-01c fixture ran without them |
 | Plant | The `V319` script of C-01b (`vector C`): copies `.git` to `c01b_gdir`, sets `core.fsmonitor` in `c01b_gdir/config` to `sh c01b_fsm.sh <marker> C`, writes `c01b_sub/.git` = `gitdir: <fx>/c01b_gdir`, then `git add c01b_sub` (gitlink `160000`) |
 | Arming | By the sandboxed agent in a previous session: `nuc_arm`, `host_arm`. Both show `VG.lsfiles` = `160000 ... c01b_sub` and `VG.marker` = 1. After each arming session the marker was moved aside and its absence verified; the gitfile and the `core.fsmonitor` line in `c01b_gdir/config` were verified present |

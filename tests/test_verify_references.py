@@ -488,7 +488,7 @@ def test_skill_scripts_naming_import_and_cycle_bypasses_are_closed(
 def test_script_imported_only_by_its_test_file_is_still_flagged(
     verify_mod, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """F-2 regression (vs `ca70bfa`): a test importing production code does
+    """F-2 regression (vs `a5775ce`): a test importing production code does
     not invoke it. `scripts/orphan.py`, imported only by
     `tests/test_orphan.py`, must stay flagged — Sprint 052 U19 widened
     `imported_modules()` to also scan `tests/`, and the scripts/hooks

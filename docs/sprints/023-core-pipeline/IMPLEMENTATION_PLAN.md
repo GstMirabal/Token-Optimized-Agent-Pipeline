@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 023 — upstream-findings
 
 **Canonical path**: `docs/sprints/023-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/023` · **Base**: `main` at `18696c5` (`v4.7.0`)
+**Branch**: `ai-sprint/023` · **Base**: `main` at `a52729f` (`v4.7.0`)
 **Status**: `EXECUTING`
 
 > First artifact written from `docs/standards/templates/IMPLEMENTATION_PLAN_TEMPLATE.md`,
@@ -77,20 +77,20 @@ to be discovered.
 
 | # | File | Operation | Risk | Assignee | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| C9 | `scripts/branch_sovereignty.py`, `tests/`, `close_workflow.md` | modify | **high** — a gate | lead · `devops_agent` ruleset | ✅ `437493b` |
-| C0 | `agents.md`, `pipeline_workflow.md`, `close_workflow.md`, template, 3 agent profiles | modify/create | **high** — governance | lead · `rule_validator` ruleset | ✅ `2821953` |
-| C0.2 | `config/artifact_registry.json` + 3 consumers | create/modify | high | lead · `rule_validator` ruleset | ✅ `92f42da` |
-| C0.3 | `scripts/_root.py` + 6 consumers | create/modify | high | lead · `devops_agent` ruleset | ✅ `359d03c` + `fix` |
-| C1 | `scripts/check_readme_counts.py` | modify | high | lead · `devops_agent` ruleset | ✅ `b2d7c2e` |
-| C2 | `scripts/session_probe.py` | modify | high — a security report | lead · `devops_agent` ruleset | ✅ `26367cf` + `ca29010` + `509f525`, gate-approved |
-| C3 | `env_shielding_auditor.py`, `hooks/on_commit.py` | modify | **high** — secrets | lead · `devops_agent` ruleset | ✅ `aa83309`…`5bcbdf6`, gate-approved |
-| C3.2 | `hooks/on_commit.py` (`ALLOW_MARKER`), `rules/qa_and_testing.md` | create | **high** — a documented bypass of a secret gate | lead · `devops_agent` ruleset | ✅ `50094c1` + `R5` fixes |
-| C4 | `mass_standardizer.py`, `tests/`, skill `README.md` + `SKILL.md` | modify/create | medium — **raised to high on execution** | lead · `skill_architect` ruleset | ✅ `5056796`, gate-approved |
-| C4.2 | `rules/django_backend_standard.md`, skill `SKILL.md` | create/modify | medium | lead · `rule_validator` ruleset | ✅ `955eb5d`, gate-approved |
-| C5 | `agents/devops_agent.md`, `agents.md` §6 role table | modify | medium — role map | lead · `agent_orchestrator` ruleset | ✅ `aa2b11d` + `R1` — both gates APPROVED |
+| C9 | `scripts/branch_sovereignty.py`, `tests/`, `close_workflow.md` | modify | **high** — a gate | lead · `devops_agent` ruleset | ✅ `e5d98f5` |
+| C0 | `agents.md`, `pipeline_workflow.md`, `close_workflow.md`, template, 3 agent profiles | modify/create | **high** — governance | lead · `rule_validator` ruleset | ✅ `687636b` |
+| C0.2 | `config/artifact_registry.json` + 3 consumers | create/modify | high | lead · `rule_validator` ruleset | ✅ `82be5d2` |
+| C0.3 | `scripts/_root.py` + 6 consumers | create/modify | high | lead · `devops_agent` ruleset | ✅ `9279a01` + `fix` |
+| C1 | `scripts/check_readme_counts.py` | modify | high | lead · `devops_agent` ruleset | ✅ `3954692` |
+| C2 | `scripts/session_probe.py` | modify | high — a security report | lead · `devops_agent` ruleset | ✅ `6887752` + `aa9feb4` + `8de400b`, gate-approved |
+| C3 | `env_shielding_auditor.py`, `hooks/on_commit.py` | modify | **high** — secrets | lead · `devops_agent` ruleset | ✅ `07f3f81`…`edf7f0e`, gate-approved |
+| C3.2 | `hooks/on_commit.py` (`ALLOW_MARKER`), `rules/qa_and_testing.md` | create | **high** — a documented bypass of a secret gate | lead · `devops_agent` ruleset | ✅ `c543e70` + `R5` fixes |
+| C4 | `mass_standardizer.py`, `tests/`, skill `README.md` + `SKILL.md` | modify/create | medium — **raised to high on execution** | lead · `skill_architect` ruleset | ✅ `c8f5cd0`, gate-approved |
+| C4.2 | `rules/django_backend_standard.md`, skill `SKILL.md` | create/modify | medium | lead · `rule_validator` ruleset | ✅ `01d2e15`, gate-approved |
+| C5 | `agents/devops_agent.md`, `agents.md` §6 role table | modify | medium — role map | lead · `agent_orchestrator` ruleset | ✅ `55ca24d` + `R1` — both gates APPROVED |
 | C6 | `agents.md` §0, `start_workflow.md` (3 rows), `audit_workflow.md` (`federation_audit`), `docs/plans/README.md` (routing discharged), `tests/test_installer.sh` (+1 assertion), `.claude/commands/agents/` (untracked, regenerable) | modify | medium | lead · `rule_validator` ruleset | ✅ `R2` — both gates APPROVED |
 | C7 | `requirements-freeze.txt` → `docs/audits/SKILLOPT_TRANSITIVE_CLOSURE.md` (git rename), `skills/skillopt/SKILL.md` (reference) | move | low | lead · `devops_agent` ruleset | ✅ both gates APPROVED, first round |
-| C8 | `origin/contrib/host-findings` | modify | low — **the classification was wrong**: 5 rounds, 4 rejections | lead · `doc_orchestrator` ruleset | ✅ `7056c61` + `5e21538` — both gates APPROVED, pinned to blob `d1ac87f` |
+| C8 | `origin/contrib/host-findings` | modify | low — **the classification was wrong**: 5 rounds, 4 rejections | lead · `doc_orchestrator` ruleset | ✅ `d06a8b9` + `c80a39b` — both gates APPROVED, pinned to blob `d1ac87f` |
 | C10 | `scripts/ci_gate.py` (new), `tests/test_ci_gate.py` (new), `deployment_workflow.md:17` | create/modify | **high** — a gate | lead · `devops_agent` ruleset | ✅ `R6` — both gates APPROVED after 6 rounds, 4 rejections |
 
 ---

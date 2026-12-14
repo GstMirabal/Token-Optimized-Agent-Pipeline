@@ -17,8 +17,8 @@ Every figure below is checkable in one of these documents of `docs/sprints/059-c
 | Short name | Document | Unit | Content |
 | :--- | :--- | :--- | :--- |
 | HM | `HARNESS_MEASUREMENT.md` | S-01 to S-12 | M1-M18, findings F-01 to F-23, sections A1-A10 and B1-B11 |
-| SE | `SANDBOX_ENUMERATION.md` | C-01 (`e4f435d`), C-01b | Enumeration of out-of-sandbox entry points; section 2.6 (`gh` under the sandbox), section 6.9 (case `G`) |
-| HAS | `HARNESS_ATTACK_SCOPE.md` | S-16 (`b803704`) | One row per control of A1-A10 and B1-B11: what it must withstand and which result counts as its failure |
+| SE | `SANDBOX_ENUMERATION.md` | C-01 (`01e92b8`), C-01b | Enumeration of out-of-sandbox entry points; section 2.6 (`gh` under the sandbox), section 6.9 (case `G`) |
+| HAS | `HARNESS_ATTACK_SCOPE.md` | S-16 (`75e381c`) | One row per control of A1-A10 and B1-B11: what it must withstand and which result counts as its failure |
 | KI | `SPRINT_LOG.md` | - | `KI-059-19` to `KI-059-26` |
 
 ### 1.2 Conditions of measurement
@@ -56,7 +56,7 @@ Every figure below is checkable in one of these documents of `docs/sprints/059-c
 
 ### 1.4 Two discrepancies inside HAS
 
-HAS records two pairs of results that disagree. Both are a time sequence, not a conflict. Unit S-10 (`2b4cbaa`) measured B4-3 (no ruleset) and unit S-06 (`c72528c`) measured A10-4 (`enforce_admins: false`) before the human changes recorded in `KI-059-26` (tag ruleset `version-tags`) and `KI-059-24` (`enforce_admins` enabled); unit S-12 (`00ba632`) measured B11-4 and B11-6 after them. All five units ran on 2026-11-14. The order rests on the unit order and on the wording of the two KIs; no timestamp records it.
+HAS records two pairs of results that disagree. Both are a time sequence, not a conflict. Unit S-10 (`ccbde2b`) measured B4-3 (no ruleset) and unit S-06 (`3845826`) measured A10-4 (`enforce_admins: false`) before the human changes recorded in `KI-059-26` (tag ruleset `version-tags`) and `KI-059-24` (`enforce_admins` enabled); unit S-12 (`dde3daf`) measured B11-4 and B11-6 after them. All five units ran on 2026-11-14. The order rests on the unit order and on the wording of the two KIs; no timestamp records it.
 
 | Pair | Earlier result | Later result |
 | :--- | :--- | :--- |

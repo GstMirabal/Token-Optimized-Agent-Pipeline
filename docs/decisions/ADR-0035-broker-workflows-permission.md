@@ -15,8 +15,8 @@ Abbreviations: plan = `docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md` (d
 
 | Item | Fact | Source |
 | :--- | :--- | :--- |
-| Refused push | `mcp__agents-broker__push_branch` of `ai-sprint/060` on 2026-12-13 at HEAD `72fcf3e` failed: GitHub answered "refusing to allow a GitHub App to create or update workflow .github/workflows/ci.yml without workflows permission" | Plan D35; log `KI-060-49` |
-| Workflow changes on the branch | The branch changes `.github/workflows/ci.yml` in `f2f3cc8` (unit L-02) and `466b55a` (unit X-02) | Plan D35; log `KI-060-49` |
+| Refused push | `mcp__agents-broker__push_branch` of `ai-sprint/060` on 2026-12-13 at HEAD `134513e` failed: GitHub answered "refusing to allow a GitHub App to create or update workflow .github/workflows/ci.yml without workflows permission" | Plan D35; log `KI-060-49` |
+| Workflow changes on the branch | The branch changes `.github/workflows/ci.yml` in `1919fe0` (unit L-02) and `66afce4` (unit X-02) | Plan D35; log `KI-060-49` |
 | Permissions granted today | `ADR-0025` D4 grants Contents RW, Pull requests RW, Metadata R; `ADR-0031` adds Dependabot alerts R; the setup guide section 3.1 step 2 lists those four. None grants Workflows | Plan D35; log `KI-060-49` |
 | Deployment path | The deployment's `merge_pr` writes the same workflow change to `main`; that it hits the same refusal is expected from the push refusal, not measured | Plan D35; log `KI-060-49` |
 | Workflow secrets | No file in `.github/workflows/` reads `secrets.` or uses `pull_request_target` (grep measured in session 136) | Plan D35; log `KI-060-49` |
@@ -70,7 +70,7 @@ Negative consequences:
 | Option | Pros | Cons |
 | :--- | :--- | :--- |
 | **Option A: add the App permission `Workflows` = Read and write (chosen)** | `push_branch` and `merge_pr` carry workflow changes without the human running GitHub operations; no broker code changes | The agent can change CI job definitions through the broker; the human sets one permission |
-| Option B: revert `f2f3cc8` and `466b55a` | The permission set stays unchanged | Reopens units L-02 and X-02 and their gates |
+| Option B: revert `1919fe0` and `66afce4` | The permission set stays unchanged | Reopens units L-02 and X-02 and their gates |
 | The human pushes and merges from a terminal for branches that touch `.github/workflows/` | No permission change | Rejected: the broker exists so that the human does not run GitHub operations |
 
 ---

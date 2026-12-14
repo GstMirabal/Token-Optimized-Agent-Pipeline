@@ -22,22 +22,22 @@ this column is prohibited (`agents.md §7 RA-16` precedent, Sprint 022 `D1`).
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| U1 | `scripts/bridge_state.py` | create | medium | `implementer_agent` | sonnet | medium | ✅ eef024e |
-| U2 | `scripts/session_start.py` | modify | high | `implementer_agent` | opus | high | ✅ 9f63eb4 |
-| U3 | `hooks/on_init.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ 05aa629 |
-| U4 | `scripts/cursor_adapter.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ 8ba0541 |
-| U5 | `commands/start.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ 8ba0541 |
-| U6 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ 56b0d4a |
-| U7 | `workflows/deployment_workflow.md` | modify | medium | `doc_orchestrator` | sonnet | medium | ✅ 856875e |
-| U8 | `tests/test_bridge_state.py` | create | low | `implementer_agent` | sonnet | medium | ✅ 9df8b52 |
-| U9 | `tests/test_session_start.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ 0b47618 |
-| U10 | `docs/standards/templates/IMPLEMENTATION_PLAN_TEMPLATE.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ ef1c6c2 |
-| U11 | `docs/standards/templates/SKILL_ASSIGNMENT_TEMPLATE.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ 38c5d10 |
-| U12 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ 61d2bbf |
-| U13 | `scripts/install.py` | modify | **high** | `implementer_agent` | opus | high | ✅ 65d9c62 |
-| U14 | `tests/test_installer.sh` | modify | medium | `implementer_agent` | sonnet | medium | ✅ 65d9c62 |
-| U15 | `tests/test_cursor_adapter.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ 8ba0541 |
-| U16 | `README.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ 8faf106 |
+| U1 | `scripts/bridge_state.py` | create | medium | `implementer_agent` | sonnet | medium | ✅ ae2742e |
+| U2 | `scripts/session_start.py` | modify | high | `implementer_agent` | opus | high | ✅ 4952be6 |
+| U3 | `hooks/on_init.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ 00b1b26 |
+| U4 | `scripts/cursor_adapter.py` | modify | medium | `implementer_agent` | sonnet | medium | ✅ 419661c |
+| U5 | `commands/start.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ 419661c |
+| U6 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ c4e0e8f |
+| U7 | `workflows/deployment_workflow.md` | modify | medium | `doc_orchestrator` | sonnet | medium | ✅ 8c2227e |
+| U8 | `tests/test_bridge_state.py` | create | low | `implementer_agent` | sonnet | medium | ✅ 646acce |
+| U9 | `tests/test_session_start.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ 0ff2dca |
+| U10 | `docs/standards/templates/IMPLEMENTATION_PLAN_TEMPLATE.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ c571a75 |
+| U11 | `docs/standards/templates/SKILL_ASSIGNMENT_TEMPLATE.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ 6bcc4dc |
+| U12 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ 3bcd668 |
+| U13 | `scripts/install.py` | modify | **high** | `implementer_agent` | opus | high | ✅ 0da491d |
+| U14 | `tests/test_installer.sh` | modify | medium | `implementer_agent` | sonnet | medium | ✅ 0da491d |
+| U15 | `tests/test_cursor_adapter.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ 419661c |
+| U16 | `README.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ 144b46b |
 
 **Sixteen units, sixteen distinct physical files.** No file appears twice, so
 `jurisdictional_lock` (one structural subject per task) and `no_interference`
@@ -74,11 +74,11 @@ Findings from auditing the roadmap against `rules/` and `agents.md`.
 | `agents.md §5 mandatory_topology` | ✅ | Canonical path `docs/sprints/041-core-pipeline/` |
 | `agents.md §5 historical_log` | ✅ | Every commit carries `#041` and Conventional Commits; enforced by `.git/hooks/commit-msg` |
 | `RA-08 COMMIT_SQUASH` | ✅ | Atomic local commits, one per unit; squash happens at close |
-| `RA-12 BRANCH_DISCIPLINE` | ✅ | `ai-sprint/041` created at Phase 3 from `main` at `d258b43`, before any commit |
+| `RA-12 BRANCH_DISCIPLINE` | ✅ | `ai-sprint/041` created at Phase 3 from `main` at `5b591c5`, before any commit |
 | `RA-16 INVOCATION_COVERAGE` | ⚠️ **binding on U1** | `scripts/bridge_state.py` is a new mechanism. Its module docstring MUST declare `invoked_by: scripts/session_start.py, hooks/on_init.py`, and `scripts/verify_references.py` check (d) must resolve **Python imports**, not filename mentions — the precedent `RA-16` records is `merge_json.py`, which looked orphaned to a filename-only scan |
 | `rules/code_craft.md §7` | ✅ | No new dependency. `IMPLEMENTATION_PLAN.md` `## Dependencies` says `None` explicitly |
 | `rules/code_craft.md` complexity | ⚠️ **binding on U2** | `run_boot` is already the longest function in `session_start.py`. Adding the target-agnostic branch MUST NOT push it past 50 lines or 3 indentation levels (`agents.md §1`). If it would, the triage moves into a helper in U1's module rather than growing `run_boot` |
-| `rules/qa_and_testing.md` | ⚠️ **binding on U8/U9** | Every check in the plan's `## Tests` marked **Yes** must be shown failing against `d258b43` before its repair lands (*reproduce before repairing*) |
+| `rules/qa_and_testing.md` | ⚠️ **binding on U8/U9** | Every check in the plan's `## Tests` marked **Yes** must be shown failing against `5b591c5` before its repair lands (*reproduce before repairing*) |
 | `agents.md §1` `ephemeral` markers | ✅ | No `TODO`/`FIXME` may enter any unit; `make verify` rejects them |
 | `agents.md §1` `code_logic` | ✅ | All sixteen files are English. Spanish is confined to `IMPLEMENTATION_PLAN.md`, which `agents.md §1 user_chat` permits |
 

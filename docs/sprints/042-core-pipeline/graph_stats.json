@@ -4,6 +4,6 @@
   "communities": 775,
   "source": "graphify-out/graph.json",
   "sprint": 42,
-  "built_at_commit": "e1344bcef12ad469e9e392fc93eb1e748d418525",
+  "built_at_commit": "3499ac6d06cf965dae7b18b167efddbb7d803686",
   "note": "Counts from `graphify update` (AST) at the sealed tip. `graphify-rebuild` (deep, semantic) could not run on this machine: it requires an LLM API key and none is exported (agents.md RA-09 forbids reading .env into context). Stated rather than silently skipped."
 }

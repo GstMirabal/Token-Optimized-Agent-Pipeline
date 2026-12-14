@@ -39,8 +39,8 @@ Abbreviations: plan = `docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md` (d
 
 | Consequence | Unit | Evidence or done-criterion |
 | :--- | :--- | :--- |
-| The protection and each ruleset are read before and after by the human (`protection-before.json`, `protection-after.json`, `ruleset-<id>-before.json`, `ruleset-<id>-after.json`), and each `diff` is `0` | Z-25 (`9d2361b`) | `grep -c 'ruleset-<id>-before.json' workflows/deployment_workflow.md` → at least `1` |
-| `workflows/deployment_workflow.md` step (b) lists the active rulesets at run time | Z-25 (`9d2361b`) | `grep -c 'select(.enforcement' workflows/deployment_workflow.md` → `1` |
+| The protection and each ruleset are read before and after by the human (`protection-before.json`, `protection-after.json`, `ruleset-<id>-before.json`, `ruleset-<id>-after.json`), and each `diff` is `0` | Z-25 (`6ef6a33`) | `grep -c 'ruleset-<id>-before.json' workflows/deployment_workflow.md` → at least `1` |
+| `workflows/deployment_workflow.md` step (b) lists the active rulesets at run time | Z-25 (`6ef6a33`) | `grep -c 'select(.enforcement' workflows/deployment_workflow.md` → `1` |
 | This ADR records the decision and `ADR-0032` rows 62 and 75 point to it | Z-26 | `grep -c 'Amended by ADR-0036' docs/decisions/ADR-0032-history-host-rewrite.md` → `2` |
 
 Negative consequences:

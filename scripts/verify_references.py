@@ -260,7 +260,7 @@ def imported_modules() -> set[str]:
     looked orphaned to a filename-only scan while `scripts/install.py`
     depends on it, and deleting it would have broken the bridge installer.
 
-    Restored to its original two-tree scope (`ca70bfa`) after Sprint 052
+    Restored to its original two-tree scope (`a5775ce`) after Sprint 052
     U19 widened it to also scan `skills/` and `tests/` — which let the
     scripts/hooks invocation loop below treat a script imported only by its
     own test file as invoked (F-2, Sprint 052 remediation round 1: a test

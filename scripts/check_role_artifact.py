@@ -556,7 +556,7 @@ def _owner_bounds_error(path: str, entry: dict) -> str | None:
 def _is_ledger_seal(sha: str) -> bool:
     """True when ``sha`` renames ``[Unreleased]`` to a version heading in CHANGELOG.md.
 
-    The rule, read from real seals (``2e06ac6``, ``367e055``, ``d258b43``): the
+    The rule, read from real seals (``25bd78e``, ``23d5b46``, ``5b591c5``): the
     diff adds a ``## [X.Y.Z]`` or ``## [vX.Y.Z]`` heading line, and the
     ``## [Unreleased]`` heading is either still present after the commit (the
     form every sealed ledger takes, a fresh empty section stays on top) or is

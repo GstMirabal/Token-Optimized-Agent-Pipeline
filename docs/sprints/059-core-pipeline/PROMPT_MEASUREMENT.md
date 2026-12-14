@@ -2,7 +2,7 @@
 
 ## Instrument
 
-Command: `python3 scripts/prompt_count.py --session <id> [--project <path>] --json`, at commit `10c8e1a`.
+Command: `python3 scripts/prompt_count.py --session <id> [--project <path>] --json`, at commit `3b41225`.
 
 | Output key | Meaning |
 | :--- | :--- |

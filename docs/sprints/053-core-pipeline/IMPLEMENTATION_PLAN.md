@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 053 — quality-instruments-and-seal-defects
 
 **Canonical path**: `docs/sprints/053-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/053` · **Base**: `main` at `3c6d341`
+**Branch**: `ai-sprint/053` · **Base**: `main` at `a706c00`
 **Status**: `APPROVED` (2026-09-27) → `EXECUTING` → `CLOSED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -24,16 +24,16 @@ defects to it: `KI-052-9` (nucleus deploy-unlock marker path) and `KI-052-2`
 (two spellings of the sprint seal, flagged *"priority: before or with Sprint 053"*).
 Sprint id `054` is released; the programme queue records the merge.
 
-Four problems, measured on `main` at `3c6d341`:
+Four problems, measured on `main` at `a706c00`:
 
 | # | Problem | Measurement | Reproduce |
 | :--- | :--- | :--- | :--- |
-| P1 | `KI-052-2` — `session_probe.py:243` compares `current_sprint.status` to `"CLOSED"`; `session_state.release()` writes `CLOSED_SUCCESSFULLY` (`session_state.py:88`), so the hygiene check can never fire. `open_sprint()` (`session_state.py:546`) treats a legacy `"CLOSED"` as unsealed and refuses with exit `2` — every host upgrading its pin past `dc38968` is refused at its next `open-sprint`. Docstrings still name `CLOSED` (`session_state.py:40,58,297,498`). | 1 comparison against a literal the writer never emits; 1 refusal of a legacy seal | `grep -n '"CLOSED"' scripts/session_probe.py`; `grep -n '^CLOSED' scripts/session_state.py` |
-| P2 | `KI-052-9` — `hooks/on_commit.py:677` hard-codes `DEPLOY_UNLOCK = Path(".agents/.deploy_unlock")`, the host layout. In nucleus mode the only way to satisfy `deployment_workflow.md` `deploy_unlock` is to create a stray `./.agents/` directory; the Sprint 052 seal push (`03bbc0b`) was unlocked that way. | 1 host-only path in a hook that runs in both modes | `grep -n 'DEPLOY_UNLOCK =' hooks/on_commit.py` |
+| P1 | `KI-052-2` — `session_probe.py:243` compares `current_sprint.status` to `"CLOSED"`; `session_state.release()` writes `CLOSED_SUCCESSFULLY` (`session_state.py:88`), so the hygiene check can never fire. `open_sprint()` (`session_state.py:546`) treats a legacy `"CLOSED"` as unsealed and refuses with exit `2` — every host upgrading its pin past `059ed9e` is refused at its next `open-sprint`. Docstrings still name `CLOSED` (`session_state.py:40,58,297,498`). | 1 comparison against a literal the writer never emits; 1 refusal of a legacy seal | `grep -n '"CLOSED"' scripts/session_probe.py`; `grep -n '^CLOSED' scripts/session_state.py` |
+| P2 | `KI-052-9` — `hooks/on_commit.py:677` hard-codes `DEPLOY_UNLOCK = Path(".agents/.deploy_unlock")`, the host layout. In nucleus mode the only way to satisfy `deployment_workflow.md` `deploy_unlock` is to create a stray `./.agents/` directory; the Sprint 052 seal push (`051b10b`) was unlocked that way. | 1 host-only path in a hook that runs in both modes | `grep -n 'DEPLOY_UNLOCK =' hooks/on_commit.py` |
 | P3 | `KI-050-6` — `scripts/quality_audit.py` measures Python only. Files with `JS_SUFFIXES` (`quality_audit.py:94`) are emitted as not-measured units (`_not_measured_unit`, line 369). `agents.md §1` `max_indentation` / `max_lines_per_func` state *"JS/TS: no instrument"*. The Sprint 050 stdlib brace scanner was withdrawn after four `REJECTED`/`charter` verdicts; its five failure families (`docs/sprints/050-core-pipeline/SPRINT_LOG.md` lines 150-230) are this sprint's acceptance corpus. | 0 JS/TS units measured | `grep -n '_not_measured_unit' scripts/quality_audit.py` |
 | P4 | `ruff` backlog (`T3` / `T-046-2` / `KI-047-5`) — no tracked `ruff` configuration, no pinned version, and `make verify` runs no `ruff check`. | **176 findings in 60 files** under `ruff 0.16.3` (the queue's figure of 190 is stale). 18 of them in 8 vendored `skills/skill-creator/` files. **158 first-party findings in 52 files.** 97 auto-fixable. | `venv_skillopt/bin/ruff check . --statistics` (the last line reads `Found 176 errors.`); `venv_skillopt/bin/ruff check . --output-format concise \| grep -vc skill-creator` → `158` |
 
-**Done** means: P1 and P2 have paired regression tests that fail on `3c6d341` and pass on
+**Done** means: P1 and P2 have paired regression tests that fail on `a706c00` and pass on
 the branch; `quality_audit.py` measures JS/TS functions correctly across the five failure
 families and fails closed when it cannot parse; and `make verify` runs a pinned
 `ruff check .` that exits `0`.
@@ -198,7 +198,7 @@ boundary: a cycle past 15× ends the session at the next unit boundary.
 | Check | Fails against the current tree? |
 | :--- | :--- |
 | `open_sprint(54)` on an anchor whose `current_sprint.status == "CLOSED"` returns `0` | **Yes** — returns `2` today (P1) |
-| `open_sprint(54)` on an anchor whose `current_sprint` has no `status` returns `2` and the message names `release` | **No** — regression to protect. *Corrected at Phase 7 (Gate 2 R1): the original cell said "Yes — returns `2` without naming the remediation"; `3c6d341:scripts/session_state.py:550` already names `release`, and the test passes at base.* |
+| `open_sprint(54)` on an anchor whose `current_sprint` has no `status` returns `2` and the message names `release` | **No** — regression to protect. *Corrected at Phase 7 (Gate 2 R1): the original cell said "Yes — returns `2` without naming the remediation"; `a706c00:scripts/session_state.py:550` already names `release`, and the test passes at base.* |
 | `session_probe` hygiene fires for `current_sprint.status == "CLOSED_SUCCESSFULLY"` while the anchor is `IN_PROGRESS` | **Yes** — never fires today (P1) |
 | In nucleus mode, `is_blocked_push("git push origin main")` is `False` with `./.deploy_unlock` present and `True` with only `./.agents/.deploy_unlock` present | **Yes** — inverted today (P2) |
 | In host mode, `.agents/.deploy_unlock` still unlocks | **No** — regression to protect |
@@ -227,7 +227,7 @@ boundary: a cycle past 15× ends the session at the next unit boundary.
 | `python3 scripts/check_task_scope.py --sprint-dir docs/sprints/053-core-pipeline; echo $?` | `0` |
 | `git -C . status --porcelain` after `make verify` | empty |
 
-The corpus has no fixture directory: B4 (`4585778`, `04e96c8`) writes each family's source inline to pytest's `tmp_path` (`tests/test_quality_audit.py` module docstring), so the corpus row runs the family tests rather than `quality_audit.py --report` over a path. Fixed before Phase 7.
+The corpus has no fixture directory: B4 (`7eb04aa`, `c787820`) writes each family's source inline to pytest's `tmp_path` (`tests/test_quality_audit.py` module docstring), so the corpus row runs the family tests rather than `quality_audit.py --report` over a path. Fixed before Phase 7.
 
 ---
 
@@ -289,7 +289,7 @@ Decided before execution:
 | :--- | :--- |
 | **Approved by** | GstMirabal (`gst.mirabal@gmail.com`) |
 | **Date** | 2026-09-27 |
-| **Plan commit at approval** | `7eb80bd` |
+| **Plan commit at approval** | `e9bbc62` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

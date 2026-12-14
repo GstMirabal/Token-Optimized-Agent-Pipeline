@@ -19,35 +19,35 @@ Check: `python3 scripts/check_task_scope.py --sprint-dir docs/sprints/046-core-p
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| U01 | `agents.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ 727fb24 |
-| U02 | `agents.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 4ddddaa |
-| U03 | `agents.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 28d6a11 |
-| U04 | `agents.md` | modify | low | `rule_validator` | sonnet | medium | ✅ ef233ff |
-| U05 | `agents.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ 4d97196 |
-| U06 | `agents.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 509624a |
-| U07 | `agents.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ 22c6010 |
-| U08 | `rules/token_economy.md` | modify | low | `rule_validator` | sonnet | medium | ✅ d4ebef6 |
-| U09 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ 538c53d |
-| U10 | `rules/LEGACY_RULE_CONCORDANCE.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 617300c |
-| U11 | `docs/standards/templates/README_TEMPLATE.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ 30d3835 |
-| U12 | `rules/frontend_modular_standard.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ 263614e |
-| U13 | `rules/project_topology.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 6cc2eef |
-| U14 | `workflows/remediation_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ 6e8c00e |
-| U15 | `workflows/standardization_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ d790f8d |
-| U16 | `workflows/skill_forge_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ 56fc793 |
-| U17 | `hooks/state_mirror.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ 56f86cb |
-| U18 | `scripts/check_gate_log.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ 0e30517 |
-| U19 | `hooks/on_commit.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ b74fba3 |
-| U20 | `scripts/merge_json.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ 2b422c4 |
-| U21 | `scripts/cursor_adapter.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ efc8406 |
-| U22 | `scripts/audit_cursor_era.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ 08b07ce |
-| U23 | `config/invocation_exceptions.json` | modify | low | `implementer_agent` | sonnet | medium | ✅ 1054b10 |
-| U24 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ 807c5cf |
-| U25 | `docs/audits/NUCLEUS_AUDIT_SYNTHESIS-045.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 37d070d |
-| U26 | `docs/audits/NUCLEUS_RULESET_AUDIT_REPORT-045.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 351f5b2 |
-| U27 | `docs/audits/NUCLEUS_WORKFLOW_AUDIT_REPORT-045.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 6dc9a8b |
-| U28 | `docs/audits/NUCLEUS_MECHANISM_AUDIT_REPORT-045.md` | modify | low | `rule_validator` | sonnet | medium | ✅ f867f1d |
-| U29 | `tests/test_state_mirror.py` | create | low | `implementer_agent` | sonnet | medium | ✅ 7bb3cdf |
+| U01 | `agents.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ e92b771 |
+| U02 | `agents.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 3411f0a |
+| U03 | `agents.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 56a6c9f |
+| U04 | `agents.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 550e61d |
+| U05 | `agents.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ 936dec2 |
+| U06 | `agents.md` | modify | low | `rule_validator` | sonnet | medium | ✅ cf0106a |
+| U07 | `agents.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ a75c3c6 |
+| U08 | `rules/token_economy.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 08fc519 |
+| U09 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ 6468177 |
+| U10 | `rules/LEGACY_RULE_CONCORDANCE.md` | modify | low | `rule_validator` | sonnet | medium | ✅ ec366a9 |
+| U11 | `docs/standards/templates/README_TEMPLATE.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ 5b31a17 |
+| U12 | `rules/frontend_modular_standard.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ 573bafd |
+| U13 | `rules/project_topology.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 7c302c4 |
+| U14 | `workflows/remediation_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ f8e1461 |
+| U15 | `workflows/standardization_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ 38524c4 |
+| U16 | `workflows/skill_forge_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | ✅ 4b70283 |
+| U17 | `hooks/state_mirror.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ 66ddf1d |
+| U18 | `scripts/check_gate_log.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ 3612447 |
+| U19 | `hooks/on_commit.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ 784b42b |
+| U20 | `scripts/merge_json.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ 28c4e68 |
+| U21 | `scripts/cursor_adapter.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ 985f32d |
+| U22 | `scripts/audit_cursor_era.py` | modify | low | `implementer_agent` | sonnet | medium | ✅ efd9b7f |
+| U23 | `config/invocation_exceptions.json` | modify | low | `implementer_agent` | sonnet | medium | ✅ 23c3aec |
+| U24 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify | medium | `rule_validator` | sonnet | medium | ✅ cb5688a |
+| U25 | `docs/audits/NUCLEUS_AUDIT_SYNTHESIS-045.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 2467402 |
+| U26 | `docs/audits/NUCLEUS_RULESET_AUDIT_REPORT-045.md` | modify | low | `rule_validator` | sonnet | medium | ✅ f501eb9 |
+| U27 | `docs/audits/NUCLEUS_WORKFLOW_AUDIT_REPORT-045.md` | modify | low | `rule_validator` | sonnet | medium | ✅ caffa68 |
+| U28 | `docs/audits/NUCLEUS_MECHANISM_AUDIT_REPORT-045.md` | modify | low | `rule_validator` | sonnet | medium | ✅ 13d4f52 |
+| U29 | `tests/test_state_mirror.py` | create | low | `implementer_agent` | sonnet | medium | ✅ 6e33a2c |
 
 Wave 1 = `U01`–`U07` (**strictly serial** — one shared target `agents.md`,
 `no_interference`). Wave 2 = `U08`–`U16` (disjoint targets; starts after Wave 1

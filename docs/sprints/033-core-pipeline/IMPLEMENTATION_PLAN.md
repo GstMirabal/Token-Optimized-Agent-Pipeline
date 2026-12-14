@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 033 — implementer-role
 
 **Canonical path**: `docs/sprints/033-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/033` · **Base**: `main` at `8b3fb6d` (`v4.15.0`)
+**Branch**: `ai-sprint/033` · **Base**: `main` at `e59f9a4` (`v4.15.0`)
 **Status**: `CLOSED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -22,7 +22,7 @@ que sigue abierto tras Sprint 032. Sprint 023 `C5` le dio dueño a `scripts/` y
 rol de entorno `mechanical`/`haiku`, no un implementer. Cada sprint desde
 entonces lo ha excluido como «rediseño del mapa de roles».
 
-Medido contra `8b3fb6d` (`v4.15.0`) el 2026-08-25, sesión Cursor
+Medido contra `e59f9a4` (`v4.15.0`) el 2026-08-25, sesión Cursor
 `20260825T173616Z-60236`:
 
 | Claim | Resultado | Reproduce |
@@ -229,7 +229,7 @@ Leer exit codes con `$?` directamente; nunca a través de un pipe.
 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | 033 en vuelo / entregado |
 | `CHANGELOG.md` | `[Unreleased]` en Phase 8 |
 
-**Figuras medidas.** 8 writers, 13 perfiles, `8b3fb6d`, receta de frontera de
+**Figuras medidas.** 8 writers, 13 perfiles, `e59f9a4`, receta de frontera de
 palabra — comandos en Context.
 
 ---
@@ -270,7 +270,7 @@ palabra — comandos en Context.
 | :--- | :--- |
 | **Approved by** | Gustavo |
 | **Date** | 2026-08-25 |
-| **Plan commit at approval** | `b078360` |
+| **Plan commit at approval** | `7be9abe` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

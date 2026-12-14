@@ -1,7 +1,7 @@
 # Task Scope — Sprint 033 (`implementer-role`)
 
-**Branch**: `ai-sprint/033` · **Base**: `main` at `8b3fb6d` (`v4.15.0`)
-**Plan**: `docs/sprints/033-core-pipeline/IMPLEMENTATION_PLAN.md` (committed `b078360`)
+**Branch**: `ai-sprint/033` · **Base**: `main` at `e59f9a4` (`v4.15.0`)
+**Plan**: `docs/sprints/033-core-pipeline/IMPLEMENTATION_PLAN.md` (committed `7be9abe`)
 **Phase**: 4.3 (Rule Audit) — after `agent_assignment.md` (4.1) and
 `skill_assignment.md` (4.2).
 
@@ -68,27 +68,27 @@ None. Every Work unit assignee is already `tier: author` (`agent_orchestrator`,
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| A0 | `docs/decisions/ADR-0009-implementer-role.md` | create | high | `doc_orchestrator` | `grok-4.5` | `high` | ✅ `3c47367` |
+| A0 | `docs/decisions/ADR-0009-implementer-role.md` | create | high | `doc_orchestrator` | `grok-4.5` | `high` | ✅ `18706e0` |
 
 ## Ola 1 — Role map
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| A1 | `agents/implementer_agent.md` | create | high | `agent_orchestrator` | `grok-4.5` | `high` | ✅ `bdc5b89` |
-| A2 | `agents/devops_agent.md` | modify | high | `agent_orchestrator` | `grok-4.5` | `high` | ✅ `a5b7eec` |
-| A3 | `agents.md` | modify | high | `agent_orchestrator` | `grok-4.5` | `high` | ✅ `546b5fa` |
-| A4 | `agents/agent_orchestrator.md` | modify | medium | `agent_orchestrator` | `grok-4.5` | `high` | ✅ `681d27b` |
+| A1 | `agents/implementer_agent.md` | create | high | `agent_orchestrator` | `grok-4.5` | `high` | ✅ `e9d7560` |
+| A2 | `agents/devops_agent.md` | modify | high | `agent_orchestrator` | `grok-4.5` | `high` | ✅ `ab9a59c` |
+| A3 | `agents.md` | modify | high | `agent_orchestrator` | `grok-4.5` | `high` | ✅ `0944a83` |
+| A4 | `agents/agent_orchestrator.md` | modify | medium | `agent_orchestrator` | `grok-4.5` | `high` | ✅ `364c60b` |
 
 ## Ola 2 — Pin (after A1)
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| T1 | `tests/test_implementer_role.py` | create | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `b53e629` |
+| T1 | `tests/test_implementer_role.py` | create | medium | `implementer_agent` | `grok-4.5` | `high` | ✅ `6da3ad0` |
 
 ## Ola 3 — Documentary (not closeout ledger)
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| R1 | `README.md` | modify | low | `doc_orchestrator` | `grok-4.5` | `high` | ✅ `130431b` |
-| F1 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | medium | `doc_orchestrator` | `grok-4.5` | `high` | ✅ `fd5c7f8` |
-| Q1 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | `grok-4.5` | `high` | ✅ `ed876fa` |
+| R1 | `README.md` | modify | low | `doc_orchestrator` | `grok-4.5` | `high` | ✅ `fc97558` |
+| F1 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | medium | `doc_orchestrator` | `grok-4.5` | `high` | ✅ `5873e2d` |
+| Q1 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | `grok-4.5` | `high` | ✅ `ed9ea84` |

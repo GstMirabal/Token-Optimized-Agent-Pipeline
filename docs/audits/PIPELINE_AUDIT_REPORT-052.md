@@ -21,7 +21,7 @@ report is what makes `last_audit_sprint: 52` true.
 | :--- | :--- | :--- |
 | **Architectural Purity** | 100/100 | ✅ |
 | **Governance Compliance** | 99/100 — one propagation gap recorded, not remediated here (§ Findings) | ⚠️ |
-| **Unit Coverage** | 917 tests passing, 0 failing (Tester Gate 2, round 1, on the `34d685b` lineage) | ✅ |
+| **Unit Coverage** | 917 tests passing, 0 failing (Tester Gate 2, round 1, on the `f3179e2` lineage) | ✅ |
 
 ### The measurement that triggered it
 
@@ -35,7 +35,7 @@ report is what makes `last_audit_sprint: 52` true.
 Reproduce: `python3 scripts/docs_freshness_check.py . 52`, and the window with
 `docs_freshness_check.graph_stats_snapshots(Path('.'))`. Node count 052 confirmed
 against `docs/sprints/052-core-pipeline/graph_stats.json` (`nodes: 11761`,
-`built_at_commit: 34d685b`, uncommitted at audit time — `git status --porcelain`
+`built_at_commit: f3179e2`, uncommitted at audit time — `git status --porcelain`
 lists it untracked).
 
 The delta is genuine and spans **three** sprints, not one, for a second reason
@@ -60,23 +60,23 @@ corrected here: rewriting historical snapshots would be inventing measurements.
 
 | Found Violation | Root Cause | Atomic Rectification | Law Applied |
 | :--- | :--- | :--- | :--- |
-| `rules/project_topology.md:14` ("Testing Purity") states an unconditional prohibition — local/dev database use for tests forbidden, ephemeral instantiation mandatory — with no cross-reference to the declared-deviation path `agents.md §3 local_testing` now grants via `ADR-0016` (`bbd8d0c`, this sprint). A reader who loads `rules/project_topology.md` alone (its own lazy-load trigger: "touching DB containers") sees only the flat rule and has no visible path to a host's sanctioned SQLite-fidelity deviation, or to the mandatory-ADR-declaration requirement that makes an undeclared deviation a violation. | `ADR-0016`/`U15` restated `agents.md §3 local_testing` (companion unit scope, per the ADR's own closing line: "Companion unit `U15` applies the replacement row text to `agents.md §3`") but the `RA-14` corpus-wide propagation grep was not extended to `rules/project_topology.md`, which states the same substantive constraint in a second location. | Recorded here; the audit edits no rule. **Remediated in the same close at `9f20149`**: the Testing Purity bullet now names the `agents.md §3 local_testing` / `ADR-0016` declared-deviation path and its condition (`RA-14: PATCH_PROPAGATION`). |
+| `rules/project_topology.md:14` ("Testing Purity") states an unconditional prohibition — local/dev database use for tests forbidden, ephemeral instantiation mandatory — with no cross-reference to the declared-deviation path `agents.md §3 local_testing` now grants via `ADR-0016` (`f3523fc`, this sprint). A reader who loads `rules/project_topology.md` alone (its own lazy-load trigger: "touching DB containers") sees only the flat rule and has no visible path to a host's sanctioned SQLite-fidelity deviation, or to the mandatory-ADR-declaration requirement that makes an undeclared deviation a violation. | `ADR-0016`/`U15` restated `agents.md §3 local_testing` (companion unit scope, per the ADR's own closing line: "Companion unit `U15` applies the replacement row text to `agents.md §3`") but the `RA-14` corpus-wide propagation grep was not extended to `rules/project_topology.md`, which states the same substantive constraint in a second location. | Recorded here; the audit edits no rule. **Remediated in the same close at `81b557a`**: the Testing Purity bullet now names the `agents.md §3 local_testing` / `ADR-0016` declared-deviation path and its condition (`RA-14: PATCH_PROPAGATION`). |
 | *(no other contradiction found — see sweep table below)* | — | — | — |
 
 ### Rule cross-reference performed (`rule_introspection`), scoped to this sprint's changes
 
-Commits audited: `agents.md §1` complexity rows (`ac33d04`, `U65`) and `agents.md
-§3 local_testing` (`bbd8d0c`, `U15`), against `rules/qa_and_testing.md`,
+Commits audited: `agents.md §1` complexity rows (`7856767`, `U65`) and `agents.md
+§3 local_testing` (`f3523fc`, `U15`), against `rules/qa_and_testing.md`,
 `rules/project_topology.md`, `rules/code_craft.md`,
 `rules/documentation_standard.md`, `rules/token_economy.md`.
 
 | Check | Command / method | Result |
 | :--- | :--- | :--- |
 | Stale duplicate of the pre-`U65` claim ("`make verify` does NOT run `make quality-audit`" / "deliberately withheld") anywhere still authoritative | `grep -rn "does NOT run .make quality-audit.\|deliberately withheld" .` | Found only in `docs/sprints/052-core-pipeline/IMPLEMENTATION_PLAN.md`, `docs/sprints/052-core-pipeline/task_scope.md` and `docs/sprints/050-core-pipeline/SPRINT_LOG.md` — all three are historical sprint records narrating the *prior* state before `U65`, not live governance text. No rule file or `agents.md` itself carries the stale claim. **Clean.** |
-| `agents.md §1 max_indentation`/`max_lines_per_func` (post-`ac33d04`) claim that `make verify` runs `make quality-audit` | Read `Makefile:53-74` | Confirmed: `verify:` target line 72 runs `python3 scripts/quality_audit.py .` (the same script `make quality-audit` invokes). Claim is accurate, not contradicted by any rule file. |
+| `agents.md §1 max_indentation`/`max_lines_per_func` (post-`7856767`) claim that `make verify` runs `make quality-audit` | Read `Makefile:53-74` | Confirmed: `verify:` target line 72 runs `python3 scripts/quality_audit.py .` (the same script `make quality-audit` invokes). Claim is accurate, not contradicted by any rule file. |
 | `rules/code_craft.md:3` deference clause ("`agents.md §1` already governs style, typing and size; this governs the decisions those metrics cannot see") against the updated complexity rows | Read in full | Still accurate — the row was not restructured, only its wiring-status narrative updated. No update needed, no contradiction. |
 | `rules/qa_and_testing.md §1` "100% Code Coverage" mandate against `config/quality_audit_exclusions.json` (complexity exemption for 10 vendored files) | Read both | Distinct instruments — one gates coverage, the other gates complexity/length. The exclusions file only exempts vendored files from `scripts/quality_audit.py`'s complexity scan; it does not touch the coverage mandate. No overlap, no contradiction. |
-| `agents.md §3 local_testing` (post-`bbd8d0c`) against `rules/project_topology.md §2` "Testing Purity" | Read both, `ADR-0016` | **Propagation gap — see Findings table above.** Not a logical contradiction (the ADR-0016 deviation is a form of "purely ephemeral DB layer" and would satisfy `project_topology.md`'s literal text), but `project_topology.md` names no deviation path and no ADR-declaration requirement, so a session relying on it alone cannot know the escape hatch or its condition exists. |
+| `agents.md §3 local_testing` (post-`f3523fc`) against `rules/project_topology.md §2` "Testing Purity" | Read both, `ADR-0016` | **Propagation gap — see Findings table above.** Not a logical contradiction (the ADR-0016 deviation is a form of "purely ephemeral DB layer" and would satisfy `project_topology.md`'s literal text), but `project_topology.md` names no deviation path and no ADR-declaration requirement, so a session relying on it alone cannot know the escape hatch or its condition exists. |
 | `rules/documentation_standard.md §3` ADR immutability against the `ADR-0015` → `ADR-0017` supersession this sprint performed | Read `ADR-0015`, `ADR-0017`, `documentation_standard.md:50` | Compliant: `ADR-0015` was annotated "Superseded by `ADR-0017`" in place rather than edited; `ADR-0017` is a new numbered file. No contradiction. |
 | `rules/token_economy.md` against this sprint's changes | Full read | No reference to `quality_audit`, `local_testing`, or either changed row; no overlap surfaces. |
 
@@ -91,7 +91,7 @@ Commits audited: `agents.md §1` complexity rows (`ac33d04`, `U65`) and `agents.
 | `precision_audit` | `venv_skillopt/bin/python -c "import skillopt"` | `ModuleNotFoundError` — stack not provisioned. Recorded per the canonical skip-string: `precision_audit skipped: skillopt stack absent`. Same skip as `-047.md`/`-049.md`; provisioning state unchanged |
 | `link_audit` | `python3 skills/slash-commander/scripts/verify_commands.py` | All 13 command references resolve; `docs/guides/AGENTS_SLASH_COMMANDS_GUIDE.md` §3.2 names every stem |
 | Reference integrity | `python3 scripts/verify_references.py` | Exit `0` — rules reachable, templates exist, citations resolve, every mechanism has an invoker, file:line citations in range |
-| Framework self-check (last recorded, this sprint's own Tester Gate 2) | `make verify` | Exit `0`; 917 passed, 0 failing (`SPRINT_LOG.md` Tester Gate 2 round 1, `34d685b` lineage) |
+| Framework self-check (last recorded, this sprint's own Tester Gate 2) | `make verify` | Exit `0`; 917 passed, 0 failing (`SPRINT_LOG.md` Tester Gate 2 round 1, `f3179e2` lineage) |
 
 ### Nomenclature verdicts
 
@@ -133,7 +133,7 @@ Sprint 052's own subject matter was the Python quality gate (baseline
 remediation and `make verify` wiring), invocation-coverage extension, and the
 open upstream register — all six now closed
 (`docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` Sprint 052 status block, all
-`ac33d04`-measured entries closed). This closeout audit found the nucleus's
+`7856767`-measured entries closed). This closeout audit found the nucleus's
 structural documentation consistent with its tree, with one recorded exception:
 the `rules/project_topology.md` propagation gap above, which is a documentation
 completeness defect, not a functional contradiction — the underlying

@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 044 — session-start-drift-cigate-host-parity
 
 **Canonical path**: `docs/sprints/044-core-pipeline/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/044` · **Base**: `main` at `2bbfa60`
+**Branch**: `ai-sprint/044` · **Base**: `main` at `6ab2efe`
 **Status**: `DRAFT` → `APPROVED` → `EXECUTING` → `CLOSED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -61,7 +61,7 @@ What is true when the sprint is done:
 | `F-BOOT-3` documentation of the new verdict path | New ADR under `docs/decisions/` recording that `ci_gate.py` (a script, not a Phase 7 gate) emits a `RECORD` result and why | Inlining the rationale in the docstring only | `rules/documentation_standard.md §3.1` triggers an ADR when a script adopts a governance vocabulary (`RA-17` classes) outside its original locus. |
 | `F-BOOT-4` how routine state commits leave the drift range | In `detect_drift.py`, exclude a commit from the range when its diff touches only `docs/active_state.json` **and** its subject matches `^docs\(state\)` | Advancing `last_close_commit` to the trailing state commit | Advancing the baseline is a write to the anchor from a read-only check. A diff-and-subject filter keeps `detect_drift.py` non-mutating and matches the `ADR-0002` principle that the verdict follows the action required. Both conditions are required so a substantive commit mis-subjected `docs(state)` is still counted. |
 | `C5` how `graphify-rebuild` avoids the API-key failure | Change the recipe to `$(AGENTS_DIR)/venv_skillopt/bin/python -m graphify update . --force` | Passing `--mode deep` conditionally on `GEMINI_API_KEY` | `close_workflow.md` Phase 5 `graph_rebuild` and this sprint's own closeout run offline. `-m graphify update . --force` is the invocation Sprint 043 already used by hand for the same reason (`SPRINT_LOG.md:36`). Deep semantic rebuild stays available as `graphify-update`'s manual escalation, documented in the recipe comment. |
-| `C6` the lax disjunct | Drop `str(venv) in line`; keep only `str(expected) in line` where `expected = venv.resolve()` | Guarding with `if venv.is_absolute()` | The real invoker (`start_workflow.md:25`) passes an absolute default, so `str(venv.resolve())` already covers it; the raw disjunct only ever added reach for a relative arg the shipped path never sends. Removing it is the narrower change. The whitespace/symlink handling from Sprint 043 (`96e3303`) is not touched. |
+| `C6` the lax disjunct | Drop `str(venv) in line`; keep only `str(expected) in line` where `expected = venv.resolve()` | Guarding with `if venv.is_absolute()` | The real invoker (`start_workflow.md:25`) passes an absolute default, so `str(venv.resolve())` already covers it; the raw disjunct only ever added reach for a relative arg the shipped path never sends. Removing it is the narrower change. The whitespace/symlink handling from Sprint 043 (`b6b1d54`) is not touched. |
 
 ---
 
@@ -200,7 +200,7 @@ boot → the `/agents:start` run that opened this session).
 
 ## Abort criterion
 
-The sprint reverts to `main` at `2bbfa60` if **either**:
+The sprint reverts to `main` at `6ab2efe` if **either**:
 
 - `U3` (the `F-BOOT-2` cwd change) cannot be made to pass its submodule-mode
   reproduction test without regressing a currently-green test in
@@ -222,7 +222,7 @@ A single non-`U3` unit that hits the wall is reverted and re-scoped to Sprint
 | :--- | :--- |
 | **Approved by** | GstMirabal |
 | **Date** | 2026-09-06 |
-| **Plan commit at approval** | `9ae69aa` |
+| **Plan commit at approval** | `581672b` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 **Status**: `APPROVED` (2026-09-06). Fresh-context Phase 7 gates authorized as a
