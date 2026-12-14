@@ -76,7 +76,7 @@ def task_scope_path(sprint_dir: str | None = None) -> Path:
     """Where this sprint's ``task_scope.md`` is, host-scoped.
 
     ``agents.md §5 mandatory_topology`` puts it inside the sprint directory,
-    ``docs/sprints/[Sprint_ID]-[Stack]-[Layer]/``, and the anchor's
+    ``docs/sprints/[Sprint_ID]-[Layer]-[App]/``, and the anchor's
     ``current_sprint.path`` names that directory. A bare ``Path("task_scope.md")``
     resolved to the repository root instead, where the file does not exist in any
     host — and ``status_hash`` returns ``""`` for a missing file, so the failure

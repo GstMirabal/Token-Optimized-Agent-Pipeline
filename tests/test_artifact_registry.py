@@ -27,7 +27,7 @@ MAKEFILE_PATH = ROOT / "Makefile"
 DECLARED_FIELDS = {
     "filename", "phase", "role", "writer", "scope", "host_path", "nucleus_path", "required",
 }
-SPRINT_PLACEHOLDER = "docs/sprints/[Sprint_ID]-[Stack]-[Layer]/"
+SPRINT_PLACEHOLDER = "docs/sprints/[Sprint_ID]-[Layer]-[App]/"
 
 
 def profile_tools(profile: str, agents_dir: Path) -> list[str]:

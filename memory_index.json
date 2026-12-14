@@ -1,6 +1,6 @@
 {
-  "last_update": "2026-11-21",
-  "sprint_id": "059",
+  "last_update": "2026-12-12",
+  "sprint_id": "060",
   "_schema": "Entries are summary-only Knowledge Items. The 'file' field is omitted once the raw log has been purged (agents.md §4 definitive_amnesia) — the 1-line summary IS the retained knowledge.",
   "items": [
     {
@@ -247,6 +247,16 @@
     {
       "id": "F-20261121-S595",
       "summary": "Gate a commit on checks whose exit code is read with `$?` from a run without a pipe, because `cmd | tail` returns the exit of `tail` and twice let a commit through after a failing check.",
+      "routing_class": "host"
+    },
+    {
+      "id": "F-20261212-S601",
+      "summary": "Run measurements for Plan Results or Abort Criteria in the main session, because `principal_agent`'s `bash_scope` allows only `graph_query.py` and `audit_plan.py` and blocks every other measurement command.",
+      "routing_class": "host"
+    },
+    {
+      "id": "F-20261212-S602",
+      "summary": "In a Markdown table cell that carries a check regex, write every literal pipe as `\\|` and match a backtick with `.`, because an unescaped pipe splits the cell and a literal backtick ends the code span.",
       "routing_class": "host"
     }
   ]

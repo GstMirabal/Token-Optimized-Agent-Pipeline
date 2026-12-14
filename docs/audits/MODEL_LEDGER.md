@@ -33,7 +33,8 @@ Regenerate: `make model-ledger`.
 | 56 | mixed | opus, sonnet | high, medium | 31 | 3 | 1 | REJECTED:instructing, RECORD:testifying |
 | 57 | mapped | sonnet | medium | 116 | 7 | 1 | REJECTED:charter, RECORD:testifying, APPROVED |
 | 58 | mapped | sonnet | medium | 48 | 6 | 1 | REJECTED:instructing, REJECTED:charter, RECORD:testifying |
-| 59 | mapped | sonnet | high, low, medium | 237 | 34 | 9 | REJECTED:instructing, RECORD:testifying, REJECTED:charter, APPROVED |
+| 59 | mapped | sonnet | high, low, medium | 239 | 34 | 9 | REJECTED:instructing, RECORD:testifying, REJECTED:charter, APPROVED |
+| 60 | mapped | sonnet | medium | 240 | 5 | 4 | REJECTED:instructing, APPROVED, REJECTED:charter, RECORD:testifying |
 
 ## Omitted
 

@@ -107,12 +107,15 @@ import os
 import re
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _mode import is_nucleus
+from install import encode_project_dir
+from session_cost import PROJECTS
 
 from hooks.state_mirror import mirror_active_state
 
@@ -130,6 +133,12 @@ BLOCKED = "BLOCKED"  # sprint halted by a terminal remediation loop (remediation
 # lifecycle than CLOSED_SUCCESSFULLY, so it is sealed too (F-114-N2, D9).
 SEALED_STATUSES = frozenset({CLOSED, "CLOSED", "DEPLOYED"})
 HOTFIX_ID = re.compile(r"H-\d{3,}")  # RA-03 hotfix identifier
+# A lock holder whose Claude Code transcript has not been written for this many
+# minutes is treated as dead by `claim` (Q-22, KI-060-31).
+STALE_HOLDER_MINUTES = 30
+# Root of the per-project transcript directories; tests monkeypatch it so none
+# reads the real `~/.claude/projects`.
+TRANSCRIPT_ROOT = PROJECTS
 
 
 def now() -> str:
@@ -312,6 +321,51 @@ def retry_hint(entry_point: str) -> str:
     return _operator_command("session_state.py", "claim --takeover")
 
 
+def _stale_holder_age(holder: str) -> int | None:
+    """Measure how long the lock holder's transcript has been silent.
+
+    The path is `TRANSCRIPT_ROOT / encode_project_dir(cwd) / <holder>.jsonl`.
+    `encode_project_dir` is imported from `install` rather than re-implemented,
+    so the encoding rule has one definition (`_` and `.` become `-`). The cwd is
+    the repository root: `ACTIVE_STATE` is itself cwd-relative.
+
+    Args:
+        holder: `session_id` recorded in the anchor.
+
+    Returns:
+        int | None: whole minutes since the transcript was last written when
+        that is `STALE_HOLDER_MINUTES` or more; None when the transcript is
+        absent, unreadable or newer.
+    """
+    transcript = TRANSCRIPT_ROOT / encode_project_dir(Path.cwd()) / f"{holder}.jsonl"
+    try:
+        mtime = transcript.stat().st_mtime
+    except OSError:
+        return None
+    minutes = int((time.time() - mtime) // 60)
+    return minutes if minutes >= STALE_HOLDER_MINUTES else None
+
+
+def _refuse_held_lock(holder: str, entry_point: str) -> int:
+    """Print the exit-2 refusal for a lock held by a session not known dead.
+
+    Args:
+        holder: `session_id` recorded in the anchor.
+        entry_point: `"boot"` or `"claim"`, as in `claim`.
+
+    Returns:
+        int: 2 always.
+    """
+    print(
+        f"❌ Session lock held by {holder}, still IN_PROGRESS.\n"
+        f"   If that session crashed, re-run with `{retry_hint(entry_point)}`.\n"
+        f"   If it is still running, do not: two sessions writing one anchor "
+        f"is the collision this guard exists to prevent.",
+        file=sys.stderr,
+    )
+    return 2
+
+
 def claim(
     session_id: str | None,
     takeover: bool,
@@ -341,7 +395,14 @@ def claim(
             `session_state.py claim --takeover` otherwise.
 
     Returns:
-        int: 0 when claimed, 2 when another live session holds the lock.
+        int: 0 when claimed, 2 when another session holds the lock and is not
+        provably dead. A holder is dead when its Claude Code transcript
+        exists and its mtime is `STALE_HOLDER_MINUTES` (30) minutes old or
+        more: `claim` then suspends it, prints its `session_id` and the
+        transcript age, and claims as `--takeover` would. A missing
+        transcript (Cursor writes none) or a newer one keeps exit 2.
+        Declared residual: a live session that has not written its
+        transcript for 30 minutes or more loses the lock.
     """
     if session_id is None:
         session_id = generate_session_id()
@@ -350,17 +411,19 @@ def claim(
     holder = state.get("session_id")
 
     if state.get("status") == IN_PROGRESS and holder and holder != session_id and not takeover:
-        # Deliberately not auto-seized: a second agent running concurrently and
-        # a session that died mid-flight look identical from here, and only one
-        # of them is safe to overwrite. The human decides which this is.
-        print(
-            f"❌ Session lock held by {holder}, still IN_PROGRESS.\n"
-            f"   If that session crashed, re-run with `{retry_hint(entry_point)}`.\n"
-            f"   If it is still running, do not: two sessions writing one anchor "
-            f"is the collision this guard exists to prevent.",
-            file=sys.stderr,
-        )
-        return 2
+        # Auto-seized only on evidence of death: the holder's Claude Code
+        # transcript exists and has not been written for STALE_HOLDER_MINUTES.
+        # With no transcript (Cursor writes none) or a newer one, a concurrent
+        # agent and a crashed session look identical, so the human decides.
+        # Declared residual: a live session that has not written its transcript
+        # for STALE_HOLDER_MINUTES or more loses the lock.
+        age = _stale_holder_age(holder)
+        if age is None:
+            return _refuse_held_lock(holder, entry_point)
+        print(f"⚠️  Lock holder {holder} wrote no transcript for {age} min "
+              f"(limit {STALE_HOLDER_MINUTES}); treating it as dead and taking over.")
+        suspend()
+        state = load_state()
 
     resuming = state.get("status") == SUSPENDED
     # The collision guard above already lets SUSPENDED through: it blocks only on

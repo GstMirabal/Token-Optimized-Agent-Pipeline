@@ -101,9 +101,11 @@ If there's more than one valid path:
 - **If working inside the `.agents` repo itself (Nucleus Mode)**: the full host
   bridge is refused (`agents.md §5 nucleus_neutrality`); run the installer's
   minimal self-bridge instead — `python3 scripts/install.py` — which links only
-  `.claude/commands/agents/*` and `.claude/agents/*` (no hooks, skills, MCP, or
-  scaffolding) and writes `.claude/settings.json` with the `sandbox` block, then
-  restart the session.
+  `.claude/commands/agents/*` and `.claude/agents/*` (it links no hooks, skills,
+  MCP, or scaffolding) and writes `.claude/settings.json` with the `sandbox` block
+  plus only the `PreToolUse` entry of `graph_first_guard.py`, registered when its
+  installed copy exists in `$AGENTS_GRAPH_HOME` (default `~/.config/agents-graph`;
+  `scripts/install.py`, `ADR-0034`), then restart the session.
 
 ## 4. Verify it worked
 

@@ -151,7 +151,7 @@ def report(untracked: list[str], modified: list[str]) -> None:
         for path in untracked[:10]:
             print(f"   • {path}", file=sys.stderr)
         print("     → A host sprint's records belong at the HOST root "
-              "(`docs/sprints/[Sprint_ID]-[Stack]-[Layer]/`, `agents.md §5`), never "
+              "(`docs/sprints/[Sprint_ID]-[Layer]-[App]/`, `agents.md §5`), never "
               "inside `.agents/`. Move them, or remove them if they were written by "
               "a script run with the wrong working directory.", file=sys.stderr)
 

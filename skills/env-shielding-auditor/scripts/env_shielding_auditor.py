@@ -6,6 +6,7 @@ Agnostic security check script for avoiding PII leaks and hardcoded secrets.
 import logging
 import os
 import re
+import sys
 from collections.abc import Iterable, Iterator
 
 logger = logging.getLogger(__name__)
@@ -69,16 +70,19 @@ def is_scanned(filename: str) -> bool:
     )
 
 
-def _should_skip_dir(root: str) -> bool:
-    """Reports whether a walked directory is an excluded infrastructure path.
+EXCLUDED_FRAGMENTS = (".git", ".agents", "venv", "node_modules", ".agent_state")
+
+
+def _should_skip_dir(name: str) -> bool:
+    """Reports whether a directory below the scanned root is excluded.
 
     Args:
-        root: The directory path currently visited by `os.walk`.
+        name: Bare directory name (one path component), never the root path.
 
     Returns:
-        True when `root` contains one of the excluded path fragments.
+        True when `name` contains one of the excluded fragments.
     """
-    return any(x in root for x in [".git", ".agents", "venv", "node_modules", ".agent_state"])
+    return any(x in name for x in EXCLUDED_FRAGMENTS)
 
 
 def _scanned_files_in_root(root: str, files: list[str]) -> list[str]:
@@ -97,15 +101,17 @@ def _scanned_files_in_root(root: str, files: list[str]) -> list[str]:
 def _iter_scanned_files(directory: str) -> Iterator[str]:
     """Yields full paths of every scan-eligible file under `directory`.
 
+    The exclusion list prunes only components below `directory`; the given
+    root itself is always walked, wherever it sits.
+
     Args:
         directory: The root directory to walk.
 
     Yields:
-        Full paths for files that pass `_should_skip_dir` and `is_scanned`.
+        Full paths for files that pass `is_scanned` outside excluded folders.
     """
-    for root, _, files in os.walk(directory):
-        if _should_skip_dir(root):
-            continue
+    for root, dirs, files in os.walk(directory):
+        dirs[:] = [d for d in dirs if not _should_skip_dir(d)]
         yield from _scanned_files_in_root(root, files)
 
 
@@ -162,11 +168,22 @@ def _find_leaks_in_file(file_path: str) -> list[str]:
     return []
 
 
-def scan_files(directory):
-    leaks = []
-    for file_path in _iter_scanned_files(directory):
+def scan_files(path: str) -> list[str]:
+    """Leak reports for a directory tree or for one file.
+
+    Args:
+        path: A directory (walked) or a file (scanned itself, any name).
+
+    Returns:
+        Leak report strings carrying path and line, never the value.
+    """
+    if os.path.isfile(path):
+        return _find_leaks_in_file(path)
+    leaks: list[str] = []
+    for file_path in _iter_scanned_files(path):
         leaks.extend(_find_leaks_in_file(file_path))
     return leaks
+
 
 def _check_env_in_gitignore(content: str) -> bool:
     """Reports and prints whether `.env` appears in gitignore content.
@@ -184,24 +201,43 @@ def _check_env_in_gitignore(content: str) -> bool:
     return False
 
 
-def check_gitignore():
-    if not os.path.exists(".gitignore"):
-        print("⚠️ .gitignore not found. Skipping check.")
-        return None
-    with open(".gitignore", "r") as f:
-        content = f.read()
-    return _check_env_in_gitignore(content)
+def check_gitignore(root: str = ".") -> bool:
+    """Reports whether the `.gitignore` of `root` lists `.env`.
 
-def main():
-    print("🚀 Initializing Environment Shielding Audit...")
-    
-    # Gitignore Validation
-    check_gitignore()
-    
-    # Secret Scanning
-    print("\n🔍 Scanning for Hardcoded Secrets (Wait brief moment)...")
-    leaks = scan_files(".")
-    
+    Args:
+        root: Directory whose `.gitignore` is read.
+
+    Returns:
+        True only when the file exists and lists `.env`; a missing file is False.
+    """
+    gitignore = os.path.join(root, ".gitignore")
+    if not os.path.exists(gitignore):
+        print(f"❌ .gitignore not found in {root}.")
+        return False
+    with open(gitignore, "r", encoding="utf-8") as f:
+        return _check_env_in_gitignore(f.read())
+
+
+def _gitignore_root(path: str) -> str:
+    """Directory whose `.gitignore` governs `path`.
+
+    Args:
+        path: A scanned directory or file.
+
+    Returns:
+        `path` for a directory, its parent directory for a file.
+    """
+    if os.path.isfile(path):
+        return os.path.dirname(path) or "."
+    return path
+
+
+def _report(leaks: list[str]) -> None:
+    """Prints the leak list and the final summary.
+
+    Args:
+        leaks: Leak report strings (path and line only).
+    """
     if leaks:
         print(f"\n🚨 {len(leaks)} Potential Leaks Detected:")
         for leak in leaks:
@@ -209,11 +245,34 @@ def main():
     else:
         print("\n✅ No hardcoded secrets found in source code.")
 
+
+def main(argv: list[str] | None = None) -> int:
+    """Runs the audit over the given paths (default: current directory).
+
+    Args:
+        argv: Paths to scan; `sys.argv[1:]` when None.
+
+    Returns:
+        2 when a path does not exist, 1 on a leak or a `.gitignore` that is
+        missing or lacks `.env`, 0 otherwise.
+    """
+    paths = (sys.argv[1:] if argv is None else argv) or ["."]
+    print("🚀 Initializing Environment Shielding Audit...")
+    missing = [p for p in paths if not os.path.exists(p)]
+    if missing:
+        print(f"❌ Path not found: {', '.join(missing)}")
+        return 2
+    ignored = [check_gitignore(r) for r in dict.fromkeys(map(_gitignore_root, paths))]
+    print("\n🔍 Scanning for Hardcoded Secrets (Wait brief moment)...")
+    leaks = [leak for p in paths for leak in scan_files(p)]
+    _report(leaks)
     print("\n🏁 --- [Final Shielding Summary] ---")
-    if leaks:
+    if leaks or not all(ignored):
         print("❌ FAIL: Secrets detected or environment is vulnerable.")
-    else:
-        print("🏆 Environment and Secrets are currently Certified.")
+        return 1
+    print("🏆 Environment and Secrets are currently Certified.")
+    return 0
+
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

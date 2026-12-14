@@ -27,7 +27,7 @@ This skill provides the procedural protocol for **Documentary Reverse Engineerin
   | :--- | :--- | :--- | :--- |
 
 ### 3. Topological Sync
-- **Diagram Alignment**: Ensure that any endpoint or service described in a contract is also reflected in the `global_topology.md` using Mermaid.
+- **Diagram Alignment**: Ensure that any endpoint or service described in a contract is also reflected in the `GLOBAL_TOPOLOGY_MAP.md` using Mermaid.
 
 ## Governance Audit
 - **Compliance Rule:** No manual contract writing is allowed; all `.md` contracts must be generated using this protocol to ensure 1:1 parity with the codebase.

@@ -35,6 +35,28 @@ plan's Operation text is not copied here; the unit id cites it.
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | {{ID}} | `{{PATH}}` | create/modify/delete | sequential / ruleset | `{{ROLE}}` | {{DESTINATION}} | `agents/{{ROLE}}.md` |
 
+## Candidates
+
+Forge trigger of `docs/decisions/ADR-0028-forge-trigger.md`. One row per
+candidate agent profile. Criterion (a): the same operation on the same class of
+subject appears in >= 3 plan units, or in >= 2 of the previous 5 sprints.
+Criterion (b): the unit's subject is governed by a `rules/` file that the
+assigned profile in `agents/` does not cite. `Criterion (a/b)` lists the
+criteria met (`a`, `b` or `a, b`). `Evidence` names the command that measured
+each criterion (a Grep count over the plan Work rows or over the previous
+assignment files, or `python3 scripts/capability_usage.py`). `Decision` is
+`forge` or `reuse`; `forge` requires an A/B of >= 30 % fewer `fresh` tokens over
+the candidate's units, recorded in `Reason`. From Sprint 060 onward
+`scripts/check_forge_ladder.py` exits `2` when this table is missing or a row
+has an empty `Evidence` or `Decision` cell. When no unit meets either
+criterion, keep the table with its header and write one row whose `Candidate`
+cell is `None` with the measuring command in `Evidence` and `reuse` in
+`Decision`.
+
+| Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| {{CANDIDATE}} | {{UNIT_IDS}} | a / b / a, b | {{EVIDENCE_COMMAND_AND_COUNT}} | forge / reuse | {{REASON}} |
+
 ## Disagreements with the plan
 
 Record every overwrite of `Assignee (proposed)` here, with the reason. Write

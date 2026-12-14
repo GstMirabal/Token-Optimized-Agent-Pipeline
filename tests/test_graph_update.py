@@ -1,4 +1,4 @@
-"""Tests for scripts/graph_update.py (Sprint 059 L-01, D39)."""
+"""Tests for scripts/graph_update.py (Sprint 059 L-01, D39; Sprint 060 K-01 removed the threshold override)."""
 
 from __future__ import annotations
 
@@ -20,14 +20,12 @@ spec.loader.exec_module(graph_update)
 def _install(
     monkeypatch: pytest.MonkeyPatch,
     *,
-    threshold: bool = True,
     rebuild: Any = "ok",
 ) -> tuple[types.ModuleType, list[dict[str, Any]]]:
     """Put fake graphify modules into `sys.modules`.
 
     Args:
         monkeypatch: pytest monkeypatch fixture.
-        threshold: Whether the fake `graphify.extract` defines `_PARALLEL_THRESHOLD`.
         rebuild: `"ok"` returns True, `"missing"` omits `_rebuild_code`, a bool is
             returned as is, an exception instance is raised.
 
@@ -39,8 +37,7 @@ def _install(
     package = types.ModuleType("graphify")
     extract = types.ModuleType("graphify.extract")
     watch = types.ModuleType("graphify.watch")
-    if threshold:
-        extract._PARALLEL_THRESHOLD = 20  # type: ignore[attr-defined]
+    extract._PARALLEL_THRESHOLD = 20  # type: ignore[attr-defined]
 
     def fake_rebuild(path: Path, **kwargs: Any) -> bool:
         calls.append({"path": path, "threshold": extract.__dict__.get("_PARALLEL_THRESHOLD"), **kwargs})
@@ -56,14 +53,14 @@ def _install(
 
 
 @pytest.mark.parametrize("force", [False, True])
-def test_success_raises_threshold_and_passes_force(monkeypatch: pytest.MonkeyPatch, force: bool) -> None:
+def test_success_leaves_threshold_alone_and_passes_force(monkeypatch: pytest.MonkeyPatch, force: bool) -> None:
     extract, calls = _install(monkeypatch)
     assert graph_update.main(["--force"] if force else []) == 0
     assert len(calls) == 1
     assert calls[0]["path"] == Path(".")
     assert calls[0]["force"] is force
-    assert calls[0]["threshold"] >= 10**6
-    assert extract._PARALLEL_THRESHOLD >= 10**6
+    assert calls[0]["threshold"] == 20
+    assert extract._PARALLEL_THRESHOLD == 20
 
 
 def test_import_failure_is_nonzero(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
@@ -73,11 +70,10 @@ def test_import_failure_is_nonzero(monkeypatch: pytest.MonkeyPatch, capsys: pyte
     assert len(capsys.readouterr().err.strip().splitlines()) == 1
 
 
-def test_missing_threshold_is_nonzero(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
-    _, calls = _install(monkeypatch, threshold=False)
-    assert graph_update.main([]) == 1
-    assert calls == []
-    assert "_PARALLEL_THRESHOLD" in capsys.readouterr().err
+def test_missing_extract_module_is_not_required(monkeypatch: pytest.MonkeyPatch) -> None:
+    _install(monkeypatch)
+    monkeypatch.setitem(sys.modules, "graphify.extract", None)  # None makes an import of it raise
+    assert graph_update.main([]) == 0
 
 
 def test_missing_rebuild_is_nonzero(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:

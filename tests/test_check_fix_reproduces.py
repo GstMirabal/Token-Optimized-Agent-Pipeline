@@ -125,7 +125,10 @@ def test_bad_range_exits_two(repo, capsys):
     assert "ERROR" in capsys.readouterr().err
 
 
-def test_worktree_removed_after_exception(repo, capsys, monkeypatch):
+def test_worktree_removed_after_exception(repo, capsys, monkeypatch, tmp_path_factory):
+    temp_root = tmp_path_factory.mktemp("tmproot")
+    monkeypatch.setenv("TMPDIR", str(temp_root))
+    monkeypatch.setattr(cfr.tempfile, "tempdir", None)
     base = commit_fix(repo, {"calc.py": FIXED, "tests/test_calc.py": RED_TEST}, TRAILER)
 
     def boom(cwd, ids):
@@ -134,8 +137,22 @@ def test_worktree_removed_after_exception(repo, capsys, monkeypatch):
     monkeypatch.setattr(cfr, "run_pytest", boom)
     assert cfr.main(["--range", f"{base}..HEAD", "--repo", str(repo)]) == 2
     assert "ERROR: RuntimeError: runner exploded" in capsys.readouterr().err
+    assert list(temp_root.glob("fix-repro-*")) == []
     listing = git(repo, "worktree", "list").splitlines()
     assert len(listing) == 1
+
+
+def test_replay_runs_when_git_dir_is_read_only(repo, capsys):
+    """KI-060-42: the replay writes nothing under the repository ``.git``."""
+    base = commit_fix(repo, {"calc.py": FIXED, "tests/test_calc.py": RED_TEST}, TRAILER)
+    git_dir = repo / ".git"
+    git_dir.chmod(0o555)
+    try:
+        code, out = run(repo, base, capsys)
+    finally:
+        git_dir.chmod(0o755)
+    assert code == 0
+    assert " OK " in out
 
 
 def test_runner_without_pytest_is_runner_unavailable(repo, tmp_path, capsys):
@@ -415,14 +432,14 @@ def test_js_id_inspects_whole_file(repo):
     assert lines == [f"SOURCE_TEXT {sha[:7]} web/a.test.ts::t: readFileSync("]
 
 
-def test_refused_worktree_add_exits_2_with_error_line_and_no_traceback(repo, capsys, monkeypatch):
+def test_refused_clone_exits_2_with_error_line_and_no_traceback(repo, capsys, monkeypatch):
     base = commit_fix(repo, {"calc.py": FIXED, "tests/test_calc.py": RED_TEST}, TRAILER)
     real_git = cfr._git
 
     def refuse(r, *args):
-        if args[:2] == ("worktree", "add"):
+        if args[0] == "clone":
             return subprocess.CompletedProcess(
-                args, 128, "", "fatal: could not create '.git/worktrees': Read-only file system\nhint: x\n"
+                args, 128, "", "fatal: could not create work tree dir: Read-only file system\nhint: x\n"
             )
         return real_git(r, *args)
 
@@ -430,7 +447,7 @@ def test_refused_worktree_add_exits_2_with_error_line_and_no_traceback(repo, cap
     code = cfr.main(["--range", f"{base}..HEAD", "--repo", str(repo)])
     captured = capsys.readouterr()
     assert code == 2
-    assert "ERROR: git worktree add refused: fatal: could not create" in captured.err
+    assert "ERROR: git clone refused: fatal: could not create" in captured.err
     assert "hint: x" not in captured.err
     assert "Traceback" not in captured.err + captured.out
 

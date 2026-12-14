@@ -6,7 +6,7 @@
     "scripts/merge_json.py and scripts/install.py have 1 importer each and are not listed.",
     "A host replaces this file wholesale with <host-root>/.agents-blast-radius.json; the two files are never merged."
   ],
-  "full_suite_command": "venv_skillopt/bin/python -m pytest -q -p no:cacheprovider",
+  "full_suite_command": "FILTER_REPO_BIN=\"$PWD/venv_skillopt/bin/git-filter-repo\" venv_skillopt/bin/python -m pytest -q -p no:cacheprovider",
   "shared_globs": [
     "scripts/_root.py",
     "scripts/_mode.py",

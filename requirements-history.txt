@@ -1,0 +1,5 @@
+# Install only with: pip install --require-hashes --only-binary=:all: -r requirements-history.txt
+# Installers: the throwaway venv of the history_host_rewrite step of workflows/deployment_workflow.md (plan D23); venv_skillopt, installed by the human outside the sandbox for the D-13 tests run by make verify (plan D26); the CI audit job.
+# This file never goes into requirements-core.txt.
+git-filter-repo==2.47.0 \
+    --hash=sha256:2cd04929b9024e83e65db571cbe36aec65ead0cb5f9ec5abe42158654af5ad83

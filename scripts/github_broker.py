@@ -8,7 +8,7 @@ token in process memory only: it is never written to a file, passed in argv, or 
 tool result. It holds no listening socket.
 
 Operations (anything else is an error): `push_branch`, `open_pr`, `merge_pr`,
-`push_tag`, `create_release`, `pr_status`.
+`push_tag`, `create_release`, `pr_status`, `dependabot_alert`.
 
 Configuration is read from `$AGENTS_BROKER_HOME` (default `~/.config/agents-broker`):
 
@@ -33,7 +33,7 @@ import json
 import logging
 import os
 import re
-import subprocess
+import subprocess  # nosec B404  # runs only argument vectors without a shell, see run_command
 import sys
 import time
 import urllib.error
@@ -110,6 +110,10 @@ TOOLS: dict[str, tuple[str, dict[str, Any]]] = {
         "Read the state and check-run conclusions of a pull request.",
         _schema({"number": INT}, ["number"]),
     ),
+    "dependabot_alert": (
+        "Read one Dependabot alert of the repository (read-only).",
+        _schema({"number": INT}, ["number"]),
+    ),
 }
 
 
@@ -133,7 +137,7 @@ def load_config(home: Path) -> dict[str, Any]:
         dict[str, Any]: The validated configuration.
 
     Raises:
-        BrokerRefusal: The file is missing, unreadable or lacks a required key.
+        BrokerRefusal: The file is missing, unreadable, lacks a key or has a non-numeric ID.
     """
     try:
         config = json.loads((home / "config.json").read_text(encoding="utf-8"))
@@ -144,6 +148,9 @@ def load_config(home: Path) -> dict[str, Any]:
     for key in ("app_id", "installation_id", "repository"):
         if not config.get(key):
             raise BrokerRefusal(f"broker configuration lacks `{key}`")
+    for key in ("app_id", "installation_id"):
+        if not re.fullmatch(r"[0-9]+", str(config[key])):
+            raise BrokerRefusal(f"broker configuration `{key}` must be a number")
     if not re.fullmatch(r"[\w.-]+/[\w.-]+", str(config["repository"])):
         raise BrokerRefusal("broker configuration `repository` must be owner/name")
     return config
@@ -174,7 +181,7 @@ def run_command(
     Returns:
         subprocess.CompletedProcess[bytes]: The finished process.
     """
-    return subprocess.run(
+    return subprocess.run(  # nosec B603  # argument vector, no shell; callers fix the program openssl or git
         args, env=env, input=stdin, capture_output=True, check=False, timeout=120
     )
 
@@ -192,7 +199,12 @@ def http_json(
 
     Returns:
         tuple[int, Any]: The HTTP status and the decoded body (None when empty).
+
+    Raises:
+        BrokerRefusal: The URL is not under API_ROOT.
     """
+    if not url.startswith(f"{API_ROOT}/"):
+        raise BrokerRefusal("http_json refused: url is not under API_ROOT")
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     request = urllib.request.Request(url, data=data, method=method)
     request.add_header("Authorization", f"Bearer {token}")
@@ -200,7 +212,7 @@ def http_json(
     request.add_header("X-GitHub-Api-Version", "2022-11-28")
     request.add_header("User-Agent", SERVER_NAME)
     try:
-        with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT_SECONDS) as reply:
+        with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT_SECONDS) as reply:  # nosec B310  # url is checked against API_ROOT above
             status, raw = reply.status, reply.read()
     except urllib.error.HTTPError as error:
         status, raw = error.code, error.read()
@@ -220,7 +232,7 @@ class Broker:
         self.home = home
         self.config = config
         self.repository = str(config["repository"])
-        self._token = ""
+        self._token = ""  # nosec B105  # empty initial value, not a credential
         self._token_expiry = 0.0
 
     # -- authentication ----------------------------------------------------
@@ -474,6 +486,24 @@ class Broker:
             "checks": {run.get("name"): run.get("conclusion") for run in runs},
         }
 
+    def dependabot_alert(self, number: int) -> dict[str, Any]:
+        """Read one Dependabot alert of the repository; performs no write.
+
+        Args:
+            number: Dependabot alert number (a positive integer).
+
+        Returns:
+            dict[str, Any]: The JSON of `GET /repos/{repository}/dependabot/alerts/{number}`.
+
+        Raises:
+            BrokerRefusal: The number is not a positive integer, or GitHub answered with a
+                status of 400 or above.
+        """
+        if isinstance(number, bool) or not isinstance(number, int) or number < 1:
+            raise BrokerRefusal("dependabot_alert refused: number must be a positive integer")
+        alert: dict[str, Any] = self.api("GET", f"/dependabot/alerts/{number}")
+        return alert
+
     def call(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         """Dispatch one tool call against the closed list.
 
@@ -563,7 +593,8 @@ def handle_tool_call(broker: Broker, params: dict[str, Any]) -> dict[str, Any]:
         text, is_error = str(refusal), True
     except Exception as error:  # fault boundary: no operation failure may kill the server
         LOGGER.exception("operation %s failed", name)
-        text, is_error = f"{name} failed: {type(error).__name__}", True
+        detail = f": {error.reason}" if isinstance(error, urllib.error.URLError) else ""
+        text, is_error = f"{name} failed: {type(error).__name__}{detail}", True
     return {"content": [{"type": "text", "text": text}], "isError": is_error}
 
 

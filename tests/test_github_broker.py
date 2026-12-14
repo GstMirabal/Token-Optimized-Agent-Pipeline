@@ -11,8 +11,10 @@ import importlib
 import io
 import json
 import shutil
+import ssl
 import subprocess
 import sys
+import urllib.error
 from pathlib import Path
 from typing import Any
 
@@ -154,6 +156,37 @@ def test_pr_status_rejects_missing_number(broker: Any) -> None:
         broker.call("pr_status", {})
 
 
+# -- dependabot_alert ----------------------------------------------------------
+
+
+def test_dependabot_alert_gets_exact_path_and_returns_json(broker: Any, rec: Recorder) -> None:
+    body = {"number": 28, "state": "open"}
+    rec.routes[("GET", "/dependabot/alerts/28")] = (200, body)
+    assert broker.call("dependabot_alert", {"number": 28}) == body
+    method, url, payload = rec.http[-1]
+    assert (method, url, payload) == (
+        "GET",
+        f"{broker_mod.API_ROOT}/repos/owner/repo/dependabot/alerts/28",
+        None,
+    )
+    assert all(call[0] == "GET" or call[1].endswith("/access_tokens") for call in rec.http)
+
+
+@pytest.mark.parametrize("number", [True, False, 0, -1, "28", 2.0, None])
+def test_dependabot_alert_refuses_invalid_number_without_http(
+    broker: Any, rec: Recorder, number: Any
+) -> None:
+    with pytest.raises(broker_mod.BrokerRefusal):
+        broker.call("dependabot_alert", {"number": number})
+    assert rec.http == [] and rec.commands == []
+
+
+def test_dependabot_alert_http_error_is_refusal(broker: Any, rec: Recorder) -> None:
+    rec.routes[("GET", "/dependabot/alerts/5")] = (403, {"message": "denied"})
+    with pytest.raises(broker_mod.BrokerRefusal, match="HTTP 403"):
+        broker.call("dependabot_alert", {"number": 5})
+
+
 # -- merge_pr ------------------------------------------------------------------
 
 
@@ -249,6 +282,7 @@ def test_unknown_operation_refused(broker: Any, rec: Recorder, name: str) -> Non
 def test_tool_set_is_exactly_the_d4_list() -> None:
     assert set(broker_mod.TOOLS) == {
         "push_branch", "open_pr", "merge_pr", "push_tag", "create_release", "pr_status",
+        "dependabot_alert",
     }  # fmt: skip
 
 
@@ -320,6 +354,18 @@ def test_load_config_invalid(tmp_path: Path, content: str) -> None:
         broker_mod.load_config(tmp_path)
 
 
+@pytest.mark.parametrize("field", ["app_id", "installation_id"])
+@pytest.mark.parametrize("bad", ["<APP_ID>", "12a", "1 2"])
+def test_load_config_refuses_non_numeric_id(tmp_path: Path, field: str, bad: str) -> None:
+    config = {"app_id": "1", "installation_id": "2", "repository": "o/r"}
+    config[field] = bad
+    (tmp_path / "config.json").write_text(json.dumps(config), encoding="utf-8")
+    with pytest.raises(broker_mod.BrokerRefusal) as refusal:
+        broker_mod.load_config(tmp_path)
+    assert field in str(refusal.value)
+    assert bad not in str(refusal.value)
+
+
 def test_main_exits_2_on_missing_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("AGENTS_BROKER_HOME", str(tmp_path))
     assert broker_mod.main() == 2
@@ -349,7 +395,7 @@ def test_protocol_initialize_list_and_call(broker: Any, rec: Recorder) -> None:
         ],
     )  # fmt: skip
     assert [r["id"] for r in replies] == [1, 2, 3]
-    assert len(replies[1]["result"]["tools"]) == 6
+    assert len(replies[1]["result"]["tools"]) == 7
     assert replies[2]["result"]["isError"] is False
     assert TOKEN not in json.dumps(replies)
 
@@ -434,3 +480,39 @@ def test_message_fault_boundary_catches_unnamed_exception_and_keeps_serving(
     assert replies[0]["error"]["code"] == -32603
     assert TOKEN not in json.dumps(replies)
     assert replies[1]["result"] == {}
+
+
+def test_tool_call_reports_urlerror_reason_without_token(
+    broker: Any, rec: Recorder, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    broker.installation_token()  # the broker now holds TOKEN
+    reason = ssl.SSLCertVerificationError(1, "[SSL: CERTIFICATE_VERIFY_FAILED] unable to get issuer")
+
+    def boom(*_a: Any, **_k: Any) -> Any:
+        raise urllib.error.URLError(reason)
+
+    monkeypatch.setattr(broker_mod, "http_json", boom)
+    result = broker_mod.handle_tool_call(broker, {"name": "pr_status", "arguments": {"number": 1}})
+    assert result["isError"] is True
+    assert "CERTIFICATE_VERIFY_FAILED" in result["content"][0]["text"]
+    assert TOKEN not in json.dumps(result)
+
+
+# -- http_json URL guard -------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["file:///etc/passwd", "http://api.github.com/x", "https://api.github.com.evil.example/x"],
+)
+def test_http_json_refuses_url_outside_api_root(
+    monkeypatch: pytest.MonkeyPatch, url: str
+) -> None:
+    def fail(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("urlopen must not be called")
+
+    monkeypatch.setattr(broker_mod.urllib.request, "urlopen", fail)
+    with pytest.raises(broker_mod.BrokerRefusal) as refusal:
+        broker_mod.http_json("GET", url, TOKEN)
+    assert "not under API_ROOT" in str(refusal.value)
+    assert TOKEN not in str(refusal.value)

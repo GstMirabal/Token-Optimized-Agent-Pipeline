@@ -4,8 +4,10 @@ Every case asserts the mechanism FAILS where it must. A gate proven only on a
 healthy tree proves nothing — the lesson PR #28 left behind.
 """
 import json
+import os
 import subprocess
 import sys
+import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -20,6 +22,7 @@ import session_cost as sc
 import session_probe as spr
 import session_state as ss
 import submodule_purity as sp
+from install import encode_project_dir
 
 # --- jurisdiction: host work never lands inside the submodule -----------
 
@@ -143,6 +146,66 @@ def test_second_session_is_blocked_with_exit_2(anchor):
 
 def test_takeover_is_explicit_and_works(anchor):
     ss.claim("session-a", takeover=False, tool="terminal")
+    assert ss.claim("session-b", takeover=True, tool="terminal") == 0
+    assert json.loads(anchor.read_text())["session_id"] == "session-b"
+
+
+@pytest.fixture(autouse=True)
+def transcript_root(tmp_path_factory, monkeypatch) -> Path:
+    """Point the holder-transcript lookup at an empty directory, never at `~/.claude/projects`."""
+    root = tmp_path_factory.mktemp("projects")
+    monkeypatch.setattr(ss, "TRANSCRIPT_ROOT", root)
+    return root
+
+
+def _holder_transcript(root: Path, holder: str, age_minutes: float) -> Path:
+    """Write the holder's transcript under the encoded cwd with an mtime `age_minutes` old."""
+    directory = root / encode_project_dir(Path.cwd())
+    directory.mkdir(parents=True, exist_ok=True)
+    transcript = directory / f"{holder}.jsonl"
+    transcript.write_text("{}\n", encoding="utf-8")
+    stamp = time.time() - age_minutes * 60
+    os.utime(transcript, (stamp, stamp))
+    return transcript
+
+
+def test_a_holder_silent_for_30_minutes_is_taken_over(anchor, transcript_root, capsys):
+    ss.claim("session-a", takeover=False, tool="terminal")
+    _holder_transcript(transcript_root, "session-a", 30)
+    capsys.readouterr()
+    assert ss.claim("session-b", takeover=False, tool="terminal") == 0
+    out = capsys.readouterr().out
+    assert "session-a" in out
+    assert "Resuming a suspended sprint" in out
+
+
+def test_a_holder_silent_for_29_minutes_is_refused(anchor, transcript_root):
+    ss.claim("session-a", takeover=False, tool="terminal")
+    _holder_transcript(transcript_root, "session-a", 29)
+    assert ss.claim("session-b", takeover=False, tool="terminal") == 2
+
+
+def test_a_holder_without_a_transcript_is_refused(anchor, transcript_root):
+    ss.claim("session-a", takeover=False, tool="terminal")
+    assert ss.claim("session-b", takeover=False, tool="terminal") == 2
+
+
+def test_the_transcript_directory_is_resolved_through_encode_project_dir(
+    tmp_path, transcript_root, monkeypatch
+):
+    root = tmp_path / "my_proj"
+    (root / "docs").mkdir(parents=True)
+    monkeypatch.chdir(root)
+    ss.claim("session-a", takeover=False, tool="terminal")
+    transcript = _holder_transcript(transcript_root, "session-a", 45)
+    assert transcript.parent.name == encode_project_dir(Path.cwd())
+    assert "_" not in transcript.parent.name
+    assert ss.claim("session-b", takeover=False, tool="terminal") == 0
+
+
+def test_takeover_ignores_the_transcript_age(anchor, transcript_root):
+    ss.claim("session-a", takeover=False, tool="terminal")
+    _holder_transcript(transcript_root, "session-a", 1)
     assert ss.claim("session-b", takeover=True, tool="terminal") == 0
     assert json.loads(anchor.read_text())["session_id"] == "session-b"
 
@@ -593,7 +656,7 @@ def test_a_transient_failure_is_undetermined_not_a_verdict(repo, gh_installed, m
     """HTTP 503 says nothing about whether a pull request was merged."""
     monkeypatch.setattr(bs.subprocess, "run",
                         _gh_returning(1, "HTTP 503: No server is currently available"))
-    assert bs.merged_pr_exists("feature") == bs.UNKNOWN
+    assert bs.merged_pr_exists("feature")[0] == bs.UNKNOWN
 
 
 def _transient_then_success(cmd: list[str], attempt: int) -> subprocess.CompletedProcess:
@@ -623,7 +686,7 @@ def test_a_transient_failure_is_retried_before_giving_up(repo, gh_installed, mon
         return _transient_then_success(cmd, len(calls))
 
     monkeypatch.setattr(bs.subprocess, "run", run)
-    assert bs.merged_pr_exists("feature") == bs.YES
+    assert bs.merged_pr_exists("feature")[0] == bs.YES
     assert len(calls) == bs.ATTEMPTS
 
 
@@ -635,12 +698,12 @@ def test_no_github_side_is_a_definitive_no(repo, gh_installed, monkeypatch):
     one, which is strictly worse. Retrying cannot conjure a remote either.
     """
     monkeypatch.setattr(bs.subprocess, "run", _gh_returning(1, "no git remotes found"))
-    assert bs.merged_pr_exists("feature") == bs.NO
+    assert bs.merged_pr_exists("feature")[0] == bs.NO
 
 
 def test_missing_gh_is_declared_rather_than_assumed(repo, monkeypatch):
     monkeypatch.setattr(bs.shutil, "which", lambda _: None)
-    assert bs.merged_pr_exists("feature") == bs.UNKNOWN
+    assert bs.merged_pr_exists("feature")[0] == bs.UNKNOWN
 
 
 def test_a_negative_lookup_does_not_read_as_integrated(repo, monkeypatch):
@@ -655,10 +718,10 @@ def test_a_negative_lookup_does_not_read_as_integrated(repo, monkeypatch):
     (repo / "f.txt").write_text("changed\n")
     subprocess.run(["git", "commit", "-aqm", "work"], check=True)
     subprocess.run(["git", "checkout", "-q", "main"], check=True)
-    monkeypatch.setattr(bs, "merged_pr_exists", lambda _: bs.NO)
-    integrated, unintegrated, indeterminate, _ = bs.classify("main")
+    monkeypatch.setattr(bs, "merged_pr_exists", lambda _: (bs.NO, "", False))
+    integrated, unintegrated, indeterminate, *_ = bs.classify("main")
     assert unintegrated == ["feature"]
-    assert integrated == [] and indeterminate == []
+    assert integrated == [] and indeterminate == {}
 
 
 def test_undetermined_is_reported_as_such_and_offered_no_waiver(repo, capsys, monkeypatch):
@@ -672,7 +735,7 @@ def test_undetermined_is_reported_as_such_and_offered_no_waiver(repo, capsys, mo
     (repo / "f.txt").write_text("changed\n")
     subprocess.run(["git", "commit", "-aqm", "work"], check=True)
     subprocess.run(["git", "checkout", "-q", "main"], check=True)
-    monkeypatch.setattr(bs, "merged_pr_exists", lambda _: bs.UNKNOWN)
+    monkeypatch.setattr(bs, "merged_pr_exists", lambda _: (bs.UNKNOWN, "", False))
 
     assert bs.audit("main") == 2
     err = capsys.readouterr().err
@@ -687,7 +750,7 @@ def test_prune_never_deletes_an_undetermined_branch(repo, monkeypatch):
     (repo / "f.txt").write_text("changed\n")
     subprocess.run(["git", "commit", "-aqm", "work"], check=True)
     subprocess.run(["git", "checkout", "-q", "main"], check=True)
-    monkeypatch.setattr(bs, "merged_pr_exists", lambda _: bs.UNKNOWN)
+    monkeypatch.setattr(bs, "merged_pr_exists", lambda _: (bs.UNKNOWN, "", False))
 
     bs.prune("main")
     branches = REAL_RUN(
@@ -742,9 +805,36 @@ def test_prune_deletes_a_squash_merged_branch_when_a_merged_pr_exists(
         repo, monkeypatch):
     """merged-PR state, not `git branch --merged`, authorises the delete."""
     _squash_feature_onto_main(repo, "feature")
-    monkeypatch.setattr(bs, "merged_pr_exists", lambda _: bs.YES)
+    (repo / "f.txt").write_text("three\n")
+    subprocess.run(["git", "commit", "-aqm", "three"], check=True)
+    calls: list[str] = []
+
+    def stub(branch: str) -> tuple[str, str, bool]:
+        calls.append(branch)
+        return (bs.YES, "", False)
+
+    monkeypatch.setattr(bs, "merged_pr_exists", stub)
     bs.prune("main")
+    assert len(calls) == 1
     assert "feature" not in _heads()
+
+
+def test_prune_keeps_a_squash_merged_branch_when_no_merged_pr_exists(
+        repo, monkeypatch):
+    """A `NO` from the merged-PR lookup leaves the branch; the lookup is reached."""
+    _squash_feature_onto_main(repo, "feature")
+    (repo / "f.txt").write_text("three\n")
+    subprocess.run(["git", "commit", "-aqm", "three"], check=True)
+    calls: list[str] = []
+
+    def stub(branch: str) -> tuple[str, str, bool]:
+        calls.append(branch)
+        return (bs.NO, "", False)
+
+    monkeypatch.setattr(bs, "merged_pr_exists", stub)
+    bs.prune("main")
+    assert len(calls) == 1
+    assert "feature" in _heads()
 
 
 def _bare_origin(repo: Path, tmp_path: Path) -> Path:

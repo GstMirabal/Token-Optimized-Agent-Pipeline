@@ -3,7 +3,7 @@
 **Last Audit Date**: {{ISO_DATE}}
 **Last Audit Commit SHA**: {{COMMIT_SHA}}
 
-This is the **Documentation Entry Point**. `agents.md §0 (Entry Point)` requires every session to read this file before anything else. It is intentionally short — for the full component inventory, see `.agents/docs/architecture/topology_map.md`.
+This is the **Documentation Entry Point**. `agents.md §0 (Entry Point)` requires every session to read this file before anything else. It is intentionally short — for the full component inventory, see `.agents/docs/architecture/TOPOLOGY_MAP.md`.
 
 ---
 
@@ -49,4 +49,4 @@ Run `/agents:start`. It will:
 - `.agents/docs/` — the framework's own (separate) self-documentation; not this project's (its changelog is `.agents/CHANGELOG.md`, a different jurisdiction).
 
 ## 6. Full inventory
-For the detailed component-by-component map (what lives where inside `.agents/`, current status of each piece), read `.agents/docs/architecture/topology_map.md`.
+For the detailed component-by-component map (what lives where inside `.agents/`, current status of each piece), read `.agents/docs/architecture/TOPOLOGY_MAP.md`.

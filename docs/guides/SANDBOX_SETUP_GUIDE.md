@@ -19,7 +19,7 @@ Install the sandbox settings the framework ships, confirm they are active, and r
 | Mode | Command | What `scripts/install.py` does |
 | :--- | :--- | :--- |
 | Host | `python3 .agents/scripts/install.py --target claude` | Merges `claude/settings.hooks.json` into the host `.claude/settings.json` (existing keys kept) and, on macOS only, merges the `env` pair `PIP_USE_DEPRECATED` / `PIP_CERT`. |
-| Nucleus | `python3 scripts/install.py --target claude` | Merges the `sandbox` and `permissions` keys of the template into `.claude/settings.json`, minus the host-only `denyWrite` paths `./.agents` and `./.git/modules/.agents`, plus `./agents` and `./venv_skillopt`; same macOS `env` pair; no hooks. |
+| Nucleus | `python3 scripts/install.py --target claude` | Merges the `sandbox` and `permissions` keys of the template into `.claude/settings.json`, minus the host-only `denyWrite` paths `./.agents` and `./.git/modules/.agents`, plus `./agents` and `./venv_skillopt`; same macOS `env` pair; one `PreToolUse` entry, the one of `graph_first_guard.py`, when its installed copy exists in `$AGENTS_GRAPH_HOME` (default `~/.config/agents-graph`) (`scripts/install.py`, `ADR-0034`), and no other template `hooks` entry. |
 
 ### 3.2 Set the user-scope settings
 `install.py` never writes `~/.claude/settings.json` (`ADR-0024`). After each run it reads that file read-only and, when `sandbox.network.strictAllowlist` is not `true` or a base domain is missing, prints a backup-and-`jq` command. **Human** runs the printed command (full text and domain list: `rules/project_topology.md` section 5). Complete settings print nothing.

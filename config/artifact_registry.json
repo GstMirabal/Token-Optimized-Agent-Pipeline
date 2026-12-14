@@ -39,8 +39,8 @@
       "role": "Principal Agent",
       "writer": "orchestrator",
       "scope": "sprint",
-      "host_path": "docs/sprints/[Sprint_ID]-[Stack]-[Layer]/IMPLEMENTATION_PLAN.md",
-      "nucleus_path": "docs/sprints/[Sprint_ID]-[Stack]-[Layer]/IMPLEMENTATION_PLAN.md",
+      "host_path": "docs/sprints/[Sprint_ID]-[Layer]-[App]/IMPLEMENTATION_PLAN.md",
+      "nucleus_path": "docs/sprints/[Sprint_ID]-[Layer]-[App]/IMPLEMENTATION_PLAN.md",
       "required": true,
       "note": "triple_lock's first lock. Authored at Phase 1, filed and committed at Phase 3, checked as a Phase 5 precondition. The gate proves it exists and is versioned; it does not prove it existed before approval."
     },
@@ -50,8 +50,8 @@
       "role": "Orchestrator",
       "writer": "orchestrator",
       "scope": "sprint",
-      "host_path": "docs/sprints/[Sprint_ID]-[Stack]-[Layer]/SPRINT_LOG.md",
-      "nucleus_path": "docs/sprints/[Sprint_ID]-[Stack]-[Layer]/SPRINT_LOG.md",
+      "host_path": "docs/sprints/[Sprint_ID]-[Layer]-[App]/SPRINT_LOG.md",
+      "nucleus_path": "docs/sprints/[Sprint_ID]-[Layer]-[App]/SPRINT_LOG.md",
       "required": true
     },
     {
@@ -60,8 +60,8 @@
       "role": "Agent Orchestrator",
       "writer": "agent_orchestrator",
       "scope": "sprint",
-      "host_path": "docs/sprints/[Sprint_ID]-[Stack]-[Layer]/agent_assignment.md",
-      "nucleus_path": "docs/sprints/[Sprint_ID]-[Stack]-[Layer]/agent_assignment.md",
+      "host_path": "docs/sprints/[Sprint_ID]-[Layer]-[App]/agent_assignment.md",
+      "nucleus_path": "docs/sprints/[Sprint_ID]-[Layer]-[App]/agent_assignment.md",
       "required": true,
       "note": "A session that cannot dispatch subagents still produces it: sprint 022 recorded which profile's RULESET governed each write, which is what the artifact is for."
     },
@@ -71,8 +71,8 @@
       "role": "Skill Architect",
       "writer": "skill_architect",
       "scope": "sprint",
-      "host_path": "docs/sprints/[Sprint_ID]-[Stack]-[Layer]/skill_assignment.md",
-      "nucleus_path": "docs/sprints/[Sprint_ID]-[Stack]-[Layer]/skill_assignment.md",
+      "host_path": "docs/sprints/[Sprint_ID]-[Layer]-[App]/skill_assignment.md",
+      "nucleus_path": "docs/sprints/[Sprint_ID]-[Layer]-[App]/skill_assignment.md",
       "required": true,
       "note": "Sprint 022 recorded skills deliberately NOT used alongside those used. Both halves are the deliverable: an unused tool that was considered is a decision, an unused tool that was never seen is a gap."
     },
@@ -82,8 +82,8 @@
       "role": "Rule Validator",
       "writer": "rule_validator",
       "scope": "sprint",
-      "host_path": "docs/sprints/[Sprint_ID]-[Stack]-[Layer]/task_scope.md",
-      "nucleus_path": "docs/sprints/[Sprint_ID]-[Stack]-[Layer]/task_scope.md",
+      "host_path": "docs/sprints/[Sprint_ID]-[Layer]-[App]/task_scope.md",
+      "nucleus_path": "docs/sprints/[Sprint_ID]-[Layer]-[App]/task_scope.md",
       "required": true,
       "note": "jurisdictional_lock and no_interference are both enforced by READING this file, so a skipped Phase 4.3 disables two isolation rules while they still appear to be in force."
     },
@@ -93,8 +93,8 @@
       "role": "DevOps Agent",
       "writer": "doc_orchestrator",
       "scope": "sprint",
-      "host_path": "docs/sprints/[Sprint_ID]-[Stack]-[Layer]/graph_stats.json",
-      "nucleus_path": "docs/sprints/[Sprint_ID]-[Stack]-[Layer]/graph_stats.json",
+      "host_path": "docs/sprints/[Sprint_ID]-[Layer]-[App]/graph_stats.json",
+      "nucleus_path": "docs/sprints/[Sprint_ID]-[Layer]-[App]/graph_stats.json",
       "required": false,
       "note": "required=false for two measured reasons, not by leniency. It is written during the close, so a check running before the close would report every open sprint as defective; and scripts/docs_freshness_check.py already holds a dedicated check_graph_stats_gaps, so a second warning would double-report the same absence. Measured 2026-08-18: zero sprint directories hold one. `writer`: workflows/close_workflow.md:18 (Phase 1, docs_freshness_gate) names no acting profile — the snapshot is persisted by hand, not by a dedicated script or make target, so this entry keeps a profile-type writer. `role`'s DevOps Agent holds no Write/Edit. `doc_orchestrator` is named because the persisting step sits inside a documentation-freshness gate (docs_freshness_gate / scripts/docs_freshness_check.py) and that profile's charter is authoring and maintaining project documentation artifacts — the most defensible Write-holding fit available, not a tier claim."
     },
@@ -104,8 +104,8 @@
       "role": "Principal Agent",
       "writer": "doc_orchestrator",
       "scope": "sprint",
-      "host_path": "docs/sprints/[Sprint_ID]-[Stack]-[Layer]/PHASE_REGISTER.md",
-      "nucleus_path": "docs/sprints/[Sprint_ID]-[Stack]-[Layer]/PHASE_REGISTER.md",
+      "host_path": "docs/sprints/[Sprint_ID]-[Layer]-[App]/PHASE_REGISTER.md",
+      "nucleus_path": "docs/sprints/[Sprint_ID]-[Layer]-[App]/PHASE_REGISTER.md",
       "required": false,
       "note": "Produced at Closeout, after both gates that read this registry have run. Demanding it would fail every sprint that is still open, which is every sprint at the moment the check fires."
     },
