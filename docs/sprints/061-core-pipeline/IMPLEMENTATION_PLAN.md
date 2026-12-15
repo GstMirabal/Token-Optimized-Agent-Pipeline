@@ -68,7 +68,7 @@ desde `v4.44.0`; el CI de `main` y `make verify` están en verde.
 ## Work
 
 Las unidades que comparten archivo (`agents.md`: G-09 y R-01; `repository_hardening_workflow.md`:
-G-07 y R-07; `deployment_workflow.md`: G-12 y R-05) nunca van en el mismo lote paralelo
+G-07 y R-07; `deployment_workflow.md`: G-12 y R-05; `GITHUB_ACCESS_MEASUREMENT.md`: P-02 y G-01) nunca van en el mismo lote paralelo
 (`jurisdictional_lock`).
 
 ### Precondición
@@ -76,12 +76,13 @@ G-07 y R-07; `deployment_workflow.md`: G-12 y R-05) nunca van en el mismo lote p
 | # | File | Operation | Risk | Assignee (proposed) |
 | :--- | :--- | :--- | :--- | :--- |
 | P-01 | `config/model_tiers.json` | modify — `catalog_snapshot.cli_version` `2.1.345`, alias confirmados por el humano (D10); hecho cuando `make verify` sale `0` o un fallo nuevo queda registrado como KI | low | `implementer_agent` |
+| P-02 | `docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` | create — sección de instalación manual previa a G-01 (RV-61-02, humano 2026-12-15): el humano descarga a mano `github-mcp-server` `v2.3.0` (D4), calcula el sha256 del binario y lo compara con el archivo de checksums de la release (`github-mcp-server_<v>_checksums.txt`, D4), lo registra con `claude mcp add --scope local` en un proyecto host que elige y hace el login OAuth (D2). El archivo recoge la versión, el resultado de la comparación y la salida de `claude mcp list`, sin nombre ni ruta del host (`RA-15`). G-03 y G-04 se construyen solo si M1 pasa (criterio de aborto 1). Hecho cuando el sha256 coincide y `claude mcp list` muestra el servidor conectado; si no coincide, el sprint se detiene y vuelve a Phase 1 | medium | `doc_orchestrator` |
 
 ### Ola 1 — GitHub automático
 
 | # | File | Operation | Risk | Assignee (proposed) |
 | :--- | :--- | :--- | :--- | :--- |
-| G-01 | `docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` | create — M1: alcance del token de usuario de la App (lectura en el host sí, en un repositorio sin la App `404`/`403`) y login sin secreto en la configuración; M2: `git push --dry-run origin <rama>` desde el sandbox del host, credencial usada y re-medición de `KI-059-21`; enumeración de los vectores de escritura sobre `~/.config/agents-github/` (D4); lectura de `delete_branch_on_merge` y `bypass_actors` con el token de la App (D6); L1: lectura de un log con `get_job_logs` en el núcleo (D14). La sesión principal mide; el archivo lo escribe el asignado | high | `doc_orchestrator` |
+| G-01 | `docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` | modify — con el servidor instalado en P-02, M1: alcance del token de usuario de la App (lectura en el host sí, en un repositorio sin la App `404`/`403`) y login sin secreto en la configuración; M2: `git push --dry-run origin <rama>` desde el sandbox del host, credencial usada y re-medición de `KI-059-21`; enumeración de los vectores de escritura sobre `~/.config/agents-github/` (D4); lectura de `delete_branch_on_merge` y `bypass_actors` con el token de la App (D6); L1: lectura de un log con `get_job_logs` en el núcleo (D14). La sesión principal mide; el archivo lo escribe el asignado | high | `doc_orchestrator` |
 | G-02 | `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | create — blueprint del módulo antes del código (`§0 Traceability`) | low | `doc_orchestrator` |
 | G-03 | `config/github_mcp.json` | create — versión, sha256 del archivo de checksums, lista blanca `tools` (incluye las de lectura de D6), repositorios con lockdown, directorio de instalación | low | `implementer_agent` |
 | G-04 | `scripts/install_github_mcp.py` | create — descarga, verifica sha256, instala en `~/.config/agents-github/`, registra con `claude mcp add --scope local`; `invoked_by: docs/guides/GITHUB_ACCESS_GUIDE.md`; test `tests/test_install_github_mcp.py` en el mismo commit | high | `implementer_agent` |
