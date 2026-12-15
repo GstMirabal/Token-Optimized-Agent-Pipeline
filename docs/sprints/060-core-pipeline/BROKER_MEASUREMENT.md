@@ -1,11 +1,11 @@
-# Sprint 060 - Broker measurement (M1-M4)
+# Sprint 060 - Broker measurement (M1-M5)
 
 | Field | Value |
 | :--- | :--- |
 | Sprint | 060 (`docs/sprints/060-core-pipeline/`) |
-| Unit | `A-10` (`task_scope.md`; `IMPLEMENTATION_PLAN.md` D3, D4) |
+| Unit | `A-10` M1-M4, `A-15` M5 (`task_scope.md`; `IMPLEMENTATION_PLAN.md` D3, D4) |
 | Setup reference | `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` (sections 3.2-3.6) |
-| Date | 2026-11-25 |
+| Date | 2026-11-25 (M1-M4); 2026-12-15 (M5) |
 | Probe origin | M1-M3: the sandboxed Bash and Read tools of the `implementer_agent` session. M4: broker MCP tools called by the main session |
 | Recording rule | Exit codes and one-word results only (`denied`, `readable`, `absent`, `present`). No key, `config.json`, token or `.env` content was read, printed or recorded (`RA-09`, `RV-5`, `RV-6`, `RA-19`) |
 | Scope limit (`RA-19`) | Every claim below is limited to the enumerated paths and probes named in its "Measured set". Nothing is claimed for any other path, process, tool or session |
@@ -90,3 +90,48 @@ Measured by the main session on 2026-11-25 through the broker MCP tools (install
 Remote control: after the probes, `git ls-remote origin 'refs/tags/v99*' 'refs/tags/m4-probe' 'refs/heads/feature/*'` printed no ref (only `refs/heads/main` for the control pattern). No probe wrote to the remote.
 
 Measured set: rows 1-6 and 8 are the 7 refusals (2 `push_branch`, 3 `push_tag` paths plus the non-vX.Y.Z tag, 2 `merge_pr`), each a refusal before any network write; row 7 is a read-only confirmation. Unmeasured live (covered by `tests/test_github_broker.py` only): `force` (the MCP tool schemas declare `additionalProperties: false`, so the client cannot send it); unknown operation names (not in `tools/list`); `open_pr`; `create_release` (no D4 refusal path in code; `create_release` and successful operations belong to M5 / A-15).
+
+## M5 - Deployment operations by the agent
+
+Measured by the main session (session 136, 2026-12-13 to 2026-12-15) during the Sprint 060 deployment (`ADR-0025` rows 66 and 67, "Done when" row of section 1; `ADR-0037` amends D4). Every GitHub operation below was a call to a broker MCP tool; none was `gh` or `git push` run by the agent. Commit ids marked "rewritten" are the ids in the history after the `history_host_rewrite` of `ADR-0032`.
+
+### Pull requests
+
+| # | PR | Call sequence | Result |
+| :--- | :--- | :--- | :--- |
+| 1 | `#99` | `push_branch` `ai-sprint/060`, `open_pr`, `pr_status`, `merge_pr` squash | `pr_status`: `audit`, `Analyze (python)`, `CodeQL` success. Squash `99ad61a` (rewritten). The squash body held the commit messages, not the PR body |
+| 2 | `#100` | same sequence as `#99` | First `merge_pr` returned HTTP 405 (merge conflicts: the squash of `#99` broke the ancestry; fixed with `git merge -s ours origin/main`). Squash `83c7353` (rewritten) |
+| 3 | `#101` | same sequence as `#99` | Squash `96f7581` (rewritten) |
+| 4 | `#102` | `push_branch` `ai-sprint/060`, `open_pr`, `pr_status`, `merge_pr` squash | `push_branch`: `{"pushed": "ai-sprint/060"}`. `open_pr`: number 102. `pr_status`: `audit`, `Analyze (python)`, `CodeQL`, `Analyze (actions)` success; `dependency-advisories` failure (not required). `merge_pr`: `{"merged": true, "sha": "7eed55364ff0c270b76a2f23ae9cd24b3e57c2a2"}` |
+
+### Signed tag `v4.43.0`
+
+| # | Call | Result |
+| :--- | :--- | :--- |
+| 1 | `push_tag` `v4.43.0` at `624bcc003737c6fc3698276aa441c31bca144f95` (2026-12-14) | Refused: `GH013: Repository rule violations found for refs/tags/v4.43.0` ("Cannot create ref due to creations being restricted"), ruleset `version-tags` 27267601 (KI-060-56). The deployment stopped and was re-planned (D42, `ADR-0037`). The human created ruleset `version-tags-create` (29565367; only rule `creation` on `refs/tags/v*`; only bypass actor `Integration` 5898876, `always`) and removed `creation` from 27267601 |
+| 2 | `push_tag` `v4.43.0` at `7eed553` | `fatal: tag 'v4.43.0' already exists`. The broker had created the local annotated tag (object `ce477c2`, target `624bcc0`) before the refused push and had not removed it. With the human's OK the agent ran `git tag -d v4.43.0` |
+| 3 | `push_tag` `v4.43.0` | `{"pushed": "v4.43.0", "commit": "7eed55364ff0c270b76a2f23ae9cd24b3e57c2a2"}`. Tag object `0e8da95113043c05bc7a5ecd922824999a9664d9` |
+| 4 | `git -c gpg.ssh.allowedSignersFile=config/allowed_signers verify-tag v4.43.0` | `Good "git" signature for agents-broker with ED25519 key SHA256:pBu73cdpPSZX9l3ZiSyJsurn2cbGA3XCJelkvLrVSEk` |
+
+Defect: `push_tag` leaves the local tag when the push fails (row 2); the next `push_tag` of the same tag fails until the tag is deleted by hand.
+
+### Release
+
+| # | Call | Result |
+| :--- | :--- | :--- |
+| 1 | `create_release` `v4.43.0`, name `v4.43.0`, prerelease false, body = the `## [4.43.0]` section of `CHANGELOG.md` | id `482929075`, url `https://github.com/GstMirabal/Token-Optimized-Agent-Pipeline/releases/tag/v4.43.0` |
+| 2 | Public API read of the release | `draft False`, `prerelease False`, body equal to the file section |
+
+### Operations outside the broker
+
+Run by the human with their own credentials; none is an agent operation:
+
+| # | Operation | Reference |
+| :--- | :--- | :--- |
+| 1 | `history_host_rewrite` force-push | `ADR-0032` |
+| 2 | Ruleset changes | `ADR-0037` |
+| 3 | Deletion of the remote branch `ai-sprint/060` | The broker has no branch-delete operation, so `local_prune` could not delete `origin/ai-sprint/060`, and the sandbox has no git credentials |
+
+Verdict (`ADR-0025` section 1, "Done when" row): push, PR, merge, signed tag and Release ran through the broker without the human running `gh` or `git push` for those operations. The human ran the configuration and history operations in the table above. M5 holds only for those five operations.
+
+Not measurable from here: whether a sandbox process obtained a token during these calls (M3's scope).
