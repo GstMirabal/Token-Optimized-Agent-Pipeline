@@ -1,0 +1,250 @@
+# Implementation Plan: Sprint 061 — github-access-and-green-ci
+
+**Canonical path**: `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`
+**Branch**: `ai-sprint/061` · **Base**: `main` at `ee672119`
+**Status**: `DRAFT` → `APPROVED` → `EXECUTING` → `CLOSED`
+
+> Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
+> Phase 3, and **committed before Phase 5 approves it**: `agents.md §2 triple_lock`
+> names the approved Implementation Plan as its first lock, and a lock cannot close
+> over an artifact that does not exist.
+>
+> Spanish is permitted in this document (`agents.md §1 user_chat`). Every other
+> pipeline artifact is English.
+
+---
+
+## Context
+
+Sprint corto (decisión humana 2026-12-15): dos olas y despliegue. El debate completo de
+Phase 1 está en `docs/plans/061_PHASE1_DEBATE.md`.
+
+1. **Un host está bloqueado.** El hotfix H-010 (PR #104, `ee672119`) hace que el broker rechace
+   todo `push` cuyo `origin` no sea el repositorio del núcleo
+   (`grep -n "_assert_cwd_is_repository" scripts/github_broker.py`). El broker solo conoce ese
+   repositorio (`config.json` con un único `repository`, `scripts/github_broker.py` línea 17), y
+   `RA-09` prohíbe `gh` dentro del sandbox. Resultado: una sesión de host no tiene ninguna vía
+   hacia GitHub (confirmado por el humano 2026-12-15). Antes de H-010, esa misma vía subió el
+   historial privado de un host al repositorio público (`docs/hotfixes/H-010-broker.md` §1).
+2. **El CI de `main` está en rojo** desde `c5392982`: el job `dependency-advisories` falla por
+   `orjson==3.13.0` (PYSEC-2026-4403..4406, sin versión corregida). Ejecuciones `49506747039` y
+   `49607442134`; local: `python3 scripts/check_dependency_advisories.py --check; echo $?` → `2`.
+   El check no es obligatorio en el ruleset `27970975`, así que PR #104 se fusionó en rojo.
+3. **`make verify` falla en la base**: `make verify; echo $?` → `2`. El primer fallo es
+   `detect_new_models.py --check` (CLI instalada `2.1.345`, instantánea `2.1.323` en
+   `config/model_tiers.json`). `make` se detiene en ese objetivo: los que vienen detrás no se
+   ejecutaron, así que no se sabe si fallan.
+4. **Intake (`§4 feedback_upstream`)**: canal A vacío (`--boot`: "no .upstream_hosts.json
+   registered"); canal B: ningún issue (`GET /repos/GstMirabal/Token-Optimized-Agent-Pipeline/issues?state=all`
+   2026-12-15: solo PRs cerrados). Un hallazgo upstream abierto, `F-055-N1`, fuera de alcance.
+
+Hecho al terminar: el host hace push, PR y merge de principio a fin con la solución automática,
+desde `v4.44.0`; el CI de `main` y `make verify` están en verde.
+
+---
+
+## Design
+
+| ID | Decision | Rejected alternative and why | Check |
+| :--- | :--- | :--- | :--- |
+| D1 | Sprint 061 = ola 1 (GitHub) + ola 2 (CI y despliegue sin roturas) + despliegue `v4.44.0`. G5, U1-U7 y formato pasan a 062; portabilidad, KI y grafo a 063 (humano 2026-12-15). El host solo recibe código por tag firmado (`scripts/sync_agents_pin.py` línea 9), así que el desbloqueo exige desplegar | Un 061 largo: el host seguiría bloqueado hasta el final | `grep -n "verify-tag" scripts/sync_agents_pin.py` → exit 0 |
+| D2 | Los hosts acceden a GitHub con el servidor MCP oficial (`github/github-mcp-server`, binario local `stdio`) y login OAuth en el navegador con la GitHub App propia del usuario; el token queda solo en memoria (`docs/oauth-login.md` del proyecto). Registro por proyecto (`claude mcp add --scope local`) con un script que ejecuta el humano. **Hipótesis que mide M1**: el token de usuario de la App solo alcanza los repositorios donde la App está instalada | PAT de grano fino: manual, en disco y con caducidad; app OAuth incorporada: alcanza todos los repositorios (repite H-010 por API); broker multi-repositorio B1-B4: código propio | `rg -n "^\| M1 .* PASS" docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` → exit 0 |
+| D3 | Los commits locales suben con `git push origin <rama>` desde la sesión: el destino es el `origin` del propio repositorio. Si M2 falla, se activa G-14 | Broker para todo push: destino fijo, causa de H-010 | `rg -n "^\| M2 " docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` → exit 0 |
+| D4 | Suministro del binario: versión fijada y sha256 del archivo `github-mcp-server_<v>_checksums.txt` en `config/github_mcp.json` (hoy `v2.3.0`, 2026-11-24, binarios macOS/Linux/Windows); instalación en `~/.config/agents-github/` con `sandbox.filesystem.denyWrite` y `permissions.deny` `Edit`/`Write` en la plantilla. Es **reducción de exposición, no un límite** (`RA-19`): el servidor MCP corre fuera del sandbox (`F-055-N1`); G-01 enumera los vectores de escritura medidos | Instalar con `brew`/`docker`: no portable y sin pin verificable | `venv_skillopt/bin/python -m pytest -q tests/test_install_github_mcp.py` → exit 0 |
+| D5 | Lista blanca de herramientas (`--tools`), `--lockdown-mode` en el repositorio público del núcleo (filtro de contenido, no límite) y `permissions.deny` de las herramientas MCP que escriben archivos o rulesets | Toolsets por defecto: incluyen `push_files`, `delete_file`, `create_repository` | `python3 -I -c "import json;t=json.load(open('config/github_mcp.json'))['tools'];print('push_files' in t, 'delete_file' in t)"` → `False False` |
+| D6 | La política vive en GitHub: rulesets de `main` (PR, checks obligatorios, sin force, sin borrado) y `delete_branch_on_merge`. `scripts/check_github_posture.py` (solo lectura) sale `2` si falta algo. **Medido 2026-12-15**: sin token, la API muestra las reglas de `main` pero no `delete_branch_on_merge` ni `bypass_actors` (`null`), así que esos campos se leen con el MCP (`repository_ruleset_read`, `get_repository`) y el script valida el JSON guardado; G-01 mide si el token de la App sin `Administration` los puede leer. Aplicar reglas exige `Administration`: paso humano en la web, preparado en `repository_hardening_workflow.md`. `dependency-advisories` pasa a obligatorio **después** del merge de 061 | Comprobación en el cliente: rodeable; hacerlo obligatorio antes de C-01: bloquearía todo PR mientras `main` siga en rojo | `venv_skillopt/bin/python -m pytest -q tests/test_check_github_posture.py` → exit 0 |
+| D7 | El núcleo sigue desplegando con el broker hasta 062 (su `origin` coincide; H-010 no lo bloquea). Los hosts se actualizan solo por tag firmado (humano 2026-12-15); G5 (release automática en Actions) abre 062 | Retirar el broker ya: dejaría sin tag firmado a `v4.44.0` | `venv_skillopt/bin/python -m pytest -q tests/test_github_broker.py` → exit 0 |
+| D8 | Retirar el extra `webui` de `skillopt`: en el wheel `skillopt-0.1.0`, `gradio` solo lo importa `skillopt_webui/app.py`; `rg` de `webui`/`gradio` en `skills/ scripts/ Makefile docs/guides` sin resultados; el cierre sin `webui` tiene 64 paquetes, sin `orjson` ni `gradio`, y OSV `[OK] 64 pins, no advisory` (medido 2026-12-15, `docs/plans/061_PHASE1_DEBATE.md` H3-M). `skillopt` no está instalado en `venv_skillopt` (se instala bajo demanda, `skills/skillopt/SKILL.md` línea 19), así que el sprint no puede ejecutarlo | Bloquear `main` por una dependencia no ejecutada y sin arreglo | `python3 scripts/check_dependency_advisories.py --check` → exit 0 |
+| D9 | `config/advisory_exceptions.json`: cada excepción lleva aviso, paquete, versión, justificación no vacía y fecha de caducidad; el script sale `2` si una caducó o le falta un campo. Comprueba la forma, **no la verdad** de la justificación | Check opcional: permitió el merge en rojo de #104 | `venv_skillopt/bin/python -m pytest -q tests/test_check_dependency_advisories.py` → exit 0 |
+| D10 | Refrescar `catalog_snapshot` de `config/model_tiers.json` a la CLI `2.1.345`: `token_economy_agent` propone, el humano confirma, `implementer_agent` edita (`docs/guides/MODEL_TIER_TRIAL_GUIDE.md`). Primera unidad: todo commit exige `make verify` en verde. Si después aparece otro fallo de `make verify` (Context 3), se registra como KI y se re-planifica antes de seguir | Saltar el check: viola `fail_closed_claims` | `python3 scripts/detect_new_models.py --check` → exit 0 |
+| D11 | Los commits `949eaaa` y `a2f4cd7` de `deploy-notes/060` entran por `git cherry-pick` al principio de la rama, como se hizo con `deploy-notes/059` | Reescribirlos como unidades: duplica trabajo ya auditado | `git log --oneline ai-sprint/061 -- docs/roadmaps/core/pipeline/021-030-program-queue.md` muestra ambos |
+| D12 | El despliegue y los hotfix fusionan con **merge commit**, que conserva los commits en `main`; `RA-08` se enmienda (commits atómicos; squash prohibido en el merge). Fila 13 del apéndice 061 (humano 2026-12-15, opción A; `allowed_merge_methods` del ruleset `27970975` incluye `merge`). `check_changelog_tags.py` sale `2` si un SHA citado desde `[Unreleased]`/`4.44.0` no se resuelve (subconjunto declarado); en un clon superficial sale `2` con mensaje, no lo salta (el CI usa `fetch-depth: 0`, `.github/workflows/ci.yml` línea 29) | Citar el commit del squash: exige un commit posterior de traducción, que rompe `ledger_seal` (fila 10); traducir en el merge: un script y un paso más por despliegue | `venv_skillopt/bin/python -m pytest -q tests/test_check_changelog_tags.py` → exit 0 |
+| D13 | `ledger_seal` paso (1) comprueba el **commit de sellado** (el último que renombra `[Unreleased]` a una versión), resuelto por `check_role_artifact.py --owner-commit seal`, no `HEAD`. Fila 10 | Mantener `HEAD`: falla con cualquier commit posterior al sello (`KI-060-53`; exit `1` en la base) | `venv_skillopt/bin/python -m pytest -q tests/test_check_role_artifact.py` → exit 0 |
+| D14 | El MCP oficial también se registra en el núcleo (lockdown activo, D5); `pr_flow` lee el log del job que falla con `get_job_logs`. Fila 9, sin operación nueva en el broker | Operación de broker con permiso `Actions: read`: código propio que se retira en 062 | `rg -n "^\| L1 " docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` → exit 0 |
+| D15 | Los pasos de tags de la fase 8 de `repository_hardening_workflow.md` comprueban `enforcement`, `actor_id` y `bypass_mode`, con regla de parada si el paso (3) se rechaza o la lectura (4) difiere. Fila 13 (QA12-02, QA12-03, T10-02). `bypass_actors` no es legible sin token (D6): la lectura usa el MCP | Dejarlo para 062: el despliegue de 061 crea un tag | `rg -n -e "bypass_mode" -e "actor_id" workflows/repository_hardening_workflow.md` → exit 0 |
+
+---
+
+## Work
+
+Las unidades que comparten archivo (`agents.md`: G-09 y R-01; `repository_hardening_workflow.md`:
+G-07 y R-07; `deployment_workflow.md`: G-12 y R-05) nunca van en el mismo lote paralelo
+(`jurisdictional_lock`).
+
+### Precondición
+
+| # | File | Operation | Risk | Assignee (proposed) |
+| :--- | :--- | :--- | :--- | :--- |
+| P-01 | `config/model_tiers.json` | modify — `catalog_snapshot.cli_version` `2.1.345`, alias confirmados por el humano (D10); hecho cuando `make verify` sale `0` o un fallo nuevo queda registrado como KI | low | `implementer_agent` |
+
+### Ola 1 — GitHub automático
+
+| # | File | Operation | Risk | Assignee (proposed) |
+| :--- | :--- | :--- | :--- | :--- |
+| G-01 | `docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` | create — M1: alcance del token de usuario de la App (lectura en el host sí, en un repositorio sin la App `404`/`403`) y login sin secreto en la configuración; M2: `git push --dry-run origin <rama>` desde el sandbox del host, credencial usada y re-medición de `KI-059-21`; enumeración de los vectores de escritura sobre `~/.config/agents-github/` (D4); lectura de `delete_branch_on_merge` y `bypass_actors` con el token de la App (D6); L1: lectura de un log con `get_job_logs` en el núcleo (D14). La sesión principal mide; el archivo lo escribe el asignado | high | `doc_orchestrator` |
+| G-02 | `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | create — blueprint del módulo antes del código (`§0 Traceability`) | low | `doc_orchestrator` |
+| G-03 | `config/github_mcp.json` | create — versión, sha256 del archivo de checksums, lista blanca `tools` (incluye las de lectura de D6), repositorios con lockdown, directorio de instalación | low | `implementer_agent` |
+| G-04 | `scripts/install_github_mcp.py` | create — descarga, verifica sha256, instala en `~/.config/agents-github/`, registra con `claude mcp add --scope local`; `invoked_by: docs/guides/GITHUB_ACCESS_GUIDE.md`; test `tests/test_install_github_mcp.py` en el mismo commit | high | `implementer_agent` |
+| G-05 | `claude/settings.hooks.json` | modify — `denyWrite` y `permissions.deny` `Edit`/`Write` de `~/.config/agents-github`, `permissions.deny` de las herramientas MCP de escritura de archivos y rulesets (D4, D5). El `.claude/settings.json` del núcleo no es escribible por el agente: lo aplica el humano con `install.py` | medium | `implementer_agent` |
+| G-06 | `scripts/check_github_posture.py` | create — valida reglas de `main` y de tags (API sin token) y `delete_branch_on_merge`/`bypass_actors` desde el JSON leído por el MCP (D6); exit `2` si falta una; test `tests/test_check_github_posture.py` en el mismo commit | medium | `implementer_agent` |
+| G-07 | `workflows/repository_hardening_workflow.md` | modify — pasos humanos de rulesets y `delete_branch_on_merge` (web), `dependency-advisories` obligatorio tras el merge de 061, y `check_github_posture.py` como invocador (`RA-16`) | medium | `doc_orchestrator` |
+| G-08 | `docs/decisions/ADR-0038-github-access.md` | create — D2-D7 y D14; enmienda `ADR-0025` (hosts) y `ADR-0019` D2 | medium | `doc_orchestrator` |
+| G-09 | `agents.md` | modify — `RA-09` y fila `devops_agent` neutrales respecto a la herramienta, sin aumentar líneas (`wc -l agents.md` en la base) | medium | `doc_orchestrator` |
+| G-10 | `rules/project_topology.md` | modify — filas `S-5` (`gh`, `git push`) con la vía D2/D3 | medium | `doc_orchestrator` |
+| G-11 | `agents/devops_agent.md` | modify — operaciones GitHub por el MCP del proyecto; broker solo en el núcleo hasta 062 | low | `doc_orchestrator` |
+| G-12 | `workflows/deployment_workflow.md` | modify — rama de host: `git push origin` + MCP (PR, estado, merge); núcleo sin cambios (D7) | medium | `doc_orchestrator` |
+| G-13 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | create — por sistema operativo: login de usuario en la App, instalar la App en el repositorio, `install_github_mcp.py`, reinicio de sesión, autorización en el navegador, rulesets | medium | `doc_orchestrator` |
+| G-14 | `scripts/github_broker.py` | modify — **solo si M2 falla**: `push_branch` exige que cada commit raíz de la punta esté en `root_commits` del destino; test en `tests/test_github_broker.py`, commit `fix(` | high | `implementer_agent` |
+
+### Ola 2 — CI en verde y despliegue sin roturas (filas 7, 9, 10 y 13 del apéndice 061)
+
+| # | File | Operation | Risk | Assignee (proposed) |
+| :--- | :--- | :--- | :--- | :--- |
+| C-01 | `requirements-skillopt.txt` | modify — `skillopt[claude]` sin `webui`, cierre y hashes regenerados con el procedimiento de la cabecera, cabecera actualizada (D8); hecho cuando `check_dependency_advisories.py --check` sale `0` | medium | `implementer_agent` |
+| C-02 | `config/advisory_exceptions.json` | create — lista vacía con esquema (D9) | low | `implementer_agent` |
+| C-03 | `scripts/check_dependency_advisories.py` | modify — lee excepciones, exit `2` si una caducó o le falta un campo (D9); test en `tests/test_check_dependency_advisories.py` | medium | `implementer_agent` |
+| C-04 | `docs/hotfixes/H-010-broker.md` | modify — `Resolved` con PR #104 y `ee672119`; rama remota borrada | low | `doc_orchestrator` |
+| R-01 | `agents.md` | modify — `RA-08`: merge commit en despliegue y hotfix, squash prohibido en el merge (D12) | medium | `doc_orchestrator` |
+| R-02 | `scripts/check_changelog_tags.py` | modify — comprobación 3: cada SHA citado desde `[Unreleased]`/`4.44.0` se resuelve con `git cat-file -e`; clon superficial → exit `2` con mensaje; test en `tests/test_check_changelog_tags.py`, commit `fix(` (D12) | medium | `implementer_agent` |
+| R-03 | `scripts/check_role_artifact.py` | modify — `--owner-commit seal` resuelve el commit de sellado; test en `tests/test_check_role_artifact.py` (un commit después del sello deja el paso en exit `0`), commit `fix(` (D13) | medium | `implementer_agent` |
+| R-04 | `tests/test_branch_sovereignty.py` | modify — caso de rama integrada por merge commit (ancestro de `main`) en `audit` y `prune` (D12) | low | `implementer_agent` |
+| R-05 | `workflows/deployment_workflow.md` | modify — `pr_flow` con `merge_method: merge` y lectura del log con `get_job_logs` cuando un check obligatorio falla; `ledger_seal` paso (1) con `--owner-commit seal`; textos de squash (D12, D13, D14) | medium | `doc_orchestrator` |
+| R-06 | `workflows/close_workflow.md` | modify — textos de squash de las fases 5.5 y 6 (D12) | low | `doc_orchestrator` |
+| R-07 | `workflows/repository_hardening_workflow.md` | modify — fase 8: `enforcement`, `actor_id`, `bypass_mode` y reglas de parada (D15) | medium | `doc_orchestrator` |
+| C-05 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — apéndice 061 cerrado con su estado medido; apéndice 062 (G5 y retirada del broker, U1-U7, formato, filas 2, 3, 11 y 12) y 063 (portabilidad y empaquetado, KI con `KI-060-41`, grafo filas 4-6, fila 8); referencia del ticket de purga | medium | `orchestrator` |
+
+---
+
+## Dependencies
+
+| Package | Version | Why the standard library and the existing dependencies do not suffice |
+| :--- | :--- | :--- |
+| `github-mcp-server` (binario, no paquete Python) | `v2.3.0`, sha256 en `config/github_mcp.json` | Servidor MCP oficial de GitHub; sustituye código propio (D2). Sin dependencia Python nueva: `install_github_mcp.py` usa `urllib`, `hashlib`, `tarfile`, `zipfile` |
+
+`requirements-skillopt.txt` pierde dependencias (D8); no añade ninguna.
+
+---
+
+## Mechanisms
+
+| Mechanism | Deterministic or agent judgment | Invoker (`RA-16`) |
+| :--- | :--- | :--- |
+| `scripts/install_github_mcp.py` | script (humano, una vez por proyecto) | `docs/guides/GITHUB_ACCESS_GUIDE.md` |
+| `scripts/check_github_posture.py` | script | `workflows/repository_hardening_workflow.md` |
+| Excepciones de avisos con caducidad | script (`check_dependency_advisories.py`) | job `dependency-advisories` del CI; `make verify` no lo ejecuta (`grep -n check_dependency_advisories Makefile` sin resultados) |
+| Comprobación de SHAs citados | script (`check_changelog_tags.py`) | `make verify` (`Makefile` línea 91) |
+| `--owner-commit seal` | script (`check_role_artifact.py`) | `workflows/deployment_workflow.md` `ledger_seal` |
+
+---
+
+## Cost
+
+| Field | Value | Reproduce |
+| :--- | :--- | :--- |
+| Delegation | `native` | `docs/active_state.json` `delegation_mode` |
+| Work units | 27 (26 + G-14 condicional) | Count of rows in Work tables |
+| Subagents dispatched | 2 por ronda de gates (`qa_agent`, `tester_agent`) más los de Phase 4 | `pipeline_workflow.md` Phase 4 y 7 |
+| Prior session ratio | Sesión `a8c4b7be`: primer ciclo `ratio` 7.9, `peak` 366157 | `python3 scripts/session_cost.py --from-anchor --json` |
+
+`rule_validator` rellena `Est. cost` y `Suspend after` por unidad en Phase 4.3 desde
+`config/unit_cost_estimates.json`; `Suspend after: yes` va solo donde `check_task_scope.py` lo exige.
+
+---
+
+## Tests
+
+| Check | Fails against the current tree? | Observed at base |
+| :--- | :--- | :--- |
+| `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider tests/test_install_github_mcp.py` | **Yes** — this is the defect | exit `4` (archivo inexistente), 2026-12-15 en `ee672119` |
+| `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider tests/test_check_github_posture.py` | **Yes** — this is the defect | exit `4` (archivo inexistente), 2026-12-15 en `ee672119` |
+| `python3 scripts/check_dependency_advisories.py --check` | **Yes** — this is the defect | exit `2` (`orjson` PYSEC-2026-4403..4406), 2026-12-15 en `ee672119` |
+| `python3 scripts/detect_new_models.py --check` (primer objetivo que falla en `make verify`) | **Yes** — this is the defect | `make verify` exit `2`, "installed CLI 2.1.345 differs from the snapshot CLI 2.1.323", 2026-12-15 en `ee672119` |
+| SHAs citados en `CHANGELOG.md` `[4.43.0]` resolubles con `git cat-file -e <sha>^{commit}` | **Yes** — this is the defect | 225 citados, 223 no resolubles, 2026-12-15 en `ee672119`; `python3 scripts/check_changelog_tags.py` no los comprueba |
+| `python3 scripts/check_role_artifact.py --owner-commit HEAD` con commits después del sello | **Yes** — this is the defect | exit `1` en `ee672119` ("commit also touches docs/architecture/GITHUB_BROKER_BLUEPRINT.md ..."), 2026-12-15 |
+| `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider tests/test_github_broker.py` | **No** — this is a regression to protect | `103 passed`, exit `0`, 2026-12-15 en `ee672119` |
+| `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider tests/test_check_dependency_advisories.py` | **No** — this is a regression to protect | `31 passed`, exit `0`, 2026-12-15 en `ee672119` |
+
+---
+
+## Verification
+
+| Command | Expected | Dry run | Positive control |
+| :--- | :--- | :--- | :--- |
+| `make verify` | exit `0` | exit `2` (D10), 2026-12-15 | n/a: expected is exit `0`, the dry run is the failing control |
+| `python3 scripts/check_dependency_advisories.py --check` | exit `0` | exit `2`, 2026-12-15 | n/a: the dry run is the failing control |
+| `python3 scripts/check_dependency_advisories.py --check --root <cierre sin webui>` | exit `0`, `[OK] 64 pins, no advisory` | exit `0`, 2026-12-15 (`docs/plans/061_PHASE1_DEBATE.md` H3-M) | árbol actual → exit `2` |
+| `python3 scripts/check_github_posture.py --repo GstMirabal/Token-Optimized-Agent-Pipeline --from <JSON del MCP>` | exit `0` tras los pasos humanos de G-07 | run at close: el script no existe en la base | el mismo comando antes del paso humano de `dependency-advisories` obligatorio → exit `2` |
+| `rg -n "broker" agents.md` | sin salida | 2 coincidencias (líneas 121 y 157), exit `0`, 2026-12-15 | el mismo comando en la base → 2 líneas de salida |
+| `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md` | exit `0` | exit `0` sobre el borrador `docs/plans/IMPLEMENTATION_PLAN_061.md`, 2026-12-15 | n/a |
+
+---
+
+## Documentary impact (T5)
+
+| Artefacto | Qué cambia |
+| :--- | :--- |
+| `agents.md` | `RA-08` (merge commit) y `RA-09` y fila `devops_agent` neutrales respecto a la herramienta |
+| `rules/project_topology.md` | Filas `S-5` |
+| `agents/devops_agent.md` | Vía GitHub de hosts |
+| `workflows/deployment_workflow.md` | Rama de host; `pr_flow` con merge commit y lectura de logs; `ledger_seal` con el commit de sellado |
+| `workflows/close_workflow.md` | Textos de squash (fases 5.5 y 6) |
+| `workflows/repository_hardening_workflow.md` | Rulesets, `delete_branch_on_merge`, comprobación de postura y fase 8 de tags |
+| `docs/decisions/ADR-0038-github-access.md` | Nuevo |
+| `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | Nuevo |
+| `docs/guides/GITHUB_ACCESS_GUIDE.md` | Nuevo |
+| `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` | Regenerado por `scripts/map_workflows.py` |
+| `docs/hotfixes/H-010-broker.md` | Cerrado |
+| `docs/roadmaps/core/pipeline/021-030-program-queue.md` | Apéndices 061, 062 y 063 |
+| `CHANGELOG.md` | Entrada `[Unreleased]` en el cierre, `[4.44.0]` en el despliegue |
+
+---
+
+## Out of scope
+
+| Exclusion | Why, and where it goes instead |
+| :--- | :--- |
+| G5: release firmada desde GitHub Actions y retirada del broker | Primera unidad de 062 (humano 2026-12-15) |
+| ADR de política de actualizaciones U1-U7, incluida la actualización de versión del binario MCP | 062, tras G5 (`docs/plans/061_PHASE1_DEBATE.md`) |
+| Análisis de formato de artefactos | 062 (decisión 2026-11-21, reordenada por D1) |
+| Análisis de portabilidad Claude Code / Codex / Cursor, empaquetado como plugin y registro del MCP en Cursor y Codex | 063 (H11) |
+| Medición de las 57 filas de la cola, mecanismo de estado, `KI-060-41`, estados de toda la cola | 063 (H1, H5, H6) |
+| Fila 2 (`KI-060-14`, coste del bucle de auditoría) | 062, con el análisis de formato (C-05) |
+| Fila 3 (`KI-060-23`, instalador de `venv_skillopt`) | 062, con U1-U7 (C-05) |
+| Filas 4-6 (registro de `agents-graph`, A/B del grafo, `graph_first_guard.py`) | 063, con la portabilidad (C-05) |
+| Fila 8 (`on_commit_msg.py`, `distill.py`) | 063, con el mecanismo de KI (C-05) |
+| Filas 11 y 12 (reescritura de historial) | 062, con la retirada del broker: ruta humana documentada (C-05) |
+| Fila 14 (`push_tag` deja el tag local; borrado de ramas) | Sin código: `delete_branch_on_merge` (G-07) cubre el borrado; `push_tag` se retira en 062 |
+| SHAs no resolubles de las secciones cerradas de `CHANGELOG.md` (`[4.43.0]` y anteriores) | Historia cerrada; D12 cubre solo desde `[Unreleased]`/`4.44.0` |
+| Ejecución real de `skillopt` sin `webui` | `skillopt` no está instalado en `venv_skillopt`; la primera instalación bajo demanda lo comprueba (D8) |
+| `F-055-N1` | Sigue abierto; el empaquetado como plugin (063) es su candidato |
+| Borrar la rama remota `hotfix/H-010`, aplicar rulesets y `delete_branch_on_merge`, `dependency-advisories` obligatorio tras el merge, `install.py` en el núcleo para la plantilla de G-05, referencia del ticket de purga | Pasos humanos, preparados y explicados en la sesión; `check_github_posture.py` verifica los que tocan GitHub |
+
+---
+
+## Abort criterion
+
+1. **M1 falla**: el token de usuario de la App alcanza un repositorio donde la App no está
+   instalada, o el login exige guardar el secreto de la App en la configuración del proyecto.
+   El sprint vuelve a Phase 1 con la alternativa B1-B4 (broker multi-repositorio) como entrada.
+2. **G-01 mide un vector de escritura del agente sobre `~/.config/agents-github/` que la
+   plantilla no cierra**: no se registra ningún servidor MCP; vuelve a Phase 1.
+3. **La aceptación falla tras el despliegue**: el host no completa push, PR y merge con
+   `v4.44.0`. Se abre un hotfix `RA-03` con la medición como entrada; no se re-etiqueta.
+
+M2 no es criterio de aborto: su fallo activa G-14.
+
+---
+
+## Approval — `triple_lock` lock 1
+
+| Field | Value |
+| :--- | :--- |
+| **Approved by** | {{HUMAN}} |
+| **Date** | {{ISO_DATE}} |
+| **Plan commit at approval** | `{{COMMIT_SHA}}` |
+| **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
+
+*Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an
+unattended `/loop` (`workflows/pipeline_workflow.md`, `rules/loop_governance.md`).
+Any `/loop` this sprint does run — Phases 6-8 only — is governed by
+`scripts/loop_guard.py start`, which fails closed.*
