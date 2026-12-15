@@ -165,6 +165,45 @@ Measured state of the GitHub App installation (ADR-0025 D4; human, 2026-11-24), 
 
 Consequence for `KI-059-24`, as decided and not as measured: with ADR-0025 the agent merges without human review only through the broker's `merge_pr`, which refuses unless the head is `ai-sprint/*` or `hotfix/*`, the base is `main`, and every `required_checks` name is `success` (ADR-0025 D4). This replaces the `ADR-0019` D7 reliance on "no agent holding a token with Pull requests write" (D6, superseded by ADR-0025 section 2.2). The App holds no Administration permission, so it cannot change the `main` protection; the `gh api -X PUT` step of this phase stays a human step.
 
+**Tag protection (ADR-0037).** Steps (1) to (4) are the human's; the App gains no `Administration`. Step (2) runs before step (3), so no instant exists without the `creation` rule on `refs/tags/v*`.
+
+Step (1). Read the rulesets, take `<tags-id>` (the id of the existing tag ruleset) from the list, then read that ruleset before any write:
+
+```bash
+gh api "repos/$R/rulesets" --jq '.[] | "\(.id) \(.target) \(.enforcement) \(.name)"'
+gh api "repos/$R/rulesets/<tags-id>" --jq '{name, enforcement, rules: [.rules[].type], bypass_actors}'
+```
+
+Expected: `rules` holds `deletion`, `non_fast_forward`, `creation` and `update`; `bypass_actors` is `[]`. When it differs, stop, paste the output and run no further step.
+
+`<app-id>` is the `app_id` of `~/.config/agents-broker/config.json` (guide 3.4), read by the human.
+
+Step (2). Create the ruleset `version-tags-create`. The command prints the id of the created ruleset (`<create-id>`):
+
+```bash
+gh api -X POST "repos/$R/rulesets" --input - --jq '.id' <<'JSON'
+{"name": "version-tags-create", "target": "tag", "enforcement": "active", "conditions": {"ref_name": {"include": ["refs/tags/v*"], "exclude": []}}, "rules": [{"type": "creation"}], "bypass_actors": [{"actor_id": <app-id>, "actor_type": "Integration", "bypass_mode": "always"}]}
+JSON
+```
+
+When GitHub refuses (2), step (3) does not run: paste the error and stop the deployment.
+
+Step (3). Only after (2), remove `creation` from the existing tag ruleset:
+
+```bash
+gh api -X PUT "repos/$R/rulesets/<tags-id>" --input - <<'JSON'
+{"rules": [{"type": "deletion"}, {"type": "non_fast_forward"}, {"type": "update"}]}
+JSON
+```
+
+Step (4). Read `<tags-id>` and `<create-id>`, each as `<id>`, and compare with the expected state. This is a read of the configuration, not a test that GitHub refuses moving or deleting a tag:
+
+```bash
+gh api "repos/$R/rulesets/<id>" --jq '{name, enforcement, rules: [.rules[].type], bypass_actors}'
+```
+
+Expected: `<tags-id>` shows `deletion`, `non_fast_forward`, `update` and `bypass_actors` `[]`; `version-tags-create` shows `creation` and a single `Integration` actor.
+
 ## Phase 7 — On rewriting history
 
 Weigh it against what the history now contains. A history of noisy early
