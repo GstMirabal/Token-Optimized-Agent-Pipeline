@@ -63,10 +63,10 @@ Operation refusals (D4):
 
 | Operation | Allowed when | Refused when |
 | :--- | :--- | :--- |
-| `push_branch` | Branch matches `ai-sprint/*`, `hotfix/*` or `deploy-notes/*` | Target is `main`; any `--force`; any other branch pattern |
+| `push_branch` | Branch matches `ai-sprint/*`, `hotfix/*` or `deploy-notes/*`; the `origin` remote of the broker's working directory is the configured repository (`H-010`) | Target is `main`; any `--force`; any other branch pattern; `origin` is another repository, absent, or the directory is not a git repository |
 | `open_pr` | Listed in D4 with no further condition stated | Not stated in D4 beyond the closed operation list |
 | `merge_pr` | Head matches `ai-sprint/*` or `hotfix/*`; base is `main`; the 3 required checks are in `success` | Any other head or base; any required check not in `success` |
-| `push_tag` | Tag is `vX.Y.Z`; it points at a commit of `main`; the broker signs it over SSH | Any other tag name; a commit not on `main` |
+| `push_tag` | Tag is `vX.Y.Z`; it points at a commit of `main`; the broker signs it over SSH; the `origin` remote of the working directory is the configured repository (`H-010`) | Any other tag name; a commit not on `main`; `origin` is another repository, absent, or the directory is not a git repository |
 | `create_release` | Listed in D4 with no further condition stated | Not stated in D4 beyond the closed operation list |
 | `pr_status` | Listed in D4 with no further condition stated | Not stated in D4 beyond the closed operation list |
 | `dependabot_alert` | `number` is a positive integer; read-only, no write (`ADR-0031`) | `number` is not a positive integer (`BrokerRefusal`) |

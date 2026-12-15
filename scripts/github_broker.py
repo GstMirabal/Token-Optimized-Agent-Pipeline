@@ -57,6 +57,10 @@ MERGE_HEAD_RE = re.compile(r"^(ai-sprint|hotfix)/[A-Za-z0-9._/-]+$")
 TAG_RE = re.compile(r"^v\d+\.\d+\.\d+$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 MERGE_METHODS = ("merge", "squash", "rebase")
+ORIGIN_RE = re.compile(
+    r"^(?:https://(?:[^@/]+@)?github\.com/|ssh://git@github\.com/|git@github\.com:)"
+    r"(?P<repository>[A-Za-z0-9._-]+/[A-Za-z0-9._-]+?)(?:\.git)?/?$"
+)
 
 
 class BrokerRefusal(Exception):
@@ -335,6 +339,31 @@ class Broker:
             raise BrokerRefusal(f"git {args[0]} failed (exit {done.returncode}): {text.strip()}")
         return text.strip()
 
+    def _assert_cwd_is_repository(self) -> None:
+        """Refuse unless the working directory's `origin` is the configured repository.
+
+        The refs a push sends are resolved in the broker's working directory, which is
+        the directory of whatever agent session started the broker (H-010).
+
+        Raises:
+            BrokerRefusal: The directory is not a git repository, has no `origin`
+                remote, or its `origin` is not the configured repository.
+        """
+        done = run_command(["git", "remote", "get-url", "origin"])
+        url = done.stdout.decode("utf-8", errors="replace").strip()
+        found = ORIGIN_RE.fullmatch(url) if done.returncode == 0 else None
+        if found is None:
+            raise BrokerRefusal(
+                f"push refused: the working directory has no `origin` remote of {self.repository} "
+                "(not a git repository, no origin, or an unrecognized URL)"
+            )
+        actual = found.group("repository")
+        if actual.lower() != self.repository.lower():
+            raise BrokerRefusal(
+                f"push refused: the working directory's origin is {actual}, "
+                f"not the configured repository {self.repository}"
+            )
+
     # -- operations --------------------------------------------------------
 
     def push_branch(self, branch: str) -> dict[str, Any]:
@@ -347,10 +376,12 @@ class Broker:
             dict[str, Any]: The pushed branch name.
 
         Raises:
-            BrokerRefusal: The name does not match an allowed pattern, or contains `..`.
+            BrokerRefusal: The name does not match an allowed pattern, or contains `..`,
+                or the working directory is not a clone of the configured repository.
         """
         if branch == "main" or ".." in branch or not PUSH_BRANCH_RE.fullmatch(branch):
             raise BrokerRefusal(f"push_branch refused: `{branch}` is not an allowed branch pattern")
+        self._assert_cwd_is_repository()
         remote = GIT_REMOTE_TEMPLATE.format(repository=self.repository)
         self.git(["push", remote, f"refs/heads/{branch}:refs/heads/{branch}"])
         return {"pushed": branch}
@@ -425,7 +456,8 @@ class Broker:
             dict[str, Any]: The pushed tag and commit.
 
         Raises:
-            BrokerRefusal: The tag name is not `vX.Y.Z` or the commit is not on `main`.
+            BrokerRefusal: The tag name is not `vX.Y.Z`, the commit is not on `main`, or
+                the working directory is not a clone of the configured repository.
         """
         if not TAG_RE.fullmatch(tag):
             raise BrokerRefusal(f"push_tag refused: `{tag}` is not vX.Y.Z")
@@ -434,6 +466,7 @@ class Broker:
         status = self.api("GET", f"/compare/main...{commit}").get("status")
         if status not in ("identical", "behind"):
             raise BrokerRefusal("push_tag refused: the commit is not on main")
+        self._assert_cwd_is_repository()
         key = str(self.home / "keys" / "tag_signing")
         self.git(
             [
