@@ -49,12 +49,15 @@ class Recorder:
             return reply
         return 404, {"message": "not scripted"}
 
+    def origin_reply(self, args: list[str]) -> Any:
+        self.origin_lookups.append(args)
+        if self.origin is None:
+            return subprocess.CompletedProcess(args, 2, b"", b"error: No such remote 'origin'")
+        return subprocess.CompletedProcess(args, 0, self.origin.encode() + b"\n", b"")
+
     def run_command(self, args: list[str], env: Any = None, stdin: Any = None) -> Any:
         if args[:4] == ["git", "remote", "get-url", "origin"]:
-            self.origin_lookups.append(args)
-            if self.origin is None:
-                return subprocess.CompletedProcess(args, 2, b"", b"error: No such remote 'origin'")
-            return subprocess.CompletedProcess(args, 0, self.origin.encode() + b"\n", b"")
+            return self.origin_reply(args)
         self.commands.append(args)
         self.envs.append(env)
         return subprocess.CompletedProcess(args, 0, b"ok", b"")
