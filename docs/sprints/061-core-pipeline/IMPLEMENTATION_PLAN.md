@@ -143,7 +143,7 @@ G-07 y R-07; `deployment_workflow.md`: G-12 y R-05; `GITHUB_ACCESS_MEASUREMENT.m
 | Field | Value | Reproduce |
 | :--- | :--- | :--- |
 | Delegation | `native` | `docs/active_state.json` `delegation_mode` |
-| Work units | 27 (26 + G-14 condicional) | Count of rows in Work tables |
+| Work units | 28 (27 + G-14 condicional) | Count of rows in Work tables |
 | Subagents dispatched | 2 por ronda de gates (`qa_agent`, `tester_agent`) más los de Phase 4 | `pipeline_workflow.md` Phase 4 y 7 |
 | Prior session ratio | Sesión `a8c4b7be`: primer ciclo `ratio` 7.9, `peak` 366157 | `python3 scripts/session_cost.py --from-anchor --json` |
 
