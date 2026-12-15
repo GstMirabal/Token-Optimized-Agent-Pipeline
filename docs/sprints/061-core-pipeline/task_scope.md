@@ -1,7 +1,7 @@
 # Task Scope — Sprint 061 (core-pipeline)
 
-Source: `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: 27 rows P-01, G-01..G-14, C-01..C-05, R-01..R-07; `## Design` D1-D15; `## Abort criterion`), HEAD `c4691543`. Unit count: the 27 ids of the three Work tables of the plan (`## Work` section only; `check_task_scope.py` `plan_work_ids` reads the same section and the check below reports any id on one side only).
-Staffing authority: `agent_assignment.md` (Phase 4.1, `9bf59f27`): no disagreement with the plan, so the plan's `Assignee (proposed)` column is used verbatim (`implementer_agent` 12, `doc_orchestrator` 14, `orchestrator` 1). `skill_assignment.md` (Phase 4.2, `c4691543`) was read: it assigns no skill that adds a Work row.
+Source: `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: 28 rows P-01, P-02, G-01..G-14, C-01..C-05, R-01..R-07; `## Design` D1-D15; `## Abort criterion`), HEAD `c4691543` for round 1 and `cb0797e0` for round 2 (P-02 entered the plan there). Unit count: the 28 ids of the three Work tables of the plan (`## Work` section only; `check_task_scope.py` `plan_work_ids` reads the same section and the check below reports any id on one side only).
+Staffing authority: `agent_assignment.md` (Phase 4.1, `9bf59f27`): no disagreement with the plan, so the plan's `Assignee (proposed)` column is used verbatim (`implementer_agent` 12, `doc_orchestrator` 14, `orchestrator` 1 for the 27 units that file counts; P-02, added after it, is `doc_orchestrator` by the plan column and is absent from that file, RV-61-06; the plan column now gives 12, 15, 1). `skill_assignment.md` (Phase 4.2, `c4691543`) was read: it assigns no skill that adds a Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`. Enforced by `scripts/check_task_scope.py`.
 Mode: `claude-code` (`docs/active_state.json` `session_tool`), `delegation_mode: native`. Sprint id 61 >= `MODEL_FROM_SPRINT` (28) and >= `COST_FROM_SPRINT` (60), so Model, Effort, `Est. cost` and `Suspend after` are all required.
 
@@ -25,22 +25,22 @@ Declared escalations: none. No Work row is assigned to a mechanical profile (`de
 | :--- | :--- | :--- |
 | P-01, G-03, C-02 | `risk low` (config JSON; no `create/config` or `modify/config` group) | 4613 |
 | G-05, C-01 | `risk medium` (`claude/` JSON and `.txt`; no filetype group) | 10101 |
-| G-01, G-02, G-08, G-13 | `create/doc` (no risk split) | 115354 |
+| P-02, G-02, G-08, G-13 | `create/doc` (no risk split) | 115354 |
 | G-04 | `create/script/high` | 15109 |
 | G-06 | `create/script/medium` | 33574 |
 | G-14 | `modify/script/high` | 66204 |
 | C-03, R-02, R-03 | `modify/script/medium` | 10101 |
 | R-04 | `modify/script/low` | 4717 |
 | G-09, G-10, R-01 | `modify/rule/medium` | 7867 |
-| G-07, G-12, R-05, R-07, C-05 | `modify/doc` (the `medium` risk has no split) | 3753 |
+| G-01, G-07, G-12, R-05, R-07, C-05 | `modify/doc` (the `medium` and `high` risks have no split; G-01 changed from `create/doc` to `modify/doc` in round 2) | 3753 |
 | G-11, C-04, R-06 | `modify/doc/low` | 2798 |
 
 Segments (sums in file row order, `Suspend after: yes` zeroes the sum after that unit is counted):
 
 | Segment closes at | Accumulated `Est. cost` | Why there |
 | :--- | :--- | :--- |
-| G-03 | 239934 | P-01, G-01, G-02, G-03 (4613 + 115354 + 115354 + 4613); margin 2514 to 242448. G-04 would reach 255043, so the cut is arithmetic |
-| G-12 | 200176 | G-04..G-12 (15109 + 10101 + 33574 + 3753 + 115354 + 7867 + 7867 + 2798 + 3753); G-13 would reach 315530, so the cut is arithmetic |
+| G-02 | 239074 | Round 2 cut, moved from G-03: P-01, P-02, G-01, G-02 (4613 + 115354 + 3753 + 115354); margin 3374 to 242448. G-03 would reach 243687, which is 1239 over 242448 (round 1 had P-01, G-01, G-02, G-03 = 239934 with G-01 at 115354 as `create/doc`; P-02 adds 115354 and G-01 falls to 3753), so the cut is arithmetic |
+| G-12 | 204789 | Round 2: G-03..G-12 (4613 + 15109 + 10101 + 33574 + 3753 + 115354 + 7867 + 7867 + 2798 + 3753; round 1 segment 200176 plus G-03 4613); G-13 would reach 320143, so the cut is arithmetic |
 | G-14 | 181558 | G-13, G-14 (115354 + 66204); the end of Wave 1. G-14 runs only if M2 fails (plan D3); when G-14 is skipped the segment is G-13 + Wave 2 = 189810, still under 242448. When G-14 runs, C-01..R-05 after it would reach 245710 (181558 + 64152), so a cut is required by arithmetic |
 | C-05 | 74456 | C-01..C-04, R-01..R-07, C-05 (10101 + 4613 + 10101 + 2798 + 7867 + 10101 + 10101 + 4717 + 3753 + 2798 + 3753 + 3753); the last unit of the sprint: Phase 7 gates run in fresh dispatches after it |
 
@@ -62,14 +62,15 @@ These two rows are not plan units: the plan `## Work` section has no row for the
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | P-01 | `config/model_tiers.json` | modify — `catalog_snapshot.cli_version` `2.1.345`, aliases confirmed by the human (D10); done when `make verify` exits `0` or a new failure is recorded as a KI | low | `implementer_agent` | sonnet | medium | 4613 | | ⏳ |
+| P-02 | `docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` | create — manual install section before G-01 (RV-61-02, human decision 2026-12-15): the human downloads `github-mcp-server` `v2.3.0`, checks its sha256 against the release checksums file, registers it with `claude mcp add --scope local` in a host project of the human's choice and logs in; the file records version, comparison result and `claude mcp list` output, no host name or path (`RA-15`); done when the sha256 matches and `claude mcp list` shows the server connected, else the sprint stops and returns to Phase 1 | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 
 ### Wave 1 — GitHub access
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| G-01 | `docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` | create — M1, M2, write-vector enumeration, D6 reads, L1 (the main session measures, the assignee writes the file) | high | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
-| G-02 | `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | create — module blueprint before the code | low | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
-| G-03 | `config/github_mcp.json` | create — version, sha256, `tools` allowlist, lockdown repositories, install directory | low | `implementer_agent` | sonnet | medium | 4613 | yes | ⏳ |
+| G-01 | `docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` | modify — with the server installed in P-02: M1, M2, write-vector enumeration, D6 reads, L1 (the main session measures, the assignee writes the file) | high | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
+| G-02 | `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | create — module blueprint before the code | low | `doc_orchestrator` | sonnet | medium | 115354 | yes | ⏳ |
+| G-03 | `config/github_mcp.json` | create — version, sha256, `tools` allowlist, lockdown repositories, install directory | low | `implementer_agent` | sonnet | medium | 4613 | | ⏳ |
 | G-04 | `scripts/install_github_mcp.py` | create — download, verify sha256, install, register; paired test `tests/test_install_github_mcp.py` in the same commit (companion, not a second subject) | high | `implementer_agent` | sonnet | medium | 15109 | | ⏳ |
 | G-05 | `claude/settings.hooks.json` | modify — `denyWrite`, `permissions.deny` of `~/.config/agents-github` and of the file and ruleset MCP tools (D4, D5) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | G-06 | `scripts/check_github_posture.py` | create — rulesets, tags, `delete_branch_on_merge`, `bypass_actors`; paired test `tests/test_check_github_posture.py` in the same commit | medium | `implementer_agent` | sonnet | medium | 33574 | | ⏳ |
@@ -108,6 +109,7 @@ One structural subject per row; the paired tests of G-04, G-06, G-14, C-03, R-02
 | `agents.md` | G-09, R-01 | table order: G-09 (Wave 1) before R-01 (Wave 2) |
 | `workflows/repository_hardening_workflow.md` | G-07, R-07 | table order |
 | `workflows/deployment_workflow.md` | G-12, R-05 | table order |
+| `docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` | P-02, G-01 | table order: P-02 (Precondition, creates the file) before G-01 (Wave 1, modifies it); same pair as the plan `## Work` note (`cb0797e0`) |
 
 `CHANGELOG.md` is claimed by KI-061-02 now and by the Phase 8 closeout entry later (`doc_orchestrator`); the two never overlap in time.
 
@@ -118,7 +120,8 @@ One structural subject per row; the paired tests of G-04, G-06, G-14, C-03, R-02
 | Unit | Query | Returned | Cross-check and dependent files to re-check |
 | :--- | :--- | :--- | :--- |
 | P-01 | `dependents config/model_tiers.json` | `unknown file` (exit 2) | `git grep -l "model_tiers.json"`: `Makefile`, `scripts/audit_cursor_models.py`, `check_model_tiers.py`, `cursor_adapter.py`, `detect_new_models.py`, `session_cost.py`, `session_start.py`, `verify_references.py`, `tests/test_agent_profile_census.py`, `test_audit_cursor_models.py`, `test_session_protocol.py`, `test_session_start.py`, `test_verify_references.py` |
-| G-01, G-02, G-08, G-13 (new files) | not queried | a file that does not exist has no entry in the graph | none exist yet |
+| G-02, G-08, G-13 (new files) | not queried | a file that does not exist has no entry in the graph | none exist yet |
+| P-02, G-01 | `dependents docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` | `unknown file` (exit 2; the file does not exist yet) | `git grep -l "GITHUB_ACCESS_MEASUREMENT"` returns `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`, `agent_assignment.md` (row G-01, operation `create`, stale, RV-61-06) and this file; no script, test, hook or workflow reads it |
 | G-03, G-04, G-06, C-02 (new files) | `dependents scripts/install_github_mcp.py`; `dependents scripts/check_github_posture.py` | `unknown file` each | none exist yet; the invokers are named by the plan (`docs/guides/GITHUB_ACCESS_GUIDE.md`, `workflows/repository_hardening_workflow.md`) |
 | G-05 | `dependents claude/settings.hooks.json` | `unknown file` | `git grep -l "settings.hooks.json"`: `hooks/on_commit.py`, `hooks/on_init.py`, `hooks/state_mirror.py`, `scripts/check_role_artifact.py`, `graph_first_guard.py`, `install.py`, `merge_json.py`, `persist_session_context.py`, `session_end_hook.py`, `session_start.py`, `with_env.py`, `tests/test_install.py`, `test_install_nucleus_sandbox.py`, `test_merge_json.py`, `test_on_commit.py`, `test_repro_grammar.py`, `test_session_start.py`, `test_template_sandbox.py` |
 | G-07, R-07 | `dependents workflows/repository_hardening_workflow.md` | `[]` | `git grep -l` over the three workflow names: `Makefile`, `hooks/on_commit.py`, `hooks/state_mirror.py` and 25 scripts and 6 tests; re-check `tests/test_invocation_coverage.py` (RA-16 invoker of `check_github_posture.py`) |
@@ -161,3 +164,30 @@ Checks (clause e):
 | `python3 scripts/check_absolute_paths.py` | 0 | `No local developer-machine absolute paths found.` |
 
 **Round result**: opened RV-61-01 S2, RV-61-02 S2, RV-61-03 S3, RV-61-04 S3, RV-61-05 S3; highest S2; next round 2
+
+## Round 2 — audit of the round-1 fixes (clause a)
+
+Diff audited: the two fix commits and the row P-02, nothing else. Measured: `git show 540514ec` (one file, `CHANGELOG.md`, one line replaced); `git show cb0797e0` (one file, `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`: the shared-file note, the row P-02 added, the row G-01 changed from `create` to `modify`); `git diff --stat 540514ec^ cb0797e0 -- CHANGELOG.md docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md` (2 files, 4 insertions, 3 deletions). The S3 findings RV-61-03..05 were not re-audited (clause b).
+
+Task-scope changes made in this round: row P-02 added to Precondition (`create/doc`, 115354); G-01 changed to `modify` (`modify/doc`, 3753); ordering row P-02 before G-01 recorded; dependents row added. Suspend cuts recomputed: the cut at G-03 moves to G-02, because P-01 + P-02 + G-01 + G-02 + G-03 = 4613 + 115354 + 3753 + 115354 + 4613 = 243687 > 242448; the cut at G-12 stays and its segment grows to 204789; the cuts at G-14 (181558) and C-05 (74456) are unchanged.
+
+Closure of round-1 findings:
+
+| ID | Verdict | Proof |
+| :--- | :--- | :--- |
+| RV-61-01 | closed | `git show 540514ec` replaces the line holding `c834c5a` and `7f203c0` with one citing only `ee672119`; `git grep -n -e "c834c5a" -e "7f203c0" -- CHANGELOG.md` prints nothing (exit 1); `git cat-file -e ee672119^{commit}` exit 0; `git merge-base --is-ancestor ee672119 main` exit 0; the `[Unreleased]` section holds that one entry (`git show 540514ec` context ends at `## [4.43.0]`) |
+| RV-61-02 | closed | `git show cb0797e0`: P-02 sits in Precondition, before G-01 (Wave 1) and G-03/G-04; it names the manual install, the sha256 comparison against the release checksums file, `claude mcp add --scope local` and the login, with a done-criterion and a stop condition; G-01 now says `modify — con el servidor instalado en P-02`; the shared-file note names `GITHUB_ACCESS_MEASUREMENT.md`: P-02 y G-01 (`grep -n "P-02" docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md` lines 71, 79, 85). The new gap this exposed is RV-61-06 |
+
+| ID | Severity | Finding | Proof |
+| :--- | :--- | :--- | :--- |
+| RV-61-06 | S2 | The addition of P-02 and the change of G-01 were not propagated to the artifacts that count or list the plan units (`RA-14`). `agent_assignment.md` has no row for P-02 (`pipeline_workflow.md` 4.1 done-criterion: every step names an assignee in that file; a Work row is not closed until it does), still lists G-01 with operation `create`, and states "27 rows (P-01, G-01..G-14, ...)" with `doc_orchestrator` 14, which the plan now contradicts (28 rows, `doc_orchestrator` 15). The plan Cost table still reads `Work units \| 27 (26 + G-14 condicional)`. `skill_assignment.md` row "Workflow, rule and document editor" counts 14 units and omits P-02 | `grep -n -e "P-02" -e "27" docs/sprints/061-core-pipeline/agent_assignment.md` (no P-02; lines 42, 76-78); `sed -n 146p docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`; `grep -n "G-01, G-02, G-07" docs/sprints/061-core-pipeline/skill_assignment.md` line 105; `grep -c "^| [PGCR]-[0-9]" docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md` counts the plan rows (28 after `cb0797e0`) |
+
+Checks (clause e):
+
+| Command | Exit | Output |
+| :--- | :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 | `[OK] check_task_scope: .../061-core-pipeline/task_scope.md` |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 2 | `check_sprint_refs: .../061-core-pipeline` then `agent_assignment.md: unit P-02 of the plan is missing`; this is the mechanical proof of RV-61-06 and the only finding of the run |
+| `python3 scripts/check_absolute_paths.py` | 0 | `No local developer-machine absolute paths found.` |
+
+**Round result**: opened RV-61-06 S2; highest S2; next round 3
