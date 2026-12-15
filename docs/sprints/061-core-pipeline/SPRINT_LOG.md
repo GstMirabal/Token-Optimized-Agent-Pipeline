@@ -25,7 +25,7 @@ Tracking of atomic goals achieved during the session.
     - `[ ]` This log committed
 - [ ] **Phase 4 — Assignment and rule audit**: `agent_assignment.md`, `skill_assignment.md`, `task_scope.md`
 - [ ] **Phase 5 — Approval Gate**
-- [ ] **Wave 1 — GitHub access** (plan units P-01, G-01..G-14)
+- [ ] **Wave 1 — GitHub access** (plan units P-01, P-02, G-01..G-14)
 - [ ] **Wave 2 — Green CI and deployment without breakage** (plan units C-01..C-05, R-01..R-07)
 
 ---
