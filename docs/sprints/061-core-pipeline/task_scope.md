@@ -1,7 +1,7 @@
 # Task Scope — Sprint 061 (core-pipeline)
 
 Source: `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: 28 rows P-01, P-02, G-01..G-14, C-01..C-05, R-01..R-07; `## Design` D1-D15; `## Abort criterion`), HEAD `c4691543` for round 1 and `cb0797e0` for round 2 (P-02 entered the plan there). Unit count: the 28 ids of the three Work tables of the plan (`## Work` section only; `check_task_scope.py` `plan_work_ids` reads the same section and the check below reports any id on one side only).
-Staffing authority: `agent_assignment.md` (Phase 4.1, `9bf59f27`): no disagreement with the plan, so the plan's `Assignee (proposed)` column is used verbatim (`implementer_agent` 12, `doc_orchestrator` 14, `orchestrator` 1 for the 27 units that file counts; P-02, added after it, is `doc_orchestrator` by the plan column and is absent from that file, RV-61-06; the plan column now gives 12, 15, 1). `skill_assignment.md` (Phase 4.2, `c4691543`) was read: it assigns no skill that adds a Work row.
+Staffing authority: `agent_assignment.md` (Phase 4.1, `9bf59f27`, updated by `264bf501`): no disagreement with the plan, so the plan's `Assignee (proposed)` column is used verbatim (`implementer_agent` 12, `doc_orchestrator` 15, `orchestrator` 1 for the 28 units that file counts, P-02 included; `grep -c "^| [PGCR]-[0-9].*doc_orchestrator"` over the plan returns 15). `skill_assignment.md` (Phase 4.2, `c4691543`, updated by `89ce91ed`) was read: it assigns no skill that adds a Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`. Enforced by `scripts/check_task_scope.py`.
 Mode: `claude-code` (`docs/active_state.json` `session_tool`), `delegation_mode: native`. Sprint id 61 >= `MODEL_FROM_SPRINT` (28) and >= `COST_FROM_SPRINT` (60), so Model, Effort, `Est. cost` and `Suspend after` are all required.
 
@@ -191,3 +191,31 @@ Checks (clause e):
 | `python3 scripts/check_absolute_paths.py` | 0 | `No local developer-machine absolute paths found.` |
 
 **Round result**: opened RV-61-06 S2; highest S2; next round 3
+
+## Round 3 — audit of the round-2 fixes (clause a)
+
+Diff audited: the four fix commits of RV-61-06, nothing else; no plan row entered after round 2. Measured: `git show bd7b18e5` (one file, `IMPLEMENTATION_PLAN.md`, the `Work units` cost cell `27 (26 + G-14 condicional)` replaced by `28 (27 + G-14 condicional)`); `git show 264bf501` (`agent_assignment.md`: row P-02 added to Precondition, G-01 changed from `create` to `modify`, unit count 28 with `doc_orchestrator` 15, P-02 added to the Candidates row and to the Disagreements list); `git show 89ce91ed` (`skill_assignment.md`: P-02 tool row, 27 changed to 28, the doc-editor Candidates row lists P-02 and counts 15, the script-author row counts 28); `git show 10345cae` (`SPRINT_LOG.md`: Wave 1 line lists P-02); `git diff --stat bd7b18e5^ 10345cae` (4 files, 15 insertions, 11 deletions, all under `docs/sprints/061-core-pipeline/`). The S3 findings RV-61-03..05 were not re-audited (clause b).
+
+Task-scope change made in this round: the header line "Staffing authority" now states the 28-unit counts (12, 15, 1) and cites `264bf501` and `89ce91ed`. No table row changed.
+
+Closure of the round-2 finding:
+
+| ID | Verdict | Proof |
+| :--- | :--- | :--- |
+| RV-61-06 | closed | Counts reproduce from the plan: `grep -c "^| [PGCR]-[0-9]"` over `IMPLEMENTATION_PLAN.md` returns 28; `grep -c "^| [PGCR]-[0-9].*doc_orchestrator"` returns 15; `grep -c "^| [PGCR]-[0-9].*implementer_agent"` returns 12. `grep -n "P-02" agent_assignment.md skill_assignment.md` finds P-02 in the assignment row (line 37), the Candidates rows and the Disagreements list of the first file, and in the tool row (line 45) and the Candidates row (line 106) of the second. `grep -rn -E "\b27\b\|\b26\b\|\b14\b"` over the sprint directory outside this file leaves only `G-14` ids, plan Design and Out-of-scope row numbers, and the plan Cost cell `28 (27 + G-14 condicional)`; `grep -rn "P-01, G-01"` over the directory finds no list that omits P-02. `python3 scripts/check_forge_ladder.py --sprint-dir docs/sprints/061-core-pipeline` exits 0; `python3 skills/token-saver-auditor/scripts/audit_plan.py <plan>` prints `[OK]`; `check_sprint_refs.py`, which exited 2 in round 2, exits 0 below |
+
+| ID | Severity | Finding | Proof |
+| :--- | :--- | :--- | :--- |
+| RV-61-07 | S3 | `agent_assignment.md` (added by `264bf501`) states that P-02 entered the plan "in Phase 4.3 round 1 (RV-61-02, human decision 2026-12-15)". No artifact of the sprint records a human decision on P-02: the only 2026-12-15 human decision recorded is for the `CHANGELOG.md` commit (KI-061-02), and no `**Human decision**:` line exists. The claim cannot be reproduced from the sprint files (`agents.md §1 fail_closed_claims`); P-02 entered by the round-1 finding RV-61-02, and the sentence should cite that finding alone | `git show 264bf501` (added line "P-02 entered the plan in Phase 4.3 round 1 (RV-61-02, human decision 2026-12-15)"); `grep -rn -i "human decision" docs/sprints/061-core-pipeline` returns `SPRINT_LOG.md` line 39 (KI-061-02) and this file only |
+
+No other finding. Checked and clean: Candidates rows of both assignment files carry non-empty `Evidence` and `Decision` cells (`check_forge_ladder.py` exit 0); `agents.md §1 language` (English, no TODO or FIXME in the four diffs, `git show` of each); `RA-14` propagation of the 28 and 15 counts (grep above); one structural subject per commit (each commit touches one file).
+
+Checks (clause e):
+
+| Command | Exit | Output |
+| :--- | :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 | `[OK] check_task_scope: .../061-core-pipeline/task_scope.md` |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 | `[OK] check_sprint_refs: .../061-core-pipeline` |
+| `python3 scripts/check_absolute_paths.py` | 0 | `No local developer-machine absolute paths found.` |
+
+**Round result**: opened RV-61-07 S3; highest S3; next human approval
