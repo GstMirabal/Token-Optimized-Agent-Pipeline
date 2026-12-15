@@ -37,6 +37,8 @@ class Recorder:
         self.commands: list[list[str]] = []
         self.envs: list[dict[str, str] | None] = []
         self.routes: dict[tuple[str, str], tuple[int, Any]] = {}
+        self.origin_lookups: list[list[str]] = []
+        self.origin: str | None = "https://github.com/owner/repo.git"
 
     def http_json(self, method: str, url: str, token: str, payload: Any = None) -> tuple[int, Any]:
         self.http.append((method, url, payload))
@@ -48,6 +50,11 @@ class Recorder:
         return 404, {"message": "not scripted"}
 
     def run_command(self, args: list[str], env: Any = None, stdin: Any = None) -> Any:
+        if args[:4] == ["git", "remote", "get-url", "origin"]:
+            self.origin_lookups.append(args)
+            if self.origin is None:
+                return subprocess.CompletedProcess(args, 2, b"", b"error: No such remote 'origin'")
+            return subprocess.CompletedProcess(args, 0, self.origin.encode() + b"\n", b"")
         self.commands.append(args)
         self.envs.append(env)
         return subprocess.CompletedProcess(args, 0, b"ok", b"")
@@ -115,6 +122,71 @@ def test_push_token_is_not_in_argv(broker: Any, rec: Recorder) -> None:
     assert TOKEN in base64.b64decode(
         rec.envs[-1]["GIT_CONFIG_VALUE_0"].split("basic ")[1]
     ).decode()
+
+
+# -- working-directory repository check (H-010) --------------------------------
+
+MATCHING_ORIGINS = [
+    "https://github.com/owner/repo",
+    "https://github.com/owner/repo.git",
+    "git@github.com:owner/repo.git",
+    "git@github.com:owner/repo",
+    "ssh://git@github.com/owner/repo.git",
+    "ssh://git@github.com/owner/repo",
+    "https://github.com/Owner/Repo.git",
+]
+FOREIGN_ORIGINS = [
+    "https://github.com/other/private-host.git",
+    "git@github.com:owner/other.git",
+    "https://example.com/owner/repo.git",
+    "not a url",
+    "",
+]
+
+
+def call_push(broker: Any, rec: Recorder, tool: str) -> Any:
+    if tool == "push_tag":
+        rec.routes[("GET", f"/compare/main...{SHA}")] = (200, {"status": "identical"})
+        return broker.call("push_tag", {"tag": "v4.43.0", "commit": SHA})
+    return broker.call("push_branch", {"branch": "ai-sprint/060"})
+
+
+@pytest.mark.parametrize("tool", ["push_branch", "push_tag"])
+@pytest.mark.parametrize("origin", FOREIGN_ORIGINS)
+def test_push_refuses_when_cwd_origin_is_another_repository(
+    broker: Any, rec: Recorder, tool: str, origin: str
+) -> None:
+    rec.origin = origin
+    with pytest.raises(broker_mod.BrokerRefusal):
+        call_push(broker, rec, tool)
+    assert not any("push" in c or "tag" in c for c in rec.commands)
+
+
+@pytest.mark.parametrize("tool", ["push_branch", "push_tag"])
+def test_push_refusal_names_both_repositories(broker: Any, rec: Recorder, tool: str) -> None:
+    rec.origin = "https://github.com/other/private-host.git"
+    with pytest.raises(broker_mod.BrokerRefusal) as info:
+        call_push(broker, rec, tool)
+    assert "owner/repo" in str(info.value) and "other/private-host" in str(info.value)
+
+
+@pytest.mark.parametrize("tool", ["push_branch", "push_tag"])
+def test_push_refuses_without_origin_remote(broker: Any, rec: Recorder, tool: str) -> None:
+    rec.origin = None
+    with pytest.raises(broker_mod.BrokerRefusal):
+        call_push(broker, rec, tool)
+    assert not any("push" in c or "tag" in c for c in rec.commands)
+
+
+@pytest.mark.parametrize("tool", ["push_branch", "push_tag"])
+@pytest.mark.parametrize("origin", MATCHING_ORIGINS)
+def test_push_proceeds_when_origin_matches(
+    broker: Any, rec: Recorder, tool: str, origin: str
+) -> None:
+    rec.origin = origin
+    call_push(broker, rec, tool)
+    assert "push" in rec.commands[-1]
+    assert rec.origin_lookups
 
 
 # -- open_pr / create_release / pr_status --------------------------------------
