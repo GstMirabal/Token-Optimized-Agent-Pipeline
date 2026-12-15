@@ -37,6 +37,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | :--- | :--- | :--- |
 | The plan Context cites `docs/plans/061_PHASE1_DEBATE.md`, but the pre-commit hook refuses paths outside `docs/sprints/061-core-pipeline/` while `task_scope.md` is absent (exit 1 at Phase 3) | The file stays untracked until `task_scope.md` exists, then lands in its own commit | KI-061-01 |
 | Session #138 boot exited `2`: the `[Unreleased]` H-010 entry in `CHANGELOG.md` cited the hotfix-branch commits `c834c5a` and `7f203c0`, which did not survive the squash merge `ee672119` (PR `#104`) and resolve in no ref. `/agents:reconcile` replaced the citations with `ee672119` (`detect_drift.py` exit 0), but the pre-commit hook refused the `CHANGELOG.md` commit for the reason of KI-061-01 | `CHANGELOG.md` stays modified and uncommitted; `task_scope.md` lists it, and it lands in its own `docs(changelog)` commit at Phase 4.3 (human decision 2026-12-15). Not reconstructable: the `Repro: … fails at c834c5a` trailers of `ee672119` name a commit no ref holds | KI-061-02 |
+| `workflows/pipeline_workflow.md` row 4.1 requires each `Candidates` `Evidence` cell of `agent_assignment.md` to cite `python3 scripts/capability_usage.py`, but `agents/agent_orchestrator.md` grants no `Bash`, so the profile that owns the deliverable cannot run the check it must cite | The lead agent ran `capability_usage.py` in session #138 and transcribed its counts into the cells (`9bf59f27`). Open nucleus defect: the workflow row or the profile's tool grant must change; not in the 061 plan | KI-061-03 |
 
 ---
 
