@@ -34,12 +34,13 @@ parallel batch (`agents.md §2 jurisdictional_lock`).
 | # | Target | Operation | Mode | Assignee | Destination | Ruleset file |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | P-01 | `config/model_tiers.json` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| P-02 | `docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` | create | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 
 ### Wave 1 — GitHub access
 
 | # | Target | Operation | Mode | Assignee | Destination | Ruleset file |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| G-01 | `docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` | create | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| G-01 | `docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | G-02 | `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | create | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | G-03 | `config/github_mcp.json` | create | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | G-04 | `scripts/install_github_mcp.py` | create | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
@@ -73,9 +74,11 @@ G-14 runs only if measurement M2 fails (plan D3).
 | R-07 | `workflows/repository_hardening_workflow.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | C-05 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | sequential | `orchestrator` | N/A | `agents/orchestrator.md` |
 
-Unit count: 27 rows (P-01, G-01..G-14, C-01..C-05, R-01..R-07), matching the plan's
-`Work units` cost row. Count by assignee, measured with `Grep` over the plan Work
-rows: `implementer_agent` 12, `doc_orchestrator` 14, `orchestrator` 1.
+Unit count: 28 rows (P-01, P-02, G-01..G-14, C-01..C-05, R-01..R-07), matching the plan's
+`Work units` cost row (`grep -c "^| [PGCR]-[0-9]"` over the plan: 28). Count by assignee,
+measured with `grep -c` over the plan Work rows: `implementer_agent` 12,
+`doc_orchestrator` 15, `orchestrator` 1. P-02 entered the plan in Phase 4.3 round 1
+(RV-61-02, human decision 2026-12-15) and G-01 changed from create to modify with it.
 
 ## Candidates
 
@@ -96,14 +99,14 @@ candidate, so no candidate can be `forge`.
 | Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Python check-script and test author | G-04, G-06, G-14, C-03, R-02, R-03, R-04 | a | `Grep` of `\| implementer_agent \|` over the plan Work rows: 12 units, 7 of them create or modify a `scripts/*.py` file or a `tests/` file with the same operation on the same class of subject; `capability_usage.py`: `implementer_agent` 146 invocations, 523 assignments | reuse | `agents/implementer_agent.md` already cites `rules/code_craft.md` and `rules/qa_and_testing.md` for this subject (ADR-0009); no A/B of `fresh` tokens measured, so the 30 % threshold is not met |
-| Workflow, rule and document editor | G-01, G-02, G-07, G-08, G-09, G-10, G-11, G-12, G-13, C-04, R-01, R-05, R-06, R-07 | a | `Grep` of `\| doc_orchestrator \|` over the plan Work rows: 14 units editing Markdown under `docs/`, `workflows/`, `rules/`, `agents/` and `agents.md`; `capability_usage.py`: `doc_orchestrator` 182 invocations, 365 assignments | reuse | `agents/doc_orchestrator.md` cites `rules/documentation_standard.md` for this subject; no A/B of `fresh` tokens measured, so the 30 % threshold is not met |
+| Workflow, rule and document editor | P-02, G-01, G-02, G-07, G-08, G-09, G-10, G-11, G-12, G-13, C-04, R-01, R-05, R-06, R-07 | a | `grep -c` of `\| doc_orchestrator \|` over the plan Work rows: 15 units editing Markdown under `docs/`, `workflows/`, `rules/`, `agents/` and `agents.md`; `capability_usage.py`: `doc_orchestrator` 182 invocations, 365 assignments | reuse | `agents/doc_orchestrator.md` cites `rules/documentation_standard.md` for this subject; no A/B of `fresh` tokens measured, so the 30 % threshold is not met |
 | Sandbox settings editor | G-05 | b | `Grep` of `rules/[a-z_]+\.md` over `agents/implementer_agent.md`: only `rules/code_craft.md` and `rules/qa_and_testing.md`; the subject `claude/settings.hooks.json` (sandbox `denyWrite`, `permissions.deny`) is governed by `rules/project_topology.md §5` (`agents.md` row `RA-09`), which `implementer_agent` does not cite; criterion (a) count is 1 unit | reuse | One unit does not justify a profile; the uncited rule is handled by the unit's `task_scope.md` row and the QA gate; no A/B of `fresh` tokens measured |
 | Model-tier configuration editor | P-01 | b | `Grep` of `rules/[a-z_]+\.md` over `agents/implementer_agent.md`: `rules/token_economy.md` is absent, and `agents.md §0 Rule Contexts` loads it when "changing model tiers"; criterion (a) count is 1 unit | reuse | One unit; plan D10 already routes it (`token_economy_agent` proposes, human confirms, `implementer_agent` edits); no A/B of `fresh` tokens measured |
 
 ## Disagreements with the plan
 
 None. Every `Assignee (proposed)` of the plan stands: P-01, G-03, G-04, G-05, G-06,
-G-14, C-01, C-02, C-03, R-02, R-03, R-04 to `implementer_agent`; G-01, G-02, G-07 to
+G-14, C-01, C-02, C-03, R-02, R-03, R-04 to `implementer_agent`; P-02, G-01, G-02, G-07 to
 G-13, C-04, R-01, R-05, R-06, R-07 to `doc_orchestrator`; C-05 to `orchestrator`.
 G-05 (`claude/settings.hooks.json`) stays with `implementer_agent` because the file is
 not under framework-root `scripts/`, `hooks/` or `tests/`, so `ADR-0009` does not
