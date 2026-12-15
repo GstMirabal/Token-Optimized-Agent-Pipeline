@@ -57,6 +57,7 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 - **`.github/workflows/ci.yml`**: the Diátaxis prose lint step pins Vale to `3.17.1`, because the `latest` release `3.31.0` failed the `audit` check with a Vale runtime error (`2cd1abf`; `KI-060-53`, `D39`).
 - **`scripts/rewrite_host_terms.py`** passes its `--filter-repo` binary as `FILTER_REPO_BIN` to `make verify` in the rewritten and control clones, which failed in a fresh clone without `venv_skillopt` (`09b6897`; `KI-060-54`, `D40`, Z-23).
 - **`workflows/deployment_workflow.md`** `history_host_rewrite` step (b) lists every active ruleset with `gh api` and backs up, disables, re-enables and diffs each one, after the `main` branch ruleset rejected the force-push (`6ef6a33`; `KI-060-55`, `D41`, `ADR-0036`, Z-25).
+- **`workflows/repository_hardening_workflow.md`** phase 8 adds the tag protection steps of `ADR-0037`: the ruleset `version-tags-create` with the broker App as the only bypass actor is created before the `creation` rule leaves the existing tag ruleset, after the `version-tags` ruleset refused `push_tag` (`a6da616`; `KI-060-56`, `D42`, `ADR-0037`, Z-29).
 
 ### Removed
 - `scripts/publish_github_release.py` (`d6b4dbb`) and `scripts/ci_gate.py` (`9d6ebe4`), replaced by broker operations.
