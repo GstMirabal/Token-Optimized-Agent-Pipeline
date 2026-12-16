@@ -247,7 +247,7 @@ M2 no es criterio de aborto: su fallo activa G-14. M3 tampoco, si M1 pasa: su fa
 | **Date** | 2026-12-16 |
 | **Plan commit at approval** | `f5d8421b` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
-| **Re-plan** | 2026-12-16, humano: D2 con dos modos (`app` recomendado, `builtin` opcional); filas P-02, G-01, G-03, G-04, G-08, G-13 y criterio de aborto 1. Aprobación pendiente |
+| **Re-plan** | 2026-12-16, humano: D2 con dos modos (`app` recomendado, `builtin` opcional); filas P-02, G-01, G-03, G-04, G-08, G-13 y criterio de aborto 1. Aprobado por GstMirabal (human, attended chat) 2026-12-16, plan commit `d169ac4b` |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an
 unattended `/loop` (`workflows/pipeline_workflow.md`, `rules/loop_governance.md`).
