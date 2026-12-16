@@ -240,9 +240,9 @@ M2 no es criterio de aborto: su fallo activa G-14.
 
 | Field | Value |
 | :--- | :--- |
-| **Approved by** | {{HUMAN}} |
-| **Date** | {{ISO_DATE}} |
-| **Plan commit at approval** | `{{COMMIT_SHA}}` |
+| **Approved by** | GstMirabal (human, attended chat) |
+| **Date** | 2026-12-16 |
+| **Plan commit at approval** | `f5d8421b` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an
