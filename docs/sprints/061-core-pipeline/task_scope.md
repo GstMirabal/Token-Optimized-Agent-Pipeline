@@ -68,7 +68,7 @@ These two rows are not plan units: the plan `## Work` section has no row for the
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| G-01 | `docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` | modify — with the server installed in P-02: M1 (App user-token reach, login without a stored secret), M2, write-vector enumeration, D6 reads, L1, M3 after M1 (the human registers a second server `github-builtin` on the same host with the P-02 binary, `claude mcp add --scope local github-builtin -- <binary> stdio --read-only`, no `--oauth-client-id`, and logs in; M3 records connected or literal error and the result of reading the M1 repository without the App with that token, the reach), R1 (the main session builds the pre-filled registration link with the P-02 parameters from GitHub's URL-parameter documentation and writes it in the file; the human opens it and creates a test App; R1 records which parameters GitHub applied, the rest stay manual steps that G-13 copies from this file) (the main session measures, the assignee writes the file) | high | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
+| G-01 | `docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` | modify — with the server installed in P-02: M1 (App user-token reach, login without a stored secret), M2, write-vector enumeration, D6 reads, L1, M3 after M1 (the human registers a second server `github-builtin` on the same host with the P-02 binary, `claude mcp add --scope local github-builtin -- <binary> stdio --read-only`, no `--oauth-client-id`, and logs in; M3 records connected or literal error and the result of reading the M1 repository without the App with that token, the reach; then the human runs `claude mcp remove github-builtin` and the file records its output), R1 (the main session builds the pre-filled registration link with the P-02 parameters from the docs.github.com page "Registering a GitHub App using URL parameters" and writes it in the file with placeholders; the human opens it and creates a test App; R1 records which parameters GitHub applied, the rest stay manual steps that G-13 copies from this file); the file holds no repository name, remote URL, or App name, owner or Client ID (`RA-15`) (the main session measures, the assignee writes the file) | high | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
 | G-02 | `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | create — module blueprint before the code | low | `doc_orchestrator` | sonnet | medium | 115354 | yes | ⏳ |
 | G-03 | `config/github_mcp.json` | create — version, sha256, `tools` allowlist, lockdown repositories, install directory, `app` and `builtin` modes with their arguments (D2); done when the D5 command prints `False False` and `python3 -I -c "import json;print(sorted(json.load(open('config/github_mcp.json'))['modes']))"` prints the modes that abort criterion 1 leaves in 061 | low | `implementer_agent` | sonnet | medium | 4613 | | ⏳ |
 | G-04 | `scripts/install_github_mcp.py` | create — download, verify sha256, install, register; `--mode app --client-id <id>` or `--mode builtin`, no default mode (no `--mode` exits `2`); `--mode builtin` without `--accept-all-repositories` prints the reach measured in M3 and exits `2` without registering anything, with no interactive prompt so it works without a terminal (D2); paired test `tests/test_install_github_mcp.py` in the same commit (companion, not a second subject) | high | `implementer_agent` | sonnet | medium | 15109 | | ⏳ |
@@ -294,3 +294,13 @@ Checks (clause e):
 | `python3 scripts/check_absolute_paths.py` | 0 | `No local developer-machine absolute paths found.` |
 
 **Round result**: opened RV-61-14 S3, RV-61-15 S3, RV-61-16 S3; highest S3; next human approval
+
+### Human decisions on the open S3 findings of the re-plan (2026-12-16, clause b)
+
+| Finding | Decision | Commit |
+| :--- | :--- | :--- |
+| RV-61-14 | applied without another round | `d169ac4b` |
+| RV-61-15 | applied without another round | `d169ac4b` |
+| RV-61-16 | applied without another round | `d169ac4b` |
+
+**Human decision**: 2026-12-16; approval
