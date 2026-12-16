@@ -8,7 +8,7 @@
 | Parameter | Value |
 | :--- | :--- |
 | **Active Layer** | core / pipeline |
-| **Strategic Goal** | Hosts reach GitHub through the official GitHub MCP server with the user's own GitHub App, `main` CI and `make verify` green, deploy `v4.44.0` (Implementation Plan Context) |
+| **Strategic Goal** | Hosts reach GitHub through the official GitHub MCP server in one of two user-chosen modes (the user's own GitHub App, recommended, or the binary's built-in OAuth app; re-plan 2026-12-16), `main` CI and `make verify` green, deploy `v4.44.0` (Implementation Plan Context) |
 | **Intelligence State** | Plan extracted and committed at `cb7ff47b`; `audit_plan.py` exit 0 |
 | **Start Time** | 2026-12-15 |
 
