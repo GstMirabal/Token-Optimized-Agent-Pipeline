@@ -17,14 +17,14 @@
 ## 🏁 Sprint Progression
 Tracking of atomic goals achieved during the session.
 
-- [ ] **Phase 3 — Roadmap Drafting**: branch, anchor, plan, sprint log
+- [x] **Phase 3 — Roadmap Drafting**: branch, anchor, plan, sprint log
     - `[x]` `ai-sprint/061` created from `main` `ee672119`
     - `[x]` `session_state.py open-sprint --id 61` (anchor `current_sprint.status` `OPEN`)
     - `[x]` `deploy-notes/060` commits cherry-picked (plan D11): `b3796fdd`, `61abbc6f`
     - `[x]` Implementation Plan committed: `cb7ff47b`
-    - `[ ]` This log committed
-- [ ] **Phase 4 — Assignment and rule audit**: `agent_assignment.md`, `skill_assignment.md`, `task_scope.md`
-- [ ] **Phase 5 — Approval Gate**
+    - `[x]` This log committed: `76cd15f4`
+- [x] **Phase 4 — Assignment and rule audit**: `agent_assignment.md` (`9bf59f27`), `skill_assignment.md` (`c4691543`), `task_scope.md` (`a790c75e`); round loop closed at round 3 (`3c4ef33e`), highest open S3
+- [x] **Phase 5 — Approval Gate**: human approval 2026-12-16 (`be9968f6`, plan block `3f3307c0`)
 - [ ] **Wave 1 — GitHub access** (plan units P-01, P-02, G-01..G-14)
 - [ ] **Wave 2 — Green CI and deployment without breakage** (plan units C-01..C-05, R-01..R-07)
 
