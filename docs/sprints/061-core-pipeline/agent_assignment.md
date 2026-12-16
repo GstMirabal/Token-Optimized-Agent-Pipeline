@@ -78,7 +78,7 @@ Unit count: 28 rows (P-01, P-02, G-01..G-14, C-01..C-05, R-01..R-07), matching t
 `Work units` cost row (`grep -c "^| [PGCR]-[0-9]"` over the plan: 28). Count by assignee,
 measured with `grep -c` over the plan Work rows: `implementer_agent` 12,
 `doc_orchestrator` 15, `orchestrator` 1. P-02 entered the plan in Phase 4.3 round 1
-(RV-61-02, human decision 2026-12-15) and G-01 changed from create to modify with it.
+(RV-61-02; the plan's P-02 row records the human decision as "humano 2026-12-15") and G-01 changed from create to modify with it.
 
 ## Candidates
 
