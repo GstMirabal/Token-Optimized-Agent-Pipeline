@@ -61,7 +61,7 @@ These two rows are not plan units: the plan `## Work` section has no row for the
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| P-01 | `config/model_tiers.json` | modify — `catalog_snapshot.cli_version` `2.1.345`, aliases confirmed by the human (D10); done when `make verify` exits `0` or a new failure is recorded as a KI | low | `implementer_agent` | sonnet | medium | 4613 | | ⏳ |
+| P-01 | `config/model_tiers.json` | modify — `catalog_snapshot.cli_version` `2.1.345`, aliases confirmed by the human (D10); done when `make verify` exits `0` or a new failure is recorded as a KI | low | `implementer_agent` | sonnet | medium | 4613 | | ✅ 506792bd |
 | P-02 | `docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` | create — manual install section before G-01 (RV-61-02, human decision 2026-12-15): the human downloads `github-mcp-server` `v2.3.0`, checks its sha256 against the release checksums file, registers it with `claude mcp add --scope local` in a host project of the human's choice and logs in; the file records version, comparison result and `claude mcp list` output, no host name or path (`RA-15`); done when the sha256 matches and `claude mcp list` shows the server connected, else the sprint stops and returns to Phase 1 | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 
 ### Wave 1 — GitHub access
