@@ -219,3 +219,14 @@ Checks (clause e):
 | `python3 scripts/check_absolute_paths.py` | 0 | `No local developer-machine absolute paths found.` |
 
 **Round result**: opened RV-61-07 S3; highest S3; next human approval
+
+### Human decisions on the open S3 findings (2026-12-16, clause b)
+
+| Finding | Decision | Commit |
+| :--- | :--- | :--- |
+| RV-61-03 | carried to Phase 7 as `RECORD` | none |
+| RV-61-04 | applied without another round | `f5d8421b` |
+| RV-61-05 | applied without another round | `f5d8421b`, `dfa346e0` |
+| RV-61-07 | applied without another round | `b18f8cb4` |
+
+**Human decision**: 2026-12-16; approval
