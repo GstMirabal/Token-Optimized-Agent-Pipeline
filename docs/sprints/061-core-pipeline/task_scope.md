@@ -409,3 +409,40 @@ Checks (clause e):
 | `python3 scripts/check_absolute_paths.py` | 0 | `No local developer-machine absolute paths found.` |
 
 **Round result**: opened RV-61-24 S2, RV-61-25 S2, RV-61-26 S3, RV-61-27 S3, RV-61-28 S3, RV-61-29 S3; highest S2; next round 2
+
+## Re-plan 3 round 2 — audit of the round-1 fixes of the post-G-01 re-plan (clause a)
+
+Loop note: no `**Human decision**:` line follows the round-1 record of Re-plan 3 (the last one is `**Human decision**: 2026-12-17; approval`, before round 1), so this round continues that loop as its second consecutive round; clause (d) reserves such lines to the main session.
+
+Diff audited: `git show 941075fc` (`IMPLEMENTATION_PLAN.md`: the `Hecho al terminar` line, D6, G-03, G-05, G-06, row 14 of the out-of-scope table, abort criteria 2 and 3) and `git show 3c02d1be` (`task_scope.md`: Operation cells of G-03, G-05, G-06, G-07, G-13), nothing else. Measured with `git diff --stat 941075fc~1 3c02d1be`: two files, 15 insertions, 12 deletions. Facts cited by the fixes were compared with `GITHUB_ACCESS_MEASUREMENT.md` and with `~/.config/agents-github/github-mcp-server stdio --help`.
+
+Task-scope changes made in this round: none. Model, Effort, `Est. cost` and `Suspend after` need no change: no row changed type or risk.
+
+Closure of the round-1 findings:
+
+| ID | Verdict | Proof |
+| :--- | :--- | :--- |
+| RV-61-24 | closed | `grep -n "registra ningún servidor" docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md` prints line 235 inside the amended criterion 2 (lines 233-237: "plantilla con G-05 ... no cierra", "Medido en G-01 (`0e7842f`): Bash cerrado por el sandbox, Write y Edit abiertos en `v4.43.0` y cerrados por G-05; criterio no activado"); `grep -n "Abort criterion 2" docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` prints "Not applied" (line 87) |
+| RV-61-25 | closed | `sed -n 42p` of the plan holds the Write and Edit rejection in `Hecho al terminar`; `sed -n 238,239p` holds it in criterion 3 ("o Write o Edit sobre `~/.config/agents-github/` no devuelve un rechazo literal (G-05)"); the G-05 fallback "se mide en la aceptación (criterio de aborto 3)" now points at an instrument that contains the measurement; the task_scope G-05 cell carries the same done-criterion (`git show 3c02d1be`) |
+| RV-61-26 | closed | `grep -c "sale \`2\` si falta algo" docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md` prints `0`; D6 (line 55) names the script's subset (main rule, tag rule, non-empty `bypass_actors`) and "`delete_branch_on_merge` no lo comprueba el script"; row 14 (line 217) reads "paso humano en la web sin comprobación automática, D6" |
+| RV-61-27 | closed in the statement, see RV-61-30 | `git show 941075fc` G-06: inputs `--rulesets-json`, `--rulesets-error`, flag `--accepted-risk-adr <ruta>` (exists and contains `rulesets` → exit `0` with warning, else `2`) and three test cases (`403` without ADR → `2`, `403` with valid ADR → `0`, missing ADR → `2`) |
+| RV-61-28 | closed | `~/.config/agents-github/github-mcp-server stdio --help` prints "default ... of: context, copilot, issues, pull_requests, repos, users" and lists `actions` and `governance` among the available toolsets, the same list G-03 now cites; `grep -n "toolsets=default,actions" docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` prints the L1 registration the G-03 cell cites |
+| RV-61-29 | closed | `grep -n "delete_branch_on_merge" docs/sprints/061-core-pipeline/task_scope.md` prints line 77 (G-07, web step) and lines of the round records only, no longer G-06 (line 76); `grep -n "toolsets" docs/sprints/061-core-pipeline/task_scope.md` prints line 73 (G-03 cell) besides the round records; G-05, G-06, G-07 and G-13 cells carry the re-plan 3 text (`git show 3c02d1be`) |
+
+New findings:
+
+| ID | Severity | Finding | Proof |
+| :--- | :--- | :--- | :--- |
+| RV-61-30 | S3 | G-06 states only the `403` + `Upgrade to GitHub Pro` branch of `--rulesets-error` and the three test cases that branch needs. It states no exit for the other inputs: neither `--rulesets-json` nor `--rulesets-error` given, both given, an error file that is not a `403` plan error (for example `404` or `401`), or a `--rulesets-json` that parses but lacks the `main` or tag rule. `fail_closed_claims` requires non-zero on bad input and `unambiguous_action` requires a stated done-criterion per behavior; the unit is implementable only by guessing the other exits | `sed -n 90p docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md` lists the three cases and no other input; `sed -n 90p docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md \| grep -c 404` prints `0` |
+
+Checked and clean: `agents.md §1 language` (added plan text Spanish, this file English; `grep -n "TODO\|FIXME"` over `git show 941075fc 3c02d1be` prints nothing); `RA-09` (no secret value in either diff or this file); `RA-15` (no host, repository, App or path identifier added); `RA-14` (D6, G-06, G-07, row 14 and the task_scope cells agree on `delete_branch_on_merge` as a web step with no instrument; criterion 2, criterion 3, `Hecho al terminar`, G-05 and the `Re-plan 3` row agree on the Write and Edit rejection); `jurisdictional_lock` (G-03, G-05, G-06, G-07, G-13 keep one subject each; the G-06 paired test stays a companion); `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md` exits `0`.
+
+Checks (clause e):
+
+| Command | Exit | Output |
+| :--- | :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 | `[OK] check_task_scope` |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 | `[OK] check_sprint_refs` |
+| `python3 scripts/check_absolute_paths.py` | 0 | `No local developer-machine absolute paths found.` |
+
+**Round result**: opened RV-61-30 S3; highest S3; next human approval
