@@ -46,7 +46,7 @@ below 179 lines or do not exist yet.
 | G-01 | none (measurement record; the main session measures, the file is prose) | N/A | P1 hit: no skill needed |
 | G-02 | none (blueprint from `docs/standards/templates/BLUEPRINT_TEMPLATE.md`) | N/A | P1 hit: no skill needed |
 | G-03 | `env-shielding-auditor` (config carries a checksum and an install directory, no secret) | N/A | P1 hit |
-| G-04 | `python-quality-auditor`, `env-shielding-auditor` (installer handles a downloaded binary and a login without a stored secret) | N/A | P1 hit |
+| G-04 | `python-quality-auditor`, `env-shielding-auditor` (installer handles a downloaded binary and, in mode `app`, the App client secret read from the environment or `getpass` and passed to `claude mcp add -e`; re-plan 2026-12-17) | N/A | P1 hit |
 | G-05 | `omni-context-minimizer` (208 lines), `env-shielding-auditor` | N/A | P1 hit |
 | G-06 | `python-quality-auditor` | N/A | P1 hit |
 | G-07 | `omni-context-minimizer` (218 lines) | N/A | P1 hit |
