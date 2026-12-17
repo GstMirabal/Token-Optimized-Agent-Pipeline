@@ -25,6 +25,13 @@
       "Read(~/.claude.json)",
       "Edit(~/.claude.json)",
       "Write(~/.claude.json)",
+      "Edit(~/.config/agents-github/**)",
+      "Write(~/.config/agents-github/**)",
+      "mcp__github__push_files",
+      "mcp__github__create_or_update_file",
+      "mcp__github__delete_file",
+      "mcp__github__create_repository",
+      "mcp__github__create_repository_ruleset",
       "WebFetch",
       "WebSearch",
       "Artifact",
@@ -119,7 +126,8 @@
       "denyWrite": [
         "./.agents",
         "./.git/modules/.agents",
-        "./.env"
+        "./.env",
+        "~/.config/agents-github"
       ]
     },
     "credentials": {

@@ -75,7 +75,12 @@ def test_deny_write_is_whole_submodule_gitdir_and_env(template: dict[str, Any]) 
     (SANDBOX_ENUMERATION.md E13), and a `commondir` file written there redirects
     git to any config, so the whole gitdir is denied rather than `config`/`hooks`.
     """
-    assert _fs(template)["denyWrite"] == ["./.agents", "./.git/modules/.agents", "./.env"]
+    assert _fs(template)["denyWrite"] == [
+        "./.agents",
+        "./.git/modules/.agents",
+        "./.env",
+        "~/.config/agents-github",
+    ]
 
 
 def test_no_narrower_agents_deny_write(template: dict[str, Any]) -> None:
