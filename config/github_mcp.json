@@ -1,0 +1,55 @@
+{
+  "server": "github/github-mcp-server",
+  "version": "v2.3.0",
+  "checksums_file": "github-mcp-server_2.3.0_checksums.txt",
+  "checksums_sha256": "4fe27608425f45d788cfad9f80b922c713f29c6fa7544aa17df71b2188dee349",
+  "install_dir": "~/.config/agents-github",
+  "toolsets": "default,governance,actions",
+  "tools": [
+    "get_me",
+    "get_file_contents",
+    "get_commit",
+    "list_commits",
+    "list_branches",
+    "list_tags",
+    "get_tag",
+    "list_releases",
+    "get_latest_release",
+    "get_release_by_tag",
+    "search_code",
+    "search_repositories",
+    "create_branch",
+    "create_pull_request",
+    "update_pull_request",
+    "update_pull_request_branch",
+    "merge_pull_request",
+    "pull_request_read",
+    "list_pull_requests",
+    "search_pull_requests",
+    "pull_request_review_write",
+    "add_comment_to_pending_review",
+    "add_issue_comment",
+    "issue_read",
+    "list_issues",
+    "search_issues",
+    "actions_get",
+    "actions_list",
+    "get_job_logs",
+    "repository_ruleset_read"
+  ],
+  "lockdown_repositories": [
+    "GstMirabal/Token-Optimized-Agent-Pipeline"
+  ],
+  "modes": {
+    "app": {
+      "args": ["--oauth-client-id", "<client-id>"],
+      "env": ["GITHUB_OAUTH_CLIENT_SECRET"],
+      "recommended": true
+    },
+    "builtin": {
+      "args": [],
+      "env": [],
+      "recommended": false
+    }
+  }
+}
