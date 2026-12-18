@@ -100,7 +100,7 @@ the matrix portable across tools rather than tied to one runner's agent names.
 | 1. Branch Merge | `test_audit` | verify |
 | 1. Branch Merge | `ledger_seal` | write |
 | 1. Branch Merge | `broker_precondition` | write |
-| 1. Branch Merge | `branch_push` | ambiguous |
+| 1. Branch Merge | `branch_push` | write |
 | 1. Branch Merge | `pr_flow` | write |
 | 1. Branch Merge | `deploy_unlock` | write |
 | 2. Environment | `production_bridge` | ambiguous |
