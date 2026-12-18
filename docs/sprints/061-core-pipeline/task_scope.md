@@ -481,3 +481,44 @@ Task-scope changes made in this round: none.
 Checked and clean: abort criterion 3 against D3; the abort-criteria summary ("M2 no es criterio de aborto"); the `Re-plan 4` approval row reads "Aprobación pendiente" (a human line, not a defect); G-15 assignee and risk against the cost group `modify/doc/low`; `RA-09` and `RA-15` in the diff (no secret, no host identifier); row 14 of the out-of-scope table.
 
 **Round result**: opened RV-61-31 S2, RV-61-32 S2, RV-61-33 S2, RV-61-34 S2, RV-61-35 S2, RV-61-36 S3, RV-61-37 S3, RV-61-38 S3; highest S2; next round 2
+
+## Re-plan 4 round 2 — audit of the round-1 fixes of the post-M2 host push re-plan (clause a)
+
+Loop note: no `**Human decision**:` line follows the round-1 record of Re-plan 4, so this round continues that loop as its second consecutive round; clause (d) reserves such lines to the main session.
+
+Diff audited: `git show 9fd8ee8` (`IMPLEMENTATION_PLAN.md`: `Hecho al terminar`, D3, shared-file note, G-10..G-15, files table, Work units) and `git show 9694d25` (`task_scope.md`, `agent_assignment.md`, `skill_assignment.md`), nothing else. Auditor: `rule_validator`, fresh dispatch; transcribed by the main session. The auditor numbered its new findings from RV-61-40; they are renumbered here RV-61-39 and RV-61-40 so the series has no gap.
+
+Task-scope changes made in this round: none.
+
+Closure of the round-1 findings:
+
+| ID | Verdict | Proof |
+| :--- | :--- | :--- |
+| RV-61-31 | closed | G-15 criterion `rg -n "branch push is a human step" docs/decisions/ADR-0038-github-access.md` exits `1` today; `rg -n "no other path in 061"` (line 83) and `rg -n "from the session \(chosen\)"` (line 108) exit `0` today; all three flip only after G-15 |
+| RV-61-32 | closed | plan G-15 lists every push text: `grep -n -i push docs/decisions/ADR-0038-github-access.md` gives lines 40, 62, 80, 83, 108, 109, all in scope; lines 22 (M2 measured) and 82 (G-14) need no change |
+| RV-61-33 | closed | plan line 41 states PR, status and merge by the MCP and the branch push as a human step outside the sandbox (D3, re-plan 4), consistent with abort criterion 3 |
+| RV-61-34 | closed | `check_task_scope.py --current-sprint` exits `0`; G-15 row present; `ADR-0038` shared-file row present; G-10..G-14 cells restated; `grep -c "^\| [PGCR]-[0-9]"` over the plan gives 29, `doc_orchestrator` 16, `implementer_agent` 12 |
+| RV-61-35 | closed | plan Work units 29; segments recomputed: G-02 239074, G-12 204789, G-15 184356 (115354 + 66204 + 2798), C-05 74456; C-01..R-05 after G-15 would reach 248508 > 242448, so the cut at G-15 is arithmetic |
+| RV-61-36 | closed | `grep -rn "only if M2 fails\|solo si M2 falla" docs/sprints/061-core-pipeline` matches only quotes inside the round-1 record; G-14 states the nucleus `push_branch` purpose in the plan, this file and both assignment files |
+| RV-61-37 | closed | the five criteria fail today: `rg` exits `1` on `rules/project_topology.md`, `agents/devops_agent.md`, `workflows/deployment_workflow.md` and the ADR, and `2` on the not yet created guide; D3 names the literal |
+| RV-61-38 | open | `agents.md` line 157 unchanged ("keychain service and git credential helper stay open (`KI-059-21`)"); M2 reads "helper returns no password"; no unit reconciles the two |
+
+New findings:
+
+| ID | Severity | Finding | Proof |
+| :--- | :--- | :--- | :--- |
+| RV-61-39 | S3 | `skill_assignment.md` line 106 now cites 29 Work rows but keeps "7 of the 28 units" in the same cell (`RA-14` residue; the 7 units still hold, G-15 is Markdown) | `grep -n "7 of the 28" docs/sprints/061-core-pipeline/*.md` matches line 106 only |
+| RV-61-40 | S3 | The G-10 criterion says the literal exits `0` "en una fila `S-5`"; `rg -n` over the file proves the phrase, not the row, so the clause is not executable as written | plan line 94, this file line 80; `rg -n "branch push is a human step" rules/project_topology.md` exits `1` today |
+
+Checked and clean: segment arithmetic above; G-15 cost group `modify/doc/low` = 2798; the `Suspend after` mark moved from G-14 to G-15 with file order G-13, G-14, G-15.
+
+Checks (clause e):
+
+| Command | Exit | Output |
+| :--- | :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 | `[OK] check_task_scope` |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 | `[OK] check_sprint_refs` |
+| `python3 scripts/check_absolute_paths.py` | 0 | `No local developer-machine absolute paths found.` |
+| `python3 skills/token-saver-auditor/scripts/audit_plan.py --current-sprint` | 0 | `[OK] audit_plan` |
+
+**Round result**: opened RV-61-39 S3, RV-61-40 S3 (closed RV-61-31..37, RV-61-38 S3 still open); highest S3; next human approval
