@@ -522,3 +522,15 @@ Checks (clause e):
 | `python3 skills/token-saver-auditor/scripts/audit_plan.py --current-sprint` | 0 | `[OK] audit_plan` |
 
 **Round result**: opened RV-61-39 S3, RV-61-40 S3 (closed RV-61-31..37, RV-61-38 S3 still open); highest S3; next human approval
+
+### Human decisions on the open S3 findings of re-plan 4 (2026-12-18, clause b)
+
+| Finding | Decision | Commit |
+| :--- | :--- | :--- |
+| RV-61-38 | no change to `agents.md`: "stay open" in `RA-09` means reachable, which M2 confirms ("KI-059-21 re-measured: the helper is reachable and returns no credential", `GITHUB_ACCESS_MEASUREMENT.md` section `## G-01 — M2 host sandbox push`) | none |
+| RV-61-39 | applied without another round | `b35d770` |
+| RV-61-40 | applied without another round | `b35d770` |
+
+Re-plan 4 approved at plan commit `b35d770`.
+
+**Human decision**: 2026-12-18; approval
