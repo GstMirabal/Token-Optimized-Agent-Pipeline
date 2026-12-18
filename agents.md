@@ -118,7 +118,7 @@ The pipeline is sequential; role usurpation is PROHIBITED.
 | Category | Rule (Key) | Value / Constraint (Value) |
 | :--- | :--- | :--- |
 | **Subagent Roles** | `principal_agent` | Lead Agent. Creates Implementation Plan (informed by graphify), manages the Approval Gate. |
-| **Subagent Roles** | `devops_agent` | Environment Agent: venv, Docker; `.env` commands prepared for the human (`RA-09`); GitHub operations via the broker's MCP tools (`ADR-0025`). No `Write`/`Edit` on framework-root `scripts/hooks/tests` (`ADR-0009`). |
+| **Subagent Roles** | `devops_agent` | Environment Agent: venv, Docker; `.env` commands prepared for the human (`RA-09`); GitHub operations via the GitHub MCP route (`ADR-0038`, which amends `ADR-0025`). No `Write`/`Edit` on framework-root `scripts/hooks/tests` (`ADR-0009`). |
 | **Subagent Roles** | `orchestrator` | Roadmap Author. Drafts Initial Roadmap and instantiates Sprint Hierarchy. |
 | **Subagent Roles** | `agent_orchestrator`| Agent Assignment. Assigns subagents to Initial Roadmap steps. |
 | **Subagent Roles** | `skill_architect` | Skill Builder. Prepares/injects skills for the assigned subagents. |
@@ -154,7 +154,7 @@ The normative 8-phase pipeline lives **exclusively** in `workflows/pipeline_work
 | **Amendment** | `RA-06: IDENTITY_NAMING` | Standard Option B: docs MUST be named `[MODULE]_[TYPE].md` (e.g. `USERS_BLUEPRINT.md`). |
 | **Amendment** | `RA-07: ARCHIVE_PURGE` | Empty `archive/` folders are PROHIBITED; purge immediately if found. |
 | **Amendment** | `RA-08: COMMIT_SQUASH` | Mandatory atomic local commits; mandatory squash & push only during Sprint Closeout. |
-| **Amendment** | `RA-09: SECRET_SOVEREIGNTY`| Never read `.env` into context or print a value from it; the agent prepares secret commands for the human to run; GitHub operations use the broker's MCP tools (`ADR-0025`), never sandboxed `gh`. Exposure reduction, no boundary claim: `denyRead` list, `Read(/**/.env*)`, out-of-project `.env*` denies; keychain service and git credential helper stay open (`KI-059-21`). **No `sandbox.excludedCommands` entry may exist.** Write-denies are not a boundary (`RA-19`). `ADR-0019`; `rules/project_topology.md §5`. |
+| **Amendment** | `RA-09: SECRET_SOVEREIGNTY`| Never read `.env` into context or print a value from it; the agent prepares secret commands for the human to run; GitHub operations use the GitHub MCP route (`ADR-0038`, which amends `ADR-0025`), never sandboxed `gh`. Exposure reduction, no boundary claim: `denyRead` list, `Read(/**/.env*)`, out-of-project `.env*` denies; keychain service and git credential helper stay open (`KI-059-21`). **No `sandbox.excludedCommands` entry may exist.** Write-denies are not a boundary (`RA-19`). `ADR-0019`; `rules/project_topology.md §5`. |
 | **Amendment** | `RA-10: SUPPLY_CHAIN_SHIELD`| See `§8 Supply Chain Security` (canonical). |
 | **Amendment** | `RA-11: HOOK_BLOCKING_SEMANTICS`| `PreToolUse` hooks block only on exit `2`; exit `1` only warns. A hook in `hooks/` that must halt MUST `sys.exit(2)`, never `1`. (precedents) |
 | **Amendment** | `RA-12: BRANCH_DISCIPLINE`| Sprint branch `ai-sprint/[ID]`; direct commits or pushes to `main` PROHIBITED; only `deployment_workflow.md` Phase 1 merges; an IDE prefix is not valid: rename before the first substantive commit. (precedents) |
