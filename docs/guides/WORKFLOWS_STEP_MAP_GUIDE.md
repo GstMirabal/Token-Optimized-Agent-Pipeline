@@ -186,6 +186,16 @@ the matrix portable across tools rather than tied to one runner's agent names.
 | 6 | `repo_metadata` | write |
 | 7 | `history_rewrite` | verify |
 | 8 | `branch_protection` | write |
+| 9 | `rulesets_posture` | write |
+| (1) | `Human, web` | write |
+| (2) | `Human, web` | write |
+| (3) | `Human, web` | write |
+| (4) | `Human, web` | verify |
+| (5) | `Agent or human` | read |
+| (6) | `Agent or human` | verify |
+| (a) GitHub Pro | `Upgrade the account plan, then run steps (1) to (6)` | ambiguous |
+| (b) Public repository | `Make the repository public, then run steps (1) to (6)` | ambiguous |
+| (c) Accepted risk | `Write a host-owned ADR that declares the missing rulesets as an accepted risk; the file MUST contain the word `rulesets`. Run `python3 .agents/scripts/check_github_posture.py --rulesets-error $TMPDIR/rulesets_error.txt --accepted-risk-adr <path-to-adr>` | ambiguous |
 
 ### `reverse_documentation_workflow.md`
 
