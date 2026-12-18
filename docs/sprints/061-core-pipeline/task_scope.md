@@ -456,3 +456,26 @@ Checks (clause e):
 Row G-06 restated to `b4df1884`.
 
 **Human decision**: 2026-12-17; approval
+
+## Re-plan 4 round 1 — audit of the post-M2 host push re-plan (clause a)
+
+Loop note: the last line before this section is `**Human decision**: 2026-12-17; approval` (the approval of re-plan 3), which starts a fresh loop in `scripts/check_task_scope.py`; this round adds no `re-plan` line (clause (d) reserves `**Human decision**:` lines to the main session). The 2026-12-18 human decision that motivates re-plan 4 (option b: in a host the branch push is a human step outside the sandbox) is recorded in the plan row `Re-plan 4` and in the commit message of `759665d`.
+
+Diff audited: `git show 759665d` (one file, `IMPLEMENTATION_PLAN.md`: D3, rows G-10, G-11, G-12, G-13, new row G-15, abort criterion 3, and a `Re-plan 4` approval row), read against `GITHUB_ACCESS_MEASUREMENT.md` (section `## G-01 — M2 host sandbox push`), `docs/decisions/ADR-0038-github-access.md` (`0829d43`) and `agents.md` (`fa51d47`). Auditor: `rule_validator`, fresh dispatch; transcribed by the main session.
+
+Task-scope changes made in this round: none.
+
+| ID | Severity | Finding | Proof |
+| :--- | :--- | :--- | :--- |
+| RV-61-31 | S2 | The G-15 done-criterion `rg -n "outside the sandbox" docs/decisions/ADR-0038-github-access.md` is already true before G-15 runs, so it cannot show that G-15 landed | `grep -n "outside the sandbox" docs/decisions/ADR-0038-github-access.md` matches lines 20, 41 and 101, none about the host push |
+| RV-61-32 | S2 | G-15 names only the 2.1 D3 row, the section 3 negative consequence and one section 5 alternative; other ADR-0038 push text stays contradictory (`RA-14`): line 62 (2.3, push through the project MCP of D2), line 80 (`git push origin` plus MCP mapped to G-12), line 83 ("no other path in 061"), line 108 (`git push origin` from the session, chosen) and line 109 (one broker push for everything) | `grep -n -i "push" docs/decisions/ADR-0038-github-access.md` prints lines 62, 80, 83, 108 and 109 as described |
+| RV-61-33 | S2 | The `Hecho al terminar` line still says the host does push, PR and merge end to end with the automatic solution; push is now a human step (D3, re-plan 4), so the sprint's definition of done contradicts D3 and abort criterion 3 | `sed -n 41p docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md` prints the unchanged line |
+| RV-61-34 | S2 | G-15 is in the plan but has no row in this file, so the sprint check fails; the shared-file table does not list `ADR-0038` for G-08 and G-15; the Operation cells of G-10, G-11, G-12 and G-13 lack the re-plan 4 text (RV-61-29 precedent); the unit counts still say 28 and `doc_orchestrator` 15 in this file, `agent_assignment.md` and `skill_assignment.md`; G-14 still reads "only if M2 fails" | `python3 scripts/check_task_scope.py --sprint-dir docs/sprints/061-core-pipeline` prints "Unit G-15: in the plan Work section but not in task_scope.md."; `grep -c "^\| [PGCR]-[0-9]" docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md` prints 29 |
+| RV-61-35 | S2 | The plan cost row "Work units" still says 28 (27 + G-14 condicional); G-15 makes 29 and M2 FAIL makes G-14 unconditional; the segment table of this file still carries "G-14 runs only if M2 fails" and arithmetic without G-15 | `sed -n 147p docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`; line 44 of this file |
+| RV-61-36 | S3 | G-14 keeps "solo si M2 falla" although M2 FAIL is measured, and does not state what it now protects (the nucleus `push_branch`, D7) | `grep -n "solo si M2 falla" docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md` returns the G-14 row |
+| RV-61-37 | S3 | The done-criteria of G-10..G-13 run only `verify_references.py`, `make verify`, `map_workflows.py --check` and `check_model_tiers.py`; none checks that the human-push text is present, so each row can pass without the re-plan 4 content (`unambiguous_action`, `fail_closed_claims`) | plan lines 94-97 |
+| RV-61-38 | S3 | `agents.md` `RA-09` says "keychain service and git credential helper stay open (`KI-059-21`)"; G-01 M2 measured that inside the host sandbox the helper returns no password (`login.keychain-db` in `denyRead`); re-plan 4 builds D3 on that fact and no unit reconciles the two statements | `GITHUB_ACCESS_MEASUREMENT.md` line 145 against `agents.md` line 157 |
+
+Checked and clean: abort criterion 3 against D3; the abort-criteria summary ("M2 no es criterio de aborto"); the `Re-plan 4` approval row reads "Aprobación pendiente" (a human line, not a defect); G-15 assignee and risk against the cost group `modify/doc/low`; `RA-09` and `RA-15` in the diff (no secret, no host identifier); row 14 of the out-of-scope table.
+
+**Round result**: opened RV-61-31 S2, RV-61-32 S2, RV-61-33 S2, RV-61-34 S2, RV-61-35 S2, RV-61-36 S3, RV-61-37 S3, RV-61-38 S3; highest S2; next round 2
