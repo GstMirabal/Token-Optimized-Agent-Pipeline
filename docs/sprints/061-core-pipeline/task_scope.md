@@ -556,3 +556,27 @@ Task-scope changes made in this round: none.
 Checked and clean: the Cost row 30 (`grep -c "^| [PGCR]-[0-9]"` over the plan gives 30, `doc_orchestrator` 17, `implementer_agent` 12); the files-table row; the `Re-plan 5` approval row reads "Pendiente de aprobación" (a human line, not a defect); G-16 assignee and risk against the `modify/doc/low` group; the guide is a live subject (`scripts/github_broker.py` and `scripts/install_broker.py` cite it); the guide's step 3 command exits `2` on a failed check, which supports the planned `0`/`2` criterion; no `RA-09` or `RA-15` content in the diff. `audit_plan.py` and `check_forge_ladder.py` exit `0`.
 
 **Round result**: opened RV-61-41 S2, RV-61-42 S2, RV-61-43 S3, RV-61-44 S3, RV-61-45 S3; highest S2; next round 2
+
+## Re-plan 5 round 2 — audit of the round-1 fixes of the post-G-14 broker guide re-plan (clause a)
+
+Loop note: no `**Human decision**:` line follows the round-1 record of Re-plan 5, so this round continues that loop as its second consecutive round; clause (d) reserves such lines to the main session.
+
+Diff audited: `git show c117e90` (`IMPLEMENTATION_PLAN.md`: G-16 row) and `git show 3a8ba1c` (`task_scope.md`, `agent_assignment.md`, `skill_assignment.md`). Auditor: `rule_validator`, fresh dispatch; transcribed by the main session.
+
+Task-scope changes made in the round-1 fixes: G-16 row added; segment cut moved from G-15 to G-16 (187154).
+
+| ID | Status | Proof |
+| :--- | :--- | :--- |
+| RV-61-41 | closed | G-16 rows in `task_scope.md`, `agent_assignment.md` and `skill_assignment.md`; counts 30 and `doc_orchestrator` 17; `check_task_scope.py`, `check_sprint_refs.py` and `check_forge_ladder.py` exit `0` |
+| RV-61-42 | closed | the plan G-16 cites by function or constant; `rg -n "github_broker\.py.? lines? [0-9]"` (guide lines 17, 60, 74, 125, 128, 179, 182, 184) and `rg -n "\| lines? [0-9]"` (guide lines 89-92) exit `0` today, target `1` |
+| RV-61-43 | closed | the plan names `git rev-list --max-parents=0 HEAD`, never `--all`, as the broker message at `scripts/github_broker.py:387` does |
+| RV-61-44 | closed | field-row `rg` and refusal-row `rg` exit `1` today, target `0` (the refusal text is the literal of `scripts/github_broker.py:398`); `rg -n "four fields"` exits `0` today, target `1` |
+| RV-61-45 | closed | `skill_assignment.md` line 23 reads "cover the 30 units" |
+
+| ID | Severity | Finding | Proof |
+| :--- | :--- | :--- | :--- |
+| RV-61-46 | S3 | "Step 1 names five fields" is proven only by the absence of `four fields`; "step 3 checks a non-empty list of 40-hex SHAs" is proven only by exit `0` with the key and `2` without it, with no malformed `root_commits` case | plan G-16 done-criterion (`c117e90`); guide lines 96 and 98 |
+
+Checked and clean: segment G-16 115354 + 66204 + 2798 + 2798 = 187154; C-01..R-05 after G-16 = 251306 > 242448; counts over the plan 30, `doc_orchestrator` 17, `implementer_agent` 12, `orchestrator` 1; the task_scope G-16 Operation cell matches the plan row clause by clause; `graph_query.py dependents` prints `[]`. `audit_plan.py`, `check_task_scope.py`, `check_sprint_refs.py` and `check_forge_ladder.py` exit `0`.
+
+**Round result**: opened RV-61-46 S3 (closed RV-61-41..45); highest S3; next human approval
