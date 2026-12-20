@@ -19,6 +19,7 @@ Usage:
     python3 scripts/check_role_artifact.py --role rule_validator --sprint-dir ...
     python3 scripts/check_role_artifact.py --from-hook   # SubagentStop: JSON on stdin
     python3 scripts/check_role_artifact.py --owner-commit HEAD   # ADR-0020 ledger-seal bound
+    python3 scripts/check_role_artifact.py --owner-commit seal   # the last seal commit, not HEAD
 
 Exit codes:
     0 — required artifacts present, or the registry declares none for the role
@@ -26,6 +27,13 @@ Exit codes:
         (RA-11: only 2 blocks)
     1 — ``--owner-commit`` refusal: the commit is not within the owner_writes bound
     2 — also ``--owner-commit`` only when git fails (bad sha, missing parent)
+        or, for ``seal``, when no seal commit exists in the history
+
+``--owner-commit seal`` resolves the seal commit: the most recent non-merge
+commit reachable from HEAD that changes CHANGELOG.md and satisfies the
+``_is_ledger_seal`` rule (its diff adds a ``## [X.Y.Z]`` heading and
+``## [Unreleased]`` is kept or removed). It then runs the check on that SHA,
+so commits made after the seal do not fail the step (KI-060-53, D13).
 
 The CLI refuses an unrecognised role; ``--from-hook`` only warns, because a
 SubagentStop payload carries arbitrary agent types including the runtime's own
@@ -638,16 +646,40 @@ def _owner_commit_errors(sha: str) -> list[str]:
     return errors
 
 
+def find_seal_commit() -> str:
+    """Return the most recent commit reachable from HEAD that seals the ledger.
+
+    Walks non-merge commits that change CHANGELOG.md, newest first, and returns
+    the first with a parent for which ``_is_ledger_seal`` holds.
+
+    Returns:
+        str: Full SHA of the seal commit.
+
+    Raises:
+        RuntimeError: When git fails or no commit in the history is a seal.
+    """
+    log = _git_out("log", "--no-merges", "--format=%H %P", "--", "CHANGELOG.md").splitlines()
+    for line in log:
+        fields = line.split()
+        if len(fields) >= 2 and _is_ledger_seal(fields[0]):
+            return fields[0]
+    raise RuntimeError("no seal commit found: no commit renames [Unreleased] to a version in CHANGELOG.md")
+
+
 def check_owner_commit(sha: str) -> int:
     """ADR-0020 check: may the owner have written commit ``sha`` without the writer.
 
     Args:
-        sha: Commit the caller asserts is owner-written.
+        sha: Commit the caller asserts is owner-written, or ``seal`` for the
+            most recent seal commit (``find_seal_commit``).
 
     Returns:
-        int: 0 when every condition holds; 1 on a refusal; 2 on any git failure.
+        int: 0 when every condition holds; 1 on a refusal; 2 on any git failure
+            or when ``seal`` finds no seal commit.
     """
     try:
+        if sha == "seal":
+            sha = find_seal_commit()
         errors = _owner_commit_errors(sha)
     except Exception as exc:  # noqa: BLE001 - fault boundary: a bad sha or missing parent must not traceback
         print(f"❌ [ROLE-ARTIFACT] --owner-commit {sha!r}: {exc}", file=sys.stderr)
@@ -687,8 +719,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--owner-commit",
-        metavar="SHA",
-        help="Assert SHA is owner-written; require a bounded ledger seal (ADR-0020)",
+        metavar="SHA|seal",
+        help="Assert SHA is owner-written; require a bounded ledger seal (ADR-0020); "
+        "'seal' resolves the last seal commit",
     )
     args = parser.parse_args(argv)
 

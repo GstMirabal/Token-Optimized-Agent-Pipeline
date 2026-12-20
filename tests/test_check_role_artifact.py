@@ -485,3 +485,26 @@ def test_owner_commit_bad_sha_exits_2(check_mod, monkeypatch, tmp_path: Path, ca
     _owner_repo(monkeypatch, tmp_path, _BOUNDS)
     assert check_mod.main(["--owner-commit", "deadbeef"]) == 2
     assert "Traceback" not in capsys.readouterr().err
+
+
+def test_owner_commit_seal_resolves_seal_before_later_commit(
+    check_mod, monkeypatch, tmp_path: Path, capsys
+) -> None:
+    """D13: a commit after the seal leaves ``--owner-commit seal`` at exit 0, HEAD at 1."""
+    repo = _owner_repo(monkeypatch, tmp_path, _BOUNDS)
+    seal = _commit(repo, {"CHANGELOG.md": _SEAL_BASE.replace("## [Unreleased]\n\n", _SEAL_HEAD)})
+    _commit(repo, {"other.txt": "after the seal\n"})
+    assert check_mod.main(["--owner-commit", "HEAD"]) == 1
+    capsys.readouterr()
+    assert check_mod.main(["--owner-commit", "seal"]) == 0
+    assert seal == check_mod.find_seal_commit()
+
+
+def test_owner_commit_seal_without_seal_commit_exits_2(
+    check_mod, monkeypatch, tmp_path: Path, capsys
+) -> None:
+    """D13: no commit renames [Unreleased] to a version, so ``seal`` fails closed with exit 2."""
+    repo = _owner_repo(monkeypatch, tmp_path, _BOUNDS)
+    _commit(repo, {"CHANGELOG.md": _SEAL_BASE + "- four\n"})
+    assert check_mod.main(["--owner-commit", "seal"]) == 2
+    assert "no seal commit found" in capsys.readouterr().err
