@@ -24,6 +24,16 @@ an unreadable requirements file or zero pins found is exit 2, never a silent
 pass. `--root PATH` points the scan at another tree (a host); the default is
 the repository root derived from this script.
 
+Accepted advisories (Sprint 061 D9): `config/advisory_exceptions.json` under the
+scanned root lists exceptions (`advisory`, `package`, `version`, `justification`,
+`expires`). A finding whose advisory id, normalized package name and version
+equal a valid, unexpired exception is printed as `accepted:` and does not fail
+the run; an exception that matches nothing hides nothing. Only the shape is
+checked, never the truth of the justification. A missing file means no
+exceptions (hosts scanned with `--root` carry none); an unreadable or malformed
+file, an expired exception (`expires` before today), a missing or mistyped
+field, an empty justification or a malformed date is exit 2.
+
 invoked_by: .github/workflows/ci.yml; scripts/session_start.py
 
 Usage:
@@ -32,11 +42,13 @@ Usage:
 
 Exit codes:
     0 - every pin was queried and none has an advisory
-    2 - an advisory exists, the request failed or returned malformed data,
-        a file could not be read, or no pin was found
+    2 - an unaccepted advisory exists, the request failed or returned
+        malformed data, a file could not be read, no pin was found, or the
+        exceptions file is malformed or holds an expired exception
 """
 
 import argparse
+import datetime
 import json
 import logging
 import os
@@ -67,6 +79,11 @@ NEXT_LINK_RE = re.compile(r'<([^>]+)>\s*;\s*rel="next"')
 PIN_RE = re.compile(
     r"^([A-Za-z0-9][A-Za-z0-9._-]*(?:\[[^\]]*\])?)\s*==\s*([A-Za-z0-9][A-Za-z0-9._+!-]*)"
 )
+
+
+EXCEPTIONS_PATH = Path("config") / "advisory_exceptions.json"
+DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+EXCEPTION_FIELDS = ("advisory", "package", "version", "justification", "expires")
 
 
 NO_CA_HINT = "no CA store: set SSL_CERT_FILE or install certifi"
@@ -131,6 +148,15 @@ class Pin(NamedTuple):
     line: int
     name: str
     version: str
+
+
+class AdvisoryException(NamedTuple):
+    """One accepted advisory of `config/advisory_exceptions.json`."""
+
+    advisory: str
+    package: str
+    version: str
+    expires: datetime.date
 
 
 class AdvisoryError(Exception):
@@ -465,20 +491,82 @@ def lookup(pins: list[Pin]) -> tuple[list[list[str]], list[str]]:
     return ids, [source, f"github requests: {len(sizes)} (entries per request: {counts})"]
 
 
-def run(root: Path) -> int:
+def _parse_exception(entry: object, index: int, today: datetime.date) -> AdvisoryException:
+    """Validate one exception entry (shape only) and reject an expired one."""
+    label = f"{EXCEPTIONS_PATH.as_posix()} exceptions[{index}]"
+    if not isinstance(entry, dict):
+        raise AdvisoryError(f"{label} is not an object")
+    for field in EXCEPTION_FIELDS:
+        value = entry.get(field)
+        if not isinstance(value, str) or not value.strip():
+            raise AdvisoryError(f"{label}: field `{field}` is missing or not a non-empty string")
+    try:
+        if not DATE_RE.fullmatch(entry["expires"].strip()):
+            raise ValueError(entry["expires"])
+        expires = datetime.date.fromisoformat(entry["expires"].strip())
+    except ValueError as exc:
+        raise AdvisoryError(f"{label}: `expires` is not an ISO date YYYY-MM-DD") from exc
+    if expires < today:
+        raise AdvisoryError(f"{label}: exception for {entry['advisory']} expired on {expires}")
+    return AdvisoryException(
+        entry["advisory"].strip(), normalize_name(entry["package"].strip()),
+        entry["version"].strip(), expires,
+    )
+
+
+def load_exceptions(root: Path, today: datetime.date) -> list[AdvisoryException]:
+    """Read the accepted advisories under `root`.
+
+    Args:
+        root: Scanned root; the file is `config/advisory_exceptions.json` there.
+        today: Date an exception must not precede.
+
+    Returns:
+        The valid exceptions; empty when the file does not exist.
+
+    Raises:
+        AdvisoryError: When the file is unreadable or malformed, or an entry is
+            expired or lacks a field.
+    """
+    path = root / EXCEPTIONS_PATH
+    if not path.exists():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise AdvisoryError(f"cannot read {EXCEPTIONS_PATH.as_posix()}: {exc}") from exc
+    entries = data.get("exceptions") if isinstance(data, dict) else None
+    if not isinstance(entries, list):
+        raise AdvisoryError(f"{EXCEPTIONS_PATH.as_posix()}: `exceptions` list is missing")
+    return [_parse_exception(entry, i, today) for i, entry in enumerate(entries)]
+
+
+def _accepted(pin: Pin, advisory: str, exceptions: list[AdvisoryException]) -> bool:
+    name = normalize_name(pin.name)
+    return any(
+        e.advisory == advisory and e.package == name and e.version == pin.version
+        for e in exceptions
+    )
+
+
+def run(root: Path, today: datetime.date | None = None) -> int:
     """Scan `root` and print the source and one line per pin with an advisory.
 
     Args:
         root: Directory holding the requirements files.
+        today: Date for exception expiry; the current date when None.
 
     Returns:
-        0 when clean, 2 on any advisory or failure.
+        0 when clean or every advisory is accepted, 2 on any other advisory or
+        failure.
     """
     source = select_ca_source()
     print(f"ca: {source}", flush=True)
+    today = today or datetime.datetime.now().astimezone().date()
     try:
         TLS["context"] = build_context(source)
         TLS["source"] = source
+        exceptions = load_exceptions(root, today)
         pins = collect_pins(root)
         ids, header = lookup(pins)
     except AdvisoryError as exc:
@@ -487,19 +575,24 @@ def run(root: Path) -> int:
     print("\n".join(header))
     status = 0
     for pin, vuln_ids in zip(pins, ids):
-        if vuln_ids:
+        tolerated = [v for v in vuln_ids if _accepted(pin, v, exceptions)]
+        failing = [v for v in vuln_ids if v not in tolerated]
+        if tolerated:
+            print(f"accepted: {pin.file}:{pin.line} {pin.name}=={pin.version} {' '.join(tolerated)}")
+        if failing:
             status = 2
-            print(f"{pin.file}:{pin.line} {pin.name}=={pin.version} {' '.join(vuln_ids)}")
+            print(f"{pin.file}:{pin.line} {pin.name}=={pin.version} {' '.join(failing)}")
     if status == 0:
-        print(f"[OK] {len(pins)} pins, no advisory")
+        print(f"[OK] {len(pins)} pins, no unaccepted advisory")
     return status
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, today: datetime.date | None = None) -> int:
     """Entry point; the fault boundary catches every exception as exit 2.
 
     Args:
         argv: Arguments; `sys.argv[1:]` when None.
+        today: Date for exception expiry (tests inject it); the clock when None.
 
     Returns:
         The process exit code.
@@ -509,7 +602,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
     args = parser.parse_args(argv)
     try:
-        return run(args.root)
+        return run(args.root, today)
     except Exception as exc:  # noqa: BLE001 - fault boundary: any failure is fail-closed
         LOGGER.error("unexpected failure: %s", exc)
         print(f"[FAIL] unexpected failure: {exc}", file=sys.stderr)

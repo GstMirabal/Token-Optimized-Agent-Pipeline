@@ -1,5 +1,6 @@
 """Tests for scripts/check_dependency_advisories.py; urlopen is always mocked."""
 
+import datetime
 import io
 import json
 import os
@@ -359,3 +360,90 @@ def test_failing_run_prints_ca_first_in_merged_output(tmp_path: Path) -> None:
     assert done.returncode == 2
     assert lines[0].startswith("ca: ")
     assert any(line.startswith("[FAIL]") for line in lines[1:])
+
+
+TODAY = datetime.date(2026, 12, 20)
+GOOD_EXC = {
+    "advisory": "PYSEC-1",
+    "package": "Beta",
+    "version": "2.1.0",
+    "justification": "not reachable from this tool",
+    "expires": "2027-01-01",
+}
+BETA_VULN = {"results": [{}, {"vulns": [{"id": "PYSEC-1"}]}, {}]}
+
+
+def _exc_run(tmp_path: Path, config: object, body: object = BETA_VULN) -> int:
+    """Run `main` against OSV stubbed with `body` and an exceptions file."""
+    root = _root(tmp_path)
+    (root / "config").mkdir()
+    text = config if isinstance(config, str) else json.dumps(config)
+    (root / "config" / "advisory_exceptions.json").write_text(text, encoding="utf-8")
+    with mock.patch("urllib.request.urlopen", return_value=_answer(body)):
+        return cda.main(["--check", "--root", str(root)], today=TODAY)
+
+
+def test_matching_exception_is_tolerated(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert _exc_run(tmp_path, {"exceptions": [GOOD_EXC]}) == 0
+    out = capsys.readouterr().out
+    assert "accepted: requirements-test.txt:6 beta==2.1.0 PYSEC-1" in out
+
+
+def test_exception_expiring_today_is_valid(tmp_path: Path) -> None:
+    assert _exc_run(tmp_path, {"exceptions": [{**GOOD_EXC, "expires": "2026-12-20"}]}) == 0
+
+
+def test_expired_exception_is_two(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert _exc_run(tmp_path, {"exceptions": [{**GOOD_EXC, "expires": "2026-12-19"}]}) == 2
+    assert "expired" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("field", ["advisory", "package", "version", "justification", "expires"])
+def test_missing_field_is_two(tmp_path: Path, capsys: pytest.CaptureFixture[str], field: str) -> None:
+    entry = {k: v for k, v in GOOD_EXC.items() if k != field}
+    assert _exc_run(tmp_path, {"exceptions": [entry]}) == 2
+    assert field in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("value", ["", "   ", 5, None])
+def test_empty_or_mistyped_justification_is_two(tmp_path: Path, value: object) -> None:
+    assert _exc_run(tmp_path, {"exceptions": [{**GOOD_EXC, "justification": value}]}) == 2
+
+
+@pytest.mark.parametrize("value", ["20270101", "2027-13-01", "next year"])
+def test_malformed_date_is_two(tmp_path: Path, value: str) -> None:
+    assert _exc_run(tmp_path, {"exceptions": [{**GOOD_EXC, "expires": value}]}) == 2
+
+
+@pytest.mark.parametrize("config", ["{not json", "[]", '{"exceptions": {}}', '{"exceptions": [3]}'])
+def test_malformed_file_is_two(tmp_path: Path, config: str) -> None:
+    assert _exc_run(tmp_path, config) == 2
+
+
+@pytest.mark.parametrize(
+    "override",
+    [{"advisory": "PYSEC-9"}, {"package": "alpha"}, {"version": "9.9"}],
+)
+def test_non_matching_exception_hides_nothing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], override: dict[str, str]
+) -> None:
+    assert _exc_run(tmp_path, {"exceptions": [{**GOOD_EXC, **override}]}) == 2
+    assert "beta==2.1.0 PYSEC-1" in capsys.readouterr().out
+
+
+def test_partial_acceptance_still_fails(tmp_path: Path) -> None:
+    body = {"results": [{}, {"vulns": [{"id": "PYSEC-1"}, {"id": "PYSEC-2"}]}, {}]}
+    assert _exc_run(tmp_path, {"exceptions": [GOOD_EXC]}, body) == 2
+
+
+def test_empty_exception_list_behaves_as_before(tmp_path: Path) -> None:
+    first, second = tmp_path / "a", tmp_path / "b"
+    first.mkdir()
+    second.mkdir()
+    assert _exc_run(first, {"exceptions": []}) == 2
+    assert _exc_run(second, {"exceptions": []}, {"results": [{}, {}, {}]}) == 0
+
+
+def test_missing_exceptions_file_means_none(tmp_path: Path) -> None:
+    with mock.patch("urllib.request.urlopen", return_value=_answer(BETA_VULN)):
+        assert cda.main(["--check", "--root", str(_root(tmp_path))], today=TODAY) == 2
