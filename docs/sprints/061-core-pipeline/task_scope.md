@@ -534,3 +534,23 @@ Checks (clause e):
 Re-plan 4 approved at plan commit `b35d770`.
 
 **Human decision**: 2026-12-18; approval
+
+## Re-plan 5 round 1 — audit of the post-G-14 broker guide re-plan (clause a)
+
+Loop note: the last line before this section is `**Human decision**: 2026-12-18; approval` (the approval of re-plan 4), which starts a fresh loop in `scripts/check_task_scope.py`; this round adds no `re-plan` line (clause (d) reserves `**Human decision**:` lines to the main session). The 2026-12-20 decision that motivates re-plan 5 (G-14 `373c52a` makes `push_branch` require `root_commits`, which `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` does not name) is recorded in the plan row `Re-plan 5` and in the commit message of `e0daef3`.
+
+Diff audited: `git show e0daef3` (one file, `IMPLEMENTATION_PLAN.md`: new row G-16, Cost row, Documentary impact row and a `Re-plan 5` approval row), read against `git show 373c52a` and `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md`. Auditor: `rule_validator`, fresh dispatch; transcribed by the main session.
+
+Task-scope changes made in this round: none.
+
+| ID | Severity | Finding | Proof |
+| :--- | :--- | :--- | :--- |
+| RV-61-41 | S2 | G-16 is in the plan but has no row in this file, in `agent_assignment.md` or in `skill_assignment.md`; the counts stay at 29 units and `doc_orchestrator` 16 (`RA-14`) | `check_task_scope.py --sprint-dir docs/sprints/061-core-pipeline` exits `2` ("Unit G-16: in the plan Work section but not in task_scope.md"); `check_sprint_refs.py` exits `2` on `task_scope.md` and `agent_assignment.md` |
+| RV-61-42 | S2 | The G-16 clause on the `scripts/github_broker.py` line citations has no instrument in its done-criterion (RV-61-40 class), and the citations were already wrong before G-14, so "tras G-14" understates the work | at `373c52a~1`, `sed -n 247p` prints `Returns:`, `253p` prints `now = int(time.time())`, `272p` prints `BrokerRefusal: GitHub did not issue a token.`; the guide cites those lines for other code (lines 60, 89-92, 182, 184 of the guide) |
+| RV-61-43 | S3 | The plan takes `root_commits` from `git rev-list --max-parents=0 --all`; in a clone that holds fetched foreign or fork refs `--all` lists foreign roots and whitelists them, against the purpose of G-14; the broker refusal text says `HEAD` | `git show 373c52a -- scripts/github_broker.py` prints "(list them with `git rev-list --max-parents=0 HEAD`)" |
+| RV-61-44 | S3 | `rg -n "root_commits"` exits `0` on a single match, so it does not prove the field row, the five fields, step 3 and the two problem rows; the "four fields" change is not asserted | `grep -n "four fields" docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` matches line 96 today |
+| RV-61-45 | S3 | `skill_assignment.md` line 23 says "Existing tools cover the 28 units", stale since G-14 and G-15 (`RA-14` residue of RV-61-39) | `grep -n "28 units" docs/sprints/061-core-pipeline/skill_assignment.md` matches line 23 |
+
+Checked and clean: the Cost row 30 (`grep -c "^| [PGCR]-[0-9]"` over the plan gives 30, `doc_orchestrator` 17, `implementer_agent` 12); the files-table row; the `Re-plan 5` approval row reads "Pendiente de aprobación" (a human line, not a defect); G-16 assignee and risk against the `modify/doc/low` group; the guide is a live subject (`scripts/github_broker.py` and `scripts/install_broker.py` cite it); the guide's step 3 command exits `2` on a failed check, which supports the planned `0`/`2` criterion; no `RA-09` or `RA-15` content in the diff. `audit_plan.py` and `check_forge_ladder.py` exit `0`.
+
+**Round result**: opened RV-61-41 S2, RV-61-42 S2, RV-61-43 S3, RV-61-44 S3, RV-61-45 S3; highest S2; next round 2
