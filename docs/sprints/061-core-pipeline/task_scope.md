@@ -90,7 +90,7 @@ These two rows are not plan units: the plan `## Work` section has no row for the
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | C-01 | `requirements-skillopt.txt` | modify — `skillopt[claude]` without `webui`, closure and hashes regenerated, header updated (D8); done when `check_dependency_advisories.py --check` exits `0` | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 641bcf0 |
-| C-02 | `config/advisory_exceptions.json` | create — empty list with schema (D9) | low | `implementer_agent` | sonnet | medium | 4613 | | ⏳ |
+| C-02 | `config/advisory_exceptions.json` | create — empty list with schema (D9) | low | `implementer_agent` | sonnet | medium | 4613 | | ✅ 044872f |
 | C-03 | `scripts/check_dependency_advisories.py` | modify — read exceptions, exit `2` on an expired or incomplete one (D9); test in `tests/test_check_dependency_advisories.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | C-04 | `docs/hotfixes/H-010-broker.md` | modify — `Resolved` with PR #104 and `ee672119`; the remote `hotfix/H-010` deletion is written only with the human's output proving it (RV-61-05) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | R-01 | `agents.md` | modify — `RA-08`: merge commit at deployment and hotfix, squash prohibited in the merge (D12) | medium | `doc_orchestrator` | sonnet | medium | 7867 | | ⏳ |
