@@ -65,7 +65,7 @@ The Token-Optimized Agent Pipeline is an AI agent governance framework designed 
 ### At a Glance
 
 <!-- COUNTED_START -->
-| **Infrastructure** | 71 Python scripts in [`scripts/`](scripts/) · 13 JSON registries in [`config/`](config/) |
+| **Infrastructure** | 71 Python scripts in [`scripts/`](scripts/) · 14 JSON registries in [`config/`](config/) |
 <!-- COUNTED_END -->
 
 | | |
