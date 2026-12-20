@@ -97,6 +97,7 @@ G-07 y R-07; `deployment_workflow.md`: G-12 y R-05; `GITHUB_ACCESS_MEASUREMENT.m
 | G-13 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | create — por sistema operativo: tabla de los dos modos de D2 con su alcance; modo `app`: crear la App con el enlace prerrellenado medido en R1 y los pasos manuales que R1 deje, con el aviso de que un marcador sin sustituir en el nombre crea la App con ese nombre literal (R1), generar el client secret (sin private key), instalarla en el repositorio; modo `builtin`: el alcance medido en M3 antes del comando; `install_github_mcp.py`, reinicio de sesión, autorización en el navegador, rulesets, y el push de rama como paso humano en la terminal fuera del sandbox con la causa medida en M2 (D3, re-plan 4); hecho cuando `rg -n "branch push is a human step" docs/guides/GITHUB_ACCESS_GUIDE.md` sale `0`, y `python3 scripts/verify_references.py` (resuelve el `invoked_by` de G-04) y `python3 scripts/check_absolute_paths.py` salen `0` | medium | `doc_orchestrator` |
 | G-14 | `scripts/github_broker.py` | modify — activa por M2 FAIL (G-01 `0e7842f`); protege el `push_branch` del broker del núcleo, el único que lo usa en 061 (D3, D7, re-plan 4): `push_branch` exige que cada commit raíz de la punta esté en `root_commits` del destino; test en `tests/test_github_broker.py`, commit `fix(` | high | `implementer_agent` |
 | G-15 | `docs/decisions/ADR-0038-github-access.md` | modify — re-plan 4: todo texto del push del host pasa al push humano fuera del sandbox con su causa medida en M2: fila `ADR-0025` D1 de la sección 2.3, fila D3 de la sección 2.1, filas de la sección 3 del push del host (G-12, G-14 y la consecuencia negativa "no other path in 061"), filas "Push" de la sección 5 (el push desde la sesión deja de ser la elegida; se añade el broker por host como descartada); hecho cuando `rg -n "branch push is a human step" docs/decisions/ADR-0038-github-access.md` sale `0`, `rg -n "no other path in 061" docs/decisions/ADR-0038-github-access.md` y `rg -n "from the session \(chosen\)" docs/decisions/ADR-0038-github-access.md` salen `1`, y `python3 scripts/verify_references.py` y `python3 scripts/check_absolute_paths.py` salen `0` | low | `doc_orchestrator` |
+| G-16 | `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` | modify — re-plan 5, tras G-14 (`373c52a`): fila `root_commits` en la tabla de campos de `config.json` de la sección 3.4 (lista no vacía de SHA de 40 hex, valor de `git rev-list --max-parents=0 --all` en un clon del repositorio, exigida solo por `push_branch`); el paso 1 de esa sección pasa de cuatro a cinco campos; el paso 3 comprueba también la forma de `root_commits`; fila de la tabla de problemas para el rechazo "push refused: `root_commits`" y para el de un commit raíz no listado; cada cita de líneas de `scripts/github_broker.py` en la guía apunta a las líneas que contienen el código citado en `373c52a`; hecho cuando `rg -n "root_commits" docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` sale `0`, el comando del paso 3 sale `0` sobre un `config.json` de prueba en `$TMPDIR` con `root_commits` y `2` sobre el mismo archivo sin esa clave, y `python3 scripts/verify_references.py` y `python3 scripts/check_absolute_paths.py` salen `0` | low | `doc_orchestrator` |
 
 ### Ola 2 — CI en verde y despliegue sin roturas (filas 7, 9, 10 y 13 del apéndice 061)
 
@@ -144,7 +145,7 @@ G-07 y R-07; `deployment_workflow.md`: G-12 y R-05; `GITHUB_ACCESS_MEASUREMENT.m
 | Field | Value | Reproduce |
 | :--- | :--- | :--- |
 | Delegation | `native` | `docs/active_state.json` `delegation_mode` |
-| Work units | 29 (G-14 activa por M2 FAIL; G-15 por re-plan 4) | Count of rows in Work tables |
+| Work units | 30 (G-14 activa por M2 FAIL; G-15 por re-plan 4; G-16 por re-plan 5) | Count of rows in Work tables |
 | Subagents dispatched | 2 por ronda de gates (`qa_agent`, `tester_agent`) más los de Phase 4 | `pipeline_workflow.md` Phase 4 y 7 |
 | Prior session ratio | Sesión `a8c4b7be`: primer ciclo `ratio` 7.9, `peak` 366157 | `python3 scripts/session_cost.py --from-anchor --json` |
 
@@ -194,6 +195,7 @@ G-07 y R-07; `deployment_workflow.md`: G-12 y R-05; `GITHUB_ACCESS_MEASUREMENT.m
 | `docs/decisions/ADR-0038-github-access.md` | Nuevo (G-08); push del host enmendado por G-15 (re-plan 4) |
 | `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | Nuevo |
 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | Nuevo |
+| `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` | Campo `root_commits`, su comprobación, sus rechazos y las citas de línea del broker tras G-14 (G-16, re-plan 5) |
 | `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` | Regenerado por `scripts/map_workflows.py` |
 | `docs/hotfixes/H-010-broker.md` | Cerrado |
 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | Apéndices 061, 062 y 063 |
@@ -256,6 +258,7 @@ M2 no es criterio de aborto: su fallo activa G-14. M3 tampoco, si M1 pasa: su fa
 | **Re-plan 2** | 2026-12-17, humano: modo `app` con client secret en la variable de entorno del registro local (P-02 midió `incorrect_client_credentials` sin secret); filas D2, P-02, G-01, G-04, G-13 y criterio de aborto 1. Aprobado por GstMirabal (human, attended chat) 2026-12-17, plan commit `dc2fe449` |
 | **Re-plan 3** | 2026-12-17, humano, tras G-01 (`0e7842f`): criterio de aborto 2 no aplicado porque Write y Edit son los vectores que cierra G-05; repositorio privado Free con opción (a), exit `2` con causa nombrada; filas D6, G-03, G-05, G-06, G-07 y G-13. Aprobado por GstMirabal (human, attended chat) 2026-12-17, plan commit `b4df1884` |
 | **Re-plan 4** | 2026-12-18, humano, tras M2 FAIL en G-01 (`0e7842f`) y el hallazgo de G-08 (`0829d43`): en un host el push de rama es un paso humano fuera del sandbox (opción b); broker por host descartado en 061; filas D3, G-10, G-11, G-12, G-13, G-15 (nueva) y criterio de aborto 3. Aprobado por GstMirabal (human, attended chat) 2026-12-18, plan commit `b35d770` |
+| **Re-plan 5** | 2026-12-20, humano, tras G-14 (`373c52a`): `push_branch` exige `root_commits` en `config.json` del broker y `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` no lo nombra; filas G-16 (nueva), Cost y Documentary impact. Pendiente de aprobación |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an
 unattended `/loop` (`workflows/pipeline_workflow.md`, `rules/loop_governance.md`).
