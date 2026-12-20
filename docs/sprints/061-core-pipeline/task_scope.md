@@ -580,3 +580,13 @@ Task-scope changes made in the round-1 fixes: G-16 row added; segment cut moved 
 Checked and clean: segment G-16 115354 + 66204 + 2798 + 2798 = 187154; C-01..R-05 after G-16 = 251306 > 242448; counts over the plan 30, `doc_orchestrator` 17, `implementer_agent` 12, `orchestrator` 1; the task_scope G-16 Operation cell matches the plan row clause by clause; `graph_query.py dependents` prints `[]`. `audit_plan.py`, `check_task_scope.py`, `check_sprint_refs.py` and `check_forge_ladder.py` exit `0`.
 
 **Round result**: opened RV-61-46 S3 (closed RV-61-41..45); highest S3; next human approval
+
+### Human decisions on the open S3 findings of re-plan 5 (2026-12-20, clause b)
+
+| Finding | Decision | Commit |
+| :--- | :--- | :--- |
+| RV-61-46 | applied without another round | `8eec82a` |
+
+Re-plan 5 approved at plan commit `8eec82a`.
+
+**Human decision**: 2026-12-20; approval
