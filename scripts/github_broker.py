@@ -14,7 +14,7 @@ Configuration is read from `$AGENTS_BROKER_HOME` (default `~/.config/agents-brok
 
 | File | Content |
 | :--- | :--- |
-| `config.json` | `app_id`, `installation_id`, `repository` (`owner/name`), `required_checks` (list of the check-run names `merge_pr` requires in `success`) |
+| `config.json` | `app_id`, `installation_id`, `repository` (`owner/name`), `required_checks` (list of the check-run names `merge_pr` requires in `success`), `root_commits` (non-empty list of 40-hex root commit SHAs of the repository; required by `push_branch` only, which refuses a tip with a root outside it) |
 | `keys/app_private_key.pem` | App private key (human-generated; this script only passes its path to `openssl`) |
 | `keys/tag_signing` | Dedicated ed25519 SSH key used to sign tags |
 
@@ -364,6 +364,40 @@ class Broker:
                 f"not the configured repository {self.repository}"
             )
 
+    def _assert_roots_known(self, branch: str) -> None:
+        """Refuse unless every root commit of `branch` is listed in `root_commits`.
+
+        A foreign history shares no root commit with the configured repository, so this
+        holds even when `origin` is spoofed.
+
+        Args:
+            branch: The validated branch name whose tip is about to be pushed.
+
+        Raises:
+            BrokerRefusal: `root_commits` is missing, not a non-empty list of 40-hex SHAs,
+                the root commits of the tip cannot be listed, or one is not in the list.
+        """
+        listed = self.config.get("root_commits")
+        valid = isinstance(listed, list) and bool(listed)
+        if valid:
+            valid = all(isinstance(s, str) and SHA_RE.fullmatch(s.lower()) for s in listed)
+        if not valid:
+            raise BrokerRefusal(
+                "push refused: `root_commits` in config.json must be a non-empty list of "
+                "40-hex commit SHAs (list them with `git rev-list --max-parents=0 HEAD`)"
+            )
+        known = {s.lower() for s in listed}
+        done = run_command(["git", "rev-list", "--max-parents=0", f"refs/heads/{branch}"])
+        roots = done.stdout.decode("utf-8", errors="replace").split()
+        if done.returncode != 0 or not roots:
+            raise BrokerRefusal(f"push refused: cannot list the root commits of `{branch}`")
+        foreign = [r for r in roots if r.lower() not in known]
+        if foreign:
+            raise BrokerRefusal(
+                f"push refused: `{branch}` has root commit(s) {', '.join(foreign)} "
+                "not listed in `root_commits` (a foreign history)"
+            )
+
     # -- operations --------------------------------------------------------
 
     def push_branch(self, branch: str) -> dict[str, Any]:
@@ -377,11 +411,14 @@ class Broker:
 
         Raises:
             BrokerRefusal: The name does not match an allowed pattern, or contains `..`,
-                or the working directory is not a clone of the configured repository.
+                or the working directory is not a clone of the configured repository,
+                or a root commit of the branch is not in the configured `root_commits`
+                (missing, empty or malformed `root_commits` also refuses).
         """
         if branch == "main" or ".." in branch or not PUSH_BRANCH_RE.fullmatch(branch):
             raise BrokerRefusal(f"push_branch refused: `{branch}` is not an allowed branch pattern")
         self._assert_cwd_is_repository()
+        self._assert_roots_known(branch)
         remote = GIT_REMOTE_TEMPLATE.format(repository=self.repository)
         self.git(["push", remote, f"refs/heads/{branch}:refs/heads/{branch}"])
         return {"pushed": branch}
