@@ -93,7 +93,7 @@ These two rows are not plan units: the plan `## Work` section has no row for the
 | C-02 | `config/advisory_exceptions.json` | create — empty list with schema (D9) | low | `implementer_agent` | sonnet | medium | 4613 | | ✅ 044872f |
 | C-03 | `scripts/check_dependency_advisories.py` | modify — read exceptions, exit `2` on an expired or incomplete one (D9); test in `tests/test_check_dependency_advisories.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ c47f17b |
 | C-04 | `docs/hotfixes/H-010-broker.md` | modify — `Resolved` with PR #104 and `ee672119`; the remote `hotfix/H-010` deletion is written only with the human's output proving it (RV-61-05) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ eec5c0d |
-| R-01 | `agents.md` | modify — `RA-08`: merge commit at deployment and hotfix, squash prohibited in the merge (D12) | medium | `doc_orchestrator` | sonnet | medium | 7867 | | ⏳ |
+| R-01 | `agents.md` | modify — `RA-08`: merge commit at deployment and hotfix, squash prohibited in the merge (D12) | medium | `doc_orchestrator` | sonnet | medium | 7867 | | ✅ 47bf711, cfbbef1 |
 | R-02 | `scripts/check_changelog_tags.py` | modify — check 3: each SHA cited from `[Unreleased]`/`4.44.0` resolves with `git cat-file -e`; shallow clone exits `2`; test in `tests/test_check_changelog_tags.py`, `fix(` commit (D12) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | R-03 | `scripts/check_role_artifact.py` | modify — `--owner-commit seal`; test in `tests/test_check_role_artifact.py`, `fix(` commit (D13) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | R-04 | `tests/test_branch_sovereignty.py` | modify — case of a branch integrated by merge commit in `audit` and `prune` (D12) | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
@@ -590,3 +590,10 @@ Checked and clean: segment G-16 115354 + 66204 + 2798 + 2798 = 187154; C-01..R-0
 Re-plan 5 approved at plan commit `8eec82a`.
 
 **Human decision**: 2026-12-20; approval
+
+## Wave 2 execution decisions (2026-12-20)
+
+| Unit | Decision | Commit |
+| :--- | :--- | :--- |
+| R-01 | `47bf711` also prohibited rebase, which D12 does not state; the human chose to remove it, so the `RA-08` row prohibits only squash | `cfbbef1` |
+| R-01 | Squash-merge texts outside R-05 and R-06 (`workflows/start_workflow.md` line 27, docstrings and comments of `scripts/detect_drift.py`, `scripts/session_state.py`, `scripts/branch_sovereignty.py`) stay out of 061; the human chose a 062 roadmap entry, which C-05 writes in appendix 062 | none |
