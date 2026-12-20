@@ -1,22 +1,37 @@
 """Fail the build when the framework CHANGELOG.md disagrees with its git tags.
 
-Checks exactly these two properties and nothing else (no coverage claim,
+Checks exactly these three properties and nothing else (no coverage claim,
 `agents.md` §1 `fail_closed_claims`):
 
 1. Presence: every git tag matching `^v(\\d+)\\.(\\d+)\\.(\\d+)$` has a header line
    `## [X.Y.Z]` in `CHANGELOG.md`.
 2. Order: the `## [X.Y.Z]` version headers (`## [Unreleased]` ignored) appear in
    strictly descending semantic-version order, compared numerically.
+3. Citations (D12): every commit SHA cited in the body of the `## [Unreleased]`
+   section and of the `## [4.44.0]` section (when present) resolves with
+   `git cat-file -e <sha>^{commit}`.
 
-It does not check header dates, section bodies, tag-to-commit mapping, or that
-a header has a tag. "Fail-closed" here means only fail-closed on error: a
+Check 3 covers a declared subset only: the `[Unreleased]` and `[4.44.0]`
+sections. Older released sections are NOT checked, because they cite SHAs that
+the earlier squash merges orphaned (RA-08 now requires a merge commit, so SHAs
+cited from 4.44.0 on stay resolvable). A SHA citation is recognized only as an
+inline-code token of 7 to 40 lowercase hexadecimal characters containing at
+least one digit (regex `CITATION_RE`), e.g. `ee672119`. Versions (`4.44.0`),
+dates (`2026-12-13`), `#104` references and `GHSA-` ids never match. A SHA
+written without backticks, in uppercase, or made only of the letters a-f is not
+seen. A shallow clone (`git rev-parse --is-shallow-repository` prints `true`)
+exits 2 naming the cause: check 3 is never skipped, so CI must fetch full
+history (`fetch-depth: 0`).
+
+It does not check header dates, other section bodies, tag-to-commit mapping, or
+that a header has a tag. "Fail-closed" here means only fail-closed on error: a
 missing CHANGELOG or a failing `git` exits 2.
 
-Stated limit: a checkout where `git tag` shows zero semver tags (a shallow clone
-without tags, e.g. `actions/checkout` at default depth) gets the order check
-only. Check 1 and the stale-gap check are skipped, one notice goes to stderr,
-and the exit code follows check 2. With at least one semver tag visible, both
-checks run.
+Stated limit (checks 1 and 2 only): a checkout where `git tag` shows zero
+semver tags gets the order check only. Check 1 and the stale-gap check are
+skipped, one notice goes to stderr, and the exit code follows check 2. With at
+least one semver tag visible, both checks run. Check 3 does not take this
+limit.
 
 Why (`KI-056-8`): the Sprint 056 `[Unreleased]` insertion overwrote the
 `## [4.38.0] - 2026-10-11` header. `make verify`, drift detection, both gates
@@ -37,7 +52,7 @@ Usage:
     python3 scripts/check_changelog_tags.py --changelog <path>
 
 Exit codes:
-    0 - both checks pass
+    0 - all checks pass
     2 - violation or error (RA-11: 2 is what blocks)
 """
 
@@ -68,6 +83,9 @@ HISTORICAL_GAPS: frozenset[str] = frozenset(
         "v3.5.2",
     }
 )
+
+CITATION_RE = re.compile(r"`((?=[0-9a-f]*[0-9])[0-9a-f]{7,40})`")
+CHECKED_SECTIONS: tuple[str, ...] = ("Unreleased", "4.44.0")
 
 Version = tuple[int, int, int]
 
@@ -199,6 +217,89 @@ def check(tags: list[str], changelog_text: str) -> list[str]:
     return errors
 
 
+def section_body(changelog_text: str, name: str) -> str | None:
+    """Return the body of the `## [name]` section, or None when it is absent.
+
+    Args:
+        changelog_text: Full CHANGELOG.md text.
+        name: Header label inside the brackets, e.g. `Unreleased`.
+
+    Returns:
+        str | None: Text after the header line up to the next `## [` header.
+    """
+    match = re.search(rf"^## \[{re.escape(name)}\][^\n]*\n", changelog_text, re.MULTILINE)
+    if not match:
+        return None
+    rest = changelog_text[match.end() :]
+    following = re.search(r"^## \[", rest, re.MULTILINE)
+    return rest[: following.start()] if following else rest
+
+
+def cited_shas(changelog_text: str) -> dict[str, list[str]]:
+    """Collect the SHAs cited in each checked section, in first-seen order.
+
+    Args:
+        changelog_text: Full CHANGELOG.md text.
+
+    Returns:
+        dict[str, list[str]]: Section name to unique cited SHAs; absent
+            sections are omitted.
+    """
+    found: dict[str, list[str]] = {}
+    for name in CHECKED_SECTIONS:
+        body = section_body(changelog_text, name)
+        if body is not None:
+            found[name] = list(dict.fromkeys(CITATION_RE.findall(body)))
+    return found
+
+
+def run_git(args: list[str]) -> subprocess.CompletedProcess[str]:
+    """Run one git command in the current directory.
+
+    Args:
+        args: Arguments after `git`.
+
+    Returns:
+        subprocess.CompletedProcess[str]: The finished process.
+
+    Raises:
+        RuntimeError: When git cannot be started.
+    """
+    try:
+        return subprocess.run(["git", *args], capture_output=True, text=True, check=False)
+    except OSError as exc:
+        raise RuntimeError(f"cannot run git: {exc}") from exc
+
+
+def check_citations(changelog_text: str) -> list[str]:
+    """Check 3: every SHA cited in the checked sections resolves to a commit.
+
+    Args:
+        changelog_text: Full CHANGELOG.md text.
+
+    Returns:
+        list[str]: One violation per unresolved SHA.
+
+    Raises:
+        RuntimeError: When the clone is shallow or `git` cannot run.
+    """
+    shallow = run_git(["rev-parse", "--is-shallow-repository"])
+    if shallow.returncode != 0:
+        raise RuntimeError(f"git rev-parse failed: {shallow.stderr.strip()}")
+    if shallow.stdout.strip() == "true":
+        raise RuntimeError(
+            "shallow clone: check 3 cannot resolve cited SHAs (fetch full history)"
+        )
+    errors: list[str] = []
+    for name, shas in cited_shas(changelog_text).items():
+        errors.extend(
+            f"SHA {sha} cited in [{name}] does not resolve to a commit"
+            for sha in shas
+            if run_git(["cat-file", "-e", f"{sha}^{{commit}}"]).returncode != 0
+        )
+    return errors
+
+
 def read_git_tags() -> list[str]:
     """List git tags of the current directory.
 
@@ -241,22 +342,24 @@ def main(argv: list[str] | None = None) -> int:
     try:
         text = path.read_text(encoding="utf-8")
         tags = read_git_tags()
+        citation_errors = check_citations(text)
     except (OSError, RuntimeError) as exc:
         print(f"check_changelog_tags: error: {exc}", file=sys.stderr)
         return 2
 
     if not parse_tags(tags):
         print(NO_TAGS_NOTICE, file=sys.stderr)
-    errors = check(tags, text)
+    errors = check(tags, text) + citation_errors
     if errors:
-        print("CHANGELOG.md disagrees with git tags:", file=sys.stderr)
+        print("CHANGELOG.md disagrees with git:", file=sys.stderr)
         for error in errors:
             print(f"  - {error}", file=sys.stderr)
         return 2
     print(
         f"OK: {len(parse_tags(tags))} semver tags, "
         f"{len(parse_headers(text))} version headers, "
-        f"{len(HISTORICAL_GAPS)} historical gaps."
+        f"{len(HISTORICAL_GAPS)} historical gaps, "
+        f"{sum(len(v) for v in cited_shas(text).values())} cited SHAs resolved."
     )
     return 0
 
