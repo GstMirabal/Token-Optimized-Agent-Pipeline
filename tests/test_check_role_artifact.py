@@ -508,3 +508,28 @@ def test_owner_commit_seal_without_seal_commit_exits_2(
     _commit(repo, {"CHANGELOG.md": _SEAL_BASE + "- four\n"})
     assert check_mod.main(["--owner-commit", "seal"]) == 2
     assert "no seal commit found" in capsys.readouterr().err
+
+
+def test_owner_commit_seal_ignores_seal_before_newest_tag(
+    check_mod, monkeypatch, tmp_path: Path, capsys
+) -> None:
+    """T61-01: a seal at or before the newest tag is not the current release's seal."""
+    repo = _owner_repo(monkeypatch, tmp_path, _BOUNDS)
+    _commit(repo, {"CHANGELOG.md": _SEAL_BASE.replace("## [Unreleased]\n\n", _SEAL_HEAD)})
+    _git(repo, "tag", "v1.2.3")
+    _commit(repo, {"CHANGELOG.md": _SEAL_BASE.replace("- one\n", "- one\n- later\n")})
+    assert check_mod.main(["--owner-commit", "seal"]) == 2
+    assert "no seal commit after v1.2.3" in capsys.readouterr().err
+
+
+def test_owner_commit_seal_after_newest_tag_resolves_new_seal(
+    check_mod, monkeypatch, tmp_path: Path
+) -> None:
+    """T61-01: a valid seal after the newest tag is found and passes."""
+    repo = _owner_repo(monkeypatch, tmp_path, _BOUNDS)
+    _commit(repo, {"CHANGELOG.md": _SEAL_BASE.replace("## [Unreleased]\n\n", _SEAL_HEAD)})
+    _git(repo, "tag", "v1.2.3")
+    text = _SEAL_BASE.replace("## [Unreleased]\n\n", "## [Unreleased]\n\n## [1.2.4] - 2026-02-01\n\n")
+    new = _commit(repo, {"CHANGELOG.md": text})
+    assert check_mod.find_seal_commit() == new
+    assert check_mod.main(["--owner-commit", "seal"]) == 0

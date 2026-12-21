@@ -27,10 +27,11 @@ Exit codes:
         (RA-11: only 2 blocks)
     1 — ``--owner-commit`` refusal: the commit is not within the owner_writes bound
     2 — also ``--owner-commit`` only when git fails (bad sha, missing parent)
-        or, for ``seal``, when no seal commit exists in the history
+        or, for ``seal``, when no seal commit exists after the newest version tag
 
 ``--owner-commit seal`` resolves the seal commit: the most recent non-merge
-commit reachable from HEAD that changes CHANGELOG.md and satisfies the
+commit after the newest version tag reachable from HEAD (the whole history
+when no tag is reachable) that changes CHANGELOG.md and satisfies the
 ``_is_ledger_seal`` rule (its diff adds a ``## [X.Y.Z]`` heading and
 ``## [Unreleased]`` is kept or removed). It then runs the check on that SHA,
 so commits made after the seal do not fail the step (KI-060-53, D13).
@@ -646,24 +647,56 @@ def _owner_commit_errors(sha: str) -> list[str]:
     return errors
 
 
-def find_seal_commit() -> str:
-    """Return the most recent commit reachable from HEAD that seals the ledger.
+def _newest_tag() -> str | None:
+    """Return the newest version tag (``v[0-9]*``) reachable from HEAD, or None.
 
-    Walks non-merge commits that change CHANGELOG.md, newest first, and returns
-    the first with a parent for which ``_is_ledger_seal`` holds.
+    ``git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD`` exits non-zero both for "no tag"
+    and for a real failure. Only a failure whose message holds git's
+    ``No names found`` or ``No tags can describe`` text means "no tag"; any
+    other failure propagates, so a broken git never falls into the
+    whole-history search.
+
+    Returns:
+        str | None: The tag name, or None when no tag is reachable.
+
+    Raises:
+        RuntimeError: When git fails for any reason other than "no tag".
+    """
+    try:
+        return _git_out("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "HEAD").strip() or None
+    except RuntimeError as exc:
+        if "No names found" in str(exc) or "No tags can describe" in str(exc):
+            return None
+        raise
+
+
+def find_seal_commit() -> str:
+    """Return the most recent commit after the newest tag that seals the ledger.
+
+    Walks non-merge commits that change CHANGELOG.md, newest first, in the range
+    ``<tag>..HEAD`` where ``<tag>`` is the newest version tag reachable from HEAD
+    (``_newest_tag``); the whole history when no tag is reachable. Returns the
+    first commit with a parent for which ``_is_ledger_seal`` holds, so the seal
+    of an earlier release is never returned for the current one.
 
     Returns:
         str: Full SHA of the seal commit.
 
     Raises:
-        RuntimeError: When git fails or no commit in the history is a seal.
+        RuntimeError: When git fails, or no commit in the searched range is a seal
+            (the message names the tag when one bounds the range).
     """
-    log = _git_out("log", "--no-merges", "--format=%H %P", "--", "CHANGELOG.md").splitlines()
+    tag = _newest_tag()
+    rev = [f"{tag}..HEAD"] if tag else []
+    log = _git_out("log", "--no-merges", "--format=%H %P", *rev, "--", "CHANGELOG.md").splitlines()
     for line in log:
         fields = line.split()
         if len(fields) >= 2 and _is_ledger_seal(fields[0]):
             return fields[0]
-    raise RuntimeError("no seal commit found: no commit renames [Unreleased] to a version in CHANGELOG.md")
+    where = f"after {tag}" if tag else "found"
+    raise RuntimeError(
+        f"no seal commit {where}: no commit renames [Unreleased] to a version in CHANGELOG.md"
+    )
 
 
 def check_owner_commit(sha: str) -> int:
@@ -671,7 +704,7 @@ def check_owner_commit(sha: str) -> int:
 
     Args:
         sha: Commit the caller asserts is owner-written, or ``seal`` for the
-            most recent seal commit (``find_seal_commit``).
+            most recent seal commit after the newest tag (``find_seal_commit``).
 
     Returns:
         int: 0 when every condition holds; 1 on a refusal; 2 on any git failure
@@ -721,7 +754,7 @@ def main(argv: list[str] | None = None) -> int:
         "--owner-commit",
         metavar="SHA|seal",
         help="Assert SHA is owner-written; require a bounded ledger seal (ADR-0020); "
-        "'seal' resolves the last seal commit",
+        "'seal' resolves the last seal commit after the newest tag",
     )
     args = parser.parse_args(argv)
 
