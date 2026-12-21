@@ -19,22 +19,17 @@ Usage:
     python3 scripts/check_role_artifact.py --role rule_validator --sprint-dir ...
     python3 scripts/check_role_artifact.py --from-hook   # SubagentStop: JSON on stdin
     python3 scripts/check_role_artifact.py --owner-commit HEAD   # ADR-0020 ledger-seal bound
-    python3 scripts/check_role_artifact.py --owner-commit seal   # the last seal commit, not HEAD
 
 Exit codes:
     0 — required artifacts present, or the registry declares none for the role
     2 — a required artifact or Gate row is missing, or the role is unknown
         (RA-11: only 2 blocks)
     1 — ``--owner-commit`` refusal: the commit is not within the owner_writes bound
-    2 — also ``--owner-commit`` only when git fails (bad sha, missing parent)
-        or, for ``seal``, when the newest CHANGELOG.md change is not a seal
+    2 — also ``--owner-commit`` only when git fails (bad sha, missing parent,
+        or a word git cannot resolve to a revision)
 
-``--owner-commit seal`` resolves the seal commit: the newest non-merge commit
-that changes CHANGELOG.md, accepted only when it satisfies the
-``_is_ledger_seal`` rule (its diff adds a ``## [X.Y.Z]`` heading and
-``## [Unreleased]`` is kept or removed); an older seal is never substituted.
-It then runs the check on that SHA, so commits made after the seal that leave
-CHANGELOG.md untouched do not fail the step (KI-060-53, D13).
+``--owner-commit`` takes a revision git resolves (``HEAD`` or a SHA) and checks
+that commit alone; the deployment step runs it with ``HEAD`` at the seal commit.
 
 The CLI refuses an unrecognised role; ``--from-hook`` only warns, because a
 SubagentStop payload carries arbitrary agent types including the runtime's own
@@ -647,46 +642,18 @@ def _owner_commit_errors(sha: str) -> list[str]:
     return errors
 
 
-def find_seal_commit() -> str:
-    """Return the newest non-merge commit that changes CHANGELOG.md, if it seals the ledger.
-
-    Only the newest ``CHANGELOG.md`` commit is considered: when it is not a seal
-    (``_is_ledger_seal``), an older seal is never substituted, so a missing or
-    malformed seal for the current release cannot be masked by a previous one.
-
-    Returns:
-        str: Full SHA of the seal commit.
-
-    Raises:
-        RuntimeError: When git fails, when no commit changes CHANGELOG.md, or
-            when the newest CHANGELOG.md change is not a ledger seal.
-    """
-    log = _git_out("log", "--no-merges", "-n", "1", "--format=%H", "--", "CHANGELOG.md").split()
-    if not log:
-        raise RuntimeError("no seal commit found: no commit changes CHANGELOG.md")
-    sha = log[0]
-    if not _is_ledger_seal(sha):
-        raise RuntimeError(
-            f"newest CHANGELOG.md change {sha[:7]} is not a ledger seal: "
-            "it does not rename [Unreleased] to a version heading"
-        )
-    return sha
-
-
 def check_owner_commit(sha: str) -> int:
     """ADR-0020 check: may the owner have written commit ``sha`` without the writer.
 
     Args:
-        sha: Commit the caller asserts is owner-written, or ``seal`` for the
-            newest CHANGELOG.md change when it is a seal (``find_seal_commit``).
+        sha: Revision git resolves (``HEAD`` or a SHA) of the commit the caller
+            asserts is owner-written.
 
     Returns:
         int: 0 when every condition holds; 1 on a refusal; 2 on any git failure
-            or when the newest CHANGELOG.md change is not a seal.
+            (a bad sha, a missing parent or an unresolvable revision).
     """
     try:
-        if sha == "seal":
-            sha = find_seal_commit()
         errors = _owner_commit_errors(sha)
     except Exception as exc:  # noqa: BLE001 - fault boundary: a bad sha or missing parent must not traceback
         print(f"❌ [ROLE-ARTIFACT] --owner-commit {sha!r}: {exc}", file=sys.stderr)
@@ -726,9 +693,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--owner-commit",
-        metavar="SHA|seal",
-        help="Assert SHA is owner-written; require a bounded ledger seal (ADR-0020); "
-        "'seal' resolves the newest CHANGELOG.md change and requires it to be a seal",
+        metavar="SHA",
+        help="Assert SHA is owner-written; require a bounded ledger seal (ADR-0020)",
     )
     args = parser.parse_args(argv)
 
