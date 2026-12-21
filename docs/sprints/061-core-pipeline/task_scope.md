@@ -54,8 +54,8 @@ These two rows are not plan units: the plan `## Work` section has no row for the
 
 | # | Subject | Operation | Risk | Committer | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| KI-061-02 | `CHANGELOG.md` | commit the existing edit (H-010 entry cites `ee672119`) as `docs(changelog)`; do not edit | low | main session | ⏳ |
-| KI-061-01 | `docs/plans/061_PHASE1_DEBATE.md` | commit the untracked file as `docs(plan)`; do not edit | low | main session | ⏳ |
+| KI-061-02 | `CHANGELOG.md` | commit the existing edit (H-010 entry cites `ee672119`) as `docs(changelog)`; do not edit | low | main session | ✅ 540514e |
+| KI-061-01 | `docs/plans/061_PHASE1_DEBATE.md` | commit the untracked file as `docs(plan)`; do not edit | low | main session | ✅ 445c4dc |
 
 ### Precondition
 
@@ -100,7 +100,7 @@ These two rows are not plan units: the plan `## Work` section has no row for the
 | R-05 | `workflows/deployment_workflow.md` | modify — `pr_flow` with `merge_method: merge`, `get_job_logs`, `ledger_seal` step (1) with `--owner-commit seal`, squash texts (D12, D13, D14) | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ✅ c0d1820 |
 | R-06 | `workflows/close_workflow.md` | modify — squash texts of phases 5.5 and 6 (D12) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ dfdedb4 |
 | R-07 | `workflows/repository_hardening_workflow.md` | modify — phase 8: `enforcement`, `actor_id`, `bypass_mode`, stop rules (D15) | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ✅ 28e76fa |
-| C-05 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — appendix 061 closed, appendices 062 and 063, purge ticket reference | medium | `orchestrator` | sonnet | medium | 3753 | yes | ⏳ |
+| C-05 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — appendix 061 closed, appendices 062 and 063, purge ticket reference | medium | `orchestrator` | sonnet | medium | 3753 | yes | ✅ cab8b3f |
 
 ## Same-file ordering (`jurisdictional_lock`, `no_interference`)
 
