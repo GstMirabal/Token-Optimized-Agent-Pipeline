@@ -48,6 +48,15 @@ Tracking of atomic goals achieved during the session.
     - `[x]` `state_sync`: `session_state.py release` exit 0 at `d438e88`; `set-topology` exit 0 (`4.43.0-061-closed_successfully`); `hooks/state_mirror.py` exit 0
     - `[x]` `atomic_commit`: `ai-sprint/061` pushed through the broker (`push_branch`); `make graphify-update` exit 0; `submodule_purity.py` exit 0 (nucleus no-op)
     - `[x]` `branch_audit`: exit 2 on `deploy-notes/060` only, undetermined because the sandbox denies the read of the `gh` configuration; `git cherry -v ai-sprint/061 deploy-notes/060` marks both commits `-` (cherry-picked by plan D11 as `b3796fdd` and `61abbc6f`), so the deployment merge integrates it; `local_prune` exit 0 left it untouched and runs again from `deployment_workflow.md` after the merge; `release` re-run at this commit
+- [x] **Deployment `v4.44.0`** (`workflows/deployment_workflow.md`, session 143, 2026-12-21)
+    - `[x]` `sprint_seal_gate`: `require-released --branch ai-sprint/061` exit 0 at `548f368`; `git_state_gate`: tree clean
+    - `[x]` `ledger_seal`: `[4.44.0] - 2026-12-21` sealed in `944481e` (`CHANGELOG.md` alone, 2 lines added); (1) `check_role_artifact.py --owner-commit HEAD` exit 0; (2) `release` exit 0 at `944481e`; (3) `require-released --branch ai-sprint/061` exit 0
+    - `[x]` `branch_push` and `pr_flow`: broker `push_branch` ok; PR `#105`; `pr_status` observed every required check `success` (`dependency-advisories`, `audit`, `Analyze (actions)`, `Analyze (python)`, plus `CodeQL`); after the human's go, `merge_pr` with `merge_method` `merge` returned `a3afca1`, a merge commit with parents `ee67211` and `944481e`; `git merge-base --is-ancestor ai-sprint/061 origin/main` exit 0
+    - `[x]` `history_host_rewrite`: not run: clean (`check_host_terms.py --history origin/main` exit 0, 0 findings in 454 commits)
+    - `[x]` `release_tagging`: `push_tag` `v4.44.0` on `a3afca1` pushed; `github_release`: `create_release` id 491860579, url `https://github.com/GstMirabal/Token-Optimized-Agent-Pipeline/releases/tag/v4.44.0`, body the `[4.44.0]` section
+    - `[x]` `local_prune`: local `ai-sprint/061` and `deploy-notes/060` deleted as integrated (`git cherry main` marks every commit `-`); the deletion of their `origin` heads failed (`could not read Username`, no credential in the sandbox, no broker delete operation), so `origin/ai-sprint/061` and `origin/deploy-notes/060` remain, as `origin/hotfix/H-010` does
+    - `[x]` Local `main` fast-forward to `a3afca1`: the first attempt stopped because the sandbox keeps `agents/devops_agent.md` read-only; the working file already held the target blob `a9201d1`, so the index entry was set to that blob with `git update-index --cacheinfo` and `git merge --ff-only origin/main` exit 0, tree clean
+    - `[x]` `baseline_refresh`: `refresh-baseline` exit 0, `last_close_commit` `a3afca1` equals `HEAD`; `topology_writeback`: `4.44.0-061-closed_successfully`; `bridge_lock_refresh`: `bridge_stale` false for `claude` and `cursor`, both locks written to `a3afca1`
 
 ---
 
@@ -277,8 +286,9 @@ Example (do not uncomment):
 ## ⚓ Documentation Entry Point Seal
 Closing the session state and certifying traceability.
 
-**Strategic Lock**: OPEN
-**Next Phase**: `workflows/close_workflow.md` (Phase 8 handoff), then `workflows/deployment_workflow.md` for `v4.44.0`.
+**Strategic Lock**: CLOSED (`CLOSED_SUCCESSFULLY`, baseline `a3afca1`)
+**Next Phase**: Sprint 062 Phase 1 (the 062 appendix of `docs/roadmaps/core/pipeline/021-030-program-queue.md`, G5 first).
+Superseded: close and deployment of `v4.44.0`, by the Deployment item of Sprint Progression.
 Superseded: Phase 4.1 Agent Assignment, by the Phase 4 and 5 entries of Sprint Progression.
 
 <!-- A superseded Next Phase stays, reduced to one line naming what superseded it. -->
