@@ -3,17 +3,17 @@
 **Status**: `DRAFT`
 **Sprint of origin**: #061
 **Last Audit Sprint**: #061
-**Last Audit Date**: 2026-12-17
-**Last Audit Commit SHA**: ea489f6a
+**Last Audit Date**: 2026-12-21
+**Last Audit Commit SHA**: 8bfdfb3d
 
 ---
 
 arc42-lite (`rules/documentation_standard.md §5`) — Reference only. This document states current facts, verifiably; it never argues for them. Any decision behind this module's shape lives in a linked ADR, not here.
 
-Status of the files named below: every file marked **planned** does not exist at the time of this draft; its unit (G-03..G-14, Sprint 061 `IMPLEMENTATION_PLAN.md`) creates it. Measured facts cite `docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md`.
+Status of the files named below: every file exists at Sprint 061 closeout (`git ls-files` lists each); the commit that landed it is named next to it (units G-02..G-16, Sprint 061 `IMPLEMENTATION_PLAN.md`). Measured facts cite `docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md`.
 
 ## 1. Introduction & Goals
-This module gives a host project access to GitHub (read files, pull requests, workflow logs, merge) through the official `github/github-mcp-server` binary, pinned to `v2.3.0` and verified by sha256, installed in `~/.config/agents-github/` and registered per project with `claude mcp add --scope local`. The user chooses one of two modes: `app` (recommended) or `builtin`. Commits reach GitHub with `git push origin`. The neighbouring module `GITHUB_BROKER` (`docs/architecture/GITHUB_BROKER_BLUEPRINT.md`) stays nucleus-only until Sprint 062.
+This module gives a host project access to GitHub (read files, pull requests, workflow logs, merge) through the official `github/github-mcp-server` binary, pinned to `v2.3.0` and verified by sha256, installed in `~/.config/agents-github/` and registered per project with `claude mcp add --scope local`. The user chooses one of two modes: `app` (recommended) or `builtin`. In a host the branch push is a human step: the agent prepares `git push origin <branch>` and the human runs it outside the sandbox (D3). The neighbouring module `GITHUB_BROKER` (`docs/architecture/GITHUB_BROKER_BLUEPRINT.md`) stays nucleus-only until Sprint 062.
 
 ## 2. Context & Scope
 | Aspect | Value |
@@ -33,27 +33,27 @@ The framework creates no App; it offers the link. No mode is a default: `--mode`
 ## 3. Building Block View
 | Aspect | Value |
 | :--- | :--- |
-| **Owns** | `config/github_mcp.json` (planned, G-03); `scripts/install_github_mcp.py` and `tests/test_install_github_mcp.py` (planned, G-04); GitHub-MCP entries of `claude/settings.hooks.json` (G-05); `scripts/check_github_posture.py` and `tests/test_check_github_posture.py` (planned, G-06); `docs/guides/GITHUB_ACCESS_GUIDE.md` (planned, G-13); `~/.config/agents-github/` on the user machine |
+| **Owns** | `config/github_mcp.json` (G-03, `f530f05`); `scripts/install_github_mcp.py` and `tests/test_install_github_mcp.py` (G-04, `cf90dfa`); GitHub-MCP entries of `claude/settings.hooks.json` (G-05, `fc0acef`); `scripts/check_github_posture.py` and `tests/test_check_github_posture.py` (G-06, `42381db`); `docs/guides/GITHUB_ACCESS_GUIDE.md` (G-13, `c947e63`); `~/.config/agents-github/` on the user machine |
 | **Must not touch** | `scripts/github_broker.py` except unit G-14; the host `.claude/settings.json` (written only by `scripts/install.py`, `§3 federation`); `.env` files (`RA-09`); the GitHub App private key (never requested) |
 
 Components:
 
-| Component | Path | Planned unit | Responsibility |
+| Component | Path | Unit and commit | Responsibility |
 | :--- | :--- | :--- | :--- |
-| Config | `config/github_mcp.json` | G-03 | Pinned version, sha256 of the checksums file, tool allowlist `tools`, `--toolsets` argument including `governance` and `actions`, lockdown repositories, install directory, `modes` `app` and `builtin` with their arguments |
-| Installer | `scripts/install_github_mcp.py` | G-04 | Download, sha256 verification, install in `~/.config/agents-github/`, registration with `claude mcp add --scope local` |
-| Template denies | `claude/settings.hooks.json` | G-05 | `denyWrite` and `permissions.deny` `Edit`/`Write` of `~/.config/agents-github`; `permissions.deny` of MCP tools that write files or rulesets |
-| Posture check | `scripts/check_github_posture.py` | G-06 | Read-only check of `main` and tag rules and of `bypass_actors` |
-| Guide | `docs/guides/GITHUB_ACCESS_GUIDE.md` | G-13 | Per-OS human steps; `invoked_by` target of the installer (`RA-16`) |
-| Broker patch | `scripts/github_broker.py` | G-14 | Active because M2 failed: `push_branch` requires every root commit of the tip to be in `root_commits` of the destination |
+| Config | `config/github_mcp.json` | G-03 `f530f05` | Pinned version, sha256 of the checksums file, tool allowlist `tools`, `--toolsets` argument including `governance` and `actions`, lockdown repositories, install directory, `modes` `app` and `builtin` with their arguments |
+| Installer | `scripts/install_github_mcp.py` | G-04 `cf90dfa` | Download, sha256 verification, install in `~/.config/agents-github/`, registration with `claude mcp add --scope local` |
+| Template denies | `claude/settings.hooks.json` | G-05 `fc0acef` | `denyWrite` and `permissions.deny` `Edit`/`Write` of `~/.config/agents-github`; `permissions.deny` of MCP tools that write files or rulesets |
+| Posture check | `scripts/check_github_posture.py` | G-06 `42381db` | Read-only check of `main` and tag rules and of `bypass_actors` |
+| Guide | `docs/guides/GITHUB_ACCESS_GUIDE.md` | G-13 `c947e63` | Per-OS human steps; `invoked_by` target of the installer (`RA-16`) |
+| Broker patch | `scripts/github_broker.py` | G-14 `373c52a` | Active because M2 failed: `push_branch` requires every root commit of the tip to be in `root_commits` of the destination |
 
 Contracts (formal interfaces this module exposes):
 
 | Interface | Type | Defined in |
 | :--- | :--- | :--- |
-| `install_github_mcp.py --mode {app,builtin} [--client-id <id>] [--accept-all-repositories]` | CLI | `scripts/install_github_mcp.py` (planned, G-04) |
-| `check_github_posture.py --rulesets-json <file> \| --rulesets-error <file> [--accepted-risk-adr <path>]` | CLI, exit `0` or `2` | `scripts/check_github_posture.py` (planned, G-06) |
-| `config/github_mcp.json` keys `version`, `checksums_sha256`, `tools`, `toolsets`, `lockdown_repositories`, `install_dir`, `modes` | JSON file | `config/github_mcp.json` (planned, G-03) |
+| `install_github_mcp.py --mode {app,builtin} [--client-id <id>] [--accept-all-repositories]` | CLI | `scripts/install_github_mcp.py` (G-04, `cf90dfa`) |
+| `check_github_posture.py --rulesets-json <file> \| --rulesets-error <file> [--accepted-risk-adr <path>]` | CLI, exit `0` or `2` | `scripts/check_github_posture.py` (G-06, `42381db`) |
+| `config/github_mcp.json` keys `version`, `checksums_sha256`, `tools`, `toolsets`, `lockdown_repositories`, `install_dir`, `modes` | JSON file | `config/github_mcp.json` (G-03, `f530f05`) |
 
 No `docs/contracts/GITHUB_ACCESS_CONTRACT.md` exists; the three interfaces above are defined in their own files.
 
@@ -66,7 +66,7 @@ Data model (summary only):
 ## 4. Runtime View
 Install and registration (human runs the script, `RA-09`):
 
-1. The human creates the App from the pre-filled link (`app`) or skips this step (`builtin`); `docs/guides/GITHUB_ACCESS_GUIDE.md` (planned) lists the steps.
+1. The human creates the App from the pre-filled link (`app`) or skips this step (`builtin`); `docs/guides/GITHUB_ACCESS_GUIDE.md` (G-13, `c947e63`) lists the steps.
 2. `install_github_mcp.py` downloads the archive and the checksums file; it exits `2` if the sha256 differs from `config/github_mcp.json`, without installing.
 3. The script installs the binary in `~/.config/agents-github/`.
 4. The script runs `claude mcp add --scope local github ...` with `--tools`, `--toolsets`, and, in mode `app`, `-e GITHUB_OAUTH_CLIENT_SECRET=<value>` in the argv of the child process.
@@ -74,7 +74,7 @@ Install and registration (human runs the script, `RA-09`):
 
 Push, pull request and merge from a host:
 
-1. Commits go up with `git push origin <branch>` (D3). M2 FAILED in a host sandbox (no credential: `could not read Username`), so unit G-14 is active and the push path is re-measured at acceptance (abort criterion 3).
+1. The branch push is a human step outside the sandbox (D3, `ADR-0038`): the agent prepares `git push origin <branch>` and the human runs it in their terminal, once per pull request. M2 FAILED in a host sandbox (no credential: `could not read Username`), so unit G-14 (`373c52a`) is active in the nucleus broker; the host push path is re-measured at acceptance (abort criterion 3).
 2. Pull request, status and merge go through the MCP server of the project.
 3. A failing job is read with `get_job_logs` (L1 PASS in the nucleus, D14).
 
@@ -98,12 +98,12 @@ Nucleus: the same server is registered with `--lockdown-mode` (D5, D14); the bro
 ## 6. Non-negotiable Constraints
 | Constraint | Verification |
 | :--- | :--- |
-| Binary version pinned and sha256 verified before install | `venv_skillopt/bin/python -m pytest -q tests/test_install_github_mcp.py` exits `0` (planned test, G-04) |
-| Allowlist contains neither `push_files` nor `delete_file` | `python3 -I -c "import json;t=json.load(open('config/github_mcp.json'))['tools'];print('push_files' in t, 'delete_file' in t)"` prints `False False` (after G-03) |
-| No default mode; `--mode` absent exits `2`; `builtin` without `--accept-all-repositories` registers nothing and exits `2` | `tests/test_install_github_mcp.py` (planned, G-04) |
-| Client secret never a script argument; never written to disk by the installer | `tests/test_install_github_mcp.py` (planned, G-04) |
+| Binary version pinned and sha256 verified before install | `venv_skillopt/bin/python -m pytest -q tests/test_install_github_mcp.py` exits `0` (G-04, `cf90dfa`) |
+| Allowlist contains neither `push_files` nor `delete_file` | `python3 -I -c "import json;t=json.load(open('config/github_mcp.json'))['tools'];print('push_files' in t, 'delete_file' in t)"` prints `False False` (G-03, `f530f05`) |
+| No default mode; `--mode` absent exits `2`; `builtin` without `--accept-all-repositories` registers nothing and exits `2` | `tests/test_install_github_mcp.py` (G-04, `cf90dfa`) |
+| Client secret never a script argument; never written to disk by the installer | `tests/test_install_github_mcp.py` (G-04, `cf90dfa`) |
 | Template denies Write and Edit on `~/.config/agents-github/` (G-01 measured both open on template `v4.43.0`; Bash closed) | `rg -n "agents-github" claude/settings.hooks.json` exits `0`; in a host with the new template Write and Edit return a literal rejection (G-05 done criterion; otherwise measured at acceptance) |
-| Posture check exits `2` on a missing `main` or tag rule, non-empty `bypass_actors`, `403` plan error without a valid accepted-risk ADR, or any unparsable or missing input | `venv_skillopt/bin/python -m pytest -q tests/test_check_github_posture.py` exits `0` (planned, G-06) |
+| Posture check exits `2` on a missing `main` or tag rule, non-empty `bypass_actors`, `403` plan error without a valid accepted-risk ADR, or any unparsable or missing input | `venv_skillopt/bin/python -m pytest -q tests/test_check_github_posture.py` exits `0` (G-06, `42381db`) |
 | `delete_branch_on_merge` is not checked by any script (no v2.3.0 tool exposes it) | Human web step in `workflows/repository_hardening_workflow.md` (G-07) |
 
 ### 6.1 Measured vectors (Sprint 061, 2026-12-17)
@@ -120,7 +120,7 @@ Nucleus: the same server is registered with `--lockdown-mode` (D5, D14); the bro
 Secret-read vectors still open or unmeasurable: the client secret travels in the argv of the `claude mcp add` child process, and the server process runs outside the sandbox (`F-055-N1`). Both are recorded; neither is claimed closed.
 
 ## 7. Decisions
-- `docs/decisions/ADR-0038-github-access.md` (planned, G-08): D2-D7 and D14, both modes and why `app` is recommended; amends `ADR-0025` (hosts) and `ADR-0019` D2.
+- `docs/decisions/ADR-0038-github-access.md` (G-08, `0829d43`; G-15, `a5c4131`): D2-D7 and D14, both modes and why `app` is recommended; amends `ADR-0025` (hosts) and `ADR-0019` D2.
 - `docs/decisions/ADR-0025-github-app-broker.md`: the broker this module replaces for hosts.
 - `docs/decisions/ADR-0019-sandbox-regime.md`: sandbox regime and `RA-09` basis.
 
@@ -136,4 +136,4 @@ Secret-read vectors still open or unmeasurable: the client secret travels in the
 | Exposure reduction | A denial that lowers the chance of a leak without claiming a boundary (`RA-19`) |
 
 ---
-*Planned-file index by unit: G-03 `config/github_mcp.json`; G-04 `scripts/install_github_mcp.py`, `tests/test_install_github_mcp.py`; G-05 `claude/settings.hooks.json`; G-06 `scripts/check_github_posture.py`, `tests/test_check_github_posture.py`; G-07 `workflows/repository_hardening_workflow.md`; G-08 `docs/decisions/ADR-0038-github-access.md`; G-09 `agents.md`; G-10 `rules/project_topology.md`; G-11 `agents/devops_agent.md`; G-12 `workflows/deployment_workflow.md`; G-13 `docs/guides/GITHUB_ACCESS_GUIDE.md`; G-14 `scripts/github_broker.py`, `tests/test_github_broker.py`.*
+*File index by unit (all landed): G-03 `config/github_mcp.json`; G-04 `scripts/install_github_mcp.py`, `tests/test_install_github_mcp.py`; G-05 `claude/settings.hooks.json`; G-06 `scripts/check_github_posture.py`, `tests/test_check_github_posture.py`; G-07 `workflows/repository_hardening_workflow.md`; G-08 `docs/decisions/ADR-0038-github-access.md`; G-09 `agents.md`; G-10 `rules/project_topology.md`; G-11 `agents/devops_agent.md`; G-12 `workflows/deployment_workflow.md`; G-13 `docs/guides/GITHUB_ACCESS_GUIDE.md`; G-14 `scripts/github_broker.py`, `tests/test_github_broker.py`.*
