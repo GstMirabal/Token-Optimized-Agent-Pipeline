@@ -108,11 +108,11 @@ Not plan units: same `Subject`/`Committer` headers as the KI rows, so `check_tas
 
 | # | Subject | Operation | Risk | Committer | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Q-01 | `docs/sprints/061-core-pipeline/SPRINT_LOG.md` | transcribe the QA round 1 row and its S0-S2 finding rows (QA61-01, QA61-02, QA61-03); done when `check_gate_log.py` exits 0 | low | main session | ⏳ |
-| Q-02 | `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md` | QA61-01: restate the `check_github_posture.py` Verification row to the delivered flags; positive control `not measurable` with its criterion; done when `audit_plan.py` exits 0 | low | main session | ⏳ |
-| Q-03 | `scripts/map_workflows.py` | QA61-02: `fix(` that reads only phase-step tables as steps, paired test, regenerated `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md`; done when the test fails on the parent, passes at the commit, and `map_workflows.py --check` exits 0 | medium | `implementer_agent` | ⏳ |
-| Q-04 | `scripts/check_github_posture.py` | QA61-03: restate the module docstring to "only active rulesets are evaluated"; done when `ruff` and `make verify` exit 0 | low | main session | ⏳ |
-| Q-05 | `graphify-out/graph.json` (local, not committed) | QA61-05: run `venv_skillopt/bin/python -I scripts/graph_update.py`; done when `graph_query.py impact` exits 0 on `scripts/check_github_posture.py` and `scripts/install_github_mcp.py` | low | main session | ⏳ |
+| QG1-1 | `docs/sprints/061-core-pipeline/SPRINT_LOG.md` | transcribe the QA round 1 row and its S0-S2 finding rows (QA61-01, QA61-02, QA61-03); done when `check_gate_log.py` exits 0 | low | main session | ⏳ |
+| QG1-2 | `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md` | QA61-01: restate the `check_github_posture.py` Verification row to the delivered flags; positive control `not measurable` with its criterion; done when `audit_plan.py` exits 0 | low | main session | ⏳ |
+| QG1-3 | `scripts/map_workflows.py` | QA61-02: `fix(` that reads only phase-step tables as steps, paired test, regenerated `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md`; done when the test fails on the parent, passes at the commit, and `map_workflows.py --check` exits 0 | medium | `implementer_agent` | ⏳ |
+| QG1-4 | `scripts/check_github_posture.py` | QA61-03: restate the module docstring to "only active rulesets are evaluated"; done when `ruff` and `make verify` exit 0 | low | main session | ⏳ |
+| QG1-5 | `graphify-out/graph.json` (local, not committed) | QA61-05: run `venv_skillopt/bin/python -I scripts/graph_update.py`; done when `graph_query.py impact` exits 0 on `scripts/check_github_posture.py` and `scripts/install_github_mcp.py` | low | main session | ⏳ |
 
 ## Same-file ordering (`jurisdictional_lock`, `no_interference`)
 
