@@ -104,6 +104,7 @@ Example (do not uncomment — Phase 7 writes the real rows):
 | Gate | Round | Verdict | Class | Severity | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | QA Agent (Gate 1) | 1 | REJECTED | instructing | S2 | QA61-01, QA61-02 S2 instructing: REJECTED. QA61-03 S2 testifying, QA61-04..QA61-07 S3: RECORD. check_fix_reproduces.py, check_remediation_chain.py, graph_battery.py, ruff, make quality-audit, make verify exit 0. |
+| QA Agent (Gate 1) | 2 | RECORD | testifying | S3 | QA61-01, QA61-02, QA61-03 closed. QA61-08 S3 testifying: RECORD (pipeline_workflow.md Phase 4.3 clauses (a)..(e) listed as steps in WORKFLOWS_STEP_MAP_GUIDE.md, present at base). check_fix_reproduces.py, check_remediation_chain.py, graph_battery.py, ruff, make quality-audit, make verify, map_workflows.py --check, check_gate_log.py exit 0. |
 
 The Notes cell holds at most 400 characters: commands and exits, finding ids,
 counts. Each S0-S2 finding gets one row below, whose `Check` is the command that
@@ -117,6 +118,7 @@ cited finding id with no row.
 | 1 | QA61-01 | S2 | `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md:179` | `python3 scripts/check_github_posture.py --repo <owner/repo> --from <json>` exits 2 on unrecognized arguments |
 | 1 | QA61-02 | S2 | `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md:190` | `sed -n 190,198p docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` shows the Phase 9 tables of `workflows/repository_hardening_workflow.md` as steps |
 | 1 | QA61-03 | S2 | `scripts/check_github_posture.py:9` | `python3 scripts/check_github_posture.py --rulesets-json <json with a disabled third ruleset>` exits 0 against the docstring |
+| 2 | QA61-08 | S3 | `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md:145` | `sed -n 145,149p docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` shows the Phase 4.3 clauses (a)..(e) of `workflows/pipeline_workflow.md` as steps; `grep -c skip-table workflows/pipeline_workflow.md` prints 0 |
 
 ### Remediation notes
 
