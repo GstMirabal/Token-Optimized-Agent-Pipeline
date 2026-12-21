@@ -1,0 +1,9 @@
+{
+  "nodes": 13607,
+  "edges": 23298,
+  "communities": 970,
+  "source": "graphify-out/graph.json",
+  "sprint": 61,
+  "built_at_commit": "f149b3e",
+  "note": "Counts from make graphify-rebuild (AST, no LLM) at HEAD f149b3e, session 143, after Phase 8. Previous snapshot is Sprint 060's (13105/22311/965). scripts/graph_battery.py after the Phase 7 rebuilds: exit 0, 14 cases equal the AST, 0 inverted edges. graph_reconcile.py: 89 tracked files unmapped (65 .json, 11 .txt, 2 .ini, 2 .svg, 2 .md, 2 .html, 1 .toml, Makefile, allowed_signers, .gitattributes, .gitignore)."
+}
