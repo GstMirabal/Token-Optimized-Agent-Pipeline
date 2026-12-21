@@ -100,6 +100,7 @@ Example (do not uncomment — Phase 7 writes the real rows):
   | Tester Agent (Gate 2) | 1 | RECORD   | testifying | S3 | 701 passed, zero regression; N items recorded. |
   | Tester Agent (Gate 2) | 2 | REJECTED | instructing | S1 | escape: new failure in a module round 1 reviewed. |
 | Tester Agent (Gate 2) | 3 | REJECTED | charter | S1 | make verify 0 (2512 passed); pytest 2512 passed; test file 35 passed; fix_reproduces 0 (5 fix, 0 violations); remediation_chain 0 (1 chain). T61-01/T61-03 repros closed, tagged and tagless. T61-05 S1: seal exits 0 on the prior seal when no CHANGELOG.md change follows it or a merged hotfix seal is newest; tagged cases regress vs b0ed711. T61-06 S1, T61-07 S2: deployment_workflow.md:18 text. |
+| Tester Agent (Gate 2) | 4 | RECORD | testifying | S3 | T61-01/03/05/06/07 closed: seal form removed (fe5e328), step (1) back to --owner-commit HEAD (1293608), no living consumer left. make verify 0; suite 2507 passed; role-artifact tests 30 passed; fix_reproduces 0 (6 OK); chain 0 (chains: 1); 14 scratch repos as expected. T61-08 S3: a seal-shaped commit after the seal exits 0. T61-09 S3: KI-060-53 called open is the Vale KI. |
 -->
 
 | Gate | Round | Verdict | Class | Severity | Notes |
