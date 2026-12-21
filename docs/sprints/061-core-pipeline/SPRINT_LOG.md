@@ -28,7 +28,7 @@ Tracking of atomic goals achieved during the session.
 - [x] **Wave 1 — GitHub access** (plan units P-01, P-02, G-01..G-16): every row `✅` in `task_scope.md`
 - [x] **Wave 2 — Green CI and deployment without breakage** (plan units C-01..C-05, R-01..R-07): every row `✅` in `task_scope.md`
 - [x] **Phase 7 — Quality Gate**: QA RECORD S3 at round 2, Tester RECORD S3 at round 4; remediation rows QG1..QG6; D13 retired (human decision 2026-12-21)
-- [ ] **Phase 8 — Sprint Closeout**: `PHASE_REGISTER.md`, `CHANGELOG.md` `[Unreleased]`, blueprints, roadmap, then `workflows/close_workflow.md`
+- [x] **Phase 8 — Sprint Closeout**: `PHASE_REGISTER.md`, `CHANGELOG.md` `[Unreleased]`, blueprints, roadmap, then `workflows/close_workflow.md`
     - `[x]` Artifacts: `PHASE_REGISTER.md` (`cdba4cd`), `CHANGELOG.md` (`dc94502`), blueprints (`9ea7319`, `fab13df`), roadmap (`f149b3e`); `make graphify-rebuild` exit 0
     - `[x]` `noise_purge`: removed the empty `docs/sprints/061-core-pipeline/.claude/.cc-writes`; the root `.claude/worktrees` and `.claude/.cc-writes` are harness-owned and left
     - `[x]` `rules_optimization` skipped: skillopt stack absent (`agents.md` changed in G-09 and R-01; `venv_skillopt/bin/python -c "import scripts.train"` raises `ModuleNotFoundError`)
@@ -45,6 +45,9 @@ Tracking of atomic goals achieved during the session.
     - `[x]` `heuristic_pulse_gate`: human confirmed 2026-12-21 K1, K2, K3 `nucleus` (rows 10-12 of the 062 appendix, `c4ded56`), K4, K5, K6 `discard`; no `host` survivor, `memory_index.json` gets `last_update` and `sprint_id` only
     - `[x]` `memory_wipe`: `memory/telemetry/raw_errors.json` and `proposals.md` deleted (gitignored), `memory/` removed
     - `[x]` `platform_recheck`: `session_probe.py --force-platform` exit 0
+    - `[x]` `state_sync`: `session_state.py release` exit 0 at `d438e88`; `set-topology` exit 0 (`4.43.0-061-closed_successfully`); `hooks/state_mirror.py` exit 0
+    - `[x]` `atomic_commit`: `ai-sprint/061` pushed through the broker (`push_branch`); `make graphify-update` exit 0; `submodule_purity.py` exit 0 (nucleus no-op)
+    - `[x]` `branch_audit`: exit 2 on `deploy-notes/060` only, undetermined because the sandbox denies the read of the `gh` configuration; `git cherry -v ai-sprint/061 deploy-notes/060` marks both commits `-` (cherry-picked by plan D11 as `b3796fdd` and `61abbc6f`), so the deployment merge integrates it; `local_prune` exit 0 left it untouched and runs again from `deployment_workflow.md` after the merge; `release` re-run at this commit
 
 ---
 
