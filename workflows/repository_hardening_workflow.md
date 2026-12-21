@@ -227,6 +227,8 @@ every time**, and state plainly what will be lost.
 
 Runs after Phase 8. Applying a ruleset or `delete_branch_on_merge` needs the `Administration` permission, which the GitHub MCP token does not hold, so steps (1) to (3) are human web steps in the repository settings. Command forms: host `python3 .agents/scripts/check_github_posture.py`, nucleus `python3 scripts/check_github_posture.py`.
 
+<!-- map_workflows:skip-table -->
+
 | Step | Actor | Operation | Done when |
 | :--- | :--- | :--- | :--- |
 | (1) | Human, web | Settings, Rules, Rulesets: create a branch ruleset targeting `main`, enforcement `active`, with the rules `Restrict deletions`, `Require a pull request before merging`, `Require status checks to pass` and `Block force pushes`, and an empty bypass list | The ruleset page lists those four rules and no bypass actor |
@@ -245,6 +247,8 @@ python3 .agents/scripts/check_github_posture.py --rulesets-error $TMPDIR/ruleset
 ```
 
 Exit `2`, with the cause named as the GitHub plan. The host chooses one of three exits; none is forced:
+
+<!-- map_workflows:skip-table -->
 
 | Exit | Host action | Done when |
 | :--- | :--- | :--- |
