@@ -172,10 +172,12 @@ Step (1). Read the rulesets, take `<tags-id>` (the id of the existing tag rulese
 
 ```bash
 gh api "repos/$R/rulesets" --jq '.[] | "\(.id) \(.target) \(.enforcement) \(.name)"'
-gh api "repos/$R/rulesets/<tags-id>" --jq '{name, enforcement, rules: [.rules[].type], bypass_actors}'
+gh api "repos/$R/rulesets/<tags-id>" --jq '{name, enforcement, rules: [.rules[].type], bypass_actors: (.bypass_actors | if . == null then null else map({actor_id, actor_type, bypass_mode}) end)}'
 ```
 
-Expected: `rules` holds `deletion`, `non_fast_forward`, `creation` and `update`; `bypass_actors` is `[]`. When it differs, stop, paste the output and run no further step.
+`bypass_actors` is not returned without a token that can read it. The alternative to `gh api` for this read, and for the reads of step (4), is the MCP tool `repository_ruleset_read` (toolset `governance`) with method `get` (Phase 9, step (5)); the fields to compare are the same.
+
+Expected: `enforcement` is `active`; `rules` holds `deletion`, `non_fast_forward`, `creation` and `update`; `bypass_actors` is `[]`. A `bypass_actors` of `null` is a token that cannot read the field, not an empty list, and differs from Expected. When it differs, stop, paste the output and run no further step.
 
 `<app-id>` is the `app_id` of `~/.config/agents-broker/config.json` (guide 3.4), read by the human.
 
@@ -197,13 +199,20 @@ gh api -X PUT "repos/$R/rulesets/<tags-id>" --input - <<'JSON'
 JSON
 ```
 
+When GitHub refuses (3), paste the error and stop the deployment. `version-tags-create` from step (2) stays in place and the old ruleset keeps `creation`, so the `creation` rule on `refs/tags/v*` still holds; run no tag push.
+
 Step (4). Read `<tags-id>` and `<create-id>`, each as `<id>`, and compare with the expected state. This is a read of the configuration, not a test that GitHub refuses moving or deleting a tag:
 
 ```bash
-gh api "repos/$R/rulesets/<id>" --jq '{name, enforcement, rules: [.rules[].type], bypass_actors}'
+gh api "repos/$R/rulesets/<id>" --jq '{name, enforcement, rules: [.rules[].type], bypass_actors: (.bypass_actors | if . == null then null else map({actor_id, actor_type, bypass_mode}) end)}'
 ```
 
-Expected: `<tags-id>` shows `deletion`, `non_fast_forward`, `update` and `bypass_actors` `[]`; `version-tags-create` shows `creation` and a single `Integration` actor.
+Expected:
+
+- `<tags-id>`: `enforcement` `active`; `rules` `deletion`, `non_fast_forward`, `update`; `bypass_actors` `[]`.
+- `version-tags-create`: `enforcement` `active`; `rules` `creation`; `bypass_actors` exactly one actor with `actor_type` `Integration`, `actor_id` equal to `<app-id>` and `bypass_mode` `always`.
+
+When any field of the read differs from Expected (a `bypass_actors` of `null` differs from `[]`), paste the output and stop the deployment; run no tag push.
 
 ## Phase 7 — On rewriting history
 
