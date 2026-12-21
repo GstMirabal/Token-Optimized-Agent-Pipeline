@@ -6,7 +6,8 @@ Read-only and file-only: it makes no network call, uses no token and never runs
 the GitHub MCP tool `repository_ruleset_read` (method `get`, toolset
 `governance`), one ruleset object or a list of them.
 
-Checks over the saved rulesets (every ruleset must have `enforcement` active):
+Checks over the saved rulesets (the `main` and tag checks count only rulesets
+whose `enforcement` is `active`; a disabled ruleset is ignored by them):
   - a branch ruleset targeting `main` (or the default branch) with the rules
     `pull_request`, `required_status_checks`, `non_fast_forward` and `deletion`;
   - a tag ruleset with at least one rule;
