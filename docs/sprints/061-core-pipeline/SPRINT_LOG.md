@@ -162,6 +162,17 @@ Example (do not uncomment):
 | Tester Agent (Gate 2) | 1 | `make quality-audit` | 0 |
 | Tester Agent (Gate 2) | 1 | `python3 scripts/map_workflows.py --check` | 0 |
 | Tester Agent (Gate 2) | 1 | `python3 scripts/verify_references.py` | 0 |
+| Tester Agent (Gate 2) | 2 | `make verify` | 0 |
+| Tester Agent (Gate 2) | 2 | `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` (with `FILTER_REPO_BIN`) | 0 |
+| Tester Agent (Gate 2) | 2 | `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider tests/test_check_role_artifact.py` | 0 |
+| Tester Agent (Gate 2) | 2 | `python3 scripts/check_role_artifact.py --owner-commit seal` | 2 |
+| Tester Agent (Gate 2) | 2 | `python3 scripts/check_fix_reproduces.py --range ee672119..HEAD` | 0 |
+| Tester Agent (Gate 2) | 2 | `python3 scripts/check_remediation_chain.py --range ee672119..HEAD` | 0 |
+| Tester Agent (Gate 2) | 2 | `venv_skillopt/bin/ruff check .` | 0 |
+| Tester Agent (Gate 2) | 2 | `make quality-audit` | 0 |
+| Tester Agent (Gate 2) | 2 | `python3 scripts/map_workflows.py --check` | 0 |
+| Tester Agent (Gate 2) | 2 | `python3 scripts/verify_references.py` | 0 |
+| Tester Agent (Gate 2) | 2 | `python3 scripts/graph_battery.py` | 0 |
 
 ---
 
