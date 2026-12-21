@@ -40,7 +40,7 @@ Correction of `6ef69a1`, which wrote the request as unsent: `docs/plans/061_PHAS
 | Opened | 2026-12-15, by the human, for the H-010 incident (`docs/hotfixes/H-010-broker.md` section 1) |
 | Asked in the ticket | garbage collection of the unreferenced commits pushed by H-010 (deleted branch `ai-sprint/<n>`, tip `13618c40894cd853a61a26830f372f74d2670b6b` and its unreachable ancestors) and of their cached views; removal of the push event from the public events feed |
 | Not asked in the ticket | the Sprint 060 history rewrite: the `refs/pull/*` of pull requests #1 to #101, which still reference the pre-rewrite commits, and the unreachable pre-rewrite objects and their cached views |
-| Additional reply for the missing points | text below; sent: pending the human's confirmation |
+| Additional reply for the missing points | text below; sent by the human in ticket `#5156914` on 2026-12-21 (human confirmation in chat) |
 | Purge effective | Not measured: recorded as not measurable unless GitHub's reply states it |
 
 Reply text for the missing points:
