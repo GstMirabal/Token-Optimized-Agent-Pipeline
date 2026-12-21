@@ -34,7 +34,8 @@ Regenerate: `make model-ledger`.
 | 57 | mapped | sonnet | medium | 116 | 7 | 1 | REJECTED:charter, RECORD:testifying, APPROVED |
 | 58 | mapped | sonnet | medium | 48 | 6 | 1 | REJECTED:instructing, REJECTED:charter, RECORD:testifying |
 | 59 | mapped | sonnet | high, low, medium | 239 | 34 | 9 | REJECTED:instructing, RECORD:testifying, REJECTED:charter, APPROVED |
-| 60 | mapped | sonnet | medium | 240 | 5 | 4 | REJECTED:instructing, APPROVED, REJECTED:charter, RECORD:testifying |
+| 60 | mapped | sonnet | medium | 263 | 12 | 10 | REJECTED:instructing, APPROVED, REJECTED:charter, RECORD:testifying |
+| 61 | mapped | sonnet | medium | 30 | 2 | 4 | REJECTED:instructing, RECORD:testifying, REJECTED:charter |
 
 ## Omitted
 
