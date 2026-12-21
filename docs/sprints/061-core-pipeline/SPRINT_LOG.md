@@ -29,6 +29,19 @@ Tracking of atomic goals achieved during the session.
 - [x] **Wave 2 — Green CI and deployment without breakage** (plan units C-01..C-05, R-01..R-07): every row `✅` in `task_scope.md`
 - [x] **Phase 7 — Quality Gate**: QA RECORD S3 at round 2, Tester RECORD S3 at round 4; remediation rows QG1..QG6; D13 retired (human decision 2026-12-21)
 - [ ] **Phase 8 — Sprint Closeout**: `PHASE_REGISTER.md`, `CHANGELOG.md` `[Unreleased]`, blueprints, roadmap, then `workflows/close_workflow.md`
+    - `[x]` Artifacts: `PHASE_REGISTER.md` (`cdba4cd`), `CHANGELOG.md` (`dc94502`), blueprints (`9ea7319`, `fab13df`), roadmap (`f149b3e`); `make graphify-rebuild` exit 0
+    - `[x]` `noise_purge`: removed the empty `docs/sprints/061-core-pipeline/.claude/.cc-writes`; the root `.claude/worktrees` and `.claude/.cc-writes` are harness-owned and left
+    - `[x]` `rules_optimization` skipped: skillopt stack absent (`agents.md` changed in G-09 and R-01; `venv_skillopt/bin/python -c "import scripts.train"` raises `ModuleNotFoundError`)
+    - `[x]` `docs_freshness_gate`: `graph_stats.json` 13607/23298/970 at `f149b3e`; `make docs-freshness-check SPRINT_ID=061` exit 0 (WARN: no `graph_stats.json` for 024, 025, 051; `code_containers` not declared)
+    - `[x]` `model_ledger_regen`: `make model-ledger` exit 0, `docs/audits/MODEL_LEDGER.md` changed
+    - `[x]` `readme_counts`: `check_readme_counts.py` exit 0
+    - `[x]` `repo_docs_check`: `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `NOTICE.md` exist; none mentions squash, rebase or the broker, so the sprint left none stale; `github-mcp-server` is downloaded at install, not vendored
+    - `[x]` `host_term_scan`: `check_host_terms.py` exit 0 — ok (0 findings in 955 files, 2 terms derived)
+    - `[x]` `prompt_count_advisory`: `prompt_count.py --session 9345ec08-b966-46b1-9ff1-61960b0ef99e --json` exit 0 (633 decisions by config, 0 approved once, 6 tool uses without decision)
+    - `[x]` `double_gate_evidence`: the five required sprint artifacts exist; QA and Tester verdicts declared; `check_task_scope.py` and `check_gate_log.py` exit 0
+    - `[x]` `plan_closure_gate`: `check_plan_closure.py` exit 0
+    - `[x]` `unit_cost_compare` (advisory): `unit_cost.py --sprint-dir docs/sprints/061-core-pipeline` exit 1 with a traceback (`ValueError: max() iterable argument is empty`, `scripts/unit_cost.py:321`); the sprint is unmeasured
+    - `[x]` `graph_usage_check`: `check_graph_usage.py --current-sprint` exit 2, 22 transcript lines (text search before the first graph query), last line `guard: not registered`, so recorded and not blocking; the lines are in the close transcript of session 143
 
 ---
 
