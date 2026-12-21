@@ -25,8 +25,10 @@ Tracking of atomic goals achieved during the session.
     - `[x]` This log committed: `76cd15f4`
 - [x] **Phase 4 — Assignment and rule audit**: `agent_assignment.md` (`9bf59f27`), `skill_assignment.md` (`c4691543`), `task_scope.md` (`a790c75e`); round loop closed at round 3 (`3c4ef33e`), highest open S3
 - [x] **Phase 5 — Approval Gate**: human approval 2026-12-16 (`be9968f6`, plan block `3f3307c0`)
-- [ ] **Wave 1 — GitHub access** (plan units P-01, P-02, G-01..G-14)
-- [ ] **Wave 2 — Green CI and deployment without breakage** (plan units C-01..C-05, R-01..R-07)
+- [x] **Wave 1 — GitHub access** (plan units P-01, P-02, G-01..G-16): every row `✅` in `task_scope.md`
+- [x] **Wave 2 — Green CI and deployment without breakage** (plan units C-01..C-05, R-01..R-07): every row `✅` in `task_scope.md`
+- [x] **Phase 7 — Quality Gate**: QA RECORD S3 at round 2, Tester RECORD S3 at round 4; remediation rows QG1..QG6; D13 retired (human decision 2026-12-21)
+- [ ] **Phase 8 — Sprint Closeout**: `PHASE_REGISTER.md`, `CHANGELOG.md` `[Unreleased]`, blueprints, roadmap, then `workflows/close_workflow.md`
 
 ---
 
@@ -211,6 +213,9 @@ Example (do not uncomment):
 
 | Criterion | Command | Exit | Observation |
 | :--- | :--- | :--- | :--- |
+| 1 | `rg -n "^\| M1 \| PASS" docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` | 0 | Line 144: M1 PASS in G-01 (`0e7842f`); the App token gets 404 on a private repository without the App and no enumerated vector returns the client secret; criterion not activated, the `app` mode stays in 061. |
+| 2 | `rg -n "^\| Abort criterion 2 \| Not applied" docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md` | 0 | Line 87: Write and Edit were open on the `v4.43.0` template and are closed by G-05 (`fc0acef`); criterion not applied by human decision 2026-12-17 (re-plan 3). |
+| 3 | `git tag -l v4.44.0` | 0 | No output: `v4.44.0` does not exist at close, so host acceptance (human push, PR and merge, literal Write/Edit refusal on `~/.config/agents-github/`) is not measurable at close; it is measured in a host after deployment, and a failure opens an `RA-03` hotfix. |
 
 ---
 
@@ -233,6 +238,20 @@ Example (do not uncomment):
 
 | Section | Row | Check | Result |
 | :--- | :--- | :--- | :--- |
+| Tests | 1 | `pytest tests/test_install_github_mcp.py` | 15 passed, exit 0 (exit 4 at base). |
+| Tests | 2 | `pytest tests/test_check_github_posture.py` | 15 passed, exit 0 (exit 4 at base). |
+| Tests | 3 | `check_dependency_advisories.py --check` | `[OK] 118 pins, no unaccepted advisory`, exit 0 (exit 2 at base). |
+| Tests | 4 | `detect_new_models.py --check` | exit 0; `make verify` exit 0, 2507 passed. |
+| Tests | 5 | SHAs cited in `[4.43.0]` resolve | Not fixed: 225 cited, 223 unresolved (the Sprint 060 history rewrite). R-02 check 3 (`8b95f42`) covers `[Unreleased]` and `[4.44.0]` only; `check_changelog_tags.py` exit 0, 50 cited SHAs resolved. |
+| Tests | 6 | `check_role_artifact.py --owner-commit HEAD` with commits after the seal | Exit 1 by design after D13 was retired in Phase 7 (human decision 2026-12-21, `fe5e328`); `ledger_seal` step (1) runs at the seal commit; `test_owner_commit_head_at_and_after_seal` passes. |
+| Tests | 7 | `pytest tests/test_github_broker.py` | 114 passed, exit 0 (103 at base, no regression). |
+| Tests | 8 | `pytest tests/test_check_dependency_advisories.py` | 56 passed, exit 0 (31 at base, no regression). |
+| Verification | 1 | `make verify` | exit 0, 2507 passed. |
+| Verification | 2 | `check_dependency_advisories.py --check` | exit 0. |
+| Verification | 3 | `check_dependency_advisories.py --check --root <closure without webui>` | `[OK] 64 pins, no unaccepted advisory`, exit 0 (root holding only `requirements-skillopt.txt`). |
+| Verification | 4 | `check_github_posture.py --rulesets-json <saved JSON>` | Not runnable at close: needs the human G-07 web steps and a saved `repository_ruleset_read` response; positive control measured 2026-12-21 (no `required_status_checks` rule, exit 2). |
+| Verification | 5 | `rg -n "broker" agents.md` | No output, exit 1. |
+| Verification | 6 | `audit_plan.py IMPLEMENTATION_PLAN.md` | exit 0. |
 
 ---
 
@@ -240,7 +259,8 @@ Example (do not uncomment):
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: OPEN
-**Next Phase**: Phase 4.1 Agent Assignment (`agent_assignment.md` from `docs/standards/templates/AGENT_ASSIGNMENT_TEMPLATE.md`), then 4.2 and 4.3, then the Phase 5 Approval Gate.
+**Next Phase**: `workflows/close_workflow.md` (Phase 8 handoff), then `workflows/deployment_workflow.md` for `v4.44.0`.
+Superseded: Phase 4.1 Agent Assignment, by the Phase 4 and 5 entries of Sprint Progression.
 
 <!-- A superseded Next Phase stays, reduced to one line naming what superseded it. -->
 
