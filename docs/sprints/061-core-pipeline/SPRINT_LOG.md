@@ -150,6 +150,16 @@ Example (do not uncomment):
 | QA Agent (Gate 1) | 1 | `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md` | 0 |
 | QA Agent (Gate 1) | 1 | `python3 scripts/graph_query.py impact scripts/check_github_posture.py` | 0 |
 | QA Agent (Gate 1) | 1 | `python3 scripts/graph_query.py impact scripts/install_github_mcp.py` | 0 |
+| Tester Agent (Gate 2) | 1 | `make verify` | 0 |
+| Tester Agent (Gate 2) | 1 | `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` (with `FILTER_REPO_BIN`) | 0 |
+| Tester Agent (Gate 2) | 1 | `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider tests/test_check_role_artifact.py` | 0 |
+| Tester Agent (Gate 2) | 1 | `python3 scripts/check_role_artifact.py --owner-commit seal` | 2 |
+| Tester Agent (Gate 2) | 1 | `python3 scripts/check_fix_reproduces.py --range ee672119..HEAD` | 0 |
+| Tester Agent (Gate 2) | 1 | `python3 scripts/check_remediation_chain.py --range ee672119..HEAD` | 0 |
+| Tester Agent (Gate 2) | 1 | `venv_skillopt/bin/ruff check .` | 0 |
+| Tester Agent (Gate 2) | 1 | `make quality-audit` | 0 |
+| Tester Agent (Gate 2) | 1 | `python3 scripts/map_workflows.py --check` | 0 |
+| Tester Agent (Gate 2) | 1 | `python3 scripts/verify_references.py` | 0 |
 
 ---
 
