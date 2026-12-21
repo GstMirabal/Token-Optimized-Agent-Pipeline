@@ -122,6 +122,9 @@ Not plan units: same `Subject`/`Committer` headers as the KI rows, so `check_tas
 | QG5-2 | `workflows/deployment_workflow.md` | T61-06, T61-07: restate step (1) of `ledger_seal` to `--owner-commit HEAD` run at the seal commit, a commit after the seal failing closed to the writer (`ADR-0020`); done when `map_workflows.py --check` and `verify_references.py` exit 0 | medium | main session | ✅ 1293608 |
 | QG5-3 | `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md` | mark D13 retired (human decision 2026-12-21, T61-05) and remove the `--owner-commit seal` mechanism row; done when `audit_plan.py` exits 0 | low | main session | ✅ 10fa51e |
 | QG5-4 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | row 10 of the 061 appendix: record D13 retired in Phase 7 with the QG5-1 commit; done when `check_absolute_paths.py` and `make verify` exit 0 | low | main session | ✅ 52503fd |
+| QG6-1 | `workflows/deployment_workflow.md` | T61-08 S3 (Tester round 4, human decision 2026-12-21 under clause (b): applied without another round): narrow the step (1) sentence to "a later commit that is not a ledger seal within the owner_writes bound makes the step exit non-zero"; done when `map_workflows.py --check` and `verify_references.py` exit 0 | low | main session | ⏳ |
+| QG6-2 | `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md` | T61-09 S3 (same decision): remove the `KI-060-53` citation from the D13 row (KI-060-53 is the Sprint 060 Vale pin); done when `audit_plan.py` exits 0 | low | main session | ⏳ |
+| QG6-3 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | T61-09 S3 (same decision): remove the `KI-060-53` citations from row 10 of the 061 appendix (lines 1868 and 1890); done when `grep -c KI-060-53` on the file prints 0 and `check_absolute_paths.py` exits 0 | low | main session | ⏳ |
 
 ## Same-file ordering (`jurisdictional_lock`, `no_interference`)
 
