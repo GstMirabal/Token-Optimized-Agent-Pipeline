@@ -29,6 +29,8 @@ Master operational protocol ensuring rigid task delegation, automated Double-Gat
 
 The audit of a plan or re-plan by `rule_validator` repeats in rounds until clause (b) or clause (c) ends it. Severities `S0`-`S3` are those of `rules/qa_and_testing.md` section 4 (Severity scale).
 
+<!-- map_workflows:skip-table -->
+
 | Clause | Rule | Done-criterion |
 | :--- | :--- | :--- |
 | (a) Round scope | Round 1 audits the plan diff. Round N+1 audits the diff of the fixes of round N plus the rows that entered the plan after round N, and nothing else. | The round record names the diff it audited, measured with `git diff` (clause (e)). |
