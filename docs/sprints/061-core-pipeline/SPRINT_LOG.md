@@ -32,24 +32,27 @@ Tracking of atomic goals achieved during the session.
 
 ## 📨 GitHub Support purge request (row 15 of the 061 appendix)
 
-Sprint 060 `history_host_rewrite` step (e) left the request unsent (`docs/sprints/060-core-pipeline/HISTORY_REWRITE_MEASUREMENT.md` section 6 row 2). The human chose on 2026-12-21 that the agent writes the text here, the human sends it to GitHub Support, and this log records the date and the ticket reference. `<owner>/<repository>` stands for the nucleus repository; no host name appears in the text (`RA-15`).
-
-Request text:
-
-> Subject: Purge cached views and pull request refs after a history rewrite in `<owner>/<repository>`
->
-> On 2026-12-14 and 2026-12-15 we rewrote the history of the public repository `<owner>/<repository>` with `git filter-repo` to remove sensitive text from old commits, and force-pushed the rewritten `main` and tags. The pre-rewrite commits are no longer reachable from any branch or tag. Please:
->
-> 1. Run a garbage collection on the repository so that the unreachable pre-rewrite objects are no longer served, including through cached commit, file and compare views.
-> 2. Remove the `refs/pull/*` references of pull requests #1 to #101, which still point to pre-rewrite commits.
->
-> Please confirm in your reply when both are done.
+Correction of `6ef69a1`, which wrote the request as unsent: `docs/plans/061_PHASE1_DEBATE.md` H4 already recorded that the human had opened a request. On 2026-12-21 the human pasted that ticket's text in chat; this table records what it asks, with `<owner>/<repository>` for the nucleus repository and no host name (`RA-15`).
 
 | Field | Value |
 | :--- | :--- |
-| Sent | pending: the human sends it |
-| Ticket reference | pending |
+| Ticket reference | `#5156914` (GitHub Support), given by the human on 2026-12-21 |
+| Opened | 2026-12-15, by the human, for the H-010 incident (`docs/hotfixes/H-010-broker.md` section 1) |
+| Asked in the ticket | garbage collection of the unreferenced commits pushed by H-010 (deleted branch `ai-sprint/<n>`, tip `13618c40894cd853a61a26830f372f74d2670b6b` and its unreachable ancestors) and of their cached views; removal of the push event from the public events feed |
+| Not asked in the ticket | the Sprint 060 history rewrite: the `refs/pull/*` of pull requests #1 to #101, which still reference the pre-rewrite commits, and the unreachable pre-rewrite objects and their cached views |
+| Additional reply for the missing points | text below; sent: pending the human's confirmation |
 | Purge effective | Not measured: recorded as not measurable unless GitHub's reply states it |
+
+Reply text for the missing points:
+
+> Separately from the incident above, on 2026-12-14 and 2026-12-15 we rewrote the history of this repository with git filter-repo to remove sensitive text from old commits, and force-pushed the rewritten main and tags. The pre-rewrite commits are no longer reachable from any branch or tag, but they are still referenced by the refs/pull/* of pull requests #1 to #101.
+>
+> Please, in the same garbage collection:
+>
+> 1. Remove the refs/pull/* references of pull requests #1 to #101, which still point to pre-rewrite commits.
+> 2. Purge the unreachable pre-rewrite objects and any cached commit, file and compare views of them.
+>
+> Please confirm in your reply when this is done, together with the original request.
 
 ---
 
