@@ -30,6 +30,29 @@ Tracking of atomic goals achieved during the session.
 
 ---
 
+## 📨 GitHub Support purge request (row 15 of the 061 appendix)
+
+Sprint 060 `history_host_rewrite` step (e) left the request unsent (`docs/sprints/060-core-pipeline/HISTORY_REWRITE_MEASUREMENT.md` section 6 row 2). The human chose on 2026-12-21 that the agent writes the text here, the human sends it to GitHub Support, and this log records the date and the ticket reference. `<owner>/<repository>` stands for the nucleus repository; no host name appears in the text (`RA-15`).
+
+Request text:
+
+> Subject: Purge cached views and pull request refs after a history rewrite in `<owner>/<repository>`
+>
+> On 2026-12-14 and 2026-12-15 we rewrote the history of the public repository `<owner>/<repository>` with `git filter-repo` to remove sensitive text from old commits, and force-pushed the rewritten `main` and tags. The pre-rewrite commits are no longer reachable from any branch or tag. Please:
+>
+> 1. Run a garbage collection on the repository so that the unreachable pre-rewrite objects are no longer served, including through cached commit, file and compare views.
+> 2. Remove the `refs/pull/*` references of pull requests #1 to #101, which still point to pre-rewrite commits.
+>
+> Please confirm in your reply when both are done.
+
+| Field | Value |
+| :--- | :--- |
+| Sent | pending: the human sends it |
+| Ticket reference | pending |
+| Purge effective | Not measured: recorded as not measurable unless GitHub's reply states it |
+
+---
+
 ## 🧠 Rule Amendments & Heuristic Harvest
 Extraction of knowledge for the **Memory Purge Protocol**.
 
