@@ -1850,9 +1850,9 @@ thing a budget attacks and the last thing that helps.
 
 ---
 
-## Appendix — Sprint 061, proposed
+## Appendix — Sprint 061, units landed, deployment pending
 
-Items routed out of Sprint 060 with a human decision each. Order of the rows is the order of work.
+Items routed out of Sprint 060 with a human decision each. Order of the rows is the order of work. The table below is the proposal as written at Sprint 060 closeout; the table "Measured state at the close of Sprint 061" after it records the state of each row.
 
 | # | Item | Decision |
 | :--- | :--- | :--- |
@@ -1871,6 +1871,65 @@ Items routed out of Sprint 060 with a human decision each. Order of the rows is 
 | 13 | Commit citations by short SHA break at the squash merge: `CHANGELOG.md` entries, ADRs and sprint records name the sprint-branch commit, which the `merge_pr` squash leaves out of `main`; measured at the Sprint 060 deployment (2026-12-15, QA Gate 1 round 12 QA12-01, S2): `git cat-file -e` fails for 223 of 225 SHAs of `[4.43.0]`, 157 of 157 of `[4.42.0]`, 104 of 105 of `[4.41.0]` and 163 of 163 of `[4.40.0]`, and `ADR-0037` line 46 cites Z-25 `6ef6a33`, reachable only as the PR `#101` squash `96f7581`; `check_changelog_tags.py` and `check_sprint_refs.py` exit `0` on them. Same round: the tag protection steps of `workflows/repository_hardening_workflow.md` phase 8 (`ADR-0037`, Z-29) check no `enforcement` value in steps (1) and (4) (QA12-02, S3) and have no stop rule for a refused step (3) or a differing step (4) read (QA12-03, S3) ; Tester Gate 2 round 10 confirms QA12-01 (T10-01, S2) and finds that step (4) compares neither `actor_id` with `<app-id>` nor `bypass_mode` with `always` (T10-02, S3) | Sprint 061 scope: choose the citation method (a merge that keeps the sprint commits, citations to the squash commit, or a translation at merge like the `history_host_rewrite` commit map) and make `check_changelog_tags.py` or `check_sprint_refs.py` fail on an unresolvable SHA, with a test; add the `enforcement`, `actor_id` and `bypass_mode` checks and the two stop rules to the phase 8 tag steps (human decision 2026-12-15, session 136) |
 | 14 | `scripts/github_broker.py` `push_tag` creates the annotated tag in the local repository before the push and keeps it when the push is refused, so the next `push_tag` of the same name fails with `fatal: tag 'vX.Y.Z' already exists`; measured at the Sprint 060 deployment (2026-12-15, KI-060-56): the tag object `ce477c2` of the refused push of `v4.43.0` (target `624bcc0`, never on GitHub) blocked the call at `7eed553` until the agent ran `git tag -d v4.43.0` with the human's OK. Same deployment: the broker has no branch-delete operation, so `local_prune` could not delete `origin/ai-sprint/060` and the human deleted it | Sprint 061 scope: `push_tag` deletes the local tag when the push fails, with a test of a refused push followed by a successful one; evaluate a branch-delete operation for merged `ai-sprint/*` and `hotfix/*` heads (human decision 2026-12-15, session 136) |
 | 15 | `workflows/deployment_workflow.md` `history_host_rewrite` step (e) GitHub Support purge request (cached views of the unreachable pre-rewrite objects and the `refs/pull/*` of pull requests `#1` to `#101`) is not sent: at the Sprint 060 deployment (2026-12-15) the agent wrote the request text in chat and `docs/sprints/060-core-pipeline/HISTORY_REWRITE_MEASUREMENT.md` (D-15, `ace9ae1`) records it as pending, as the human says; the effective purge is in its `Not measured` rows | Sprint 061 unit (human decision 2026-12-15, session 136): the agent writes the request text without host names into the sprint, the human sends it and gives the ticket reference, and the sprint log records the date and reference; done when the human confirms the send; whether GitHub purged is recorded as not measurable unless GitHub's reply states it |
+
+### Measured state at the close of Sprint 061
+
+Source: Work tables of `docs/sprints/061-core-pipeline/task_scope.md` (units R-01..R-07, C-01..C-04, G-01..G-16 with their commit SHAs) and the `## Out of scope` table of `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`. Deployment of `v4.44.0` has not happened: the state of every row is the state of branch `ai-sprint/061`, not of `main`. Unit C-05 (this file) is the last unit of the sprint.
+
+| # | State | Closed by (measured) |
+| :--- | :--- | :--- |
+| 1 | Moved to 062 | `IMPLEMENTATION_PLAN.md` Out of scope, row "Análisis de formato de artefactos" (reordered by D1); no 061 unit touches it |
+| 2 | Moved to 062 | Out of scope, row "Fila 2"; no 061 unit touches it |
+| 3 | Moved to 062 | Out of scope, row "Fila 3", with U1-U7; no 061 unit touches it |
+| 4 | Moved to 063 | Out of scope, row "Filas 4-6"; no 061 unit touches it |
+| 5 | Moved to 063 | Same Out of scope row as row 4 |
+| 6 | Moved to 063 | Same Out of scope row as row 4 |
+| 7 | Landed on the sprint branch | C-01 `641bcf0` (`skillopt[claude]` without `webui`, closure and hashes regenerated, D8); C-02 `044872f` and C-03 `c47f17b` (`config/advisory_exceptions.json` and its check, D9). The reinstall of `venv_skillopt` named in the row is not measured here: `skillopt` is not installed in `venv_skillopt` (D8) |
+| 8 | Moved to 063 | Out of scope, row "Fila 8"; no 061 unit touches it |
+| 9 | Landed on the sprint branch, no new broker operation | D14: the official MCP server carries `get_job_logs` (G-03 `f530f05` allowlist and toolsets; L1 measured in G-01 `0e7842f`); R-05 `c0d1820` adds the `get_job_logs` read to `pr_flow` in `workflows/deployment_workflow.md`. The `Actions: read` App permission as an `ADR-0025` amendment is not a 061 unit: the row's broker-operation route was replaced by D14 |
+| 10 | Landed on the sprint branch | D13: R-03 `0f442d7` (`check_role_artifact.py --owner-commit seal`, test, `fix(` commit); R-05 `c0d1820` (`ledger_seal` step (1) with `--owner-commit seal`) |
+| 11 | Moved to 062 | Out of scope, row "Filas 11 y 12": human route documented with the broker retirement; no 061 unit touches `scripts/sync_agents_pin.py` or the 14-command step |
+| 12 | Moved to 062 | Same Out of scope row as row 11; no 061 unit touches the `history_host_rewrite` (b1) command or `ADR-0036` |
+| 13 | Landed on the sprint branch | D12: citation method decided as a merge commit instead of a squash (R-01 `47bf711`, `cfbbef1`: `RA-08` prohibits only squash in the merge); R-02 `8b95f42` (`check_changelog_tags.py` check 3, test, `fix(` commit); R-04 `6fe152a` (branch integrated by merge commit in `audit` and `prune`); R-05 `c0d1820` and R-06 `dfdedb4` (squash texts of `deployment_workflow.md` and `close_workflow.md`). Phase 8 tag steps: R-07 `28e76fa` (D15: `enforcement`, `actor_id`, `bypass_mode`, two stop rules). Squash texts of four other files remain: see the Sprint 062 appendix |
+| 14 | Moved to 062, no code in 061 | Out of scope, row "Fila 14": `push_tag` retirement goes with the broker retirement; branch deletion is covered by `delete_branch_on_merge` (G-07 `50ccd7d`), a human step in the web with no automatic check (D6). Whether the setting is on is not measured |
+| 15 | Ticket referenced; purge effect not measured | GitHub Support ticket `#5156914`, opened by the human on 2026-12-15 for H-010 (it asks the garbage collection of the unreferenced H-010 commits and of their cached views, not the `refs/pull/*` of pull requests #1 to #101 nor the pre-rewrite objects of Sprint 060). The human sent a reply with those two points in the same ticket on 2026-12-21 (`SPRINT_LOG.md` section "GitHub Support purge request"). Whether GitHub purged: not measured, not measurable unless GitHub's reply states it |
+
+Remote branch `hotfix/H-010`: still present at `e3768f4` (measured by the human on 2026-12-20, `docs/hotfixes/H-010-broker.md`, C-04 `eec5c0d`). Its deletion is a human step that has not been done.
+
+---
+
+## Appendix — Sprint 062, proposed
+
+Items routed out of Sprint 061 by decision D1 (human decision 2026-12-15) and by the `## Out of scope` table of `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`. Order of the rows is the order of work. No unit of Sprint 062 has started: the state of every row is "not started".
+
+| # | Item | Origin | State |
+| :--- | :--- | :--- | :--- |
+| 1 | G5: signed release from GitHub Actions and retirement of the broker (`scripts/github_broker.py`). First unit of the sprint | D1, D7, Out of scope row 1 | Not started |
+| 2 | Update-policy ADR U1-U7, including the version update of the MCP binary pinned in `config/github_mcp.json` | Out of scope row 2; `docs/plans/061_PHASE1_DEBATE.md` | Not started; after row 1 |
+| 3 | Artifact format analysis: which format is right for each artifact type (Markdown, JSON, HTML or other), measured and decided | Appendix 061 row 1 (human decision 2026-11-21), reordered by D1 | Not started |
+| 4 | `KI-060-14`: cost of the rule audit loop and size of `task_scope.md` | Appendix 061 row 2; Out of scope row "Fila 2" | Not started; with row 3 |
+| 5 | `KI-060-23`: trusted installer for `venv_skillopt`, which is in the sandbox `denyWrite` under `RA-19` (3) | Appendix 061 row 3; Out of scope row "Fila 3" | Not started; with row 2 |
+| 6 | History rewrite: whether a one-shot broker operation replaces the human route (14 commands of `history_host_rewrite` step (b)), or the human route stays with its reason recorded; how a host learns that the nucleus history was rewritten (`scripts/sync_agents_pin.py` message when the tag fetch is refused for clobbering) | Appendix 061 row 11; Out of scope row "Filas 11 y 12" | Not started; with row 1 |
+| 7 | `history_host_rewrite` (b1) list command: `--paginate`, `?includes_parents=false`, filter on a target of `main` or tags, and `ADR-0036` aligned with the command | Appendix 061 row 12; Out of scope row "Filas 11 y 12" | Not started |
+| 8 | `push_tag` of `scripts/github_broker.py` leaves the local tag after a refused push; it is retired with the broker (row 1), no separate fix | Appendix 061 row 14; Out of scope row "Fila 14" | Not started; closes with row 1 |
+| 9 | Squash-merge texts outside units R-05 and R-06, restated to the merge commit of D12: `workflows/start_workflow.md` line 27; docstrings and comments of `scripts/detect_drift.py` (around line 142), `scripts/session_state.py` (around lines 486 to 504) and `scripts/branch_sovereignty.py` (docstring lines 7 to 12, line 58 and its help text) | Human decision 2026-12-20, `docs/sprints/061-core-pipeline/task_scope.md` section "Wave 2 execution decisions (2026-12-20)", row R-01 | Not started; line numbers are those of the decision date |
+
+Mode set of Sprint 061: abort criterion 1 of the plan would have moved mode `app` to 062 if M1 failed, and the `builtin` mode out of 061 if M3 failed. Measured in G-01 (`0e7842f`, recorded in `docs/sprints/061-core-pipeline/task_scope.md`): M1 PASS and M3 PASS, so both modes stayed in 061 and no mode row enters this appendix.
+
+---
+
+## Appendix — Sprint 063, proposed
+
+Items routed out of Sprint 061 by decision D1 and by the `## Out of scope` table of `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`. Order of the rows is the order of work. No unit of Sprint 063 has started: the state of every row is "not started".
+
+| # | Item | Origin | State |
+| :--- | :--- | :--- | :--- |
+| 1 | Portability analysis of Claude Code, Codex and Cursor; plugin packaging; registration of the MCP server in Cursor and Codex (H11). `F-055-N1` (the MCP server runs outside the sandbox) stays open and plugin packaging is its candidate | D1, Out of scope rows 4 and "F-055-N1" | Not started |
+| 2 | Measurement of the 57 rows of the queue, the state mechanism, `KI-060-41` and the status of the whole queue (H1, H5, H6) | Out of scope row 5 | Not started |
+| 3 | `KI-060-30`: user-scope registration of the `agents-graph` MCP server and the graph A/B (`GRAPH_AB_MEASUREMENT.md`, D14 criterion at least 30 % fewer `fresh` tokens) | Appendix 061 row 4; Out of scope row "Filas 4-6" | Not started |
+| 4 | `KI-060-33`: remove the project-scope `graphify` entry from `claude/mcp.json` after `claude mcp list` shows `agents-graph` | Appendix 061 row 5 | Not started; after row 3 |
+| 5 | `KI-060-44`: three measurements of `graph_first_guard.py` (registration line of `check_graph_usage.py`, subagent transcript, write protection of the installed copy) | Appendix 061 row 6 | Not started |
+| 6 | `hooks/on_commit_msg.py` logs the failing audit code with each entry, and `skills/compliance-checker/scripts/distill.py` counts by code, with a test that two failures of different audits produce two rows | Appendix 061 row 8; Out of scope row "Fila 8" | Not started; with the KI mechanism of row 2 |
 
 ---
 
