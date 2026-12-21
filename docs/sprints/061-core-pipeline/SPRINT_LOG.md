@@ -99,6 +99,7 @@ Example (do not uncomment — Phase 7 writes the real rows):
   | QA Agent (Gate 1)     | 2 | APPROVED |  | none | ruff + lint clean; structure verified. |
   | Tester Agent (Gate 2) | 1 | RECORD   | testifying | S3 | 701 passed, zero regression; N items recorded. |
   | Tester Agent (Gate 2) | 2 | REJECTED | instructing | S1 | escape: new failure in a module round 1 reviewed. |
+| Tester Agent (Gate 2) | 3 | REJECTED | charter | S1 | make verify 0 (2512 passed); pytest 2512 passed; test file 35 passed; fix_reproduces 0 (5 fix, 0 violations); remediation_chain 0 (1 chain). T61-01/T61-03 repros closed, tagged and tagless. T61-05 S1: seal exits 0 on the prior seal when no CHANGELOG.md change follows it or a merged hotfix seal is newest; tagged cases regress vs b0ed711. T61-06 S1, T61-07 S2: deployment_workflow.md:18 text. |
 -->
 
 | Gate | Round | Verdict | Class | Severity | Notes |
@@ -123,6 +124,9 @@ cited finding id with no row.
 | 2 | QA61-08 | S3 | `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md:145` | `sed -n 145,149p docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` shows the Phase 4.3 clauses (a)..(e) of `workflows/pipeline_workflow.md` as steps; `grep -c skip-table workflows/pipeline_workflow.md` prints 0 |
 | 1 | T61-01 | S1 | `scripts/check_role_artifact.py:649` | a test repository with seal 1.2.3, a later `[Unreleased]` entry and a malformed seal `## 1.3.0`: `check_role_artifact.py --owner-commit seal` exits 0 on the 1.2.3 seal, `--owner-commit HEAD` exits 1 |
 | 2 | T61-03 | S1 | `scripts/check_role_artifact.py:690` | a test repository with no `v[0-9]*` tag, a valid seal, later `[Unreleased]` work and no new seal: `check_role_artifact.py --owner-commit seal` exits 0 on the old seal |
+| 3 | T61-05 | S1 | `scripts/check_role_artifact.py:664` | a test repository with a seal, no later `CHANGELOG.md` change and no new seal (tagged or not), or a merged hotfix seal newer than the sprint's `[Unreleased]` entry: `check_role_artifact.py --owner-commit seal` exits 0 on the prior seal |
+| 3 | T61-06 | S1 | `workflows/deployment_workflow.md:18` | `grep -c "previous release's seal never passes" workflows/deployment_workflow.md` prints 1 while the T61-05 repositories exit 0 |
+| 3 | T61-07 | S2 | `workflows/deployment_workflow.md:18` | a test repository with a valid seal then a commit touching `CHANGELOG.md`: `--owner-commit seal` exits 2 against the line's "a commit made after the seal no longer fails the step" |
 
 ### Remediation notes
 
