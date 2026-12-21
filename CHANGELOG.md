@@ -4,6 +4,8 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 
 ## [Unreleased]
 
+## [4.44.0] - 2026-12-21
+
 ### Fixed
 - **Hotfix `H-010`** (`docs/hotfixes/H-010-broker.md`; squash merge `ee672119`, PR `#104`): the broker's `push_branch` and `push_tag` ran `git push` in the broker process's working directory without checking which repository it was, so a call from a host project session pushed that project's local `ai-sprint/<n>` branch to the configured repository. Both operations now call `Broker._assert_cwd_is_repository` first and refuse with `BrokerRefusal`, naming both repositories, unless the `origin` remote of the working directory is the configured `owner/name` (https, `git@` and `ssh://` forms, case-insensitive); a missing `origin` or a non-repository directory is also refused. `docs/architecture/GITHUB_BROKER_BLUEPRINT.md` states the precondition.
 
