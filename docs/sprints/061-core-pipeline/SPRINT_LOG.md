@@ -42,6 +42,9 @@ Tracking of atomic goals achieved during the session.
     - `[x]` `plan_closure_gate`: `check_plan_closure.py` exit 0
     - `[x]` `unit_cost_compare` (advisory): `unit_cost.py --sprint-dir docs/sprints/061-core-pipeline` exit 1 with a traceback (`ValueError: max() iterable argument is empty`, `scripts/unit_cost.py:321`); the sprint is unmeasured
     - `[x]` `graph_usage_check`: `check_graph_usage.py --current-sprint` exit 2, 22 transcript lines (text search before the first graph query), last line `guard: not registered`, so recorded and not blocking; the lines are in the close transcript of session 143
+    - `[x]` `heuristic_pulse_gate`: human confirmed 2026-12-21 K1, K2, K3 `nucleus` (rows 10-12 of the 062 appendix, `c4ded56`), K4, K5, K6 `discard`; no `host` survivor, `memory_index.json` gets `last_update` and `sprint_id` only
+    - `[x]` `memory_wipe`: `memory/telemetry/raw_errors.json` and `proposals.md` deleted (gitignored), `memory/` removed
+    - `[x]` `platform_recheck`: `session_probe.py --force-platform` exit 0
 
 ---
 
