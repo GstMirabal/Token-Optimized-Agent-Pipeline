@@ -106,6 +106,7 @@ Example (do not uncomment — Phase 7 writes the real rows):
 | QA Agent (Gate 1) | 1 | REJECTED | instructing | S2 | QA61-01, QA61-02 S2 instructing: REJECTED. QA61-03 S2 testifying, QA61-04..QA61-07 S3: RECORD. check_fix_reproduces.py, check_remediation_chain.py, graph_battery.py, ruff, make quality-audit, make verify exit 0. |
 | QA Agent (Gate 1) | 2 | RECORD | testifying | S3 | QA61-01, QA61-02, QA61-03 closed. QA61-08 S3 testifying: RECORD (pipeline_workflow.md Phase 4.3 clauses (a)..(e) listed as steps in WORKFLOWS_STEP_MAP_GUIDE.md, present at base). check_fix_reproduces.py, check_remediation_chain.py, graph_battery.py, ruff, make quality-audit, make verify, map_workflows.py --check, check_gate_log.py exit 0. |
 | Tester Agent (Gate 2) | 1 | REJECTED | charter | S1 | make verify 0, pytest 2507 passed; plan Tests/Verification rows match except human-only ones (posture on real repo, G-05 host refusal). T61-01 S1: check_role_artifact.py find_seal_commit is unbounded; with a missing or malformed current seal, --owner-commit seal exits 0 on the previous release's seal (HEAD form exits 1); live from 062 under D12; no stale-seal test. |
+| Tester Agent (Gate 2) | 2 | REJECTED | charter | S1 | make verify 0; pytest 2509 passed; test file 32 passed; fix_reproduces 0 (4 fix, 0 violations); remediation_chain 0 (1 chain). T61-01 closed where a v-tag is reachable (scratch S1-S9). T61-03 S1: no v-tag reachable (host route, release_tagging nucleus-only) keeps the whole-history search; --owner-commit seal exits 0 on the prior seal with the new one missing or malformed; no test. |
 
 The Notes cell holds at most 400 characters: commands and exits, finding ids,
 counts. Each S0-S2 finding gets one row below, whose `Check` is the command that
@@ -121,6 +122,7 @@ cited finding id with no row.
 | 1 | QA61-03 | S2 | `scripts/check_github_posture.py:9` | `python3 scripts/check_github_posture.py --rulesets-json <json with a disabled third ruleset>` exits 0 against the docstring |
 | 2 | QA61-08 | S3 | `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md:145` | `sed -n 145,149p docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` shows the Phase 4.3 clauses (a)..(e) of `workflows/pipeline_workflow.md` as steps; `grep -c skip-table workflows/pipeline_workflow.md` prints 0 |
 | 1 | T61-01 | S1 | `scripts/check_role_artifact.py:649` | a test repository with seal 1.2.3, a later `[Unreleased]` entry and a malformed seal `## 1.3.0`: `check_role_artifact.py --owner-commit seal` exits 0 on the 1.2.3 seal, `--owner-commit HEAD` exits 1 |
+| 2 | T61-03 | S1 | `scripts/check_role_artifact.py:690` | a test repository with no `v[0-9]*` tag, a valid seal, later `[Unreleased]` work and no new seal: `check_role_artifact.py --owner-commit seal` exits 0 on the old seal |
 
 ### Remediation notes
 
