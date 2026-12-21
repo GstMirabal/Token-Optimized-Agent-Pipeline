@@ -113,6 +113,7 @@ Not plan units: same `Subject`/`Committer` headers as the KI rows, so `check_tas
 | QG1-3 | `workflows/repository_hardening_workflow.md` | QA61-02 (human decision 2026-12-21, replaces the `scripts/map_workflows.py` fix): put `<!-- map_workflows:skip-table -->` before the two Phase 9 detail tables (Step/Actor and Exit/Host action), regenerate `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md`; done when `map_workflows.py --check` exits 0 and the guide has no `(1)`..`(6)` or `(a)`..`(c)` step rows | low | main session | ✅ 4874bf5 |
 | QG1-4 | `scripts/check_github_posture.py` | QA61-03: restate the module docstring to "only active rulesets are evaluated"; done when `ruff` and `make verify` exit 0 | low | main session | ✅ 1a2d5ff |
 | QG1-5 | `graphify-out/graph.json` (local, not committed) | QA61-05: run `venv_skillopt/bin/python -I scripts/graph_update.py`; done when `graph_query.py impact` exits 0 on `scripts/check_github_posture.py` and `scripts/install_github_mcp.py` | low | main session | ✅ no commit: local graph rebuilt, both impact queries exit 0 |
+| QG2-1 | `workflows/pipeline_workflow.md` | QA61-08 S3 (QA round 2, human decision 2026-12-21 under clause (b): applied without another round): put `<!-- map_workflows:skip-table -->` before the Phase 4.3 round loop clause table, regenerate `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md`; done when `map_workflows.py --check` exits 0 and the guide has no `(a) Round scope` row | low | main session | ✅ 493769b |
 
 ## Same-file ordering (`jurisdictional_lock`, `no_interference`)
 
