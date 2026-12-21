@@ -40,6 +40,7 @@ setting is given instead. `$R` is `owner/repo` as set at the top of Phase 1.
 | **6** | `repo_metadata` | Update the repository description, topics and homepage URL | `gh api "repos/$R" --jq '{description, homepage, topics}'` |
 | **7** | `history_rewrite` | Rewrite or squash history only after confirming explicit per-operation human authorization, stating what will be lost before each irreversible action | `git log --oneline origin/main..HEAD` |
 | **8** | `branch_protection` | Update branch protection on `main` from the status-check names observed on a real check-run listing, requiring exactly those checks with `enforce_admins:true` and a `required_pull_request_reviews` object with `required_approving_review_count:0` | `gh api "repos/$R/commits/main/check-runs" --jq '.check_runs[] \| select(.conclusion=="success") \| .name'` |
+| **9** | `rulesets_posture` | Apply the `main` and tag rulesets and `delete_branch_on_merge` in the web, save the `repository_ruleset_read` responses as one JSON list, then run `check_github_posture.py` on that file | `python3 .agents/scripts/check_github_posture.py --rulesets-json $TMPDIR/rulesets.json` (exit `0`) |
 
 Sandbox behaviour of the `gh` calls above: see the single table `rules/project_topology.md` section 4. A `gh` call fails in the sandbox with `x509: OSStatus -26276`. Under the template sandbox, every `gh` call in this workflow (the verify column and the code blocks below) is run by the human (condition and unsandboxed case: the `gh` row of that table); no `gh` pattern is excluded from the sandbox. Residual risk: the "After a sandboxed agent session" row of that table.
 
@@ -171,10 +172,12 @@ Step (1). Read the rulesets, take `<tags-id>` (the id of the existing tag rulese
 
 ```bash
 gh api "repos/$R/rulesets" --jq '.[] | "\(.id) \(.target) \(.enforcement) \(.name)"'
-gh api "repos/$R/rulesets/<tags-id>" --jq '{name, enforcement, rules: [.rules[].type], bypass_actors}'
+gh api "repos/$R/rulesets/<tags-id>" --jq '{name, enforcement, rules: [.rules[].type], bypass_actors: (.bypass_actors | if . == null then null else map({actor_id, actor_type, bypass_mode}) end)}'
 ```
 
-Expected: `rules` holds `deletion`, `non_fast_forward`, `creation` and `update`; `bypass_actors` is `[]`. When it differs, stop, paste the output and run no further step.
+`bypass_actors` is not returned without a token that can read it. The alternative to `gh api` for this read, and for the reads of step (4), is the MCP tool `repository_ruleset_read` (toolset `governance`) with method `get` (Phase 9, step (5)); the fields to compare are the same.
+
+Expected: `enforcement` is `active`; `rules` holds `deletion`, `non_fast_forward`, `creation` and `update`; `bypass_actors` is `[]`. A `bypass_actors` of `null` is a token that cannot read the field, not an empty list, and differs from Expected. When it differs, stop, paste the output and run no further step.
 
 `<app-id>` is the `app_id` of `~/.config/agents-broker/config.json` (guide 3.4), read by the human.
 
@@ -196,13 +199,20 @@ gh api -X PUT "repos/$R/rulesets/<tags-id>" --input - <<'JSON'
 JSON
 ```
 
+When GitHub refuses (3), paste the error and stop the deployment. `version-tags-create` from step (2) stays in place and the old ruleset keeps `creation`, so the `creation` rule on `refs/tags/v*` still holds; run no tag push.
+
 Step (4). Read `<tags-id>` and `<create-id>`, each as `<id>`, and compare with the expected state. This is a read of the configuration, not a test that GitHub refuses moving or deleting a tag:
 
 ```bash
-gh api "repos/$R/rulesets/<id>" --jq '{name, enforcement, rules: [.rules[].type], bypass_actors}'
+gh api "repos/$R/rulesets/<id>" --jq '{name, enforcement, rules: [.rules[].type], bypass_actors: (.bypass_actors | if . == null then null else map({actor_id, actor_type, bypass_mode}) end)}'
 ```
 
-Expected: `<tags-id>` shows `deletion`, `non_fast_forward`, `update` and `bypass_actors` `[]`; `version-tags-create` shows `creation` and a single `Integration` actor.
+Expected:
+
+- `<tags-id>`: `enforcement` `active`; `rules` `deletion`, `non_fast_forward`, `update`; `bypass_actors` `[]`.
+- `version-tags-create`: `enforcement` `active`; `rules` `creation`; `bypass_actors` exactly one actor with `actor_type` `Integration`, `actor_id` equal to `<app-id>` and `bypass_mode` `always`.
+
+When any field of the read differs from Expected (a `bypass_actors` of `null` differs from `[]`), paste the output and stop the deployment; run no tag push.
 
 ## Phase 7 — On rewriting history
 
@@ -212,6 +222,41 @@ decision was taken is not — squashing destroys exactly the part worth reading.
 
 Both operations are irreversible from an agent's side. **Ask before each one,
 every time**, and state plainly what will be lost.
+
+## Phase 9 — Rulesets and `delete_branch_on_merge`, then the posture check
+
+Runs after Phase 8. Applying a ruleset or `delete_branch_on_merge` needs the `Administration` permission, which the GitHub MCP token does not hold, so steps (1) to (3) are human web steps in the repository settings. Command forms: host `python3 .agents/scripts/check_github_posture.py`, nucleus `python3 scripts/check_github_posture.py`.
+
+<!-- map_workflows:skip-table -->
+
+| Step | Actor | Operation | Done when |
+| :--- | :--- | :--- | :--- |
+| (1) | Human, web | Settings, Rules, Rulesets: create a branch ruleset targeting `main`, enforcement `active`, with the rules `Restrict deletions`, `Require a pull request before merging`, `Require status checks to pass` and `Block force pushes`, and an empty bypass list | The ruleset page lists those four rules and no bypass actor |
+| (2) | Human, web | Settings, Rules, Rulesets: create a tag ruleset, enforcement `active`, with at least one rule (the nucleus tag rules are in Phase 8, steps (1) to (4)), and an empty bypass list | The ruleset page lists the rule and no bypass actor |
+| (3) | Human, web | Settings, General, Pull Requests: enable `Automatically delete head branches` (API name `delete_branch_on_merge`) | The checkbox is ticked. No MCP tool of `github-mcp-server` `v2.3.0` reads or writes this setting (measured in `docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md`), and `check_github_posture.py` does not check it, so this web read is its only verification |
+| (4) | Human, web | In step (1), add the observed check names to `Require status checks to pass` (names observed on a real run, Phase 8). Add `dependency-advisories` only after the Sprint 061 merge into `main`: before that merge `main` is red, and requiring it makes every pull request unmergeable | Each required name appears in the ruleset page and in the check-run listing of Phase 8 |
+| (5) | Agent or human | Call the MCP tool `repository_ruleset_read` (toolset `governance`) with method `get` for the `main` ruleset and for the tag ruleset. Save both responses, combined as one JSON list, in one file, for example `$TMPDIR/rulesets.json` | The file parses as JSON and holds two objects. A file with only `main` fails step (6) with exit `2` for the missing tag rule |
+| (6) | Agent or human | Run `python3 .agents/scripts/check_github_posture.py --rulesets-json $TMPDIR/rulesets.json` (nucleus: `python3 scripts/check_github_posture.py --rulesets-json $TMPDIR/rulesets.json`) | Exit `0`. Exit `2` prints the missing rule or the non-empty `bypass_actors`; apply the fix in the web and repeat (5) and (6) |
+
+### Private repository on a GitHub Free account
+
+The rulesets API answers `403` with `Upgrade to GitHub Pro or make this repository public to enable this feature.`, so steps (1), (2) and (5) cannot run. Save that literal error in a file, then run:
+
+```bash
+python3 .agents/scripts/check_github_posture.py --rulesets-error $TMPDIR/rulesets_error.txt
+```
+
+Exit `2`, with the cause named as the GitHub plan. The host chooses one of three exits; none is forced:
+
+<!-- map_workflows:skip-table -->
+
+| Exit | Host action | Done when |
+| :--- | :--- | :--- |
+| (a) GitHub Pro | Upgrade the account plan, then run steps (1) to (6) | Step (6) exits `0` |
+| (b) Public repository | Make the repository public, then run steps (1) to (6) | Step (6) exits `0` |
+| (c) Accepted risk | Write a host-owned ADR that declares the missing rulesets as an accepted risk; the file MUST contain the word `rulesets`. Run `python3 .agents/scripts/check_github_posture.py --rulesets-error $TMPDIR/rulesets_error.txt --accepted-risk-adr <path-to-adr>` | Exit `0` with a warning naming the ADR. An ADR path that does not exist, or a file without the word `rulesets`, exits `2` |
+
+Any other error (`404`, `401`) exits `2` with its cause; it is not the plan limit and no exit above covers it.
 
 ---
 *Complements `deployment_workflow.md`, which owns tags and releases. This

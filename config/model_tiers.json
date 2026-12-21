@@ -96,8 +96,8 @@
   },
   "catalog_snapshot": {
     "_purpose": "The DURABLE copy, and the gate's only source. The bundled catalogue lives in a per-user temp directory the system clears and CI never has, so a gate reading it directly would silently never fire there -- a mechanism wired where it cannot run (RA-16). This snapshot is committed, so `--check` works everywhere; refreshing it from the bundled file is the opportunistic half.",
-    "cli_version": "2.1.323",
-    "captured_at": "2026-11-27",
+    "cli_version": "2.1.345",
+    "captured_at": "2026-12-16",
     "aliases": {
       "claude-fable-5": "Active",
       "claude-fable-5-2": "Active",
@@ -117,6 +117,6 @@
       "claude-sonnet-5-5": "Active"
     }
   },
-  "verified_at": "2026-11-27",
-  "verified_against": "attended snapshot, CLI 2.1.323"
+  "verified_at": "2026-12-16",
+  "verified_against": "attended snapshot, CLI 2.1.345"
 }

@@ -485,3 +485,24 @@ def test_owner_commit_bad_sha_exits_2(check_mod, monkeypatch, tmp_path: Path, ca
     _owner_repo(monkeypatch, tmp_path, _BOUNDS)
     assert check_mod.main(["--owner-commit", "deadbeef"]) == 2
     assert "Traceback" not in capsys.readouterr().err
+
+
+def test_owner_commit_seal_keyword_is_not_resolved(
+    check_mod, monkeypatch, tmp_path: Path, capsys
+) -> None:
+    """QG5-1: ``seal`` is no keyword; git cannot resolve it, so the check exits 2 without a traceback."""
+    repo = _owner_repo(monkeypatch, tmp_path, _BOUNDS)
+    _commit(repo, {"CHANGELOG.md": _SEAL_BASE.replace("## [Unreleased]\n\n", _SEAL_HEAD)})
+    _commit(repo, {"other.txt": "after the seal\n"})
+    assert check_mod.main(["--owner-commit", "seal"]) == 2
+    assert "Traceback" not in capsys.readouterr().err
+
+
+def test_owner_commit_head_at_and_after_seal(check_mod, monkeypatch, tmp_path: Path, capsys) -> None:
+    """ledger_seal step (1): HEAD at the seal commit exits 0; a later commit makes HEAD a non-seal, exit 1."""
+    repo = _owner_repo(monkeypatch, tmp_path, _BOUNDS)
+    _commit(repo, {"CHANGELOG.md": _SEAL_BASE.replace("## [Unreleased]\n\n", _SEAL_HEAD)})
+    assert check_mod.main(["--owner-commit", "HEAD"]) == 0
+    _commit(repo, {"other.txt": "after the seal\n"})
+    capsys.readouterr()
+    assert check_mod.main(["--owner-commit", "HEAD"]) == 1

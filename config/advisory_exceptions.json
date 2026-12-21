@@ -1,0 +1,12 @@
+{
+  "_purpose": "Accepted dependency advisories that scripts/check_dependency_advisories.py tolerates instead of failing (Sprint 061 decision D9).",
+  "_entry_fields": {
+    "advisory": "Advisory id, e.g. PYSEC-2026-4403 or GHSA-xxxx-xxxx-xxxx.",
+    "package": "Name of the affected package.",
+    "version": "Affected version pinned in the closure.",
+    "justification": "Non-empty string stating why the advisory is accepted.",
+    "expires": "ISO date YYYY-MM-DD after which the exception is void."
+  },
+  "_rule": "An exception that is expired or lacks a field makes the check exit 2.",
+  "exceptions": []
+}

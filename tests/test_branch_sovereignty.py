@@ -219,3 +219,29 @@ def test_mixed_refusal_and_plain_failure_advises_a_rerun(tmp_path: Path) -> None
     assert "operation not permitted" in result.stderr and "flaky" in result.stderr
     assert "usually transient" in result.stderr
     assert repo.calls() == 4
+
+
+def merge_commit_integrated(repo: Repo) -> None:
+    """Integrate `feat` into `main` with a merge commit, so its tip is an ancestor of `main`."""
+    feature_branch(repo)
+    repo.git("merge", "--no-ff", "-m", "merge feat", "feat")
+    repo.git("merge-base", "--is-ancestor", "feat", "main")
+
+
+def test_audit_classifies_a_merge_commit_integrated_branch_as_integrated(tmp_path: Path) -> None:
+    repo = Repo(tmp_path)
+    merge_commit_integrated(repo)
+    result = repo.audit()
+    assert result.returncode == 0, result.stderr
+    assert "feat — work is in main" in result.stdout
+    assert "carried by" not in result.stdout
+
+
+def test_prune_deletes_a_merge_commit_integrated_branch(tmp_path: Path) -> None:
+    repo = Repo(tmp_path)
+    merge_commit_integrated(repo)
+    result = repo.prune()
+    assert result.returncode == 0, result.stderr
+    assert "deleted feat" in result.stdout
+    assert "feat" not in repo.branches()
+    assert "main" in repo.branches()

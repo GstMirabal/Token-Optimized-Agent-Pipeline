@@ -1,7 +1,7 @@
 # 🚑 Hotfix: H-010-broker
 **File**: `docs/hotfixes/H-010-broker.md` (RA-03 emergency naming — sanctioned exception to RA-06)
 **Severity**: `HIGH`
-**Detected**: 2026-12-15 · **Resolved**: pending — merge of hotfix/H-010
+**Detected**: 2026-12-15 · **Resolved**: 2026-12-20 (Resolved by PR #104, landed on `main` as `ee672119`)
 
 ---
 
@@ -35,6 +35,10 @@ repository of the refs.
 | `tests/test_github_broker.py` | Tests for refusal on a foreign origin, a missing origin and a non-matching URL, for the refusal message, and for success on every accepted URL form, each for `push_branch` and `push_tag` |
 
 Branch/commit: `hotfix/H-010`; the commits are the output of `git log --oneline 7eed553..hotfix/H-010`.
+
+Landing (measured 2026-12-20): `git log --oneline -1 ee672119` prints `ee672119 fix(broker): refuse push_branch and push_tag unless the working directory is the configured repository #H010 (#104)`; `git merge-base --is-ancestor ee672119 main` exits `0`, so the commit is an ancestor of `main`.
+
+Remote branch (measured by the human on 2026-12-20): `git ls-remote --heads origin hotfix/H-010` printed `e3768f425e8456c18e4a926a2fd3005c46f7f23a    refs/heads/hotfix/H-010`. The remote branch `hotfix/H-010` still exists, with tip `e3768f4`.
 
 ## 4. Verification
 

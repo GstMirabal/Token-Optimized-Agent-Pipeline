@@ -26,6 +26,8 @@ broker_mod = importlib.import_module("github_broker")
 
 TOKEN = "ghs_throwaway_installation_token"
 SHA = "a" * 40
+ROOT = "b" * 40
+ROOT2 = "c" * 40
 REQUIRED = ["lint", "test", "audit"]
 
 
@@ -39,6 +41,9 @@ class Recorder:
         self.routes: dict[tuple[str, str], tuple[int, Any]] = {}
         self.origin_lookups: list[list[str]] = []
         self.origin: str | None = "https://github.com/owner/repo.git"
+        self.roots: list[str] = [ROOT]
+        self.roots_rc = 0
+        self.root_lookups: list[list[str]] = []
 
     def http_json(self, method: str, url: str, token: str, payload: Any = None) -> tuple[int, Any]:
         self.http.append((method, url, payload))
@@ -58,6 +63,10 @@ class Recorder:
     def run_command(self, args: list[str], env: Any = None, stdin: Any = None) -> Any:
         if args[:4] == ["git", "remote", "get-url", "origin"]:
             return self.origin_reply(args)
+        if args[:3] == ["git", "rev-list", "--max-parents=0"]:
+            self.root_lookups.append(args)
+            out = "".join(r + "\n" for r in self.roots).encode()
+            return subprocess.CompletedProcess(args, self.roots_rc, out, b"")
         self.commands.append(args)
         self.envs.append(env)
         return subprocess.CompletedProcess(args, 0, b"ok", b"")
@@ -78,6 +87,7 @@ def broker(tmp_path: Path, rec: Recorder) -> Any:
         "installation_id": "456",
         "repository": "owner/repo",
         "required_checks": REQUIRED,
+        "root_commits": [ROOT],
     }
     (tmp_path / "keys").mkdir()
     instance = broker_mod.Broker(tmp_path, config)
@@ -125,6 +135,57 @@ def test_push_token_is_not_in_argv(broker: Any, rec: Recorder) -> None:
     assert TOKEN in base64.b64decode(
         rec.envs[-1]["GIT_CONFIG_VALUE_0"].split("basic ")[1]
     ).decode()
+
+
+# -- root-commit link (G-14) ---------------------------------------------------
+
+
+def pushed(rec: Recorder) -> bool:
+    return any("push" in c for c in rec.commands)
+
+
+def test_push_branch_allowed_when_every_root_is_listed(broker: Any, rec: Recorder) -> None:
+    rec.roots = [ROOT.upper(), ROOT2]
+    broker.config["root_commits"] = [ROOT, ROOT2]
+    assert broker.call("push_branch", {"branch": "ai-sprint/060"}) == {"pushed": "ai-sprint/060"}
+    assert rec.root_lookups == [["git", "rev-list", "--max-parents=0", "refs/heads/ai-sprint/060"]]
+    assert pushed(rec)
+
+
+def test_push_branch_refuses_unlisted_root(broker: Any, rec: Recorder) -> None:
+    rec.roots = [ROOT, ROOT2]
+    with pytest.raises(broker_mod.BrokerRefusal) as info:
+        broker.call("push_branch", {"branch": "ai-sprint/060"})
+    assert ROOT2 in str(info.value) and TOKEN not in str(info.value)
+    assert not pushed(rec)
+
+
+def test_push_branch_refuses_without_root_commits(broker: Any, rec: Recorder) -> None:
+    del broker.config["root_commits"]
+    with pytest.raises(broker_mod.BrokerRefusal):
+        broker.call("push_branch", {"branch": "ai-sprint/060"})
+    assert not pushed(rec)
+
+
+@pytest.mark.parametrize("value", [[], "x" * 40, [ROOT[:39]], [ROOT, "g" * 40], [5], None])
+def test_push_branch_refuses_empty_or_malformed_root_commits(
+    broker: Any, rec: Recorder, value: Any
+) -> None:
+    broker.config["root_commits"] = value
+    with pytest.raises(broker_mod.BrokerRefusal):
+        broker.call("push_branch", {"branch": "ai-sprint/060"})
+    assert not pushed(rec)
+
+
+@pytest.mark.parametrize("failure", ["rc", "empty"])
+def test_push_branch_refuses_when_rev_list_fails(broker: Any, rec: Recorder, failure: str) -> None:
+    if failure == "rc":
+        rec.roots_rc = 128
+    else:
+        rec.roots = []
+    with pytest.raises(broker_mod.BrokerRefusal):
+        broker.call("push_branch", {"branch": "ai-sprint/060"})
+    assert not pushed(rec)
 
 
 # -- working-directory repository check (H-010) --------------------------------

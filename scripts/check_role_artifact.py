@@ -25,7 +25,11 @@ Exit codes:
     2 — a required artifact or Gate row is missing, or the role is unknown
         (RA-11: only 2 blocks)
     1 — ``--owner-commit`` refusal: the commit is not within the owner_writes bound
-    2 — also ``--owner-commit`` only when git fails (bad sha, missing parent)
+    2 — also ``--owner-commit`` only when git fails (bad sha, missing parent,
+        or a word git cannot resolve to a revision)
+
+``--owner-commit`` takes a revision git resolves (``HEAD`` or a SHA) and checks
+that commit alone; the deployment step runs it with ``HEAD`` at the seal commit.
 
 The CLI refuses an unrecognised role; ``--from-hook`` only warns, because a
 SubagentStop payload carries arbitrary agent types including the runtime's own
@@ -642,10 +646,12 @@ def check_owner_commit(sha: str) -> int:
     """ADR-0020 check: may the owner have written commit ``sha`` without the writer.
 
     Args:
-        sha: Commit the caller asserts is owner-written.
+        sha: Revision git resolves (``HEAD`` or a SHA) of the commit the caller
+            asserts is owner-written.
 
     Returns:
-        int: 0 when every condition holds; 1 on a refusal; 2 on any git failure.
+        int: 0 when every condition holds; 1 on a refusal; 2 on any git failure
+            (a bad sha, a missing parent or an unresolvable revision).
     """
     try:
         errors = _owner_commit_errors(sha)

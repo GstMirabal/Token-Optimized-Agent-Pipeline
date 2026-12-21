@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 import sys
 from pathlib import Path
 
@@ -110,3 +111,97 @@ def test_real_repo() -> None:
 @pytest.mark.parametrize("version", [(4, 10, 0)])
 def test_fmt(version: tuple[int, int, int]) -> None:
     assert cct.fmt(version) == "4.10.0"
+
+
+GIT_ENV = ["-c", "user.email=t@example.com", "-c", "user.name=t"]
+
+
+def make_repo(root: Path) -> str:
+    """Create a one-commit git repo in `root` and return its commit SHA."""
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    subprocess.run(
+        ["git", "-C", str(root), *GIT_ENV, "commit", "-q", "--allow-empty", "-m", "x"],
+        check=True,
+    )
+    out = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+    )
+    return out.stdout.strip()
+
+
+BAD = "deadbee1"
+
+
+def ledger(unreleased: str = "", v444: str = "", v443: str = "") -> str:
+    return (
+        f"## [Unreleased]\n- {unreleased}\n\n## [4.44.0] - 2026-12-20\n- {v444}\n\n"
+        f"## [4.43.0] - 2026-12-13\n- {v443}\n"
+    )
+
+
+@pytest.fixture
+def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
+    sha = make_repo(tmp_path / "r")
+    monkeypatch.chdir(tmp_path / "r")
+    return sha
+
+
+def test_citation_resolvable_in_unreleased(repo: str) -> None:
+    assert cct.check_citations(ledger(unreleased=f"fix `{repo[:8]}`")) == []
+
+
+def test_citation_unresolvable_in_unreleased(repo: str) -> None:
+    errors = cct.check_citations(ledger(unreleased=f"fix `{BAD}`"))
+    assert errors == [f"SHA {BAD} cited in [Unreleased] does not resolve to a commit"]
+
+
+def test_citation_unresolvable_in_4_44_0(repo: str) -> None:
+    errors = cct.check_citations(ledger(v444=f"fix `{BAD}`"))
+    assert errors == [f"SHA {BAD} cited in [4.44.0] does not resolve to a commit"]
+
+
+def test_citation_unresolvable_in_older_section_ignored(repo: str) -> None:
+    assert cct.check_citations(ledger(v443=f"orphaned `{BAD}`")) == []
+
+
+def test_non_sha_tokens_not_citations() -> None:
+    text = ledger(
+        unreleased="`4.44.0` `2026-12-13` `20261213` #104 `GHSA-abcd-1234` `defaced` "
+        "`abcdef` `deadbee1x` `DEADBEE1`"
+    )
+    assert cct.cited_shas(text)["Unreleased"] == ["20261213"]
+
+
+def test_sha_forms_recognized() -> None:
+    text = ledger(unreleased="`ee672119` `ee672119` `" + "a1" * 20 + "`")
+    assert cct.cited_shas(text)["Unreleased"] == ["ee672119", "a1" * 20]
+
+
+def test_shallow_clone_exits_2(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(cct, "read_git_tags", list)
+    real = cct.run_git
+
+    def fake(args: list[str]) -> subprocess.CompletedProcess[str]:
+        if args[0] == "rev-parse":
+            return subprocess.CompletedProcess(args, 0, "true\n", "")
+        return real(args)
+
+    monkeypatch.setattr(cct, "run_git", fake)
+    good = tmp_path / "good.md"
+    good.write_text(CLEAN, encoding="utf-8")
+    assert cct.main(["--changelog", str(good)]) == 2
+    assert "shallow clone" in capsys.readouterr().err
+
+
+def test_git_failure_exits_2(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cct, "read_git_tags", list)
+
+    def fail(args: list[str]) -> subprocess.CompletedProcess[str]:
+        return subprocess.CompletedProcess(args, 128, "", "fatal")
+
+    monkeypatch.setattr(cct, "run_git", fail)
+    good = tmp_path / "good.md"
+    good.write_text(CLEAN, encoding="utf-8")
+    assert cct.main(["--changelog", str(good)]) == 2
