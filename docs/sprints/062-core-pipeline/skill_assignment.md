@@ -54,7 +54,7 @@ gave `493 passed`. `check_template_gates.py`, `check_model_tiers.py`,
 | Unit | Skill / tool | Destination | P1–P4 trail |
 | :--- | :--- | :--- | :--- |
 | P-01 | none; `scripts/detect_new_models.py --check`, `scripts/check_model_tiers.py`, `make verify` | N/A | P1: no packaging skill |
-| P-02 | none; DOC. The measurements are human web steps and GitHub MCP calls; no script verifies A1 to A5 | N/A | P1: no packaging skill |
+| P-02 | none; DOC. The measurements are human web steps and GitHub MCP calls; no script verifies A1 to A6 | N/A | P1: no packaging skill |
 | S-01 | none; DOC | N/A | P1: no packaging skill |
 | S-02 | none; plan D3 `rg`, `tests/test_template_sandbox.py` (sandbox invariants; it does not assert the domain list) | N/A | P1: no packaging skill |
 | S-03 | OMNI; PY with `tests/test_merge_json.py` | N/A | P1: OMNI only |
