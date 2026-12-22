@@ -320,7 +320,7 @@ def http_json(
 
 
 class Broker:
-    """The closed operation set, holding the installation token in memory only."""
+    """The closed operation set, holding the installation token in memory, never in a file."""
 
     def __init__(self, home: Path, config: dict[str, Any]) -> None:
         """Bind the broker to its install directory and configuration.
@@ -362,7 +362,7 @@ class Broker:
         """Return a valid installation token, minting one when needed.
 
         Returns:
-            str: The token (held in memory only).
+            str: The token (held in memory, never in a file).
 
         Raises:
             BrokerRefusal: GitHub did not issue a token.

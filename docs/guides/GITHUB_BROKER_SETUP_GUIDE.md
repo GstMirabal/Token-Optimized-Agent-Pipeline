@@ -170,7 +170,7 @@ Source: ADR-0025 section 3 (last row), D3, D5, D6-detail.
 | Installs the broker from the working tree | D5 (install reads `git show <tag>:` or a named `main` commit) |
 | Registers the broker in `claude/mcp.json` or the project `.mcp.json` | D2 |
 | Writes anything into `config/allowed_signers` except the public-key value the human pastes | D6-detail |
-| Receives the installation token | D1 (the token stays in the broker process) |
+| Receives the installation token | D1 (the token reaches only the broker process and its `git push` child) |
 
 ## 6. Measurement handoff
 

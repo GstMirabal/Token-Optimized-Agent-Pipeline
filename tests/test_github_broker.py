@@ -11,6 +11,7 @@ import importlib
 import io
 import json
 import os
+import re
 import shutil
 import ssl
 import subprocess
@@ -422,6 +423,21 @@ def test_every_git_child_has_an_isolated_environment(
         assert env["GIT_CONFIG_NOSYSTEM"] == "1" and env["GIT_CONFIG_GLOBAL"] == "/dev/null"
         assert env["TMPDIR"] == str(broker.home)
         assert "GIT_SSH_COMMAND" not in env
+        assert ("GIT_CONFIG_VALUE_0" in env) == ("push" in args)
+
+
+@pytest.mark.parametrize(
+    "document",
+    [
+        "docs/architecture/GITHUB_BROKER_BLUEPRINT.md",
+        "docs/guides/GITHUB_BROKER_SETUP_GUIDE.md",
+        "rules/project_topology.md",
+    ],
+)
+def test_documents_do_not_say_the_token_stays_in_the_broker(document: str) -> None:
+    """Rejects two known wordings only; `git push` receives the token (H-011)."""
+    text = (SCRIPTS.parent / document).read_text(encoding="utf-8")
+    assert not re.search(r"never leaves the broker|stays in the broker process(?! and in)", text)
 
 
 # -- open_pr / create_release / pr_status --------------------------------------
