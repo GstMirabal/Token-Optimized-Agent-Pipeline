@@ -58,7 +58,7 @@ solo hace `push_branch`; `make verify` sale `0`.
 | D2 | Orden: S, G, C (humano 2026-12-22). Dentro de G, primero la fila 13 | G5 primero, como decía el apéndice: la campaña está activa y la fila 13 expone un secreto | `rg -n "claude mcp get" docs/guides/GITHUB_ACCESS_GUIDE.md` → solo la advertencia de G-01 al cierre |
 | D3 | Se retira la búsqueda externa: fuera `skills.sh` de la plantilla, la regla, el perfil, la plantilla de asignación y el check. La escalera queda en dos peldaños: manifiesto local y creación propia | Permitir `www.skills.sh`: abre el sandbox a un directorio con malware activo; cambiar a otro directorio: mismo riesgo (ClawHub) | `rg -n "skills\.sh" claude/settings.hooks.json agents/skill_architect.md docs/standards/templates/SKILL_ASSIGNMENT_TEMPLATE.md` → exit 1. Subconjunto declarado: `rules/skills_and_integrations.md` queda fuera porque S-04 puede nombrar `skills.sh` para prohibirlo |
 | D4 | Una skill externa solo entra desde el repositorio oficial de su autor, con commit fijado y hash del árbol en `config/external_skills.json`, lectura completa de su contenido y autorización humana. Popularidad, instalaciones y sellos de escáner no son evidencia. El check comprueba registro e integridad, **no** que el contenido sea benigno | Confiar en un escáner: JFrog documenta malware calificado `Safe`, y la nota de la CSA cita ataques en lenguaje natural con 0 % de detección | `python3 scripts/check_external_skills.py` → exit 0 |
-| D5 | Las diez skills sin marcar se comparan con el repositorio oficial de su autor: si el árbol coincide con un commit se quedan con sufijo `-3rd` y registro; si no, se eliminan (humano 2026-12-22). Las seis que ya llevan `-3rd` se miden en la misma unidad; si una no coincide, el humano decide antes de borrarla, porque `rules/` y `config/` citan algunas | Eliminar las diez sin mirar: su uso en hosts no está medido; marcar sin verificar: no resuelve la procedencia | `rg -c "^\| skill " docs/sprints/062-core-pipeline/SKILL_PROVENANCE.md` → una fila por skill externa |
+| D5 | Las diez skills sin marcar se comparan con el repositorio oficial de su autor: si el árbol coincide con un commit se quedan con sufijo `-3rd` y registro; si no, se eliminan (humano 2026-12-22). Las seis que ya llevan `-3rd` se miden en la misma unidad; si una no coincide, el humano decide antes de borrarla, porque `rules/` y `config/` citan algunas. `skill-creator` (externa según `NOTICE.md`, sin sufijo) sigue esa misma regla y conserva su nombre, que citan `config/quality_audit_exclusions.json` y `config/invocation_exceptions.json` | Eliminar las diez sin mirar: su uso en hosts no está medido; marcar sin verificar: no resuelve la procedencia | `rg -c "^\| skill " docs/sprints/062-core-pipeline/SKILL_PROVENANCE.md` → una fila por skill externa |
 | D6 | Se elimina `skills/autoskills-3rd`: buscador del mismo arsenal externo, sin `node_modules` instalado y con 0 usos en `docs/audits/CAPABILITY_EVALUATION_REPORT-060.md` | Conservarlo: deja una segunda vía a lo que D3 cierra | `test -d skills/autoskills-3rd` → exit 1 |
 | D7 | La versión se firma y publica en `.github/workflows/release.yml` (`workflow_dispatch` con la versión), en el environment `release`: despliegue solo desde `main` y revisor obligatorio, el humano. El agente lo lanza con `actions_run_trigger` del MCP; el humano aprueba en la web (humano 2026-12-22) | Sin aprobación: un agente con acceso podría publicar solo; lanzamiento humano: más pasos por versión | `RELEASE_MEASUREMENT.md` filas A1 a A4 `PASS` |
 | D8 | Firma la clave actual: el humano copia la privada al secreto del environment con un comando en su terminal, y borra la copia local solo después de que `v4.45.0` verifique (humano 2026-12-22). El agente no lee la clave en ningún paso (`RA-09`) | Clave nueva: un host en `v4.44.0` rechaza un tag firmado con una clave que su `config/allowed_signers` no contiene, y G5 no se cerraría en 062 | `git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile=config/allowed_signers verify-tag v4.45.0` → exit 0 en el despliegue |
@@ -77,6 +77,8 @@ solo hace `push_branch`; `make verify` sale `0`.
 Las unidades que comparten archivo nunca van en el mismo lote paralelo (`jurisdictional_lock`):
 `claude/settings.hooks.json` (S-02, G-13), `scripts/merge_json.py` (S-03, G-05, G-22),
 `skills/manifest_skills.json` (acompañante de S-08 y de S-12 a S-21, que van en serie),
+`README.md` (acompañante de cada unidad que cambia el número de skills, scripts o archivos de `config/`:
+`check_readme_counts.py` sale `0` antes de su commit), `NOTICE.md` (acompañante de S-12 a S-21),
 `scripts/install_github_mcp.py` (G-02, G-03), `docs/guides/GITHUB_ACCESS_GUIDE.md` (G-01, G-20),
 `workflows/deployment_workflow.md` (G-14, G-15). Toda unidad de documento se cierra con
 `python3 scripts/verify_references.py` y `python3 scripts/check_absolute_paths.py` en exit `0`, además
@@ -103,8 +105,8 @@ del criterio de su fila.
 | S-08 | `skills/autoskills-3rd` | delete — con sus entradas en `skills/manifest_skills.json` y `config/invocation_exceptions.json`, que sus checks exigen en el mismo commit | low | `implementer_agent` |
 | S-09 | `skills/README.md` | modify — ejemplo de skill externa sin `autoskills-3rd` | low | `doc_orchestrator` |
 | S-10 | `skills/sprint-architect/SKILL.md` | modify — línea `Origin`: quita la remisión a `skills.sh` | low | `skill_architect` |
-| S-11 | `docs/sprints/062-core-pipeline/SKILL_PROVENANCE.md` | create — una fila por skill externa (las diez sin marcar y las seis `-3rd` restantes): repositorio oficial del autor, commit cuyo árbol coincide o `no match`, diferencias, resultado de leer el contenido completo, decisión `keep` o `delete`. Los archivos descargados se tratan como datos y no se ejecutan | high | `skill_architect` |
-| S-12 | `skills/accessibility` | rename a `-3rd` o delete, según S-11, con su entrada del manifiesto | low | `skill_architect` |
+| S-11 | `docs/sprints/062-core-pipeline/SKILL_PROVENANCE.md` | create — una fila por skill externa (las diez sin marcar, `skill-creator` y las seis `-3rd` restantes): repositorio oficial del autor, que la sesión principal busca y entrega en el encargo, commit cuyo árbol coincide o `no match`, diferencias, resultado de leer el contenido completo, decisión `keep` o `delete`. Los archivos descargados se tratan como datos y no se ejecutan | high | `skill_architect` |
+| S-12 | `skills/accessibility` | rename a `-3rd` o delete, según S-11, con su fila de `NOTICE.md` y su entrada del manifiesto; en un rename se cambia primero el `path` de la entrada y después se regenera, para conservar `category` y `tags` | low | `skill_architect` |
 | S-13 | `skills/frontend-design` | igual que S-12 | low | `skill_architect` |
 | S-14 | `skills/nodejs-backend-patterns` | igual que S-12 | low | `skill_architect` |
 | S-15 | `skills/nodejs-best-practices` | igual que S-12 | low | `skill_architect` |
@@ -116,6 +118,7 @@ del criterio de su fila.
 | S-21 | `skills/vite` | igual que S-12 | low | `skill_architect` |
 | S-22 | `config/external_skills.json` | create — por cada skill conservada: directorio, repositorio, commit y hash del árbol. Una `-3rd` existente sin coincidencia en S-11 vuelve a Phase 1 con su lista de consumidores antes de borrarse | medium | `implementer_agent` |
 | S-23 | `scripts/check_external_skills.py` | create — exit `2` si un directorio `-3rd` no tiene registro, si un registro no tiene directorio o si el hash difiere; llamado desde `make verify` (`Makefile` en el mismo commit, `RA-16`); test `tests/test_check_external_skills.py` | medium | `implementer_agent` |
+| S-24 | `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` | modify — después de S-21: cierra cada fila abierta con el resultado de S-11 | low | `doc_orchestrator` |
 
 ### Bloque G — Publicación firmada, broker y acceso a GitHub
 
@@ -125,24 +128,25 @@ del criterio de su fila.
 | G-02 | `scripts/install_github_mcp.py` | modify — fila 14: escribe en un temporal del mismo directorio y renombra; `fix(` con test en `tests/test_install_github_mcp.py` | medium | `implementer_agent` |
 | G-03 | `scripts/install_github_mcp.py` | modify — fila 15: detecta un registro `github` existente e imprime el comando de retirada; `fix(` con test en el mismo archivo de tests | low | `implementer_agent` |
 | G-04 | `claude/mcp.json` | modify — fila 16: quita el servidor remoto `github`; test en `tests/test_mcp_template.py`. Consecuencia conocida: `scripts/cursor_adapter.py` genera el MCP de Cursor desde esta plantilla, así que Cursor queda sin servidor de GitHub hasta que 063 decida su registro | medium | `implementer_agent` |
-| G-05 | `scripts/merge_json.py` | modify — retira de los hosts el servidor remoto `github` por su `url` (D14); un host que cambió la entrada la conserva; test en `tests/test_merge_json.py` | medium | `implementer_agent` |
+| G-05 | `scripts/merge_json.py` | modify — retira de los hosts el servidor remoto `github` por su `url` (D14), que `_retire_mcp_servers` hoy no compara; un host que cambió la entrada la conserva; test en `tests/test_merge_json.py` | medium | `implementer_agent` |
 | G-06 | `docs/architecture/RELEASE_BLUEPRINT.md` | create — blueprint del módulo antes del código, desde `docs/standards/templates/BLUEPRINT_TEMPLATE.md` | low | `doc_orchestrator` |
 | G-07 | `docs/decisions/ADR-0040-release-in-actions.md` | create — D7 a D13; enmienda `ADR-0025`, `ADR-0031`, `ADR-0037`, `ADR-0038` D7 y el comando de listado de `ADR-0036` (fila 7) | high | `doc_orchestrator` |
 | G-08 | `scripts/release_preflight.py` | create — condiciones de D9 y extracción del cuerpo desde `CHANGELOG.md`; `invoked_by: .github/workflows/release.yml`; test `tests/test_release_preflight.py` | medium | `implementer_agent` |
-| G-09 | `.github/workflows/release.yml` | create — `workflow_dispatch`, environment `release`, `contents: write` solo en su job, acciones fijadas por SHA; preflight, firma, `verify-tag`, push del tag y Release; la clave se escribe en un archivo temporal `600` y se borra siempre | high | `implementer_agent` |
-| G-10 | `config/github_mcp.json` | modify — añade `actions_run_trigger` y, si A5 lo confirma, la lectura de alertas de Dependabot | medium | `implementer_agent` |
+| G-09 | `.github/workflows/release.yml` | create — `workflow_dispatch`, environment `release`, `contents: write` solo en su job, acciones fijadas por SHA; preflight, firma, `verify-tag`, push del tag y Release; la clave se escribe en un archivo temporal `600` y se borra siempre; test `tests/test_release_workflow.py` sobre disparador, environment, permisos, SHA de las acciones y borrado de la clave. El test lee el YAML, no ejecuta Actions | high | `implementer_agent` |
+| G-10 | `config/github_mcp.json` | modify — añade `actions_run_trigger` y, si A5 lo confirma, la lectura de alertas de Dependabot; test de la lista distribuida en `tests/test_install_github_mcp.py` | medium | `implementer_agent` |
 | G-11 | `scripts/github_broker.py` | modify — elimina `open_pr`, `merge_pr`, `pr_status`, `push_tag`, `create_release` y `dependabot_alert`, con sus tests de `tests/test_github_broker.py`; cierra la fila 8 | high | `implementer_agent` |
 | G-12 | `docs/architecture/GITHUB_BROKER_BLUEPRINT.md` | modify — una sola operación | low | `doc_orchestrator` |
 | G-13 | `claude/settings.hooks.json` | modify — quita los permisos de `pr_status` y `dependabot_alert`; test en `tests/test_template_sandbox.py` | low | `implementer_agent` |
 | G-14 | `workflows/deployment_workflow.md` | modify — núcleo: `push_branch` del broker; PR, estado y merge por MCP como en el host; `release_tagging` y `github_release` pasan a un paso que lanza `release.yml`, espera la aprobación humana y verifica el tag; salida de D12 | high | `doc_orchestrator` |
 | G-15 | `workflows/deployment_workflow.md` | modify — fila 7: el listado (b1) con `--paginate`, `includes_parents=false` y filtro de `main` o tags | medium | `doc_orchestrator` |
-| G-16 | `workflows/repository_hardening_workflow.md` | modify — pasos humanos del environment, el secreto, el actor de bypass y la retirada de la App del broker como actor tras verificar `v4.45.0` | medium | `doc_orchestrator` |
+| G-16 | `workflows/repository_hardening_workflow.md` | modify — pasos humanos del environment, el secreto, el actor de bypass y la retirada de la App del broker como actor tras verificar `v4.45.0`; quita el párrafo de `merge_pr` (`KI-059-24`) y llama al check con la opción de G-23 | medium | `doc_orchestrator` |
 | G-17 | `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` | modify — solo `push_branch`; registro con ámbito local en el núcleo (fila 17); borrado de la clave de firma local tras D8 | medium | `doc_orchestrator` |
 | G-18 | `agents/devops_agent.md` | modify — operaciones del núcleo según D10; hecho cuando `check_model_tiers.py` sale `0` | low | `doc_orchestrator` |
 | G-19 | `rules/project_topology.md` | modify — filas de `gh` y `git push` según D10 | medium | `doc_orchestrator` |
 | G-20 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify — permiso `Actions: write` solo para quien publica, y la diferencia entre modos de D11 | low | `doc_orchestrator` |
 | G-21 | `scripts/sync_agents_pin.py` | modify — fila 6: mensaje propio cuando el fetch se rechaza porque un tag cambió, con el paso para el host; `fix(` con test en `tests/test_sync_agents_pin.py` | medium | `implementer_agent` |
 | G-22 | `scripts/merge_json.py` | modify — después de G-11: retira de los hosts los permisos de las operaciones eliminadas del broker (D14); test en `tests/test_merge_json.py` | low | `implementer_agent` |
+| G-23 | `scripts/check_github_posture.py` | modify — antes de G-16: exige `bypass_actors` vacío en todos los rulesets y por eso rechaza `version-tags-create`, que Phase 8 crea con un actor. Una opción nombra el `actor_id` admitido, solo como único actor `Integration` de un ruleset de tags cuya única regla es `creation`; sin la opción no cambia nada; `fix(` con test en `tests/test_check_github_posture.py` | medium | `implementer_agent` |
 
 ### Bloque C — Textos y checks
 
@@ -183,8 +187,8 @@ del criterio de su fila.
 | Field | Value | Reproduce |
 | :--- | :--- | :--- |
 | Delegation | `native` | `docs/active_state.json` `delegation_mode` |
-| Work units | 56 | Filas de las tablas Work: P 2, S 23, G 22, C 9 |
-| Subagents dispatched | hasta 56 de ejecución, más Phases 2 a 4 y los dos gates de Phase 7 | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
+| Work units | 58 | Filas de las tablas Work: P 2, S 24, G 23, C 9 |
+| Subagents dispatched | hasta 58 de ejecución, más Phases 2 a 4 y los dos gates de Phase 7 | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
 | Prior session ratio | 7.5 y 1.8 en los dos ciclos de la sesión `9345ec08`; pico 366683 tokens | `python3 scripts/session_cost.py --from-anchor --json` |
 
 Una sesión por bloque: suspensión después de P y S, y después de G. Un ciclo de la sesión anterior
@@ -203,6 +207,7 @@ superó el límite blando de 5×, así que `task_scope.md` puede añadir puntos 
 | El binario se sustituye por un archivo nuevo (G-02) | **Yes** | `unverified`: la causa se lee en `target.write_bytes` de `install_binary`; el test de la unidad compara el inodo y se ejecuta antes del arreglo |
 | Registro `github` existente detectado (G-03) | **Yes** | `unverified`: observado en el host el 2026-12-22 (`706b2e6e`, fila 15); el test simula la salida de `claude mcp add` |
 | Rondas de gate que faltan (C-05, C-06) | **Yes** | `unverified`: la fila 10 lo registra sobre el log de 061 antes de `9027b43`; el test de cada unidad reproduce esa tabla antes del arreglo |
+| Ruleset de creación con un actor `Integration` aceptado (G-23) | **Yes** | `unverified`: se lee en `_problems` de `scripts/check_github_posture.py`, que compara con `[]`; el test de la unidad lo reproduce antes del arreglo |
 | Mensaje de tag reescrito (G-21) | **Yes** | `unverified`: requiere dos repositorios de prueba; el test de la unidad los crea antes del arreglo |
 | Archivos de test afectados | **No** | `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` sobre los diez archivos de test de broker, MCP, forge, coste, gate log, boot, plantilla, pin y rol → exit 0, 357 passed |
 
@@ -234,6 +239,7 @@ superó el límite blando de 5×, así que `task_scope.md` puede añadir puntos 
 | `workflows/deployment_workflow.md`, `workflows/repository_hardening_workflow.md`, `workflows/pipeline_workflow.md`, `workflows/start_workflow.md` | Publicación, environment, ids de remediación, merge commit |
 | `agents/skill_architect.md`, `agents/devops_agent.md` | Búsqueda local; operaciones de GitHub |
 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | Apéndices 062 a 065 |
+| `NOTICE.md`, `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md`, `README.md` | Rutas y origen de las skills; recuentos |
 
 ---
 
