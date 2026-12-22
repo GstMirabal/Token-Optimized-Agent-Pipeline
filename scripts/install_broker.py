@@ -1,9 +1,10 @@
 """Install the GitHub broker from a signed tag or a `main` commit (ADR-0025 D5).
 
-The human runs this script. It copies `scripts/github_broker.py` out of git
+The human runs this script from a fresh clone that the sandbox cannot write, never
+from the checkout an agent works in (H-011; section 3.5 of the guide named in
+`invoked_by:`). It copies `scripts/github_broker.py` out of git
 history (`git show <ref>:scripts/github_broker.py`), never from the working
-tree, so agent-writable content is not executed by the installation
-(`RA-19` (3)). A tag is accepted only after `verify_tag` of
+tree, so the installed content is the reviewed one (`RA-19` (3)). A tag is accepted only after `verify_tag` of
 `scripts/sync_agents_pin.py` validates its SSH signature against
 `config/allowed_signers`. The first bootstrap has no signed tag yet, so
 `--commit` accepts a full 40-hex SHA that is an ancestor of (or equal to) the
