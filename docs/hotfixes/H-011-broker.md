@@ -20,25 +20,31 @@ with read access to the broker's `keys/` directory.
 
 ## 2. Root Cause
 
-`Broker.git`, `Broker._assert_cwd_is_repository` and `Broker._assert_roots_known` start `git`
-without disabling the hooks of the repository in the working directory. `ADR-0025` D5 keeps the
-broker's own code out of the working tree, but a `git` hook brings working-tree code back into
-the broker's process tree.
+`Broker.git`, `Broker._assert_cwd_is_repository` and `Broker._assert_roots_known` started `git` in
+the working directory's repository. `git` runs the hooks of that repository and the programs its
+configuration names, and the agent can write part of it. `ADR-0025` D5 keeps the broker's own code
+out of the working tree, but `git` brought working-tree code back into the broker's process tree.
+
+Measured 2026-12-22 inside the sandbox with `test -w`: `hooks/on_push.py` is writable;
+`.git/config`, `.git/hooks` and `.git/hooks/pre-push` are not. The directory `.git` is writable, so
+`.git/commondir` can be created and can redirect `git` to another configuration.
 
 ## 3. Fix Applied
 
 | File | Change |
 | :--- | :--- |
-| `scripts/github_broker.py` | One constant, `GIT_COMMAND`, holds `git -c core.hooksPath=/dev/null`; the three places that start `git` use it. A `-c` option overrides the `core.hooksPath` of every configuration file |
-| `tests/test_github_broker.py` | A real repository with marker hooks: `push_branch` pushes and no hook runs. A second test checks that every `git` argument vector of `push_branch` and `push_tag` carries the option |
-| `docs/architecture/GITHUB_BROKER_BLUEPRINT.md` | States that the broker runs no repository hook |
+| `scripts/github_broker.py` | The broker no longer runs `git` in the working directory's repository. It finds the repository and reads the branch tip by reading files, and reads the `origin` URL with `git config --file ... --no-includes`. It signs and pushes from a throwaway bare repository created under the broker home (`Broker.private_repo`), which borrows only the object store through `objects/info/alternates`. Its environment (`isolated_git_env`) drops every inherited `GIT_*` variable and disables system and global configuration files. Only `git push` receives the token |
+| `tests/test_github_broker.py` | A real clone and a real bare remote with three plants: hooks, configuration keys that name a program, and a `.git/commondir` redirect. `push_branch` and `push_tag` succeed and no planted program runs |
+| `docs/architecture/GITHUB_BROKER_BLUEPRINT.md`, `workflows/deployment_workflow.md` | State the private repository, and that a pushed tag reaches the local repository only through `git fetch --tags` |
 
-The `pre-push` hook rejects non-fast-forward updates. The broker loses nothing by skipping it:
-it never passes `--force` or a `+` refspec, so the remote rejects such an update itself.
+A first fix (`8f8dbcdc`) only passed `core.hooksPath=/dev/null`. The review rejected it: the
+configuration keys and the `.git/commondir` redirect still ran a planted program. `e0487a43` replaces it.
 
-**Scope limit**: the fix disables hooks only. `git` still reads `.git/config`, where other keys can
-name a program. Measured 2026-12-22 inside the sandbox with `test -w`: `.git/config`, `.git/hooks`
-and `.git/hooks/pre-push` are not writable; `hooks/on_push.py` is writable.
+The skipped `pre-push` hook rejects non-fast-forward updates. The broker loses nothing: it never
+passes `--force` or a `+` refspec, so the remote rejects such an update itself.
+
+**Scope limit**: the fix covers the operations of the broker. It does not cover
+`scripts/install_broker.py`, which the human runs and which starts `git` in the repository.
 
 Branch/commit: `hotfix/H-011`; the commits are the output of `git log --oneline a3afca1b..hotfix/H-011`.
 
@@ -48,9 +54,10 @@ contains it (`docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` section 3.5) and starts 
 ## 4. Verification
 
 - `python3 -m pytest -q tests/test_github_broker.py` exits `0`; pinning tests:
-  `test_push_branch_runs_no_repository_hook` and `test_every_git_child_disables_hooks`.
-- `python3 scripts/check_fix_reproduces.py --range a3afca1b..HEAD` exits `0`: both
-  pinning tests fail on the parent commit `d1727175` and pass at the fix `8f8dbcdc`.
+  `test_push_branch_runs_nothing_of_the_repository`, `test_push_tag_runs_nothing_of_the_repository`
+  and `test_every_git_child_has_an_isolated_environment`.
+- With the `scripts/github_broker.py` of `8f8dbcdc`, the `config` and `commondir` cases of the first
+  two tests fail; with `e0487a43` they pass.
 
 ## 5. Rule Amendment Check
 - [x] Is this failure class systemic? A program outside the sandbox that runs agent-writable
