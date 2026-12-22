@@ -1,6 +1,6 @@
 # Task Scope — Sprint 062 (core-pipeline)
 
-Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-25, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 56 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `34007de8` plus the uncommitted re-plan of 2026-12-22, base `a3afca1b`.
+Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-25, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 56 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `e7ab7a86` (re-plan of 2026-12-22), base `a3afca1b`.
 Staffing authority: `agent_assignment.md` (Phase 4.1). `skill_assignment.md` (Phase 4.2) was read: it assigns no skill that adds a Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`. Enforced by `scripts/check_task_scope.py`.
 Mode: `claude-code`, `delegation_mode: native`. Sprint id 62 is at or above `MODEL_FROM_SPRINT` (28) and `COST_FROM_SPRINT` (60), so Model, Effort, `Est. cost` and `Suspend after` are all required.
@@ -64,7 +64,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| S-01 | `docs/decisions/ADR-0039-external-skill-intake.md` | create — D3 to D6; amends `ADR-0028` section 2.4 and the D8 row of `ADR-0024` | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
+| S-01 | `docs/decisions/ADR-0039-external-skill-intake.md` | create — D3 to D6; amends `ADR-0028` section 2.4 and the D8 row of `ADR-0024` | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ `0dbaa360` |
 | S-02 | `claude/settings.hooks.json` | modify — remove `skills.sh` from `sandbox.network.allowedDomains` | low | `implementer_agent` | sonnet | medium | 4613 | yes | ⏳ |
 | S-03 | `scripts/merge_json.py` | modify — `RETIRED_VALUES` removes `skills.sh` from hosts; test `tests/test_merge_json.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-04 | `rules/skills_and_integrations.md` | modify — two-rung ladder and entry rule D4 | medium | `doc_orchestrator` | sonnet | medium | 7867 | | ⏳ |

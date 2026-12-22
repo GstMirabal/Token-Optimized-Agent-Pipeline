@@ -39,6 +39,7 @@ Tracking of atomic goals achieved during the session.
 - [x] **Phase 5, Approval Gate** (2026-12-22): explicit Human OK for Sprint 062 on plan commit `7a9d0c67`.
 - [ ] **Phase 6, Execution** (in progress)
     - `[x]` Second human re-plan (2026-12-22): the nucleus keeps the broker for push, pull request, status and merge; 56 units; audit round 7 opened `RV-62-23` to `RV-62-34`.
+    - `[ ]` Hotfix `H-011` (human, 2026-12-22) takes `RV-62-23` out of G-11: the broker runs `git` only in a private repository; branch `hotfix/H-011`, pull request 106. S-11 does not start, and the broker is not used for another push, until the human reinstalls it.
 - [ ] **Phase 7, Quality Gate** (pending)
 - [ ] **Phase 8** (pending)
 

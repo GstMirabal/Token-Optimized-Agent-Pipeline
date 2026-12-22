@@ -278,7 +278,7 @@ superó el límite blando de 5×, así que `task_scope.md` puede añadir puntos 
 | :--- | :--- |
 | **Approved by** | The human, in chat |
 | **Date** | 2026-12-22 |
-| **Plan commit at approval** | `7a9d0c67` |
+| **Plan commit at approval** | `7a9d0c67`; second re-plan approved by the human in chat on 2026-12-22 ("Apruebo el cambio"), written in `e7ab7a86` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an
