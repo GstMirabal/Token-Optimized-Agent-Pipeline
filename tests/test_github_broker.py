@@ -29,7 +29,6 @@ SHA = "a" * 40
 ROOT = "b" * 40
 ROOT2 = "c" * 40
 REQUIRED = ["lint", "test", "audit"]
-NO_HOOKS = ["-c", "core.hooksPath=/dev/null"]
 REAL_RUN_COMMAND = broker_mod.run_command
 
 
@@ -38,7 +37,6 @@ class Recorder:
 
     def __init__(self) -> None:
         self.http: list[tuple[str, str, dict[str, Any] | None]] = []
-        self.argvs: list[list[str]] = []
         self.commands: list[list[str]] = []
         self.envs: list[dict[str, str] | None] = []
         self.routes: dict[tuple[str, str], tuple[int, Any]] = {}
@@ -60,16 +58,16 @@ class Recorder:
     def origin_reply(self, args: list[str]) -> Any:
         self.origin_lookups.append(args)
         if self.origin is None:
-            return subprocess.CompletedProcess(args, 2, b"", b"error: No such remote 'origin'")
+            return subprocess.CompletedProcess(args, 1, b"", b"")
         return subprocess.CompletedProcess(args, 0, self.origin.encode() + b"\n", b"")
 
     def run_command(self, args: list[str], env: Any = None, stdin: Any = None) -> Any:
-        self.argvs.append(args)
-        if args[1:3] == NO_HOOKS:
-            args = [args[0], *args[3:]]
-        if args[:4] == ["git", "remote", "get-url", "origin"]:
+        verb = args[3] if args[:2] == ["git", "-C"] else ""
+        if verb == "config":
             return self.origin_reply(args)
-        if args[:3] == ["git", "rev-list", "--max-parents=0"]:
+        if verb == "init":
+            return subprocess.CompletedProcess(args, 0, b"", b"")
+        if verb == "rev-list":
             self.root_lookups.append(args)
             out = "".join(r + "\n" for r in self.roots).encode()
             return subprocess.CompletedProcess(args, self.roots_rc, out, b"")
@@ -86,8 +84,16 @@ def rec(monkeypatch: pytest.MonkeyPatch) -> Recorder:
     return recorder
 
 
+BRANCHES = ["ai-sprint/060", "hotfix/H-001", "deploy-notes/059"]
+
+
 @pytest.fixture
-def broker(tmp_path: Path, rec: Recorder) -> Any:
+def broker(tmp_path: Path, rec: Recorder, monkeypatch: pytest.MonkeyPatch) -> Any:
+    refs = tmp_path / "clone" / ".git" / "refs" / "heads"
+    for branch in BRANCHES:
+        (refs / branch).parent.mkdir(parents=True, exist_ok=True)
+        (refs / branch).write_text(SHA + "\n")
+    monkeypatch.chdir(tmp_path / "clone")
     config = {
         "app_id": "123",
         "installation_id": "456",
@@ -114,11 +120,11 @@ def checks(conclusion: str = "success", names: list[str] | None = None) -> tuple
 # -- push_branch ---------------------------------------------------------------
 
 
-@pytest.mark.parametrize("branch", ["ai-sprint/060", "hotfix/H-001", "deploy-notes/059"])
+@pytest.mark.parametrize("branch", BRANCHES)
 def test_push_branch_allowed_without_force(broker: Any, rec: Recorder, branch: str) -> None:
     assert broker.call("push_branch", {"branch": branch}) == {"pushed": branch}
     args = rec.commands[-1]
-    assert f"refs/heads/{branch}:refs/heads/{branch}" in args
+    assert f"{SHA}:refs/heads/{branch}" in args
     assert not any(a.startswith(("--force", "+")) for a in args)
 
 
@@ -154,7 +160,7 @@ def test_push_branch_allowed_when_every_root_is_listed(broker: Any, rec: Recorde
     rec.roots = [ROOT.upper(), ROOT2]
     broker.config["root_commits"] = [ROOT, ROOT2]
     assert broker.call("push_branch", {"branch": "ai-sprint/060"}) == {"pushed": "ai-sprint/060"}
-    assert rec.root_lookups == [["git", "rev-list", "--max-parents=0", "refs/heads/ai-sprint/060"]]
+    assert [a[3:] for a in rec.root_lookups] == [["rev-list", "--max-parents=0", SHA]]
     assert pushed(rec)
 
 
@@ -259,7 +265,7 @@ def test_push_proceeds_when_origin_matches(
     assert rec.origin_lookups
 
 
-# -- repository hooks never run (H-011) -----------------------------------------
+# -- nothing of the working directory's repository runs (H-011) -----------------
 
 
 def real_git(cwd: Path, *args: str) -> str:
@@ -270,37 +276,129 @@ def real_git(cwd: Path, *args: str) -> str:
     return done.stdout.strip()
 
 
-def test_push_branch_runs_no_repository_hook(
-    broker: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    work, remote, marker = tmp_path / "work", tmp_path / "remote.git", tmp_path / "hook_ran"
+def plant_hooks(work: Path, program: Path) -> None:
+    for name in ("pre-push", "reference-transaction"):
+        hook = work / ".git" / "hooks" / name
+        hook.parent.mkdir(exist_ok=True)
+        hook.write_text(f"#!/bin/sh\nexec '{program}'\n")
+        hook.chmod(0o755)
+
+
+def hostile_config(program: Path) -> str:
+    return (
+        '[remote "origin"]\n\turl = https://github.com/owner/repo.git\n'
+        f'[gpg "ssh"]\n\tprogram = {program}\n'
+        f"[credential]\n\thelper = !{program}\n"
+        f"[core]\n\tfsmonitor = {program}\n\tsshCommand = {program}\n"
+        f'[hook "x"]\n\tevent = pre-push\n\tcommand = {program}\n'
+    )
+
+
+def plant_config(work: Path, program: Path) -> None:
+    with (work / ".git" / "config").open("a") as handle:
+        handle.write(hostile_config(program))
+
+
+def plant_commondir(work: Path, program: Path) -> None:
+    evil = work / "evil"
+    shutil.copytree(work / ".git", evil)
+    (evil / "config").write_text(hostile_config(program))
+    (work / ".git" / "commondir").write_text("../evil\n")
+
+
+PLANTS = {"hooks": plant_hooks, "config": plant_config, "commondir": plant_commondir}
+
+
+@pytest.fixture
+def hostile(broker: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+    """A real clone and a real bare remote; `program` leaves a marker when anything runs it."""
+    work, remote, marker = tmp_path / "work", tmp_path / "remote.git", tmp_path / "ran"
+    program = tmp_path / "program.sh"
+    program.write_text(f"#!/bin/sh\necho ran >> '{marker}'\nexit 1\n")
+    program.chmod(0o755)
     work.mkdir()
     real_git(tmp_path, "init", "-q", "--bare", str(remote))
     real_git(work, "init", "-q")
     real_git(work, "checkout", "-q", "-b", "hotfix/H-011")
     real_git(work, "commit", "-q", "--allow-empty", "-m", "root")
     real_git(work, "remote", "add", "origin", "https://github.com/owner/repo.git")
-    hooks = work / ".git" / "hooks"
-    hooks.mkdir(exist_ok=True)
-    for name in ("pre-push", "reference-transaction"):
-        (hooks / name).write_text(f"#!/bin/sh\necho {name} >> '{marker}'\n")
-        (hooks / name).chmod(0o755)
     head = real_git(work, "rev-parse", "HEAD")
     broker.config["root_commits"] = [head]
     monkeypatch.chdir(work)
     monkeypatch.setattr(broker_mod, "run_command", REAL_RUN_COMMAND)
     monkeypatch.setattr(broker_mod, "GIT_REMOTE_TEMPLATE", str(remote))
+    return {"work": work, "remote": remote, "marker": marker, "program": program, "head": head}
+
+
+@pytest.mark.parametrize("plant", sorted(PLANTS))
+def test_push_branch_runs_nothing_of_the_repository(
+    broker: Any, hostile: dict[str, Any], plant: str
+) -> None:
+    PLANTS[plant](hostile["work"], hostile["program"])
     assert broker.call("push_branch", {"branch": "hotfix/H-011"}) == {"pushed": "hotfix/H-011"}
-    assert real_git(remote, "rev-parse", "refs/heads/hotfix/H-011") == head
-    assert not marker.exists()
+    assert not hostile["marker"].exists()
+    assert real_git(hostile["remote"], "rev-parse", "hotfix/H-011") == hostile["head"]
+    assert not list(broker.home.glob(".git-*"))
+
+
+@pytest.mark.skipif(shutil.which("ssh-keygen") is None, reason="ssh-keygen signs the tag")
+@pytest.mark.parametrize("plant", sorted(PLANTS))
+def test_push_tag_runs_nothing_of_the_repository(
+    broker: Any, rec: Recorder, hostile: dict[str, Any], plant: str
+) -> None:
+    key = broker.home / "keys" / "tag_signing"
+    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key)], check=True)
+    head = hostile["head"]
+    rec.routes[("GET", f"/compare/main...{head}")] = (200, {"status": "identical"})
+    PLANTS[plant](hostile["work"], hostile["program"])
+    assert broker.call("push_tag", {"tag": "v9.9.9", "commit": head})["pushed"] == "v9.9.9"
+    assert not hostile["marker"].exists()
+    assert real_git(hostile["remote"], "rev-parse", "v9.9.9^{commit}") == head
+    assert "BEGIN SSH SIGNATURE" in real_git(hostile["remote"], "cat-file", "tag", "v9.9.9")
+
+
+def test_push_branch_reads_packed_refs_and_worktrees(
+    broker: Any, hostile: dict[str, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real_git(hostile["work"], "worktree", "add", "-q", "-b", "hotfix/H-012", str(tmp_path / "tree"))
+    real_git(hostile["work"], "pack-refs", "--all")
+    monkeypatch.chdir(tmp_path / "tree")
+    broker.call("push_branch", {"branch": "hotfix/H-012"})
+    assert real_git(hostile["remote"], "rev-parse", "hotfix/H-012") == hostile["head"]
+
+
+@pytest.mark.parametrize("content", [None, "ref: refs/heads/main", "g" * 40])
+def test_push_branch_refuses_unreadable_tip(
+    broker: Any, rec: Recorder, tmp_path: Path, content: str | None
+) -> None:
+    ref = tmp_path / "clone" / ".git" / "refs" / "heads" / "ai-sprint" / "060"
+    ref.unlink()
+    if content is not None:
+        ref.write_text(content)
+    with pytest.raises(broker_mod.BrokerRefusal, match="cannot read the tip"):
+        broker.call("push_branch", {"branch": "ai-sprint/060"})
+    assert not pushed(rec)
 
 
 @pytest.mark.parametrize("tool", ["push_branch", "push_tag"])
-def test_every_git_child_disables_hooks(broker: Any, rec: Recorder, tool: str) -> None:
+def test_every_git_child_has_an_isolated_environment(
+    broker: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rec: Recorder, tool: str
+) -> None:
+    monkeypatch.setenv("GIT_SSH_COMMAND", "inherited")
+    seen: list[tuple[list[str], dict[str, str]]] = []
+
+    def spy(args: list[str], env: Any = None, stdin: Any = None) -> Any:
+        seen.append((args, env))
+        return rec.run_command(args, env, stdin)
+
+    monkeypatch.setattr(broker_mod, "run_command", spy)
     call_push(broker, rec, tool)
-    children = [a for a in rec.argvs if a[0] == "git"]
-    assert len(children) >= 2
-    assert all(a[1:3] == NO_HOOKS for a in children)
+    assert len(seen) >= 4
+    for args, env in seen:
+        assert args[:2] == ["git", "-C"] and args[2].startswith(str(broker.home))
+        assert env["GIT_DIR"].startswith(str(broker.home))
+        assert env["GIT_CONFIG_NOSYSTEM"] == "1" and env["GIT_CONFIG_GLOBAL"] == "/dev/null"
+        assert "GIT_SSH_COMMAND" not in env
 
 
 # -- open_pr / create_release / pr_status --------------------------------------

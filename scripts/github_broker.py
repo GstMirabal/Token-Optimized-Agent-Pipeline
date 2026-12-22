@@ -35,10 +35,12 @@ import os
 import re
 import subprocess  # nosec B404  # runs only argument vectors without a shell, see run_command
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -61,11 +63,6 @@ ORIGIN_RE = re.compile(
     r"^(?:https://(?:[^@/]+@)?github\.com/|ssh://git@github\.com/|git@github\.com:)"
     r"(?P<repository>[A-Za-z0-9._-]+/[A-Za-z0-9._-]+?)(?:\.git)?/?$"
 )
-
-
-# Repository hooks run working-tree code, which the agent can write; the broker runs outside
-# the sandbox and holds the token, so no `git` child may run one (H-011, RA-19 (3)).
-GIT_COMMAND = ("git", "-c", "core.hooksPath=/dev/null")
 
 
 class BrokerRefusal(Exception):
@@ -175,6 +172,91 @@ def b64url(data: bytes) -> str:
         str: The base64url text without padding.
     """
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def read_line(path: Path) -> str:
+    """Read the first line of a small text file.
+
+    Args:
+        path: File to read.
+
+    Returns:
+        str: The stripped first line, or an empty string when it cannot be read.
+    """
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError) as exc:
+        LOGGER.debug("cannot read %s: %s", path.name, type(exc).__name__)
+        return ""
+    return lines[0].strip() if lines else ""
+
+
+def find_common_dir(start: Path) -> Path | None:
+    """Locate the git common directory of the repository that contains `start`.
+
+    Reads files only and starts no `git`, so nothing in the directory can run (H-011).
+
+    Args:
+        start: The directory to search upward from.
+
+    Returns:
+        Path | None: The directory that holds `config`, `objects` and `refs`, or None.
+    """
+    dot = next((d / ".git" for d in (start, *start.parents) if (d / ".git").exists()), None)
+    if dot is None:
+        return None
+    if dot.is_file():
+        line = read_line(dot)
+        if not line.startswith("gitdir: "):
+            return None
+        dot = dot.parent / line.removeprefix("gitdir: ")
+    common = read_line(dot / "commondir")
+    return (dot / common if common else dot).resolve()
+
+
+def read_branch_tip(common: Path, branch: str) -> str | None:
+    """Read a branch tip from the loose ref or from `packed-refs`, without `git`.
+
+    Args:
+        common: The git common directory.
+        branch: The validated branch name.
+
+    Returns:
+        str | None: The 40-hex commit SHA, or None when no such ref can be read.
+    """
+    ref = f"refs/heads/{branch}"
+    loose = read_line(common / ref)
+    if loose:
+        return loose if SHA_RE.fullmatch(loose) else None
+    try:
+        packed = (common / "packed-refs").read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError) as exc:
+        LOGGER.debug("cannot read packed-refs: %s", type(exc).__name__)
+        return None
+    found = next((line.split(" ")[0] for line in packed if line.endswith(f" {ref}")), "")
+    return found if SHA_RE.fullmatch(found) else None
+
+
+def isolated_git_env(git_dir: Path) -> dict[str, str]:
+    """Build a `git` environment that reads no configuration but that of `git_dir`.
+
+    Args:
+        git_dir: The broker's private repository.
+
+    Returns:
+        dict[str, str]: The inherited environment without any `GIT_*` variable, plus the
+            variables that pin the repository and disable system and global configuration.
+    """
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(
+        {
+            "GIT_DIR": str(git_dir),
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_TERMINAL_PROMPT": "0",
+        }
+    )
+    return env
 
 
 def run_command(
@@ -307,59 +389,90 @@ class Broker:
             raise BrokerRefusal(f"GitHub {method} {path} failed: HTTP {status} {message}".strip())
         return body
 
-    def git_env(self) -> dict[str, str]:
-        """Build a child environment that carries the token only as a git config header.
+    @contextmanager
+    def private_repo(self, common: Path) -> Iterator[Path]:
+        """Create a throwaway bare repository that borrows only the objects of `common`.
 
-        Returns:
-            dict[str, str]: The environment for one `git` child; never logged.
-        """
-        raw = f"x-access-token:{self.installation_token()}".encode()
-        env = dict(os.environ)
-        env.update(
-            {
-                "GIT_TERMINAL_PROMPT": "0",
-                "GIT_CONFIG_COUNT": "1",
-                "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
-                "GIT_CONFIG_VALUE_0": "Authorization: basic " + base64.b64encode(raw).decode("ascii"),
-            }
-        )
-        return env
-
-    def git(self, args: list[str]) -> str:
-        """Run `git` in the broker's working directory with the token in the child env.
-
-        Repository hooks are disabled (`GIT_COMMAND`, H-011).
+        The agent can write the working directory's repository, and `git` started there
+        runs the hooks and the programs its configuration names. Here `git` sees only this
+        repository, created under the broker home, which the sandbox cannot write (H-011).
 
         Args:
-            args: Arguments after `git`.
+            common: The git common directory whose object store is read.
+
+        Yields:
+            Path: The private repository, removed on exit.
+
+        Raises:
+            BrokerRefusal: `git init` failed.
+        """
+        with tempfile.TemporaryDirectory(prefix=".git-", dir=self.home) as name:
+            repo = Path(name)
+            self.git(repo, ["init", "--quiet", "--bare", "--template=", str(repo)])
+            info = repo / "objects" / "info"
+            info.mkdir(parents=True, exist_ok=True)
+            (info / "alternates").write_text(f"{common / 'objects'}\n", encoding="utf-8")
+            yield repo
+
+    def token_env(self) -> dict[str, str]:
+        """Build the variables that carry the token as a git config header.
 
         Returns:
-            str: Decoded stderr and stdout, with the token redacted.
+            dict[str, str]: Variables for one `git push` child; never logged.
+        """
+        raw = f"x-access-token:{self.installation_token()}".encode()
+        return {
+            "GIT_CONFIG_COUNT": "1",
+            "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
+            "GIT_CONFIG_VALUE_0": "Authorization: basic " + base64.b64encode(raw).decode("ascii"),
+        }
+
+    def git(self, repo: Path, args: list[str], extra_env: dict[str, str] | None = None) -> str:
+        """Run `git` in the private repository `repo`, never in the working directory's.
+
+        Args:
+            repo: A repository created by `private_repo`.
+            args: Arguments after `git -C <repo>`.
+            extra_env: Variables added to the isolated environment.
+
+        Returns:
+            str: Decoded stdout and stderr, with the token redacted.
 
         Raises:
             BrokerRefusal: `git` exited non-zero.
         """
-        done = run_command([*GIT_COMMAND, *args], env=self.git_env())
+        env = {**isolated_git_env(repo), **(extra_env or {})}
+        done = run_command(["git", "-C", str(repo), *args], env=env)
         text = (done.stdout + done.stderr).decode("utf-8", errors="replace")
         text = text.replace(self._token, "[redacted]") if self._token else text
         if done.returncode != 0:
             raise BrokerRefusal(f"git {args[0]} failed (exit {done.returncode}): {text.strip()}")
         return text.strip()
 
-    def _assert_cwd_is_repository(self) -> None:
-        """Refuse unless the working directory's `origin` is the configured repository.
+    def _repository_common_dir(self) -> Path:
+        """Return the working directory's git common dir if its `origin` is the repository.
 
-        The refs a push sends are resolved in the broker's working directory, which is
-        the directory of whatever agent session started the broker (H-010).
+        The refs a push sends come from the broker's working directory, which is the
+        directory of whatever agent session started the broker (H-010).
+
+        Returns:
+            Path: The git common directory.
 
         Raises:
             BrokerRefusal: The directory is not a git repository, has no `origin`
                 remote, or its `origin` is not the configured repository.
         """
-        done = run_command([*GIT_COMMAND, "remote", "get-url", "origin"])
-        url = done.stdout.decode("utf-8", errors="replace").strip()
-        found = ORIGIN_RE.fullmatch(url) if done.returncode == 0 else None
-        if found is None:
+        common = find_common_dir(Path.cwd())
+        url = ""
+        if common is not None:
+            source = ["--file", str(common / "config"), "--no-includes"]
+            done = run_command(
+                ["git", "-C", str(self.home), "config", *source, "--get", "remote.origin.url"],
+                env=isolated_git_env(self.home / ".no-repository"),
+            )
+            url = done.stdout.decode("utf-8", errors="replace").strip()
+        found = ORIGIN_RE.fullmatch(url)
+        if common is None or found is None:
             raise BrokerRefusal(
                 f"push refused: the working directory has no `origin` remote of {self.repository} "
                 "(not a git repository, no origin, or an unrecognized URL)"
@@ -370,38 +483,50 @@ class Broker:
                 f"push refused: the working directory's origin is {actual}, "
                 f"not the configured repository {self.repository}"
             )
+        return common
 
-    def _assert_roots_known(self, branch: str) -> None:
-        """Refuse unless every root commit of `branch` is listed in `root_commits`.
+    def _known_roots(self) -> set[str]:
+        """Read the configured root commits.
+
+        Returns:
+            set[str]: Lower-case root commit SHAs.
+
+        Raises:
+            BrokerRefusal: `root_commits` is not a non-empty list of 40-hex SHAs.
+        """
+        listed = self.config.get("root_commits")
+        valid = isinstance(listed, list) and bool(listed)
+        if not valid or not all(isinstance(s, str) and SHA_RE.fullmatch(s.lower()) for s in listed):
+            raise BrokerRefusal(
+                "push refused: `root_commits` in config.json must be a non-empty list of "
+                "40-hex commit SHAs (list them with `git rev-list --max-parents=0 HEAD`)"
+            )
+        return {s.lower() for s in listed}
+
+    def _assert_roots_known(self, repo: Path, tip: str) -> None:
+        """Refuse unless every root commit of `tip` is listed in `root_commits`.
 
         A foreign history shares no root commit with the configured repository, so this
         holds even when `origin` is spoofed.
 
         Args:
-            branch: The validated branch name whose tip is about to be pushed.
+            repo: The private repository that can read the objects.
+            tip: The 40-hex commit about to be pushed.
 
         Raises:
-            BrokerRefusal: `root_commits` is missing, not a non-empty list of 40-hex SHAs,
-                the root commits of the tip cannot be listed, or one is not in the list.
+            BrokerRefusal: `root_commits` is missing or malformed, the root commits of the
+                tip cannot be listed, or one is not in the list.
         """
-        listed = self.config.get("root_commits")
-        valid = isinstance(listed, list) and bool(listed)
-        if valid:
-            valid = all(isinstance(s, str) and SHA_RE.fullmatch(s.lower()) for s in listed)
-        if not valid:
-            raise BrokerRefusal(
-                "push refused: `root_commits` in config.json must be a non-empty list of "
-                "40-hex commit SHAs (list them with `git rev-list --max-parents=0 HEAD`)"
-            )
-        known = {s.lower() for s in listed}
-        done = run_command([*GIT_COMMAND, "rev-list", "--max-parents=0", f"refs/heads/{branch}"])
+        known = self._known_roots()
+        args = ["git", "-C", str(repo), "rev-list", "--max-parents=0", tip]
+        done = run_command(args, env=isolated_git_env(repo))
         roots = done.stdout.decode("utf-8", errors="replace").split()
         if done.returncode != 0 or not roots:
-            raise BrokerRefusal(f"push refused: cannot list the root commits of `{branch}`")
+            raise BrokerRefusal(f"push refused: cannot list the root commits of `{tip}`")
         foreign = [r for r in roots if r.lower() not in known]
         if foreign:
             raise BrokerRefusal(
-                f"push refused: `{branch}` has root commit(s) {', '.join(foreign)} "
+                f"push refused: `{tip}` has root commit(s) {', '.join(foreign)} "
                 "not listed in `root_commits` (a foreign history)"
             )
 
@@ -419,15 +544,20 @@ class Broker:
         Raises:
             BrokerRefusal: The name does not match an allowed pattern, or contains `..`,
                 or the working directory is not a clone of the configured repository,
+                or the branch does not exist there,
                 or a root commit of the branch is not in the configured `root_commits`
                 (missing, empty or malformed `root_commits` also refuses).
         """
         if branch == "main" or ".." in branch or not PUSH_BRANCH_RE.fullmatch(branch):
             raise BrokerRefusal(f"push_branch refused: `{branch}` is not an allowed branch pattern")
-        self._assert_cwd_is_repository()
-        self._assert_roots_known(branch)
+        common = self._repository_common_dir()
+        tip = read_branch_tip(common, branch)
+        if tip is None:
+            raise BrokerRefusal(f"push refused: cannot read the tip of `{branch}`")
         remote = GIT_REMOTE_TEMPLATE.format(repository=self.repository)
-        self.git(["push", remote, f"refs/heads/{branch}:refs/heads/{branch}"])
+        with self.private_repo(common) as repo:
+            self._assert_roots_known(repo, tip)
+            self.git(repo, ["push", remote, f"{tip}:refs/heads/{branch}"], self.token_env())
         return {"pushed": branch}
 
     def open_pr(self, head: str, base: str, title: str, body: str = "") -> dict[str, Any]:
@@ -492,6 +622,9 @@ class Broker:
     def push_tag(self, tag: str, commit: str) -> dict[str, Any]:
         """Create an SSH-signed tag on a commit of `main` and push it, without force.
 
+        The tag is created in the private repository, so the working directory's repository
+        receives it only through a later `git fetch --tags`.
+
         Args:
             tag: Tag name `vX.Y.Z`.
             commit: Full 40-hex commit SHA.
@@ -510,19 +643,19 @@ class Broker:
         status = self.api("GET", f"/compare/main...{commit}").get("status")
         if status not in ("identical", "behind"):
             raise BrokerRefusal("push_tag refused: the commit is not on main")
-        self._assert_cwd_is_repository()
+        common = self._repository_common_dir()
         key = str(self.home / "keys" / "tag_signing")
-        self.git(
-            [
-                "-c", "gpg.format=ssh",
-                "-c", f"user.signingkey={key}",
-                "-c", f"user.name={SIGNER_PRINCIPAL}",
-                "-c", f"user.email={SIGNER_PRINCIPAL}",
-                "tag", "-s", "-m", f"Release {tag}", tag, commit,
-            ]
-        )  # fmt: skip
         remote = GIT_REMOTE_TEMPLATE.format(repository=self.repository)
-        self.git(["push", remote, f"refs/tags/{tag}:refs/tags/{tag}"])
+        sign = [
+            "-c", "gpg.format=ssh",
+            "-c", f"user.signingkey={key}",
+            "-c", f"user.name={SIGNER_PRINCIPAL}",
+            "-c", f"user.email={SIGNER_PRINCIPAL}",
+            "tag", "-s", "-m", f"Release {tag}", tag, commit,
+        ]  # fmt: skip
+        with self.private_repo(common) as repo:
+            self.git(repo, sign)
+            self.git(repo, ["push", remote, f"refs/tags/{tag}:refs/tags/{tag}"], self.token_env())
         return {"pushed": tag, "commit": commit}
 
     def create_release(
