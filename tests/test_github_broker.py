@@ -10,6 +10,7 @@ import base64
 import importlib
 import io
 import json
+import os
 import shutil
 import ssl
 import subprocess
@@ -62,7 +63,7 @@ class Recorder:
         return subprocess.CompletedProcess(args, 0, self.origin.encode() + b"\n", b"")
 
     def run_command(self, args: list[str], env: Any = None, stdin: Any = None) -> Any:
-        verb = args[3] if args[:2] == ["git", "-C"] else ""
+        verb = next((v for v in ("config", "init", "rev-list") if v in args[3:6]), "")
         if verb == "config":
             return self.origin_reply(args)
         if verb == "init":
@@ -160,7 +161,7 @@ def test_push_branch_allowed_when_every_root_is_listed(broker: Any, rec: Recorde
     rec.roots = [ROOT.upper(), ROOT2]
     broker.config["root_commits"] = [ROOT, ROOT2]
     assert broker.call("push_branch", {"branch": "ai-sprint/060"}) == {"pushed": "ai-sprint/060"}
-    assert [a[3:] for a in rec.root_lookups] == [["rev-list", "--max-parents=0", SHA]]
+    assert [a[-3:] for a in rec.root_lookups] == [["rev-list", "--max-parents=0", SHA]]
     assert pushed(rec)
 
 
@@ -380,6 +381,23 @@ def test_push_branch_refuses_unreadable_tip(
     assert not pushed(rec)
 
 
+def test_push_branch_refusal_does_not_echo_a_symlinked_file(
+    broker: Any, hostile: dict[str, Any], tmp_path: Path
+) -> None:
+    secret = tmp_path / "secret"
+    secret.write_text("d" * 40 + "\n")
+    (hostile["work"] / ".git" / "refs" / "heads" / "hotfix" / "leak").symlink_to(secret)
+    with pytest.raises(broker_mod.BrokerRefusal, match="hotfix/leak") as info:
+        broker.call("push_branch", {"branch": "hotfix/leak"})
+    assert "d" * 40 not in str(info.value)
+
+
+def test_push_branch_refuses_a_fifo_ref_without_blocking(broker: Any, tmp_path: Path) -> None:
+    os.mkfifo(tmp_path / "clone" / ".git" / "refs" / "heads" / "ai-sprint" / "061")
+    with pytest.raises(broker_mod.BrokerRefusal, match="cannot read the tip"):
+        broker.call("push_branch", {"branch": "ai-sprint/061"})
+
+
 @pytest.mark.parametrize("tool", ["push_branch", "push_tag"])
 def test_every_git_child_has_an_isolated_environment(
     broker: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rec: Recorder, tool: str
@@ -398,6 +416,7 @@ def test_every_git_child_has_an_isolated_environment(
         assert args[:2] == ["git", "-C"] and args[2].startswith(str(broker.home))
         assert env["GIT_DIR"].startswith(str(broker.home))
         assert env["GIT_CONFIG_NOSYSTEM"] == "1" and env["GIT_CONFIG_GLOBAL"] == "/dev/null"
+        assert env["TMPDIR"] == str(broker.home)
         assert "GIT_SSH_COMMAND" not in env
 
 

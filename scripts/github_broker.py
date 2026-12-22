@@ -181,8 +181,11 @@ def read_line(path: Path) -> str:
         path: File to read.
 
     Returns:
-        str: The stripped first line, or an empty string when it cannot be read.
+        str: The stripped first line, or an empty string when `path` is not a regular
+            file or cannot be read.
     """
+    if not path.is_file():
+        return ""
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
     except (OSError, UnicodeDecodeError) as exc:
@@ -228,8 +231,11 @@ def read_branch_tip(common: Path, branch: str) -> str | None:
     loose = read_line(common / ref)
     if loose:
         return loose if SHA_RE.fullmatch(loose) else None
+    packed_path = common / "packed-refs"
+    if not packed_path.is_file():
+        return None
     try:
-        packed = (common / "packed-refs").read_text(encoding="utf-8").splitlines()
+        packed = packed_path.read_text(encoding="utf-8").splitlines()
     except (OSError, UnicodeDecodeError) as exc:
         LOGGER.debug("cannot read packed-refs: %s", type(exc).__name__)
         return None
@@ -245,7 +251,8 @@ def isolated_git_env(git_dir: Path) -> dict[str, str]:
 
     Returns:
         dict[str, str]: The inherited environment without any `GIT_*` variable, plus the
-            variables that pin the repository and disable system and global configuration.
+            variables that pin the repository and the temporary directory and disable
+            system and global configuration.
     """
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(
@@ -254,6 +261,7 @@ def isolated_git_env(git_dir: Path) -> dict[str, str]:
             "GIT_CONFIG_NOSYSTEM": "1",
             "GIT_CONFIG_GLOBAL": os.devnull,
             "GIT_TERMINAL_PROMPT": "0",
+            "TMPDIR": str(git_dir.parent),
         }
     )
     return env
@@ -503,30 +511,31 @@ class Broker:
             )
         return {s.lower() for s in listed}
 
-    def _assert_roots_known(self, repo: Path, tip: str) -> None:
+    def _assert_roots_known(self, repo: Path, tip: str, branch: str) -> None:
         """Refuse unless every root commit of `tip` is listed in `root_commits`.
 
-        A foreign history shares no root commit with the configured repository, so this
-        holds even when `origin` is spoofed.
+        This stops an accidental push of another project's history. It is not a boundary:
+        whoever writes the object store can build a commit on a known root.
 
         Args:
             repo: The private repository that can read the objects.
             tip: The 40-hex commit about to be pushed.
+            branch: The branch name, used in messages (never the content read from a file).
 
         Raises:
             BrokerRefusal: `root_commits` is missing or malformed, the root commits of the
                 tip cannot be listed, or one is not in the list.
         """
         known = self._known_roots()
-        args = ["git", "-C", str(repo), "rev-list", "--max-parents=0", tip]
+        args = ["git", "-C", str(repo), "-c", "core.commitGraph=false", "rev-list", "--max-parents=0", tip]
         done = run_command(args, env=isolated_git_env(repo))
         roots = done.stdout.decode("utf-8", errors="replace").split()
         if done.returncode != 0 or not roots:
-            raise BrokerRefusal(f"push refused: cannot list the root commits of `{tip}`")
+            raise BrokerRefusal(f"push refused: cannot list the root commits of `{branch}`")
         foreign = [r for r in roots if r.lower() not in known]
         if foreign:
             raise BrokerRefusal(
-                f"push refused: `{tip}` has root commit(s) {', '.join(foreign)} "
+                f"push refused: `{branch}` has root commit(s) {', '.join(foreign)} "
                 "not listed in `root_commits` (a foreign history)"
             )
 
@@ -556,7 +565,7 @@ class Broker:
             raise BrokerRefusal(f"push refused: cannot read the tip of `{branch}`")
         remote = GIT_REMOTE_TEMPLATE.format(repository=self.repository)
         with self.private_repo(common) as repo:
-            self._assert_roots_known(repo, tip)
+            self._assert_roots_known(repo, tip, branch)
             self.git(repo, ["push", remote, f"{tip}:refs/heads/{branch}"], self.token_env())
         return {"pushed": branch}
 
