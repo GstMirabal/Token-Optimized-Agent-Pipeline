@@ -88,7 +88,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | S-20 | `skills/vercel-react-best-practices` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
 | S-21 | `skills/vite` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
 | S-28 | `skills/skills-samples-3rd` | delete — with its entries in `skills/manifest_skills.json` and `config/invocation_exceptions.json` and the skill count of `README.md` | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
-| S-22 | `config/external_skills.json` | create — after the human confirms the S-11 table and the list of own directories: directory, repository, commit and local tree hash per kept skill, a modified-copy mark for a kept skill without a match, and the list of own directories; an unmatched `-3rd` or `skill-creator` returns to Phase 1 | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-22 | `config/external_skills.json` | create — after the human confirms the S-11 table and the list of own directories: directory, repository, commit and local tree hash per kept skill, a modified-copy mark for a kept skill without a match, and the list of own directories; an unmatched `-3rd` or `skill-creator` returns to Phase 1 before any deletion | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-23 | `scripts/check_external_skills.py` | create — exit 2 on a directory neither recorded nor listed as own, a missing record, a missing directory or a hash difference; `Makefile` call; test `tests/test_check_external_skills.py` | medium | `implementer_agent` | sonnet | medium | 33574 | | ⏳ |
 | S-24 | `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` | modify — close each open row with the S-11 result | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | S-25 | `scripts/install.py` | modify — remove from the host the broken `.claude/skills` links into `.agents/skills`; where copies are installed, name those in `RETIRED_SKILLS` and delete none; test `tests/test_install.py` | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
@@ -583,3 +583,20 @@ The human's approval of 2026-12-22 (chat, session 145) covered adding S-27 and t
 The human confirmed the S-11 table (`SKILL_PROVENANCE.md`) in chat. The message that asked for the confirmation said that a unit would be added to delete `skills/skills-samples-3rd` and that `skill-creator` would be recorded as a modified copy. Unit S-28 enters the plan and S-22 gains the modified-copy mark.
 
 **Human decision**: 2026-12-22; re-plan
+
+## Round 14 — audit of the re-plan of session 146 (clause a)
+
+Diff audited by a fresh `rule_validator`: `git show afe9e4e3 -- docs/sprints/062-core-pipeline`.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+The counts, the cost total, the segment sums, the dispatch count and the consumers of `skills/skills-samples-3rd` were measured again and hold.
+
+| Id | Severity | File:line | Proof | Finding | Fix applied |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-53 | S2 | Row S-22 of this file | `grep -n -o -E "an unmatched .{0,60}"` on this file prints the row without the condition; `IMPLEMENTATION_PLAN.md` S-22 ends the sentence with "antes de borrarse" | The row records a kept unmatched skill with a modified-copy mark and also returns every unmatched one to Phase 1: it contradicts itself | S-22: "returns to Phase 1 before any deletion" |
+
+**Round result**: opened RV-62-53 S2; highest S2; next round 15
