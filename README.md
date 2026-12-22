@@ -72,7 +72,7 @@ The Token-Optimized Agent Pipeline is an AI agent governance framework designed 
 | :--- | :--- |
 | **Governance** | Keyed ruleset in [`agents.md`](agents.md) + 11 lazy-loaded domain rule contexts in [`rules/`](rules/) |
 | **Subagents** | 14 role-segregated agents in [`agents/`](agents/) — 8 core pipeline roles, 6 auxiliary |
-| **Skills** | 32 flat skills in [`skills/`](skills/), routed statically via `manifest_skills.json` |
+| **Skills** | 31 flat skills in [`skills/`](skills/), routed statically via `manifest_skills.json` |
 | **Workflows** | 12 protocols in [`workflows/`](workflows/), exposed as 13 `/agents:*` slash commands |
 | **Pipeline** | 8 phases (Planning → Sprint Closeout), gated by a single attended human authorization |
 | **Integration** | Git submodule + idempotent bridge for Claude Code (`.claude/`) and Cursor (`.cursor/`); never writes outside those targets and the host constitution import |

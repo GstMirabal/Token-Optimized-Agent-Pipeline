@@ -240,17 +240,6 @@
       ]
     },
     {
-      "name": "skills-samples",
-      "path": "skills-samples-3rd",
-      "description": "Example reference skills for learning framework-agnostic modularity.",
-      "category": "Documentation",
-      "tags": [
-        "examples",
-        "core",
-        "guidance"
-      ]
-    },
-    {
       "name": "slash-commander",
       "path": "slash-commander",
       "description": "Bridges .agents workflows to real Claude Code slash commands and audits that the link between commands/*.md and workflows/*.md never drifts.",
