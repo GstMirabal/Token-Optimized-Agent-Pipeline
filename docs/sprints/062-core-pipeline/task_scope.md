@@ -526,3 +526,7 @@ RV-62-47 is closed.
 This round opens no `S0`-`S2`: clause (b) closes the loop. The human decides RV-62-48.
 
 **Round result**: opened RV-62-48 S3; highest S3; next human approval
+
+**Human decision**: 2026-12-22; approval
+
+The human chose to apply RV-62-48 without another round (clause (b)). The commit that adds this line changes G-17.

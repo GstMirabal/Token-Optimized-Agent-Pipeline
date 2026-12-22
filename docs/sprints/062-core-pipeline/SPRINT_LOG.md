@@ -43,7 +43,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` S-02 landed as `36db3d27`.
     - `[x]` Audit round 9 opened `RV-62-41` to `RV-62-46`; the human approved the six fixes and the new unit S-26 (2026-12-22); 57 units.
     - `[x]` S-26 landed as `158c694a`; `make verify` exits 0 with it (2525 tests passed).
-    - `[ ]` Audit rounds 10 and 11: `RV-62-47` fixed, no `S0`-`S2` open. The human decides `RV-62-48` (S3): apply it, or carry it to Phase 7 as `RECORD`.
+    - `[x]` Audit rounds 10 and 11: `RV-62-47` fixed, no `S0`-`S2` open; `RV-62-48` (S3) applied by human decision of 2026-12-22.
 - [ ] **Phase 7, Quality Gate** (pending)
 - [ ] **Phase 8** (pending)
 
