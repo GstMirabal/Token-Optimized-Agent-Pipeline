@@ -53,6 +53,10 @@ other repository scripts, such as `scripts/install.py`, from the checkout.
 
 Branch/commit: `hotfix/H-011`; the commits are the output of `git log --oneline a3afca1b..hotfix/H-011`.
 
+Pull request: `#106`. Review: four rounds of Gate 1 by a fresh `qa_agent` each. Rounds 1 to 3
+rejected the change (highest severity `S1`, `S0`, `S2`); round 4 returned `RECORD` with three `S2`
+documentation findings, fixed in `11e1d7d4` with no further round.
+
 **The fix takes effect only when the human reinstalls the broker** from the `main` commit that
 contains it, in a fresh clone (`docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` section 3.5), and starts
 a new session.
