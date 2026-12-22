@@ -60,7 +60,7 @@ def forge_mod(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     mod = importlib.import_module("check_forge_ladder")
     monkeypatch.setattr(mod, "is_nucleus", lambda: False)
     monkeypatch.setattr(mod, "agents_root", lambda: agents)
-    sprint = tmp_path / "sprint"
+    sprint = tmp_path / "036-core-pipeline"
     sprint.mkdir()
     return mod, host, agents, sprint
 
@@ -228,3 +228,113 @@ def test_skill_assignment_without_table_fails_for_sprint_60(
     sprint.mkdir()
     (sprint / "skill_assignment.md").write_text(_candidates_doc(None), encoding="utf-8")
     assert mod.check(sprint) == 2
+
+
+RUNG1_TRAIL = '{"source": "manifest_skills.json", "query": "demo", "hit": false}'
+SKILLS_SH_TRAIL = '{"source": "skills.sh", "query": "demo", "hit": false}'
+CREATED = f"Forged to `.claude/skills/{SKILL_NAME}/SKILL.md`."
+
+
+def _creation_sprint(forge_mod: tuple, tmp_path: Path, name: str, *lines: str) -> Path:
+    """Sprint directory `name` with an existing host skill and the given trail."""
+    host = forge_mod[1]
+    skill_dir = host / ".claude" / "skills" / SKILL_NAME
+    skill_dir.mkdir(parents=True, exist_ok=True)
+    (skill_dir / "SKILL.md").write_text("---\nname: demo-skill\n---\n", encoding="utf-8")
+    sprint = tmp_path / name
+    sprint.mkdir(exist_ok=True)
+    doc = "\n\n".join(["# Skill Assignment", *lines, CREATED])
+    if name.startswith(("060-", "061-", "062-", "063-")):
+        doc += "\n\n## Candidates\n\n" + CANDIDATES_HEADER + GOOD_ROW + "\n"
+    (sprint / "skill_assignment.md").write_text(doc, encoding="utf-8")
+    return sprint
+
+
+@pytest.mark.parametrize(
+    "trail",
+    [RUNG1_TRAIL, RUNG1_TRAIL.replace("manifest_", "skills/manifest_")],
+    ids=["file_name", "path"],
+)
+def test_sprint_62_creation_with_rung_1_miss_passes(
+    forge_mod: tuple, tmp_path: Path, trail: str
+) -> None:
+    sprint = _creation_sprint(
+        forge_mod, tmp_path, "062-core-pipeline", trail, "P2 forged."
+    )
+
+    assert forge_mod[0].check(sprint) == 0
+
+
+@pytest.mark.parametrize(
+    "trail",
+    [
+        SKILLS_SH_TRAIL,
+        "Nothing searched.",
+        RUNG1_TRAIL.replace("false", "true"),
+        "| U-01 | none | N/A | P1 miss; no forge |",
+    ],
+    ids=["skills_sh_only", "none", "json_hit", "prose_only"],
+)
+def test_sprint_62_creation_without_rung_1_miss_exits_2(
+    forge_mod: tuple, tmp_path: Path, capsys: pytest.CaptureFixture[str], trail: str
+) -> None:
+    sprint = _creation_sprint(
+        forge_mod, tmp_path, "062-core-pipeline", trail, "P2 forged."
+    )
+
+    assert forge_mod[0].check(sprint) == 2
+    assert "rung 1" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("name", "trail", "expected"),
+    [
+        ("061-core-pipeline", SKILLS_SH_TRAIL, 0),
+        ("061-core-pipeline", RUNG1_TRAIL, 2),
+        ("062-core-pipeline", RUNG1_TRAIL, 0),
+        ("062-core-pipeline", SKILLS_SH_TRAIL, 2),
+        ("063-core-pipeline", SKILLS_SH_TRAIL, 2),
+    ],
+)
+def test_criterion_boundary_is_between_61_and_62(
+    forge_mod: tuple, tmp_path: Path, name: str, trail: str, expected: int
+) -> None:
+    sprint = _creation_sprint(forge_mod, tmp_path, name, trail)
+
+    assert forge_mod[0].check(sprint) == expected
+
+
+def test_creation_in_unnumbered_sprint_directory_exits_2(
+    forge_mod: tuple, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sprint = _creation_sprint(
+        forge_mod, tmp_path, "sprint", SKILLS_SH_TRAIL, RUNG1_TRAIL
+    )
+
+    assert forge_mod[0].check(sprint) == 2
+    assert "sprint number" in capsys.readouterr().err
+
+
+def test_sprint_62_routine_rung_1_misses_are_not_a_creation(
+    forge_mod: tuple, tmp_path: Path
+) -> None:
+    sprint = tmp_path / "062-core-pipeline"
+    sprint.mkdir()
+    doc = "| U-01 | none | N/A | P1 miss; P3 withdrawn; nothing built |\n"
+    doc += "\n## Candidates\n\n" + CANDIDATES_HEADER + GOOD_ROW + "\n"
+    (sprint / "skill_assignment.md").write_text(doc, encoding="utf-8")
+
+    assert forge_mod[0].check(sprint) == 0
+
+
+def test_sprint_62_rung_2_creation_without_skill_path_exits_2(
+    forge_mod: tuple, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sprint = tmp_path / "062-core-pipeline"
+    sprint.mkdir()
+    doc = "| P2 | Three-File Standard | forged | new |\n\n" + RUNG1_TRAIL
+    doc += "\n\n## Candidates\n\n" + CANDIDATES_HEADER + GOOD_ROW + "\n"
+    (sprint / "skill_assignment.md").write_text(doc, encoding="utf-8")
+
+    assert forge_mod[0].check(sprint) == 2
+    assert "rung 1 miss recorded but no skill name" in capsys.readouterr().err

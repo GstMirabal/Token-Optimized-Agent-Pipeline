@@ -3,9 +3,17 @@
 Parses ``agent_assignment.md`` and ``skill_assignment.md`` under ``--sprint-dir``.
 Forge rows must land on the legal destination for the session mode
 (``_mode.is_nucleus``): host → ``host:.claude/agents/`` (or host skills);
-nucleus create → ``nucleus:PR`` under ``agents/``. P3 skill lookup is a
-simulated artifact registration only — this script never opens a network
-client.
+nucleus create → ``nucleus:PR`` under ``agents/``. Skill lookup trails are
+read from the artifact only — this script never opens a network client.
+
+A claimed skill creation requires a recorded search miss, chosen by the sprint
+number (leading digits of the directory name):
+
+* 62 or later (ADR-0039): the rung 1 miss, a JSON object whose ``source`` names
+  the manifest (``manifest_skills.json``) and whose ``hit`` is ``false``. Prose
+  such as ``P1 miss`` does not count.
+* below 62: the P3 (``skills.sh``) miss, as JSON or as a prose miss trail.
+* no readable number: a claimed creation is rejected.
 
 invoked_by: workflows/pipeline_workflow.md Phases 4.1 and 4.2.
 
@@ -17,7 +25,8 @@ Exit codes:
         and the forged file exists on disk
     2 — empty destination, submodule contamination, missing forged file,
         host destination on nucleus without ``.claude/agents/``, or a skill
-        forge claim without a P3 miss trail (RA-11: only 2 blocks), or — for a
+        forge claim without the miss trail its sprint requires or without a
+        readable sprint number (RA-11: only 2 blocks), or — for a
         sprint directory whose name starts with a number >= 60 — an existing
         assignment file with no ``## Candidates`` table (ADR-0028, D17) or a
         Candidates row with an empty ``Evidence`` or ``Decision`` cell.
@@ -43,6 +52,10 @@ from _mode import is_nucleus
 from _root import agents_root
 
 CANDIDATES_FROM_SPRINT = 60
+RUNG1_FROM_SPRINT = 62
+# Creation is rung 2 from RUNG1_FROM_SPRINT (ADR-0039) and was rung 4 before it.
+RUNG2_FORGE_RE = re.compile(r"\bP2\b[^\n]{0,60}\bforg", re.IGNORECASE)
+P4_FORGE_RE = re.compile(r"\bP4\b[^\n]{0,60}\bforg", re.IGNORECASE)
 SPRINT_PREFIX_RE = re.compile(r"^(\d+)-")
 FORGE_HOST = "host:.claude/agents/"
 FORGE_NUCLEUS = "nucleus:PR"
@@ -284,51 +297,108 @@ def check_agent_assignment(text: str) -> list[str]:
     return findings
 
 
-def _p3_miss(text: str) -> bool:
-    if P3_MISS_RE.search(text):
-        return True
-    if P_MISS_TRAIL_RE.search(text) and "P3" in text:
-        return True
+def _json_miss(text: str, source_part: str) -> bool:
+    """True when a JSON trail naming `source_part` records ``hit: false``.
+
+    Args:
+        text: Full assignment document.
+        source_part: Lower-case fragment the trail's ``source`` must contain.
+    """
     for match in re.finditer(r"\{[^{}]+\}", text):
-        blob = match.group(0)
         try:
-            data = json.loads(blob)
+            data = json.loads(match.group(0))
         except json.JSONDecodeError:
             continue
         source = str(data.get("source", "")).lower()
-        if "skills.sh" in source and data.get("hit") is False:
+        if source_part in source and data.get("hit") is False:
             return True
     return False
+
+
+def _skills_sh_miss(text: str) -> bool:
+    return bool(P3_MISS_RE.search(text)) or _json_miss(text, "skills.sh")
+
+
+def _p3_miss(text: str) -> bool:
+    if P_MISS_TRAIL_RE.search(text) and "P3" in text:
+        return True
+    return _skills_sh_miss(text)
+
+
+def _rung1_miss(text: str) -> bool:
+    return _json_miss(text, "manifest")
 
 
 def _skill_names(text: str) -> list[str]:
     return list(dict.fromkeys(SKILL_PATH_RE.findall(text)))
 
 
-def _skill_forge_claimed(text: str) -> bool:
-    if _p3_miss(text):
+def _skill_forge_claimed(text: str, number: int | None) -> bool:
+    """True when the document claims a skill creation.
+
+    Args:
+        text: Full assignment document.
+        number: Sprint number, or None when unreadable (every signal counts).
+    """
+    if _skill_names(text) or P4_FORGE_RE.search(text):
         return True
-    if _skill_names(text):
-        return True
-    return bool(re.search(r"\bP4\b[^\n]{0,60}\bforg", text, re.IGNORECASE))
+    if number is None:
+        return _p3_miss(text) or bool(RUNG2_FORGE_RE.search(text))
+    if number < RUNG1_FROM_SPRINT:
+        return _p3_miss(text)
+    return _skills_sh_miss(text) or bool(RUNG2_FORGE_RE.search(text))
 
 
-def check_skill_assignment(text: str) -> list[str]:
-    """Validate skill forge claims; no-op when no forge is claimed."""
-    if not _skill_forge_claimed(text):
-        return []
-    findings: list[str] = []
-    if NO_SKILL_FORGED_RE.search(text) and not _p3_miss(text):
-        findings.append(
-            "skill forge claimed but «No skill was forged» without P3 miss trail"
+def _miss_finding(text: str, number: int) -> str | None:
+    """Finding for a claimed creation that lacks its required miss trail.
+
+    Args:
+        text: Full assignment document.
+        number: Sprint number, which selects the criterion.
+
+    Returns:
+        str | None: the finding, or None when the trail is recorded.
+    """
+    if number >= RUNG1_FROM_SPRINT:
+        if _rung1_miss(text):
+            return None
+        return (
+            "skill forge claimed without a rung 1 miss trail (from sprint "
+            f"{RUNG1_FROM_SPRINT}: JSON with source manifest_skills.json and hit false)"
         )
-        return findings
-    if not _p3_miss(text):
-        findings.append("skill forge claimed without P3 miss registration")
-        return findings
+    if _p3_miss(text):
+        return None
+    if NO_SKILL_FORGED_RE.search(text):
+        return "skill forge claimed but «No skill was forged» without P3 miss trail"
+    return "skill forge claimed without P3 miss registration"
+
+
+def check_skill_assignment(text: str, number: int | None) -> list[str]:
+    """Validate skill forge claims; no-op when no forge is claimed.
+
+    Args:
+        text: Full skill assignment document.
+        number: Sprint number from the directory name, or None when unreadable.
+
+    Returns:
+        list[str]: findings; empty when compliant or nothing is claimed.
+    """
+    if not _skill_forge_claimed(text, number):
+        return []
+    if number is None:
+        unreadable = (
+            "skill forge claimed but no sprint number can be read from the "
+            "directory name, so the required miss trail is unknown"
+        )
+        return [unreadable]
+    missing = _miss_finding(text, number)
+    if missing:
+        return [missing]
+    findings: list[str] = []
     names = _skill_names(text)
     if not names:
-        findings.append("P3 miss recorded but no skill name / SKILL.md path found")
+        rung = "rung 1" if number >= RUNG1_FROM_SPRINT else "P3"
+        findings.append(f"{rung} miss recorded but no skill name / SKILL.md path found")
         return findings
     for name in names:
         host_skill = host_root() / ".claude" / "skills" / name / "SKILL.md"
@@ -444,7 +514,8 @@ def check(sprint_dir: Path) -> int:
     if agent_path.is_file():
         findings.extend(check_agent_assignment(agent_path.read_text(encoding="utf-8")))
     if skill_path.is_file():
-        findings.extend(check_skill_assignment(skill_path.read_text(encoding="utf-8")))
+        skill_text = skill_path.read_text(encoding="utf-8")
+        findings.extend(check_skill_assignment(skill_text, sprint_number(sprint_dir)))
     findings.extend(_candidate_findings(sprint_dir, [agent_path, skill_path]))
     if not findings:
         print(f"[OK] check_forge_ladder: {sprint_dir}")
