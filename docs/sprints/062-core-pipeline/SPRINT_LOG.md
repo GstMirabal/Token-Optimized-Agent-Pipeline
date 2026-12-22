@@ -75,6 +75,8 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 
 | Friction Point | Resolution / Workaround | KI ID |
 | :--- | :--- | :--- |
+| `config/model_tiers.json` `context_limits.haiku` says 200K, while the Models overview page read on 2026-12-22 gives Claude Haiku 5.5 a context window of 1M tokens. Not measured: which model the Claude Code alias `haiku` resolves to | Out of the scope of P-01 (`c773d6bd`), which the human confirmed for `catalog_snapshot` only. Open: measure the alias, then correct the row | KI-062-01 |
+| `make verify` contacts `www.skills.sh`: `scripts/session_start.py` probes every domain of the template `allowedDomains`, and a test of the suite runs that probe against the network. The sandbox refused the connection | S-02 removes the domain from the template | KI-062-02 |
 
 ---
 

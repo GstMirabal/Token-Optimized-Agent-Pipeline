@@ -57,7 +57,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| P-01 | `config/model_tiers.json` | modify — `catalog_snapshot.cli_version` to the installed CLI, human-confirmed; `make verify` exits 0 or the new failure is a KI | low | `implementer_agent` | sonnet | medium | 4613 | | ⏳ |
+| P-01 | `config/model_tiers.json` | modify — `catalog_snapshot.cli_version` to the installed CLI, human-confirmed; `make verify` exits 0 or the new failure is a KI | low | `implementer_agent` | sonnet | medium | 4613 | | ✅ `c773d6bd` |
 | P-02 | `docs/sprints/062-core-pipeline/RELEASE_MEASUREMENT.md` | create — measurements A1 to A6: `DeployKey` bypass actor and no other write deploy key; environment `release`; nucleus MCP tools; App installation page against the two permissions of D11 and the five excluded ones, launch of the workflow recorded at deployment; Dependabot alert tools; MCP merge of a `.github/workflows/` change refused between two test branches, with a positive control, branches deleted after. Human web steps; no Client ID, no secret | high | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 
 ### Block S — External skills
