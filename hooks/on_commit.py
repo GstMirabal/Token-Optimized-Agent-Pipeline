@@ -37,11 +37,22 @@ from hooks.telemetry import log_error
 
 logger = logging.getLogger(__name__)
 
-def get_staged_files() -> list[str]:
-    """Retrieves the list of files staged for the current commit."""
+def get_staged_files(no_renames: bool = False) -> list[str]:
+    """Retrieves the list of files staged for the current commit.
+
+    Args:
+        no_renames: Disable rename detection, so a renamed file is listed
+            under its old path as well as its new one.
+
+    Returns:
+        The staged paths, or an empty list when git fails.
+    """
+    command = ["git", "diff", "--cached", "--name-only"]
+    if no_renames:
+        command.append("--no-renames")
     try:
         result = subprocess.run(
-            ["git", "diff", "--cached", "--name-only"],
+            command,
             capture_output=True,
             text=True,
             check=True
@@ -74,6 +85,29 @@ def _identify_modified_skills(staged_files: list[str]) -> set[Path]:
             continue
         modified_skills.add(Path(*parts[:2]))
     return modified_skills
+
+
+def _has_indexed_files(skill_path: Path) -> bool:
+    """Tells whether the git index still holds a file under a skill root.
+
+    Args:
+        skill_path: The `skills/<name>` root to look up.
+
+    Returns:
+        False only when git answers that no file is left. A failing query
+        returns True, so the skill is audited rather than skipped.
+    """
+    try:
+        result = subprocess.run(
+            ["git", "ls-files", "--", str(skill_path)],
+            capture_output=True,
+            text=True,
+            check=True
+        )
+    except Exception:
+        logger.exception("index query failed for %s, auditing it", skill_path)
+        return True
+    return bool(result.stdout.strip())
 
 
 def _audit_skill_structure(skill_path: Path) -> list[str]:
@@ -112,8 +146,15 @@ def _audit_skill_structure(skill_path: Path) -> list[str]:
 
 
 def audit_three_file_standard() -> bool:
-    """Certifies the Three-File Skill Standard (agents.md §3 three_file_standard) for modified skills."""
-    staged_files = get_staged_files()
+    """Certifies the Three-File Skill Standard (agents.md §3 three_file_standard) for modified skills.
+
+    A skill root with no file left in the git index (deleted or renamed away
+    whole) is not audited.
+
+    Returns:
+        bool: True when every audited skill complies.
+    """
+    staged_files = get_staged_files(no_renames=True)
     if not staged_files:
         return True
 
@@ -121,7 +162,8 @@ def audit_three_file_standard() -> bool:
 
     violations = []
     for skill_path in modified_skills:
-        violations.extend(_audit_skill_structure(skill_path))
+        if _has_indexed_files(skill_path):
+            violations.extend(_audit_skill_structure(skill_path))
 
     if violations:
         for v in violations:
@@ -996,8 +1038,8 @@ def audit_task_scope_precondition(message: str, staged: list[str]) -> str | None
     `docs/sprints/[ID]-*/` (the plan, the log, the scope itself) always pass,
     because Phases 3-4 write nothing else *inside the sprint directory*
     before Phase 4.3 produces the scope. The one Phase 4 write outside that
-    directory is Phase 4.2's P4 skill forge (`workflows/pipeline_workflow.md`
-    Phase 4.2 row; `agents/skill_architect.md` `skill_search` P4 rung), which
+    directory is Phase 4.2's P2 skill forge (`workflows/pipeline_workflow.md`
+    Phase 4.2 row; `agents/skill_architect.md` `skill_search` P2 rung), which
     lands at the host forge destination (e.g. `.claude/skills/`), not under
     `docs/sprints/`; this guard still requires that forge commit to land
     after `task_scope.md` exists (4.3).

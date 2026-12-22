@@ -2,6 +2,7 @@
 commits/pushes. Covers the RA-12 push guard, commit message validation, the
 Three-File Skill Standard audit, and the hardcoded-secret scan (F-086-S2)."""
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -154,7 +155,7 @@ def _make_skill(root, name, *, frontmatter=True, scripts=False, readme=False, in
 
 def _audit_in(tmp_path, monkeypatch, staged):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(on_commit, "get_staged_files", lambda: staged)
+    monkeypatch.setattr(on_commit, "get_staged_files", lambda **_: staged)
     return on_commit.audit_three_file_standard()
 
 
@@ -192,6 +193,89 @@ def test_executable_skill_full_standard_passes(tmp_path, monkeypatch):
 )
 def test_identify_modified_skills_ignores_files_directly_under_skills(staged, expected):
     assert on_commit._identify_modified_skills(staged) == expected
+
+
+# --- Three-File audit against a real index (KI-062-05) ----------------------
+
+SKILL_BODY = "---\nname: x\ndescription: y\n---\n# Skill\n"
+
+
+def _git(repo: Path, *args: str) -> None:
+    """Runs one git command in the throwaway repository."""
+    subprocess.run(["git", *args], cwd=repo, check=True)
+
+
+def _committed_skill(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Builds a repository with `skills/old` committed, isolated from the machine.
+
+    Args:
+        tmp_path: Directory that becomes the repository root.
+        monkeypatch: Fixture used to drop the machine's git configuration.
+
+    Returns:
+        The repository root, which is also the working directory.
+    """
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    _repo_with_staged(tmp_path, {
+        "skills/old/SKILL.md": SKILL_BODY,
+        "skills/old/notes.md": "notes\n",
+    })
+    _git(tmp_path, "config", "user.name", "Test")
+    _git(tmp_path, "config", "user.email", "test@example.invalid")
+    _git(tmp_path, "config", "core.hooksPath", os.devnull)
+    _git(tmp_path, "commit", "-q", "-m", "base")
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
+
+
+def test_deleting_a_whole_skill_passes(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "rm", "-q", "-r", "skills/old")
+    assert on_commit.audit_three_file_standard()
+
+
+def test_renaming_a_whole_skill_audits_only_the_new_directory(
+    tmp_path, monkeypatch, capsys
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "mv", "skills/old", "skills/new")
+    assert on_commit.audit_three_file_standard()
+    out = capsys.readouterr().out
+    assert "Auditing skills/new" in out
+    assert "Auditing skills/old" not in out
+
+
+def test_removing_only_skill_md_is_refused(tmp_path, monkeypatch, capsys):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "rm", "-q", "skills/old/SKILL.md")
+    assert not on_commit.audit_three_file_standard()
+    assert "skills/old: Missing SKILL.md" in capsys.readouterr().out
+
+
+def test_moving_skill_md_out_of_the_skill_is_refused(tmp_path, monkeypatch, capsys):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "docs").mkdir()
+    _git(repo, "mv", "skills/old/SKILL.md", "docs/moved.md")
+    assert not on_commit.audit_three_file_standard()
+    assert "skills/old: Missing SKILL.md" in capsys.readouterr().out
+
+
+def test_a_failing_index_query_still_audits_the_skill(tmp_path, monkeypatch, capsys):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "rm", "-q", "-r", "skills/old")
+    real_run = subprocess.run
+
+    def _run(args, **kwargs):
+        if args[:2] == ["git", "ls-files"]:
+            raise subprocess.CalledProcessError(128, args)
+        return real_run(args, **kwargs)
+
+    monkeypatch.setattr(on_commit.subprocess, "run", _run)
+    assert not on_commit.audit_three_file_standard()
+    assert "skills/old: Missing SKILL.md" in capsys.readouterr().out
 
 
 # --- F-086-S2: the secret pattern reads three more forms --------------------
