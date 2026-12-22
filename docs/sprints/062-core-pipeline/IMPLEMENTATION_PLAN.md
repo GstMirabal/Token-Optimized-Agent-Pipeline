@@ -282,9 +282,9 @@ superó el límite blando de 5×, así que `task_scope.md` puede añadir puntos 
 
 | Field | Value |
 | :--- | :--- |
-| **Approved by** | pending |
-| **Date** | pending |
-| **Plan commit at approval** | pending |
+| **Approved by** | The human, in chat |
+| **Date** | 2026-12-22 |
+| **Plan commit at approval** | `7a9d0c67` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

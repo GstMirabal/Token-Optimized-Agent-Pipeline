@@ -36,8 +36,8 @@ Tracking of atomic goals achieved during the session.
     - `[x]` `agent_assignment.md`, `skill_assignment.md` and `task_scope.md` written for the 60 units.
     - `[x]` Six audit rounds; round 3 stopped by clause (c), human re-plan of the release, round 6 without findings.
     - `[x]` Human decisions of 2026-12-22: option A of `RV-62-12` (plan D11) and the re-plan of `RV-62-16` (plan D9).
-- [ ] **Phase 5, Approval Gate** (pending)
-- [ ] **Phase 6** (pending)
+- [x] **Phase 5, Approval Gate** (2026-12-22): explicit Human OK for Sprint 062 on plan commit `7a9d0c67`.
+- [ ] **Phase 6, Execution** (in progress)
 - [ ] **Phase 7, Quality Gate** (pending)
 - [ ] **Phase 8** (pending)
 
@@ -188,7 +188,7 @@ Result: non-empty; the observed outcome.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: Phase 5, Approval Gate.
+**Next Phase**: Phase 6, Execution, starting with P-01.
 
 <!-- A superseded Next Phase stays, reduced to one line naming what superseded it. -->
 
