@@ -1,6 +1,6 @@
 # Task Scope — Sprint 062 (core-pipeline)
 
-Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-25, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 56 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `e7ab7a86` (re-plan of 2026-12-22), base `a3afca1b`.
+Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-26, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 57 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `e7ab7a86` (re-plan of 2026-12-22), base `a3afca1b`.
 Staffing authority: `agent_assignment.md` (Phase 4.1). `skill_assignment.md` (Phase 4.2) was read: it assigns no skill that adds a Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`. Enforced by `scripts/check_task_scope.py`.
 Mode: `claude-code`, `delegation_mode: native`. Sprint id 62 is at or above `MODEL_FROM_SPRINT` (28) and `COST_FROM_SPRINT` (60), so Model, Effort, `Est. cost` and `Suspend after` are all required.
@@ -30,7 +30,7 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 | S-22, G-04 | `risk medium` | 10101 |
 | G-09 | `risk high` | 54797 |
 | S-03, S-07, S-25, G-02, G-05, G-21, G-23, C-05, C-06 | `modify/script/medium` | 10101 |
-| G-03, C-02, C-03, C-04, C-08 | `modify/script/low` | 4717 |
+| S-26, G-03, C-02, C-03, C-04, C-08 | `modify/script/low` | 4717 |
 | G-11 | `modify/script/high` | 66204 |
 | S-23, G-08 | `create/script/medium` | 33574 |
 | S-04, G-19 | `modify/rule/medium` | 7867 |
@@ -39,15 +39,15 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 
 | Segment closes at | Accumulated `Est. cost` | Reason |
 | :--- | :--- | :--- |
-| S-02 | 239934 | P-01 to S-02; S-03 would reach 250035 |
-| S-09 | 37418 | S-03 to S-09; S-11 to S-25 (225469) then fits in one segment |
+| S-02 | 239934 | P-01 to S-02; S-26 would reach 244651 |
+| S-09 | 42135 | S-26 and S-03 to S-09; S-11 to S-25 (225469) then fits in one segment |
 | S-25 | 225469 | End of blocks P and S (plan `## Cost`) |
 | G-05 | 38773 | G-01 to G-05; G-06 plus G-07 would reach 269481 |
 | G-07 | 230708 | G-06, G-07; G-08 would reach 264282 |
 | G-21 | 206050 | End of block G (plan `## Cost`): G-08 to G-21 in row order |
 | C-09 | 47464 | Block C; last unit, Phase 7 follows in fresh dispatches |
 
-Total estimate: 1025816 `fresh` tokens over the 56 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
+Total estimate: 1030533 `fresh` tokens over the 57 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
 
 ## Work
 
@@ -66,6 +66,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | S-01 | `docs/decisions/ADR-0039-external-skill-intake.md` | create — D3 to D6; amends `ADR-0028` section 2.4 and the D8 row of `ADR-0024` | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ `0dbaa360` |
 | S-02 | `claude/settings.hooks.json` | modify — remove `skills.sh` from `sandbox.network.allowedDomains` | low | `implementer_agent` | sonnet | medium | 4613 | yes | ✅ `36db3d27` |
+| S-26 | `tests/test_install.py` | modify — the fixture `install` sets `AGENTS_GRAPH_HOME` to a directory of `tmp_path` (KI-062-03) | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | S-03 | `scripts/merge_json.py` | modify — `RETIRED_VALUES` removes `skills.sh` from hosts; test `tests/test_merge_json.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-04 | `rules/skills_and_integrations.md` | modify — two-rung ladder and entry rule D4 | medium | `doc_orchestrator` | sonnet | medium | 7867 | | ⏳ |
 | S-05 | `agents/skill_architect.md` | modify — `skill_search` and description without external search; `check_model_tiers.py` exits 0 | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
@@ -109,8 +110,8 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | G-15 | `workflows/deployment_workflow.md` | modify — listing (b1) with `--paginate`, `includes_parents=false` and a `main` or tags filter | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
 | G-23 | `scripts/check_github_posture.py` | modify — repeatable option naming each admitted actor (`Integration` with `actor_id`, or `DeployKey`) on the creation-only tag ruleset, exact match; `fix(` with test `tests/test_check_github_posture.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | G-16 | `workflows/repository_hardening_workflow.md` | modify — environment with self-approval allowed, two secrets, deploy key generated outside agent-readable paths and deleted after upload, deploy key as bypass actor, a step that lists the deploy keys again (one with write access), later removal of the broker App actor, add the D11 refusal to the `merge_pr` paragraph, call the check with the G-23 option | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
-| G-17 | `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` | modify — the five operations of D10, local-scope registration run from the nucleus checkout and never from the temporary clone, removal of the local signing key and broker reinstall in one step after `v4.45.0` verifies (D8, D12) | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
-| G-18 | `agents/devops_agent.md` | modify — nucleus operations per D10; `check_model_tiers.py` exits 0 | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| G-17 | `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` | modify — the five operations of D10, local-scope registration run from the nucleus checkout and never from the temporary clone, after `claude mcp remove agents-broker -s user`, removal of the local signing key and broker reinstall in one step after `v4.45.0` verifies (D8, D12) | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
+| G-18 | `agents/devops_agent.md` | modify — nucleus operations per D10 | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | G-19 | `rules/project_topology.md` | modify — `gh` row: broker operations per D10, the D11 refusal and the G-14 prohibition; "until Sprint 062" removed | medium | `doc_orchestrator` | sonnet | medium | 7867 | | ⏳ |
 | G-24 | `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | modify — remove "until Sprint 062", describe the nucleus path per D10 and D11, and state the G-23 option in the two rows about non-empty `bypass_actors` | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | G-21 | `scripts/sync_agents_pin.py` | modify — own message for a rewritten tag, with the host step; `fix(` with test `tests/test_sync_agents_pin.py` | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
@@ -136,8 +137,8 @@ One structural subject per unit. Units that share a subject never run together.
 | Constraint | Source |
 | :--- | :--- |
 | P-01 first; P-02 before G-08, G-09, G-14, G-16 | Plan, abort criterion 1 |
-| `H-011` before S-11 and before every G unit: pull request 106 merged and `main` merged into `ai-sprint/062`, done when `git merge-base --is-ancestor hotfix/H-011 HEAD` exits 0; for S-11, also the broker reinstalled by the human | RV-62-23, RV-62-36 |
-| S-02 before S-03; S-04, S-05, S-06, S-09 before S-08 | Retired value must leave the template first; no live rule names a deleted path |
+| `H-011` before S-11 and before every G unit: pull request 106 merged and `main` merged into `ai-sprint/062`, done when `git merge-base --is-ancestor 996723df HEAD` exits 0; for S-11 and for any broker call, also the broker reinstalled by the human and Claude Code restarted after the reinstall | RV-62-23, RV-62-36, RV-62-41, RV-62-44 |
+| S-02 before S-26; S-26 before S-03 and S-25; S-02 before S-03; S-04, S-05, S-06, S-09 before S-08 | Retired value must leave the template first; no live rule names a deleted path |
 | S-11 before S-08, S-10, S-12 to S-22 (group K-1 starts after S-11 and after the human confirms its table, `ADR-0039` section 2.2) | Plan S-11; `agent_assignment.md` dispatch groups |
 | S-08, S-12 to S-21 in series; S-22 before S-23; S-21 before S-24 and S-25 | Shared `skills/manifest_skills.json`, `NOTICE.md`; plan S-24, S-25 |
 | G-02 before G-03; G-04 before G-05 | Shared file; retired server must leave the template first |
@@ -485,3 +486,7 @@ No fix is applied: clause (c) stops the loop until the human decides.
 | RV-62-46 | S3 | Row G-18 of this file | The plan row of G-18 has `rg -c "release.yml"` | This row keeps only a criterion that an unchanged file passes | Delete the criterion from this row |
 
 **Round result**: opened RV-62-41 S1, RV-62-42 S2, RV-62-43 S3, RV-62-44 S3, RV-62-45 S3, RV-62-46 S3; highest S1; next re-plan with human
+
+**Human decision**: 2026-12-22; re-plan
+
+The human approved the six proposed fixes and the new unit S-26 (`KI-062-03`). They are applied in the commit that adds this line.

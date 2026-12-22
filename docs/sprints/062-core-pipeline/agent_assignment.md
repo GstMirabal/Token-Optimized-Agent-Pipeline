@@ -41,6 +41,7 @@ whether the directory is renamed or deleted.
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | S-01 | `docs/decisions/ADR-0039-external-skill-intake.md` | create | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | S-02 | `claude/settings.hooks.json` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| S-26 | `tests/test_install.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-03 | `scripts/merge_json.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-04 | `rules/skills_and_integrations.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | S-05 | `agents/skill_architect.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
@@ -104,8 +105,8 @@ whether the directory is renamed or deleted.
 | C-08 | `scripts/unit_cost.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | sequential | `orchestrator` | N/A | `agents/orchestrator.md` |
 
-Unit count: 56 rows (P 2, S 25, G 20, C 9). Count by assignee over the tables above:
-`implementer_agent` 22, `doc_orchestrator` 20, `skill_architect` 13, `orchestrator` 1.
+Unit count: 57 rows (P 2, S 26, G 20, C 9). Count by assignee over the tables above:
+`implementer_agent` 23, `doc_orchestrator` 20, `skill_architect` 13, `orchestrator` 1.
 
 ## Dispatch conditions
 
@@ -120,7 +121,7 @@ Unit count: 56 rows (P 2, S 25, G 20, C 9). Count by assignee over the tables ab
 ## Dispatch groups
 
 One group is one dispatch; each unit keeps its own commit and its own `task_scope.md`
-row. Every unit not listed is dispatched alone, so the 56 units take 35 dispatches.
+row. Every unit not listed is dispatched alone, so the 57 units take 36 dispatches.
 
 | Group | Units | Assignee | Commit handling |
 | :--- | :--- | :--- | :--- |
@@ -147,7 +148,7 @@ No A/B of `fresh` tokens was run for any candidate, so no candidate can be `forg
 
 | Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Python script and test author | S-03, S-07, S-23, S-25, G-02, G-03, G-05, G-08, G-11, G-21, G-23, C-02, C-03, C-04, C-05, C-06, C-08 | a | Count of plan Work rows whose File is under `scripts/`: 17; `capability_usage.py`: `implementer_agent` 523 assignments | reuse | `agents/implementer_agent.md` cites `rules/code_craft.md` and `rules/qa_and_testing.md`; no A/B measured, so the 30 % threshold is not met |
+| Python script and test author | S-03, S-07, S-23, S-25, S-26, G-02, G-03, G-05, G-08, G-11, G-21, G-23, C-02, C-03, C-04, C-05, C-06, C-08 | a | Count of plan Work rows whose File is under `scripts/` or `tests/`: 18; `capability_usage.py`: `implementer_agent` 523 assignments | reuse | `agents/implementer_agent.md` cites `rules/code_craft.md` and `rules/qa_and_testing.md`; no A/B measured, so the 30 % threshold is not met |
 | Settings, config and CI template editor | P-01, S-02, S-22, G-04, G-09 | a, b | Count of plan Work rows under `config/`, `claude/` or `.github/`: 5; `Grep` over `agents/implementer_agent.md` finds no `rules/project_topology.md` and no `rules/token_economy.md`; `capability_usage.py`: `implementer_agent` 523 assignments | reuse | Row `write_scope` of `agents/implementer_agent.md` names these three trees; no A/B measured |
 | Governance and documentation editor | P-02, S-01, S-04, S-05, S-06, S-09, S-24, G-01, G-06, G-07, G-12, G-14, G-15, G-16, G-17, G-18, G-19, G-24, C-01, C-07 | a | Count of plan Work rows that edit a document outside `config/`, `claude/` and the skill directories: 20; `capability_usage.py`: `doc_orchestrator` 368 assignments | reuse | `agents/doc_orchestrator.md` cites `rules/documentation_standard.md`; no A/B measured |
 | External skill directory operator | S-08, S-10, S-11, S-12, S-13, S-14, S-15, S-16, S-17, S-18, S-19, S-20, S-21 | a, b | Count of plan Work rows whose subject is a skill or its provenance record: 13; `Grep` over `agents/skill_architect.md` finds no `rules/` citation, while `rules/skills_and_integrations.md` governs the subject; `capability_usage.py`: `skill_architect` 63 assignments | reuse | `agents/skill_architect.md` owns `skills/` through row `responsibility`; no A/B measured |

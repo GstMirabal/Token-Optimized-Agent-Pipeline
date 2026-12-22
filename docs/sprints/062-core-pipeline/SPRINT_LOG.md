@@ -41,7 +41,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` Second human re-plan (2026-12-22): the nucleus keeps the broker for push, pull request, status and merge; 56 units; audit round 7 opened `RV-62-23` to `RV-62-34`.
     - `[ ]` Hotfix `H-011` (human, 2026-12-22) takes `RV-62-23` out of G-11: the broker runs `git` only in a private repository; branch `hotfix/H-011`, pull request 106, merged as `996723df` and brought into this branch. The human reinstalled the broker at `996723df` on 2026-12-22 (installed file equal to the commit by SHA-256). S-11 does not start, and the broker is not used, until Claude Code restarts.
     - `[x]` S-02 landed as `36db3d27`.
-    - `[ ]` Audit round 9 opened `RV-62-41` to `RV-62-46`; clause (c) stops the loop until the human decides the re-plan.
+    - `[x]` Audit round 9 opened `RV-62-41` to `RV-62-46`; the human approved the six fixes and the new unit S-26 (2026-12-22); 57 units.
 - [ ] **Phase 7, Quality Gate** (pending)
 - [ ] **Phase 8** (pending)
 
@@ -56,7 +56,7 @@ Unit text lives in the plan's `## Work` tables. Unit status lives in `task_scope
 | Order | Block | Scope | Unit ids |
 | :--- | :--- | :--- | :--- |
 | 1 | P | Precondition | P-01, P-02 |
-| 2 | S | External skills | S-01 to S-25 |
+| 2 | S | External skills | S-01 to S-26 |
 | 3 | G | Signed release, broker and GitHub access | G-01 to G-24, without G-10, G-13, G-20 and G-22 (re-plan of 2026-12-22) |
 | 4 | C | Texts and checks | C-01 to C-09 |
 
@@ -70,6 +70,7 @@ Unit text lives in the plan's `## Work` tables. Unit status lives in `task_scope
 | G-07 runs before the code units G-08 to G-11. | G-07 |
 | G-23 runs before G-16. | G-23 |
 | S-21 runs before S-24 and S-25. | S-24, S-25 |
+| S-26 runs after S-02 and before S-03. | S-26 |
 
 ---
 
@@ -80,7 +81,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | :--- | :--- | :--- |
 | `config/model_tiers.json` `context_limits.haiku` says 200K, while the Models overview page read on 2026-12-22 gives Claude Haiku 5.5 a context window of 1M tokens. Not measured: which model the Claude Code alias `haiku` resolves to | Out of the scope of P-01 (`c773d6bd`), which the human confirmed for `catalog_snapshot` only. Open: measure the alias, then correct the row | KI-062-01 |
 | `make verify` contacts `www.skills.sh`: `scripts/session_start.py` probes every domain of the template `allowedDomains`, and a test of the suite runs that probe against the network. The sandbox refused the connection | S-02 (`36db3d27`) removed the domain from the template | KI-062-02 |
-| `tests/test_install.py::test_no_marker_and_no_home_path_in_output` fails when `~/.config/agents-graph/graph_first_guard.py` exists: the fixture `install` does not set `AGENTS_GRAPH_HOME`, so the test reads the real home. With the variable set to an absent directory it passes | Not in the plan: the human decides a new unit before S-03. `make verify` fails on this machine until then | KI-062-03 |
+| `tests/test_install.py::test_no_marker_and_no_home_path_in_output` fails when `~/.config/agents-graph/graph_first_guard.py` exists: the fixture `install` does not set `AGENTS_GRAPH_HOME`, so the test reads the real home. With the variable set to an absent directory it passes | Unit S-26, approved by the human on 2026-12-22. `make verify` fails on this machine until it lands | KI-062-03 |
 
 ---
 
