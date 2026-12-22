@@ -1,6 +1,6 @@
 # Task Scope — Sprint 062 (core-pipeline)
 
-Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-26, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 57 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `e7ab7a86` (re-plan of 2026-12-22), base `a3afca1b`.
+Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-27, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 58 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `e7ab7a86` (re-plan of 2026-12-22), base `a3afca1b`.
 Staffing authority: `agent_assignment.md` (Phase 4.1). `skill_assignment.md` (Phase 4.2) was read: it assigns no skill that adds a Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`. Enforced by `scripts/check_task_scope.py`.
 Mode: `claude-code`, `delegation_mode: native`. Sprint id 62 is at or above `MODEL_FROM_SPRINT` (28) and `COST_FROM_SPRINT` (60), so Model, Effort, `Est. cost` and `Suspend after` are all required.
@@ -21,7 +21,7 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 
 ## Cost basis
 
-`baseline_context` = 60612 (`config/unit_cost_estimates.json`). The check refuses an accumulated `Est. cost` above 242448 between two `Suspend after: yes`, summed in file row order. Group per row: the exact `operation/filetype/risk` group when it exists, else `operation/filetype`, else the `risk` group. `rules/*.md` uses `rule`; `workflows/*.md`, `agents/*.md`, ADRs, guides, roadmaps, sprint documents and `SKILL.md` use `doc`; `scripts/*.py` and `tests/*.py` use `script`; JSON, YAML and skill directories use the `risk` group.
+`baseline_context` = 60612 (`config/unit_cost_estimates.json`). The check refuses an accumulated `Est. cost` above 242448 between two `Suspend after: yes`, summed in file row order. Group per row: the exact `operation/filetype/risk` group when it exists, else `operation/filetype`, else the `risk` group. `rules/*.md` uses `rule`; `workflows/*.md`, `agents/*.md`, ADRs, guides, roadmaps, sprint documents and `SKILL.md` use `doc`; `scripts/*.py`, `hooks/*.py` and `tests/*.py` use `script`; JSON, YAML and skill directories use the `risk` group.
 
 | Units | Group | Est. cost each |
 | :--- | :--- | :--- |
@@ -29,7 +29,7 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 | P-02, S-01, S-11, G-06, G-07 | `create/doc` (no risk split) | 115354 |
 | S-22, G-04 | `risk medium` | 10101 |
 | G-09 | `risk high` | 54797 |
-| S-03, S-07, S-25, G-02, G-05, G-21, G-23, C-05, C-06 | `modify/script/medium` | 10101 |
+| S-03, S-07, S-25, S-27, G-02, G-05, G-21, G-23, C-05, C-06 | `modify/script/medium` | 10101 |
 | S-26, G-03, C-02, C-03, C-04, C-08 | `modify/script/low` | 4717 |
 | G-11 | `modify/script/high` | 66204 |
 | S-23, G-08 | `create/script/medium` | 33574 |
@@ -40,14 +40,14 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 | Segment closes at | Accumulated `Est. cost` | Reason |
 | :--- | :--- | :--- |
 | S-02 | 239934 | P-01 to S-02; S-26 would reach 244651 |
-| S-09 | 42135 | S-26 and S-03 to S-09; S-11 to S-25 (225469) then fits in one segment |
+| S-09 | 52236 | S-26, S-03 to S-07, S-27, S-08 and S-09; S-11 to S-25 (225469) then fits in one segment |
 | S-25 | 225469 | End of blocks P and S (plan `## Cost`) |
 | G-05 | 38773 | G-01 to G-05; G-06 plus G-07 would reach 269481 |
 | G-07 | 230708 | G-06, G-07; G-08 would reach 264282 |
 | G-21 | 206050 | End of block G (plan `## Cost`): G-08 to G-21 in row order |
 | C-09 | 47464 | Block C; last unit, Phase 7 follows in fresh dispatches |
 
-Total estimate: 1030533 `fresh` tokens over the 57 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
+Total estimate: 1040634 `fresh` tokens over the 58 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
 
 ## Work
 
@@ -72,6 +72,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | S-05 | `agents/skill_architect.md` | modify — `skill_search` and description without external search; `check_model_tiers.py` exits 0 | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ✅ `831b4bd8` |
 | S-06 | `docs/standards/templates/SKILL_ASSIGNMENT_TEMPLATE.md` | modify — rung table and example without `skills.sh` and `autoskills-3rd`; `check_template_gates.py` exits 0 | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `56eaef49` |
 | S-07 | `scripts/check_forge_ladder.py` | modify — from sprint 62 a creation needs a rung 1 miss; earlier sprints unchanged; test `tests/test_check_forge_ladder.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `b84ebbc7` |
+| S-27 | `hooks/on_commit.py` | modify — `audit_three_file_standard` skips a skill with no file left in the git index and still refuses one that keeps files without `SKILL.md` (KI-062-05); docstring names rung P2 (KI-062-04); test `tests/test_on_commit.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-09 | `skills/README.md` | modify — third-party example without `autoskills-3rd` | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ `9f84260f` |
 | S-11 | `docs/sprints/062-core-pipeline/SKILL_PROVENANCE.md` | create — 17 rows with the literal `skill` in the first column: repository, commit, differences, full read, `keep` or `delete`; downloads are data | high | `skill_architect` | sonnet | medium | 115354 | | ⏳ |
 | S-08 | `skills/autoskills-3rd` | delete — with its entries in `skills/manifest_skills.json` and `config/invocation_exceptions.json` | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
@@ -126,7 +127,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | C-04 | `scripts/branch_sovereignty.py` | modify — docstring and help; squash-recognition code stays | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | C-05 | `scripts/check_gate_log.py` | modify — consecutive rounds per gate from 1; `fix(` with test `tests/test_check_gate_log.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | C-06 | `scripts/check_role_artifact.py` | modify — same criterion; `fix(` with test `tests/test_check_role_artifact.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| C-07 | `workflows/pipeline_workflow.md` | modify — Phase 7 remediation id convention | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| C-07 | `workflows/pipeline_workflow.md` | modify — Phase 7 remediation id convention; row 4.2 states the rung 1 criterion of the forge check (KI-062-04) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | C-08 | `scripts/unit_cost.py` | modify — `UnitCostError` when no unit resolves; `fix(` with test `tests/test_unit_cost.py` | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — measured state of appendix 062, broker retirement recorded as decided against; appendices 063, 064, 065 | low | `orchestrator` | sonnet | medium | 2798 | | ⏳ |
 
@@ -138,7 +139,7 @@ One structural subject per unit. Units that share a subject never run together.
 | :--- | :--- |
 | P-01 first; P-02 before G-08, G-09, G-14, G-16 | Plan, abort criterion 1 |
 | `H-011` before S-11 and before every G unit: pull request 106 merged and `main` merged into `ai-sprint/062`, done when `git merge-base --is-ancestor 996723df HEAD` exits 0; for S-11 and for any broker call, also the broker reinstalled by the human and Claude Code restarted after the reinstall | RV-62-23, RV-62-36, RV-62-41, RV-62-44 |
-| S-02 before S-26; S-26 before S-03 and S-25; S-02 before S-03; S-04, S-05, S-06, S-09 before S-08 | Retired value must leave the template first; no live rule names a deleted path |
+| S-02 before S-26; S-26 before S-03 and S-25; S-02 before S-03; S-04, S-05, S-06, S-09, S-27 before S-08; S-27 before S-12 to S-21 | The commit hook refuses the deletion of a whole skill until S-27 (KI-062-05); retired value must leave the template first; no live rule names a deleted path |
 | S-11 before S-08, S-10, S-12 to S-22 (group K-1 starts after S-11 and after the human confirms its table, `ADR-0039` section 2.2) | Plan S-11; `agent_assignment.md` dispatch groups |
 | S-08, S-12 to S-21 in series; S-22 before S-23; S-21 before S-24 and S-25 | Shared `skills/manifest_skills.json`, `NOTICE.md`; plan S-24, S-25 |
 | G-02 before G-03; G-04 before G-05 | Shared file; retired server must leave the template first |
@@ -534,3 +535,9 @@ The human chose to apply RV-62-48 without another round (clause (b)). The commit
 ## Closure of RV-62-23 (2026-12-22, session 145)
 
 RV-62-23 is closed. Pull request 106 is merged (`git merge-base --is-ancestor 996723df HEAD` exits 0), the human reinstalled the broker at `996723df`, and the human confirmed in session 145 that Claude Code was restarted after the reinstall. The restart is the human's statement: the sandbox hides other processes, so no command of the agent measured it. S-11 and the broker calls are no longer held by this finding.
+
+## Re-plan of 2026-12-22, session 145
+
+Unit S-27 (`KI-062-05`) enters the plan and C-07 gains the text of row 4.2 (`KI-062-04`). The human approved both in chat before any edit.
+
+**Human decision**: 2026-12-22; re-plan

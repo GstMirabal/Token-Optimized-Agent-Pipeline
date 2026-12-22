@@ -103,6 +103,7 @@ del criterio de su fila.
 | S-05 | `agents/skill_architect.md` | modify — `skill_search` y descripción sin búsqueda externa; hecho cuando `check_model_tiers.py` sale `0` | medium | `doc_orchestrator` |
 | S-06 | `docs/standards/templates/SKILL_ASSIGNMENT_TEMPLATE.md` | modify — tabla de peldaños y ejemplo sin `skills.sh` ni `autoskills-3rd`; hecho cuando `check_template_gates.py` sale `0` | low | `doc_orchestrator` |
 | S-07 | `scripts/check_forge_ladder.py` | modify — desde el sprint 62 una creación exige el fallo del peldaño 1, no el de `skills.sh`; los sprints anteriores conservan su criterio; test en `tests/test_check_forge_ladder.py` | medium | `implementer_agent` |
+| S-27 | `hooks/on_commit.py` | modify — antes de S-08: `audit_three_file_standard` no audita una skill cuyo directorio queda sin ningún archivo en el índice de git (skill borrada o renombrada entera) y sigue rechazando la que conserva archivos sin `SKILL.md` (`KI-062-05`); el docstring de `audit_task_scope_precondition` nombra el peldaño P2 (`KI-062-04`); `fix(` con test en `tests/test_on_commit.py` | medium | `implementer_agent` |
 | S-08 | `skills/autoskills-3rd` | delete — con sus entradas en `skills/manifest_skills.json` y `config/invocation_exceptions.json`, que sus checks exigen en el mismo commit | low | `implementer_agent` |
 | S-09 | `skills/README.md` | modify — ejemplo de skill externa sin `autoskills-3rd` | low | `doc_orchestrator` |
 | S-10 | `skills/sprint-architect/SKILL.md` | modify — línea `Origin`: quita la remisión a `skills.sh` | low | `skill_architect` |
@@ -157,7 +158,7 @@ del criterio de su fila.
 | C-04 | `scripts/branch_sovereignty.py` | modify — fila 9: docstring y ayuda; conserva el código que reconoce ramas antiguas fusionadas con squash | low | `implementer_agent` |
 | C-05 | `scripts/check_gate_log.py` | modify — fila 10: rondas consecutivas por gate desde 1, también si una fila está dentro de un comentario HTML; `fix(` con test en `tests/test_check_gate_log.py` | medium | `implementer_agent` |
 | C-06 | `scripts/check_role_artifact.py` | modify — fila 10: el mismo criterio; `fix(` con test en `tests/test_check_role_artifact.py` | medium | `implementer_agent` |
-| C-07 | `workflows/pipeline_workflow.md` | modify — fila 11: convención de ids de remediación en Phase 7 | low | `doc_orchestrator` |
+| C-07 | `workflows/pipeline_workflow.md` | modify — fila 11: convención de ids de remediación en Phase 7; fila 4.2: el texto del `Forge check` nombra el fallo del peldaño 1 desde el sprint 62 y el de `skills.sh` en los anteriores (`KI-062-04`); hecho cuando `rg -n "without a P3 trail" workflows/pipeline_workflow.md` sale `1` | low | `doc_orchestrator` |
 | C-08 | `scripts/unit_cost.py` | modify — fila 12: `UnitCostError` cuando ninguna unidad se resuelve; `fix(` con test en `tests/test_unit_cost.py` | low | `implementer_agent` |
 | C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — estado medido del apéndice 062, con la retirada del broker de la fila 1 registrada como descartada (humano 2026-12-22); apéndices 063, 064 y 065 con el orden de D1; la fila de `agents.md` recoge su tamaño medido (20155 bytes con `wc -c agents.md` el 2026-12-22, objetivo de 059: 20000) y las filas propias de una herramienta (`RA-09`, `RA-18`, `RA-19`) | low | `orchestrator` |
 
@@ -186,8 +187,8 @@ del criterio de su fila.
 | Field | Value | Reproduce |
 | :--- | :--- | :--- |
 | Delegation | `native` | `docs/active_state.json` `delegation_mode` |
-| Work units | 57 | Filas de las tablas Work: P 2, S 26, G 20, C 9 |
-| Subagents dispatched | hasta 57 de ejecución, más Phases 2 a 4 y los dos gates de Phase 7 | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
+| Work units | 58 | Filas de las tablas Work: P 2, S 27, G 20, C 9 |
+| Subagents dispatched | hasta 58 de ejecución, más Phases 2 a 4 y los dos gates de Phase 7 | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
 | Prior session ratio | 7.5 y 1.8 en los dos ciclos de la sesión `9345ec08`; pico 366683 tokens | `python3 scripts/session_cost.py --from-anchor --json` |
 
 Una sesión por bloque: suspensión después de P y S, y después de G. Un ciclo de la sesión anterior
@@ -204,6 +205,7 @@ superó el límite blando de 5×, así que `task_scope.md` puede añadir puntos 
 | La plantilla no distribuye el servidor remoto (G-04) | **Yes** | `rg -n "api.githubcopilot.com" claude/mcp.json` → exit 0, línea 15 |
 | La plantilla no permite `skills.sh` (S-02) | **Yes** | `rg -n "skills\.sh" claude/settings.hooks.json` → exit 0, línea 100 |
 | `test_no_marker_and_no_home_path_in_output` no lee la carpeta personal (S-26) | **Yes** | `venv_skillopt/bin/python3 -m pytest -q tests/test_install.py` → exit 1, 1 failed, con el servidor del grafo instalado en `~/.config/agents-graph` (2026-12-22) |
+| El hook admite el borrado de una skill entera (S-27) | **Yes** | `git commit` de S-08 el 2026-12-22 → rechazado, `Structure Violation: skills/autoskills-3rd: Missing SKILL.md` |
 | El binario se sustituye por un archivo nuevo (G-02) | **Yes** | `unverified`: la causa se lee en `target.write_bytes` de `install_binary`; el test de la unidad compara el inodo y se ejecuta antes del arreglo |
 | Registro `github` existente detectado (G-03) | **Yes** | `unverified`: observado en el host el 2026-12-22 (`706b2e6e`, fila 15); el test simula la salida de `claude mcp add` |
 | Rondas de gate que faltan (C-05, C-06) | **Yes** | `unverified`: la fila 10 lo registra sobre el log de 061 antes de `9027b43`; el test de cada unidad reproduce esa tabla antes del arreglo |

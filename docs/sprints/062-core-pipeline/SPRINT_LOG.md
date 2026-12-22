@@ -47,6 +47,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` S-03 landed as `073ddad3`; `make verify` exits 0 with it (2526 tests passed).
     - `[x]` P-02 measured in `RELEASE_MEASUREMENT.md`: A1 and A2 `PASS`. The human created the environment `release` on 2026-12-22. Open point for G-16: `can_admins_bypass` is `true`.
     - `[x]` S-04 (`0b9cd43a`), S-05 (`831b4bd8`), S-06 (`56eaef49`), S-07 (`b84ebbc7`) and S-09 (`9f84260f`) landed; every step of `make verify` exits 0 with them (2540 tests passed, steps run concurrently).
+    - `[x]` The human approved the new unit S-27 and the extension of C-07 (2026-12-22); 58 units.
 - [ ] **Phase 7, Quality Gate** (pending)
 - [ ] **Phase 8** (pending)
 
@@ -61,7 +62,7 @@ Unit text lives in the plan's `## Work` tables. Unit status lives in `task_scope
 | Order | Block | Scope | Unit ids |
 | :--- | :--- | :--- | :--- |
 | 1 | P | Precondition | P-01, P-02 |
-| 2 | S | External skills | S-01 to S-26 |
+| 2 | S | External skills | S-01 to S-27 |
 | 3 | G | Signed release, broker and GitHub access | G-01 to G-24, without G-10, G-13, G-20 and G-22 (re-plan of 2026-12-22) |
 | 4 | C | Texts and checks | C-01 to C-09 |
 
@@ -76,6 +77,7 @@ Unit text lives in the plan's `## Work` tables. Unit status lives in `task_scope
 | G-23 runs before G-16. | G-23 |
 | S-21 runs before S-24 and S-25. | S-24, S-25 |
 | S-26 runs after S-02 and before S-03. | S-26 |
+| S-27 runs before S-08 and before S-12 to S-21. | S-27 |
 
 ---
 
@@ -87,7 +89,9 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | `config/model_tiers.json` `context_limits.haiku` says 200K, while the Models overview page read on 2026-12-22 gives Claude Haiku 5.5 a context window of 1M tokens. Not measured: which model the Claude Code alias `haiku` resolves to | Out of the scope of P-01 (`c773d6bd`), which the human confirmed for `catalog_snapshot` only. Open: measure the alias, then correct the row | KI-062-01 |
 | `make verify` contacts `www.skills.sh`: `scripts/session_start.py` probes every domain of the template `allowedDomains`, and a test of the suite runs that probe against the network. The sandbox refused the connection | S-02 (`36db3d27`) removed the domain from the template | KI-062-02 |
 | `tests/test_install.py::test_no_marker_and_no_home_path_in_output` fails when `~/.config/agents-graph/graph_first_guard.py` exists: the fixture `install` does not set `AGENTS_GRAPH_HOME`, so the test reads the real home. With the variable set to an absent directory it passes | Fixed by S-26 (`158c694a`) | KI-062-03 |
-| Two texts outside the plan units name the ladder that S-04 (`0b9cd43a`) and S-07 (`b84ebbc7`) replaced: the `4.2 Skill Assignment` row of `workflows/pipeline_workflow.md` ("without a P3 trail") and a docstring of `hooks/on_commit.py` ("P4 rung") | Open: a plan unit needs the human's decision | KI-062-04 |
+| Two texts outside the plan units name the ladder that S-04 (`0b9cd43a`) and S-07 (`b84ebbc7`) replaced: the `4.2 Skill Assignment` row of `workflows/pipeline_workflow.md` ("without a P3 trail") and a docstring of `hooks/on_commit.py` ("P4 rung") | Units S-27 and C-07, approved by the human on 2026-12-22 | KI-062-04 |
+| The `pre-commit` hook refuses a commit that deletes a whole skill: `audit_three_file_standard` of `hooks/on_commit.py` reports `Missing SKILL.md` for the removed directory. It stopped the commit of S-08 | Unit S-27, approved by the human on 2026-12-22; S-08 waits for it | KI-062-05 |
+| S-08 was dispatched to `implementer_agent`, while `agent_assignment.md` assigns it to `skill_architect` because `skills/` is outside the `write_scope` of the former | Dispatch error of the main session. The main session reviewed the diff and every `make verify` step exited 0; the work is kept | KI-062-06 |
 
 ---
 
