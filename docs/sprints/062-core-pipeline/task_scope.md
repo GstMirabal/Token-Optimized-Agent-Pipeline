@@ -1,6 +1,6 @@
 # Task Scope — Sprint 062 (core-pipeline)
 
-Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-24, G-01 to G-23, C-01 to C-09, 58 units; `## Design` D1-D15; `## Abort criterion` 1-4), HEAD `ae89cd89`, base `a3afca1b`.
+Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-25, G-01 to G-24, C-01 to C-09, 60 units; `## Design` D1-D15; `## Abort criterion` 1-4), HEAD `a9b3b212` plus the uncommitted round 1 and round 2 fixes, base `a3afca1b`.
 Staffing authority: `agent_assignment.md` (Phase 4.1). `skill_assignment.md` (Phase 4.2) was read: it assigns no skill that adds a Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`. Enforced by `scripts/check_task_scope.py`.
 Mode: `claude-code`, `delegation_mode: native`. Sprint id 62 is at or above `MODEL_FROM_SPRINT` (28) and `COST_FROM_SPRINT` (60), so Model, Effort, `Est. cost` and `Suspend after` are all required.
@@ -29,25 +29,25 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 | P-02, S-01, S-11, G-06, G-07 | `create/doc` (no risk split) | 115354 |
 | S-22, G-04, G-10 | `risk medium` | 10101 |
 | G-09 | `risk high` | 54797 |
-| S-03, S-07, G-02, G-05, G-21, G-23, C-05, C-06 | `modify/script/medium` | 10101 |
+| S-03, S-07, S-25, G-02, G-05, G-21, G-23, C-05, C-06 | `modify/script/medium` | 10101 |
 | G-03, G-22, C-02, C-03, C-04, C-08 | `modify/script/low` | 4717 |
 | G-11 | `modify/script/high` | 66204 |
 | S-23, G-08 | `create/script/medium` | 33574 |
 | S-04, G-19 | `modify/rule/medium` | 7867 |
 | S-05, G-01, G-14, G-15, G-16, G-17 | `modify/doc` (no medium or high split) | 3753 |
-| S-06, S-09, S-10, S-24, G-12, G-18, G-20, C-01, C-07, C-09 | `modify/doc/low` | 2798 |
+| S-06, S-09, S-10, S-24, G-12, G-18, G-20, G-24, C-01, C-07, C-09 | `modify/doc/low` | 2798 |
 
 | Segment closes at | Accumulated `Est. cost` | Reason |
 | :--- | :--- | :--- |
 | S-02 | 239934 | P-01 to S-02; S-03 would reach 250035 |
-| S-09 | 37418 | S-03 to S-09; S-11 to S-24 (215368) then fits in one segment |
-| S-24 | 215368 | End of blocks P and S (plan `## Cost`) |
+| S-09 | 37418 | S-03 to S-09; S-11 to S-25 (225469) then fits in one segment |
+| S-25 | 225469 | End of blocks P and S (plan `## Cost`) |
 | G-05 | 38773 | G-01 to G-05; G-06 plus G-07 would reach 269481 |
 | G-07 | 230708 | G-06, G-07; G-08 would reach 264282 |
-| G-22 | 225481 | End of block G (plan `## Cost`): G-08 to G-22 |
+| G-22 | 228279 | End of block G (plan `## Cost`): G-08 to G-22 |
 | C-09 | 47464 | Block C; last unit, Phase 7 follows in fresh dispatches |
 
-Total estimate: 1035146 `fresh` tokens over the 58 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
+Total estimate: 1048045 `fresh` tokens over the 60 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
 
 ## Work
 
@@ -58,7 +58,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | P-01 | `config/model_tiers.json` | modify — `catalog_snapshot.cli_version` to the installed CLI, human-confirmed; `make verify` exits 0 or the new failure is a KI | low | `implementer_agent` | sonnet | medium | 4613 | | ⏳ |
-| P-02 | `docs/sprints/062-core-pipeline/RELEASE_MEASUREMENT.md` | create — measurements A1 to A5; human web steps; no Client ID, no secret | high | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
+| P-02 | `docs/sprints/062-core-pipeline/RELEASE_MEASUREMENT.md` | create — measurements A1 to A6: `DeployKey` bypass actor and no other write deploy key; environment `release`; nucleus MCP tools; App installation page against the two permissions of D11 and the five excluded ones, launch of the workflow recorded at deployment; Dependabot alert tools; MCP merge of a `.github/workflows/` change refused between two test branches, with a positive control, branches deleted after. Human web steps; no Client ID, no secret | high | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 
 ### Block S — External skills
 
@@ -72,10 +72,10 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | S-06 | `docs/standards/templates/SKILL_ASSIGNMENT_TEMPLATE.md` | modify — rung table and example without `skills.sh` and `autoskills-3rd`; `check_template_gates.py` exits 0 | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | S-07 | `scripts/check_forge_ladder.py` | modify — from sprint 62 a creation needs a rung 1 miss; earlier sprints unchanged; test `tests/test_check_forge_ladder.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-09 | `skills/README.md` | modify — third-party example without `autoskills-3rd` | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
-| S-11 | `docs/sprints/062-core-pipeline/SKILL_PROVENANCE.md` | create — one row per external skill: repository, commit, differences, full read, `keep` or `delete`; downloads are data | high | `skill_architect` | sonnet | medium | 115354 | | ⏳ |
+| S-11 | `docs/sprints/062-core-pipeline/SKILL_PROVENANCE.md` | create — 17 rows with the literal `skill` in the first column: repository, commit, differences, full read, `keep` or `delete`; downloads are data | high | `skill_architect` | sonnet | medium | 115354 | | ⏳ |
 | S-08 | `skills/autoskills-3rd` | delete — with its entries in `skills/manifest_skills.json` and `config/invocation_exceptions.json` | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
 | S-10 | `skills/sprint-architect/SKILL.md` | modify — `Origin` line without `skills.sh` | low | `skill_architect` | sonnet | medium | 2798 | | ⏳ |
-| S-12 | `skills/accessibility` | modify — rename to `-3rd` or delete per S-11; `NOTICE.md` row and manifest entry | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
+| S-12 | `skills/accessibility` | modify — rename to `-3rd` or delete per S-11; create, rename or remove its `NOTICE.md` row and manifest entry | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
 | S-13 | `skills/frontend-design` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
 | S-14 | `skills/nodejs-backend-patterns` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
 | S-15 | `skills/nodejs-best-practices` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
@@ -85,9 +85,10 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | S-19 | `skills/vercel-composition-patterns` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
 | S-20 | `skills/vercel-react-best-practices` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
 | S-21 | `skills/vite` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
-| S-22 | `config/external_skills.json` | create — directory, repository, commit and tree hash per kept skill; an unmatched `-3rd` returns to Phase 1 | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-22 | `config/external_skills.json` | create — directory, repository, commit and tree hash per kept skill; an unmatched `-3rd` or `skill-creator` returns to Phase 1 | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-23 | `scripts/check_external_skills.py` | create — exit 2 on a missing record, a missing directory or a hash difference; `Makefile` call; test `tests/test_check_external_skills.py` | medium | `implementer_agent` | sonnet | medium | 33574 | | ⏳ |
-| S-24 | `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` | modify — close each open row with the S-11 result | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
+| S-24 | `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` | modify — close each open row with the S-11 result | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| S-25 | `scripts/install.py` | modify — remove from the host the broken `.claude/skills` links into `.agents/skills`; where copies are installed, name those in `RETIRED_SKILLS` and delete none; test `tests/test_install.py` | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
 
 ### Block G — Signed release, broker and GitHub access
 
@@ -99,21 +100,22 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | G-04 | `claude/mcp.json` | modify — remove the remote `github` server; test `tests/test_mcp_template.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | G-05 | `scripts/merge_json.py` | modify — remove the remote `github` server from hosts by `url`; a changed entry stays; test `tests/test_merge_json.py` | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
 | G-06 | `docs/architecture/RELEASE_BLUEPRINT.md` | create — blueprint from the template, before the code | low | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
-| G-07 | `docs/decisions/ADR-0040-release-in-actions.md` | create — D7 to D13; amends `ADR-0025`, `ADR-0031`, `ADR-0037`, `ADR-0038` D7 and the listing command of `ADR-0036` | high | `doc_orchestrator` | sonnet | medium | 115354 | yes | ⏳ |
+| G-07 | `docs/decisions/ADR-0040-release-in-actions.md` | create — D7 to D13; amends `ADR-0025`, `ADR-0031`, `ADR-0035`, `ADR-0037`, `ADR-0038` D6 and D7 and the listing command of `ADR-0036` | high | `doc_orchestrator` | sonnet | medium | 115354 | yes | ⏳ |
 | G-08 | `scripts/release_preflight.py` | create — D9 conditions and `CHANGELOG.md` body extraction; test `tests/test_release_preflight.py` | medium | `implementer_agent` | sonnet | medium | 33574 | | ⏳ |
-| G-09 | `.github/workflows/release.yml` | create — `workflow_dispatch`, environment `release`, pinned actions, sign, verify, push, Release; test `tests/test_release_workflow.py` | high | `implementer_agent` | sonnet | medium | 54797 | | ⏳ |
+| G-09 | `.github/workflows/release.yml` | create — `workflow_dispatch`, environment `release`, pinned actions; preflight job with no secrets; signing job that runs no repository file: sign, verify, tag push with the deploy key and pinned host key, Release; both keys in `600` temporary files, always removed; `contents: write` on the signing job only; test `tests/test_release_workflow.py` | high | `implementer_agent` | sonnet | medium | 54797 | | ⏳ |
 | G-10 | `config/github_mcp.json` | modify — add `actions_run_trigger` and, if A5 confirms, Dependabot alert reads; test in `tests/test_install_github_mcp.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | G-11 | `scripts/github_broker.py` | modify — remove six operations and their tests in `tests/test_github_broker.py` | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | G-12 | `docs/architecture/GITHUB_BROKER_BLUEPRINT.md` | modify — one operation | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | G-13 | `claude/settings.hooks.json` | modify — remove the `pr_status` and `dependabot_alert` permissions; test `tests/test_template_sandbox.py` | low | `implementer_agent` | sonnet | medium | 4613 | | ⏳ |
-| G-14 | `workflows/deployment_workflow.md` | modify — nucleus push by broker, PR and merge by MCP, tag and Release by `release.yml`, D12 exit | high | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
+| G-14 | `workflows/deployment_workflow.md` | modify — nucleus push by broker, PR and merge by MCP, except a PR that changes `.github/workflows/`, which the human merges in the web with a merge commit (`RA-08`); tag and Release by `release.yml`, D12 exit | high | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
 | G-15 | `workflows/deployment_workflow.md` | modify — listing (b1) with `--paginate`, `includes_parents=false` and a `main` or tags filter | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
-| G-23 | `scripts/check_github_posture.py` | modify — option admitting one `Integration` actor on the creation-only tag ruleset; `fix(` with test `tests/test_check_github_posture.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| G-16 | `workflows/repository_hardening_workflow.md` | modify — environment, secret and bypass-actor human steps, remove the `merge_pr` paragraph, call the check with the G-23 option | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
-| G-17 | `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` | modify — `push_branch` only, local-scope registration, removal of the local signing key after D8 | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
+| G-23 | `scripts/check_github_posture.py` | modify — repeatable option naming each admitted actor (`Integration` with `actor_id`, or `DeployKey`) on the creation-only tag ruleset, exact match; `fix(` with test `tests/test_check_github_posture.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| G-16 | `workflows/repository_hardening_workflow.md` | modify — environment, two secrets, deploy key as bypass actor, a step that lists the deploy keys again (one with write access), later removal of the broker App actor, remove the `merge_pr` paragraph, call the check with the G-23 option | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
+| G-17 | `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` | modify — `push_branch` only, local-scope registration, removal of the local signing key and broker reinstall in one step after `v4.45.0` verifies (D8, D12) | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
 | G-18 | `agents/devops_agent.md` | modify — nucleus operations per D10; `check_model_tiers.py` exits 0 | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | G-19 | `rules/project_topology.md` | modify — `gh` and `git push` rows per D10 | medium | `doc_orchestrator` | sonnet | medium | 7867 | | ⏳ |
-| G-20 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify — `Actions: write` for the publisher only and the mode difference of D11 | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| G-20 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify — the two permissions of D11 for the publisher only, the five excluded ones and the mode difference | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| G-24 | `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | modify — remove "until Sprint 062", describe the nucleus path per D10 and D11, and state the G-23 option in the two rows about non-empty `bypass_actors` | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | G-21 | `scripts/sync_agents_pin.py` | modify — own message for a rewritten tag, with the host step; `fix(` with test `tests/test_sync_agents_pin.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | G-22 | `scripts/merge_json.py` | modify — remove the retired broker permissions from hosts; test `tests/test_merge_json.py` | low | `implementer_agent` | sonnet | medium | 4717 | yes | ⏳ |
 
@@ -140,12 +142,13 @@ One structural subject per unit. Units that share a subject never run together.
 | P-01 first; P-02 before G-08, G-09, G-10, G-14, G-16 | Plan, abort criterion 1 |
 | S-02 before S-03; S-04, S-05, S-06, S-09 before S-08 | Retired value must leave the template first; no live rule names a deleted path |
 | S-11 before S-08, S-10, S-12 to S-22 (group K-1 starts after S-11) | Plan S-11; `agent_assignment.md` dispatch groups |
-| S-08, S-12 to S-21 in series; S-22 before S-23; S-21 before S-24 | Shared `skills/manifest_skills.json`, `NOTICE.md` |
+| S-08, S-12 to S-21 in series; S-22 before S-23; S-21 before S-24 and S-25 | Shared `skills/manifest_skills.json`, `NOTICE.md`; plan S-24, S-25 |
 | G-02 before G-03; G-04 before G-05 | Shared file; retired server must leave the template first |
 | G-06 before G-08; G-07 before G-08 to G-11 | Plan G-06, G-07 |
 | G-11 before G-12 and G-22; G-13 before G-22 | Plan G-22; `prune_retired_values` keeps a value the template still ships |
 | G-23 before G-16; G-14 before G-15; G-01 before G-20 | Plan G-23; shared files |
-| A3 failure holds G-11, G-12, G-13, G-14, G-17, G-18, G-19, G-22 | Plan, abort criterion 3 |
+| A3 failure holds G-11, G-12, G-13, G-14, G-17, G-18, G-19, G-22, G-24 | Plan, abort criterion 3 |
+| A6 needs A3 and A4; its test branches use a name `push_branch` accepts (`deploy-notes/*`) or are made by the human; if A6 fails, the human decides the D11 fallback before G-07 | Plan P-02, abort criterion 1; `workflows/deployment_workflow.md` row `branch_push` |
 
 | Companion | Units | Rule |
 | :--- | :--- | :--- |
@@ -153,6 +156,7 @@ One structural subject per unit. Units that share a subject never run together.
 | `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` | G-14, G-15, G-16, C-01, C-07 when a step table changes | Regenerate with `python3 scripts/map_workflows.py`; `--check` exits 0 |
 | `skills/manifest_skills.json`, `NOTICE.md`, `config/invocation_exceptions.json` | S-08, S-12 to S-21 | Plan rows S-08, S-12 |
 | `Makefile` | S-23 | `RA-16` |
+| `tests/test_install.py` | S-25 | Plan row S-25 |
 | `tests/test_merge_json.py` `test_retired_values_are_exactly_the_reviewed_three_lists` | S-03, G-22 | The test pins the list of paths; both units change it in their commit |
 
 ## Dependent files (graphify and reference graph)
@@ -165,6 +169,8 @@ One structural subject per unit. Units that share a subject never run together.
 | `claude/settings.hooks.json` | not in graph | `tests/test_template_sandbox.py`, `tests/test_merge_json.py`, `scripts/session_start.py`, `scripts/install.py` |
 | `claude/mcp.json` | `[]` | `tests/test_mcp_template.py`, `scripts/cursor_adapter.py`, `scripts/install.py`, `tests/test_merge_json.py` |
 | `config/github_mcp.json` | not in graph | `scripts/install_github_mcp.py`, `tests/test_install_github_mcp.py` |
+| `scripts/install.py` | `scripts/session_start.py`, `scripts/session_state.py` | `tests/test_install.py` and the other install tests under `tests/` |
+| `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | `[]` | `docs/decisions/ADR-0038-github-access.md` |
 | `scripts/install_github_mcp.py` | `tests/test_install_github_mcp.py` | none |
 | `scripts/github_broker.py` | `[]` | `tests/test_github_broker.py`, `scripts/install_broker.py`, `tests/test_install_broker.py` |
 | `scripts/sync_agents_pin.py` | `scripts/install_broker.py` | `scripts/install.py`, `tests/test_sync_agents_pin.py` |
@@ -204,3 +210,78 @@ Diff audited: `git diff --stat a3afca1b..HEAD` lists the program queue, the 061 
 | RV-62-11 | S3 | `IMPLEMENTATION_PLAN.md:112` (S-12) | `cat NOTICE.md` has rows for `frontend-design`, `seo`, `accessibility`, `vite` only among the ten | A kept vendored skill without a `NOTICE.md` row gets none from the text "con su fila de `NOTICE.md`" | S-12: "creates or renames its `NOTICE.md` row" |
 
 **Round result**: opened RV-62-01 S0, RV-62-02 S1, RV-62-03 S1, RV-62-04 S2, RV-62-05 S2, RV-62-06 S3, RV-62-07 S3, RV-62-08 S3, RV-62-09 S3, RV-62-10 S3, RV-62-11 S3; highest S0; next round 2
+
+## Round 2 — audit of the round 1 fixes and of the rows added since (clause a)
+
+Diff audited: `git diff HEAD --stat -- docs/sprints/062-core-pipeline` lists `IMPLEMENTATION_PLAN.md`, `SPRINT_LOG.md`, `agent_assignment.md` and `skill_assignment.md` (4 files, 36 insertions, 28 deletions), all uncommitted over HEAD `a9b3b212`; the content was read with `git diff HEAD -- docs/sprints/062-core-pipeline`. New rows: S-25 and G-24.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+`python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` exits 0.
+
+### Round 1 findings
+
+| Id | State | Closing text |
+| :--- | :--- | :--- |
+| RV-62-01 | closed | D7: a write deploy key held as an environment secret is the bypass actor, with GitHub Actions rejected by name; A1, G-09, G-16 and G-23 follow it |
+| RV-62-02 | closed | D11 grants `Workflows: write`; D12 names the installed broker as the exit if the merge is refused |
+| RV-62-03 | closed | A4 is a human read of the App permission page, which has an instrument; the launch is recorded at deployment. See RV-62-13 |
+| RV-62-04 | closed | G-07 amends `ADR-0038` D6 and D7 |
+| RV-62-05 | closed | D11 grants `Dependabot alerts: read`; A5 measures the read; G-20 documents it |
+| RV-62-06 | closed | `## Documentary impact` names `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` |
+| RV-62-07 | closed | Unit G-24. See RV-62-14 |
+| RV-62-08 | closed | Unit S-25 |
+| RV-62-09 | closed | S-22: "Una `-3rd` existente o `skill-creator` sin coincidencia" |
+| RV-62-10 | closed | S-11: literal `skill` in the first column, 17 rows (10 unmarked, `skill-creator`, 6 `-3rd`; `ls skills` agrees) |
+| RV-62-11 | closed | S-12: "crea, renombra o quita su fila de `NOTICE.md`"; S-13 to S-21 inherit it |
+
+### External facts
+
+They are claims read by the main session, not measured in this audit. The `DeployKey` schema entry supports that the ruleset can name the actor; that GitHub honours it on a tag push is first observed at deployment (abort criterion 2 covers the failure). The `Deployments` write requirement supports the D11 sentence as worded ("según la documentación"); A4 reads permissions and observes no refusal. The secrets-after-protection-rules fact supports D7.
+
+### Findings
+
+| Id | Severity | File:line | Proof | Finding | Smallest fix |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-12 | S0 (suspected) | `IMPLEMENTATION_PLAN.md:64` (D8), `:67` (D11), G-09 | `grep -n "required_approving_review_count" workflows/repository_hardening_workflow.md` prints 0 approvals (lines 138, 153); `grep -n "merge_pull_request" config/github_mcp.json` prints line 25; `ADR-0035` sections 2.2 and 3 | The agent authors `release.yml` and `release_preflight.py` and, with D11, merges a change of them to `main` with no human review. That code runs with the signing key and the deploy key once the human approves the next run. The approval releases the secrets; it does not show that the code is unchanged. D8 states that the agent reads the key in no step, which holds only for direct reads (`rules/project_topology.md` section 5, safety procedure that runs agent-writable content). Not a regression: today the installed broker signs with no approval. `ADR-0035` rested on no workflow reading secrets, and G-09 ends that | Human decides. G-07 records the vector and amends `ADR-0035`; D8 narrows to direct reads; G-14 adds a human step before approval: read `git diff <previous tag>..<commit> -- .github/workflows/release.yml scripts/release_preflight.py` |
+| RV-62-13 | S2 | `IMPLEMENTATION_PLAN.md:92` (A4) | `ADR-0035` section 3: the human sets the permission and also accepts the request on the installation | A4 reads the App permission page, which shows the requested permissions. A4 passes while the installation has not accepted them, and the merge or the alert read is then refused | A4: read the permissions of the installation (Settings, Applications, Installed GitHub Apps), not of the App |
+| RV-62-14 | S2 | `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md:84`, `:106` | `grep -n "bypass_actors" docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | Both lines state that the posture check exits 2 on a non-empty `bypass_actors`; G-23 changes that, and the G-24 row covers only the nucleus path | Add to G-24: the posture check rows per G-23 |
+| RV-62-15 | S3 | `IMPLEMENTATION_PLAN.md:92` (A1), G-16 | `grep -n "deploy key" docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` | The `DeployKey` actor admits every deploy key of the repository; "no other write deploy key" is checked once in P-02 and G-16 adds no step that repeats it | G-16: the human step lists deploy keys and expects one with write access |
+
+**Round result**: opened RV-62-12 S0, RV-62-13 S2, RV-62-14 S2, RV-62-15 S3; highest S0; next round 3
+
+## Round 3 — audit of the round 2 fixes (clause a)
+
+Diff audited: `git diff HEAD --stat -- docs/sprints/062-core-pipeline` lists `IMPLEMENTATION_PLAN.md`, `SPRINT_LOG.md`, `agent_assignment.md`, `skill_assignment.md` and `task_scope.md` (5 files, 108 insertions, 52 deletions, measured before this record). The plan content was read with `git diff HEAD -- docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md`, which shows the round 1 and round 2 fixes together because neither is committed. Audited: the round 2 text of D8, D9, D11, D12, P-02 (A4, A6), G-07, G-09, G-14, G-16, G-17, G-20, G-24 and abort criterion 1. No unit entered the plan after round 2 (60 units).
+
+Human decision on RV-62-12, 2026-12-22, relayed by the main session: option A. The publisher's MCP App gets no `Workflows` permission, the human merges in the web each pull request that changes `.github/workflows/`, and the job that holds the keys runs no file of the repository. Fallback if A6 fails: the human reads the diff before each release.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+### Earlier findings
+
+| Id | State | Closing text |
+| :--- | :--- | :--- |
+| RV-62-02 | closed under option A | D11 withholds `Workflows`; D11 and G-14 give the merge of a workflow change, the 062 pull request included, to the human in the web; the branch push still works because the broker App holds `Workflows` (`ADR-0035`) |
+| RV-62-12 | closed for the vector it named | D9 and G-09 move the repository script to a job with no secrets; D11 withholds `Workflows`; A6 measures the refusal (not yet measured); D12 declares that the installed broker can merge a workflow change until the human reinstalls it. A different route to the same keys is RV-62-16 |
+| RV-62-13 | closed | A4 reads the installation page, which lists accepted permissions |
+| RV-62-14 | closed | The G-24 row covers the two `bypass_actors` rows; `grep -n "bypass_actors\|until Sprint 062" docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` shows them at lines 84 and 106 |
+| RV-62-15 | closed | G-16 lists the deploy keys again |
+
+### Findings
+
+| Id | Severity | File:line | Proof | Finding | Smallest fix |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-16 | S0 (suspected) | `IMPLEMENTATION_PLAN.md:65` (D9), `:136` (G-09) | `grep -n -e "inputs\." -e "github\.sha" -e "python3 -I" docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` prints nothing (exit 1) | No plan text forbids data from becoming code in the signing job. Entry points: the `version` input the agent sends with `actions_run_trigger`, and the outputs of the preflight job, produced by `release_preflight.py`, which the agent can change through a merge with no human review (G-08 puts the Release body extraction there). A `run:` step of the signing job that expands either one with a `${{ }}` expression executes agent-chosen text beside both keys, after the human merged and approved. An inline interpreter started in the checkout also imports a planted module without calling any repository file by name. Each case satisfies every G-09 test listed. The `version` input was already in D7 at rounds 1 and 2 and was not raised; the preflight-output route is new in the round 2 fix | D9 and G-09: the signing job takes inputs, job outputs and file content only through `env:` as quoted data, never a `${{ }}` expression inside `run:`; it checks the `X.Y.Z` form itself, tags `github.sha`, and starts no interpreter from the checkout directory without `-I`; `tests/test_release_workflow.py` asserts the absence of `${{` in every `run:` block of that job |
+| RV-62-17 | S2 | `skill_assignment.md:57` | `grep -rn "A5" docs/sprints/062-core-pipeline/skill_assignment.md` prints "A1 to A5"; plan line 92 defines A1 to A6 | The round 2 fix added A6 and the grep of `RA-14` did not reach this file | Write "A1 to A6" |
+| RV-62-18 | S3 | `IMPLEMENTATION_PLAN.md:141` (G-14) | `grep -n "merge commit" workflows/deployment_workflow.md` shows the method stated for the tool call in row `pr_flow` | The human web merge added in round 2 names no merge method, and `RA-08` prohibits squash | G-14: the human chooses a merge commit. The G-14 operation above already says it |
+
+Third consecutive round that opens an `S0`-`S2` (rounds 1, 2 and 3): clause (c) stops the loop. No round 4 runs before the human and `principal_agent` re-plan and a `re-plan` decision line exists.
+
+**Round result**: opened RV-62-16 S0, RV-62-17 S2, RV-62-18 S3; highest S0; next re-plan with human

@@ -49,8 +49,8 @@ Unit text lives in the plan's `## Work` tables. Unit status lives in `task_scope
 | Order | Block | Scope | Unit ids |
 | :--- | :--- | :--- | :--- |
 | 1 | P | Precondition | P-01, P-02 |
-| 2 | S | External skills | S-01 to S-24 |
-| 3 | G | Signed release, broker and GitHub access | G-01 to G-23 |
+| 2 | S | External skills | S-01 to S-25 |
+| 3 | G | Signed release, broker and GitHub access | G-01 to G-24 |
 | 4 | C | Texts and checks | C-01 to C-09 |
 
 | Ordering constraint | Source in the plan |
@@ -63,7 +63,7 @@ Unit text lives in the plan's `## Work` tables. Unit status lives in `task_scope
 | G-07 runs before the code units G-08 to G-11. | G-07 |
 | G-11 runs before G-22. | G-22 |
 | G-23 runs before G-16. | G-23 |
-| S-21 runs before S-24. | S-24 |
+| S-21 runs before S-24 and S-25. | S-24, S-25 |
 
 ---
 
