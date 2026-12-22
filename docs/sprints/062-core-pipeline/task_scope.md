@@ -40,7 +40,7 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 | Segment closes at | Accumulated `Est. cost` | Reason |
 | :--- | :--- | :--- |
 | S-02 | 239934 | P-01 to S-02; S-26 would reach 244651 |
-| S-09 | 52236 | S-26, S-03 to S-07, S-27, S-08 and S-09; S-11 to S-25 (225469) then fits in one segment |
+| S-09 | 52236 | S-26, S-03 to S-07, S-27 and S-09; S-11 to S-25 (225469) then fits in one segment |
 | S-25 | 225469 | End of blocks P and S (plan `## Cost`) |
 | G-05 | 38773 | G-01 to G-05; G-06 plus G-07 would reach 269481 |
 | G-07 | 230708 | G-06, G-07; G-08 would reach 264282 |
@@ -72,7 +72,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | S-05 | `agents/skill_architect.md` | modify — `skill_search` and description without external search; `check_model_tiers.py` exits 0 | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ✅ `831b4bd8` |
 | S-06 | `docs/standards/templates/SKILL_ASSIGNMENT_TEMPLATE.md` | modify — rung table and example without `skills.sh` and `autoskills-3rd`; `check_template_gates.py` exits 0 | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `56eaef49` |
 | S-07 | `scripts/check_forge_ladder.py` | modify — from sprint 62 a creation needs a rung 1 miss; earlier sprints unchanged; test `tests/test_check_forge_ladder.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `b84ebbc7` |
-| S-27 | `hooks/on_commit.py` | modify — `audit_three_file_standard` skips a skill with no file left in the git index and still refuses one that keeps files without `SKILL.md` (KI-062-05); docstring names rung P2 (KI-062-04); test `tests/test_on_commit.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-27 | `hooks/on_commit.py` | modify — `audit_three_file_standard` skips a skill with no file left in the git index and refuses one that keeps files without `SKILL.md`, also when `SKILL.md` was moved out (`--no-renames` in this audit only) (KI-062-05); docstring names rung P2 (KI-062-04); test in a real git repository in `tests/test_on_commit.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-09 | `skills/README.md` | modify — third-party example without `autoskills-3rd` | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ `9f84260f` |
 | S-11 | `docs/sprints/062-core-pipeline/SKILL_PROVENANCE.md` | create — 17 rows with the literal `skill` in the first column: repository, commit, differences, full read, `keep` or `delete`; downloads are data | high | `skill_architect` | sonnet | medium | 115354 | | ⏳ |
 | S-08 | `skills/autoskills-3rd` | delete — with its entries in `skills/manifest_skills.json` and `config/invocation_exceptions.json` | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
@@ -127,7 +127,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | C-04 | `scripts/branch_sovereignty.py` | modify — docstring and help; squash-recognition code stays | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | C-05 | `scripts/check_gate_log.py` | modify — consecutive rounds per gate from 1; `fix(` with test `tests/test_check_gate_log.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | C-06 | `scripts/check_role_artifact.py` | modify — same criterion; `fix(` with test `tests/test_check_role_artifact.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| C-07 | `workflows/pipeline_workflow.md` | modify — Phase 7 remediation id convention; row 4.2 states the rung 1 criterion of the forge check (KI-062-04) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| C-07 | `workflows/pipeline_workflow.md` | modify — Phase 7 remediation id convention; row 4.2 states that the forge check refuses a claimed creation without the miss its sprint requires (KI-062-04) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | C-08 | `scripts/unit_cost.py` | modify — `UnitCostError` when no unit resolves; `fix(` with test `tests/test_unit_cost.py` | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — measured state of appendix 062, broker retirement recorded as decided against; appendices 063, 064, 065 | low | `orchestrator` | sonnet | medium | 2798 | | ⏳ |
 
@@ -541,3 +541,23 @@ RV-62-23 is closed. Pull request 106 is merged (`git merge-base --is-ancestor 99
 Unit S-27 (`KI-062-05`) enters the plan and C-07 gains the text of row 4.2 (`KI-062-04`). The human approved both in chat before any edit.
 
 **Human decision**: 2026-12-22; re-plan
+
+## Round 12 — audit of the re-plan of session 145 (clause a)
+
+Diff audited by a fresh `rule_validator`: `git show 55e7d719 -- docs/sprints/062-core-pipeline`.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+The counts, the cost total, the segment sums and the dispatch count were measured again and hold.
+
+| Id | Severity | File:line | Proof | Finding | Fix applied |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-49 | S2 | `IMPLEMENTATION_PLAN.md` S-27; `hooks/on_commit.py:44` | In a throwaway repository, after `git mv skills/x/SKILL.md docs/moved.md`, `git diff --cached --name-only` prints only `docs/moved.md` and `audit_three_file_standard()` returns `True` with `skills/x/notes.md` in the index | Rename detection hides the old path, so the refusal S-27 claimed does not happen. The gap predates S-27 | S-27: this audit lists the staged paths with `--no-renames`; test in a real git repository |
+| RV-62-50 | S2 | `IMPLEMENTATION_PLAN.md` C-07; `workflows/pipeline_workflow.md:21` | A `062-x` sprint directory whose `skill_assignment.md` says "No skill was forged." with no trail exits 0 | Row 4.2 says that case is refused; the C-07 criterion passed with the false statement kept | C-07: the row names a claimed creation, and the criterion reads "No skill was forged" |
+| RV-62-51 | S2 | Segment table of this file, row S-09 | The S-09 row precedes the S-08 row; 52236 covers 8 units without S-08 | The cell listed S-08 in the wrong segment | S-08 deleted from the cell |
+| RV-62-52 | S3 | `IMPLEMENTATION_PLAN.md` S-27 | `rg -n "P4" hooks/on_commit.py` prints lines 999 and 1000 | The docstring change had no done-criterion | S-27: that command exits 1 |
+
+**Round result**: opened RV-62-49 S2, RV-62-50 S2, RV-62-51 S2, RV-62-52 S3; highest S2; next round 13
