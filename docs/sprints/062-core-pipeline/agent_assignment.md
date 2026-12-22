@@ -124,7 +124,7 @@ row. Every unit not listed is dispatched alone, so the 56 units take 35 dispatch
 
 | Group | Units | Assignee | Commit handling |
 | :--- | :--- | :--- | :--- |
-| K-1 | S-08, S-10, S-12 to S-21 | `skill_architect` | Serial dispatch, never inside a parallel batch: the assignee commits each unit before starting the next, because S-08 and S-12 to S-21 share `skills/manifest_skills.json`. Starts after S-11 lands |
+| K-1 | S-08, S-10, S-12 to S-21 | `skill_architect` | Serial dispatch, never inside a parallel batch: the assignee commits each unit before starting the next, because S-08 and S-12 to S-21 share `skills/manifest_skills.json`. Starts after S-11 lands and the human confirms its table (`ADR-0039` section 2.2) |
 | K-2 | S-01, S-04, S-05, S-06, S-09 | `doc_orchestrator` | Disjoint files; the main session commits one unit at a time |
 | K-3 | G-06, G-07 | `doc_orchestrator` | Disjoint files; lands before G-08 to G-11 |
 | K-4 | G-12, G-17, G-18, G-19, G-24 | `doc_orchestrator` | Disjoint files; starts after G-11 lands |
