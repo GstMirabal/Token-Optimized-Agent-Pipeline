@@ -279,12 +279,21 @@ class TestShippedHooksReplaced:
 class TestShippedRetiredValues:
     """The real RETIRED_VALUES applied against the real shipped template."""
 
-    def test_retired_values_are_exactly_the_reviewed_three_lists(self):
+    def test_retired_values_are_exactly_the_reviewed_four_lists(self):
         assert dict(merge_json.RETIRED_VALUES) == {
             "sandbox.excludedCommands": RETIRED_EXCLUDED,
             "permissions.deny": RETIRED_SUBTREE_DENY,
             "sandbox.filesystem.denyWrite": RETIRED_SUBTREE_DENY_WRITE,
+            "sandbox.network.allowedDomains": frozenset({"skills.sh"}),
         }
+
+    def test_real_template_merge_drops_skills_sh_and_keeps_other_domains(self):
+        dest = {"sandbox": {"network": {"allowedDomains": [
+            "skills.sh", "api.osv.dev", "host.example.com"]}}}
+        merged = merge(dest, _real_settings_template())
+        domains = merged["sandbox"]["network"]["allowedDomains"]
+        assert "skills.sh" not in domains
+        assert {"api.osv.dev", "host.example.com"} <= set(domains)
 
     def test_real_template_merge_drops_retired_and_keeps_host_entry(self):
         template_path = Path(__file__).parent.parent / "claude" / "settings.hooks.json"

@@ -95,6 +95,10 @@ RETIRED_VALUES: Mapping[str, frozenset[str]] = MappingProxyType({
         "./.agents/skills",
         "./.agents/claude",
     }),
+    # ADR-0039 §2.1: the framework no longer sends an agent to search a public skill
+    # directory, so the egress the template shipped from v4.43.0 is withdrawn from
+    # hosts too; the merge only appends, so only this pruning removes it (D14).
+    "sandbox.network.allowedDomains": frozenset({"skills.sh"}),
 })
 
 
