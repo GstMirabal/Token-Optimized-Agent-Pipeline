@@ -4,6 +4,9 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 
 ## [Unreleased]
 
+### Security
+- **Hotfix `H-011`** (`docs/hotfixes/H-011-broker.md`, `d1727175`; fix `8f8dbcdc`): the broker runs outside the sandbox, and the `git push` of `push_branch` and `push_tag` ran the `pre-push` hook of the working directory, which executes `hooks/on_push.py` from the working tree, a file a sandboxed process can write. Every `git` the broker starts now carries `-c core.hooksPath=/dev/null` (`GIT_COMMAND` in `scripts/github_broker.py`). An installed broker keeps the defect until the human reinstalls it from a `main` commit that contains the fix.
+
 ## [4.44.0] - 2026-12-21
 
 ### Fixed

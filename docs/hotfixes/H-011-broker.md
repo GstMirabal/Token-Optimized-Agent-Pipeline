@@ -49,8 +49,8 @@ contains it (`docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` section 3.5) and starts 
 
 - `python3 -m pytest -q tests/test_github_broker.py` exits `0`; pinning tests:
   `test_push_branch_runs_no_repository_hook` and `test_every_git_child_disables_hooks`.
-- `python3 scripts/check_fix_reproduces.py --range a3afca1b..HEAD` exits `0`: the first pinning
-  test fails on the parent commit and passes at the fix.
+- `python3 scripts/check_fix_reproduces.py --range a3afca1b..HEAD` exits `0`: both
+  pinning tests fail on the parent commit `d1727175` and pass at the fix `8f8dbcdc`.
 
 ## 5. Rule Amendment Check
 - [x] Is this failure class systemic? A program outside the sandbox that runs agent-writable
