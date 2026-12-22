@@ -56,9 +56,9 @@ solo hace `push_branch`; `make verify` sale `0`.
 | :--- | :--- | :--- | :--- |
 | D1 | Alcance: bloque S (skills externas), bloque G (G5, broker y defectos de acceso a GitHub: filas 1, 6, 7, 8, 13 a 18) y bloque C (filas 9 a 12). Orden de los siguientes sprints (humano 2026-12-22): 063 = política U1-U7 (fila 2), limpieza ejecutada de `agents.md` con un control de tamaño en `make verify`, análisis de Claude Code, Codex y Cursor, y decisión sobre el plugin; 064 = implementación, Codex y después Cursor; 065 = filas 3 a 5 y el resto del apéndice 063 (KI y grafo) | Las 18 filas en un sprint: las filas 2 a 5 son decisiones de diseño sin dependencia con G5. U1-U7 después de la portabilidad: es su marco (`docs/plans/061_PHASE1_DEBATE.md`). Limpiar `agents.md` en 062: habría que repetirlo al fijar U7 | `rg -n -e "Sprint 064, proposed" -e "Sprint 065, proposed" docs/roadmaps/core/pipeline/021-030-program-queue.md` → exit 0 con las dos líneas al cierre |
 | D2 | Orden: S, G, C (humano 2026-12-22). Dentro de G, primero la fila 13 | G5 primero, como decía el apéndice: la campaña está activa y la fila 13 expone un secreto | `rg -n "claude mcp get" docs/guides/GITHUB_ACCESS_GUIDE.md` → solo la advertencia de G-01 al cierre |
-| D3 | Se retira la búsqueda externa: fuera `skills.sh` de la plantilla, la regla, el perfil, la plantilla de asignación y el check. La escalera queda en dos peldaños: manifiesto local y creación propia | Permitir `www.skills.sh`: abre el sandbox a un directorio con malware activo; cambiar a otro directorio: mismo riesgo (ClawHub) | `rg -n "skills\.sh" claude/settings.hooks.json agents/skill_architect.md docs/standards/templates/SKILL_ASSIGNMENT_TEMPLATE.md` → exit 1 |
+| D3 | Se retira la búsqueda externa: fuera `skills.sh` de la plantilla, la regla, el perfil, la plantilla de asignación y el check. La escalera queda en dos peldaños: manifiesto local y creación propia | Permitir `www.skills.sh`: abre el sandbox a un directorio con malware activo; cambiar a otro directorio: mismo riesgo (ClawHub) | `rg -n "skills\.sh" claude/settings.hooks.json agents/skill_architect.md docs/standards/templates/SKILL_ASSIGNMENT_TEMPLATE.md` → exit 1. Subconjunto declarado: `rules/skills_and_integrations.md` queda fuera porque S-04 puede nombrar `skills.sh` para prohibirlo |
 | D4 | Una skill externa solo entra desde el repositorio oficial de su autor, con commit fijado y hash del árbol en `config/external_skills.json`, lectura completa de su contenido y autorización humana. Popularidad, instalaciones y sellos de escáner no son evidencia. El check comprueba registro e integridad, **no** que el contenido sea benigno | Confiar en un escáner: JFrog documenta malware calificado `Safe`, y la nota de la CSA cita ataques en lenguaje natural con 0 % de detección | `python3 scripts/check_external_skills.py` → exit 0 |
-| D5 | Las diez skills sin marcar se comparan con el repositorio oficial de su autor: si el árbol coincide con un commit se quedan con sufijo `-3rd` y registro; si no, se eliminan (humano 2026-12-22). Las que ya llevan `-3rd` se miden en la misma unidad y siguen el mismo criterio | Eliminar las diez sin mirar: su uso en hosts no está medido; marcar sin verificar: no resuelve la procedencia | `rg -c "^\| skill " docs/sprints/062-core-pipeline/SKILL_PROVENANCE.md` → una fila por skill externa |
+| D5 | Las diez skills sin marcar se comparan con el repositorio oficial de su autor: si el árbol coincide con un commit se quedan con sufijo `-3rd` y registro; si no, se eliminan (humano 2026-12-22). Las seis que ya llevan `-3rd` se miden en la misma unidad; si una no coincide, el humano decide antes de borrarla, porque `rules/` y `config/` citan algunas | Eliminar las diez sin mirar: su uso en hosts no está medido; marcar sin verificar: no resuelve la procedencia | `rg -c "^\| skill " docs/sprints/062-core-pipeline/SKILL_PROVENANCE.md` → una fila por skill externa |
 | D6 | Se elimina `skills/autoskills-3rd`: buscador del mismo arsenal externo, sin `node_modules` instalado y con 0 usos en `docs/audits/CAPABILITY_EVALUATION_REPORT-060.md` | Conservarlo: deja una segunda vía a lo que D3 cierra | `test -d skills/autoskills-3rd` → exit 1 |
 | D7 | La versión se firma y publica en `.github/workflows/release.yml` (`workflow_dispatch` con la versión), en el environment `release`: despliegue solo desde `main` y revisor obligatorio, el humano. El agente lo lanza con `actions_run_trigger` del MCP; el humano aprueba en la web (humano 2026-12-22) | Sin aprobación: un agente con acceso podría publicar solo; lanzamiento humano: más pasos por versión | `RELEASE_MEASUREMENT.md` filas A1 a A4 `PASS` |
 | D8 | Firma la clave actual: el humano copia la privada al secreto del environment con un comando en su terminal, y borra la copia local solo después de que `v4.45.0` verifique (humano 2026-12-22). El agente no lee la clave en ningún paso (`RA-09`) | Clave nueva: un host en `v4.44.0` rechaza un tag firmado con una clave que su `config/allowed_signers` no contiene, y G5 no se cerraría en 062 | `git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile=config/allowed_signers verify-tag v4.45.0` → exit 0 en el despliegue |
@@ -75,7 +75,8 @@ solo hace `push_branch`; `make verify` sale `0`.
 ## Work
 
 Las unidades que comparten archivo nunca van en el mismo lote paralelo (`jurisdictional_lock`):
-`claude/settings.hooks.json` (S-02, G-13), `scripts/merge_json.py` (S-03, G-05),
+`claude/settings.hooks.json` (S-02, G-13), `scripts/merge_json.py` (S-03, G-05, G-22),
+`skills/manifest_skills.json` (acompañante de S-08 y de S-12 a S-21, que van en serie),
 `scripts/install_github_mcp.py` (G-02, G-03), `docs/guides/GITHUB_ACCESS_GUIDE.md` (G-01, G-20),
 `workflows/deployment_workflow.md` (G-14, G-15). Toda unidad de documento se cierra con
 `python3 scripts/verify_references.py` y `python3 scripts/check_absolute_paths.py` en exit `0`, además
@@ -124,7 +125,7 @@ del criterio de su fila.
 | G-02 | `scripts/install_github_mcp.py` | modify — fila 14: escribe en un temporal del mismo directorio y renombra; `fix(` con test en `tests/test_install_github_mcp.py` | medium | `implementer_agent` |
 | G-03 | `scripts/install_github_mcp.py` | modify — fila 15: detecta un registro `github` existente e imprime el comando de retirada; `fix(` con test en el mismo archivo de tests | low | `implementer_agent` |
 | G-04 | `claude/mcp.json` | modify — fila 16: quita el servidor remoto `github`; test en `tests/test_mcp_template.py`. Consecuencia conocida: `scripts/cursor_adapter.py` genera el MCP de Cursor desde esta plantilla, así que Cursor queda sin servidor de GitHub hasta que 063 decida su registro | medium | `implementer_agent` |
-| G-05 | `scripts/merge_json.py` | modify — retira de los hosts el servidor remoto `github` por su `url` y los permisos de las operaciones retiradas del broker (D14); un host que cambió la entrada la conserva; test en `tests/test_merge_json.py` | medium | `implementer_agent` |
+| G-05 | `scripts/merge_json.py` | modify — retira de los hosts el servidor remoto `github` por su `url` (D14); un host que cambió la entrada la conserva; test en `tests/test_merge_json.py` | medium | `implementer_agent` |
 | G-06 | `docs/architecture/RELEASE_BLUEPRINT.md` | create — blueprint del módulo antes del código, desde `docs/standards/templates/BLUEPRINT_TEMPLATE.md` | low | `doc_orchestrator` |
 | G-07 | `docs/decisions/ADR-0040-release-in-actions.md` | create — D7 a D13; enmienda `ADR-0025`, `ADR-0031`, `ADR-0037`, `ADR-0038` D7 y el comando de listado de `ADR-0036` (fila 7) | high | `doc_orchestrator` |
 | G-08 | `scripts/release_preflight.py` | create — condiciones de D9 y extracción del cuerpo desde `CHANGELOG.md`; `invoked_by: .github/workflows/release.yml`; test `tests/test_release_preflight.py` | medium | `implementer_agent` |
@@ -141,6 +142,7 @@ del criterio de su fila.
 | G-19 | `rules/project_topology.md` | modify — filas de `gh` y `git push` según D10 | medium | `doc_orchestrator` |
 | G-20 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify — permiso `Actions: write` solo para quien publica, y la diferencia entre modos de D11 | low | `doc_orchestrator` |
 | G-21 | `scripts/sync_agents_pin.py` | modify — fila 6: mensaje propio cuando el fetch se rechaza porque un tag cambió, con el paso para el host; `fix(` con test en `tests/test_sync_agents_pin.py` | medium | `implementer_agent` |
+| G-22 | `scripts/merge_json.py` | modify — después de G-11: retira de los hosts los permisos de las operaciones eliminadas del broker (D14); test en `tests/test_merge_json.py` | low | `implementer_agent` |
 
 ### Bloque C — Textos y checks
 
@@ -181,8 +183,8 @@ del criterio de su fila.
 | Field | Value | Reproduce |
 | :--- | :--- | :--- |
 | Delegation | `native` | `docs/active_state.json` `delegation_mode` |
-| Work units | 55 | Filas de las tablas Work: P 2, S 23, G 21, C 9 |
-| Subagents dispatched | hasta 55 de ejecución, más Phases 2 a 4 y los dos gates de Phase 7 | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
+| Work units | 56 | Filas de las tablas Work: P 2, S 23, G 22, C 9 |
+| Subagents dispatched | hasta 56 de ejecución, más Phases 2 a 4 y los dos gates de Phase 7 | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
 | Prior session ratio | 7.5 y 1.8 en los dos ciclos de la sesión `9345ec08`; pico 366683 tokens | `python3 scripts/session_cost.py --from-anchor --json` |
 
 Una sesión por bloque: suspensión después de P y S, y después de G. Un ciclo de la sesión anterior
@@ -257,7 +259,7 @@ superó el límite blando de 5×, así que `task_scope.md` puede añadir puntos 
 2. **Despliegue.** Si `release.yml` no produce un tag que `verify-tag` acepte, `v4.45.0` se publica con
    el broker instalado (D12), la clave local no se borra, la App del broker sigue como actor de bypass y
    G5 se registra como no cerrado.
-3. **MCP del núcleo.** Si A3 falla, G-11, G-13 y G-14 no empiezan: sin esa vía, reducir el broker dejaría
+3. **MCP del núcleo.** Si A3 falla, G-11, G-12, G-13, G-14, G-17, G-18, G-19 y G-22 no empiezan: sin esa vía, reducir el broker dejaría
    al núcleo sin PR ni merge.
 4. **Indicio de compromiso.** Si S-11 encuentra en una skill código o instrucciones que descarguen,
    oculten o ejecuten una carga, el sprint se detiene, la skill se elimina y el humano recibe la lista de
