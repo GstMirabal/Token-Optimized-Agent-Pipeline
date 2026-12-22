@@ -392,6 +392,10 @@ def test_push_branch_refusal_does_not_echo_a_symlinked_file(
     assert "d" * 40 not in str(info.value)
 
 
+def test_read_line_returns_empty_when_the_path_cannot_be_examined(tmp_path: Path) -> None:
+    assert broker_mod.read_line(tmp_path / ("x" * 400)) == ""
+
+
 def test_push_branch_refuses_a_fifo_ref_without_blocking(broker: Any, tmp_path: Path) -> None:
     os.mkfifo(tmp_path / "clone" / ".git" / "refs" / "heads" / "ai-sprint" / "061")
     with pytest.raises(broker_mod.BrokerRefusal, match="cannot read the tip"):

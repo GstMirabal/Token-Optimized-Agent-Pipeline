@@ -4,7 +4,8 @@ Implements ADR-0025 D4 (`docs/decisions/ADR-0025-github-app-broker.md`) as desig
 `docs/architecture/GITHUB_BROKER_BLUEPRINT.md`. The server reads one JSON-RPC message
 per line on stdin and writes one per line on stdout; logs go to stderr only. It signs an
 App JWT with `openssl`, exchanges it for a one-hour installation token and keeps that
-token in process memory only: it is never written to a file, passed in argv, or put in a
+token in process memory; only its `git push` child receives it, as an environment
+variable. The token is never written to a file, passed in argv, or put in a
 tool result. It holds no listening socket.
 
 Operations (anything else is an error): `push_branch`, `open_pr`, `merge_pr`,
@@ -184,9 +185,9 @@ def read_line(path: Path) -> str:
         str: The stripped first line, or an empty string when `path` is not a regular
             file or cannot be read.
     """
-    if not path.is_file():
-        return ""
     try:
+        if not path.is_file():
+            return ""
         lines = path.read_text(encoding="utf-8").splitlines()
     except (OSError, UnicodeDecodeError) as exc:
         LOGGER.debug("cannot read %s: %s", path.name, type(exc).__name__)
