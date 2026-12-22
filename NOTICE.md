@@ -14,5 +14,6 @@ This repository is distributed under the MIT License (`LICENSE.txt`), except for
 | `skills/vite/` | MIT | Anthony Fu — generated from [vitejs/vite](https://github.com/vitejs/vite) (MIT) by the scripts at [antfu/skills](https://github.com/antfu/skills) (MIT), as its own `source` metadata states. |
 | `skills/seo/` | MIT | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) — the `web-quality-skills` named in the skill's `author` field. |
 | `skills/accessibility-3rd/` | MIT | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills). |
+| `skills/nodejs-backend-patterns-3rd/` | MIT | [wshobson/agents](https://github.com/wshobson/agents). |
 
 For vendored skills whose license/provenance is **not yet verified**, see `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` — those are tracked separately and are not covered by this notice.
