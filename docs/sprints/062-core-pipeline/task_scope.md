@@ -67,7 +67,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | S-01 | `docs/decisions/ADR-0039-external-skill-intake.md` | create — D3 to D6; amends `ADR-0028` section 2.4 and the D8 row of `ADR-0024` | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ `0dbaa360` |
 | S-02 | `claude/settings.hooks.json` | modify — remove `skills.sh` from `sandbox.network.allowedDomains` | low | `implementer_agent` | sonnet | medium | 4613 | yes | ✅ `36db3d27` |
 | S-26 | `tests/test_install.py` | modify — the fixture `install` sets `AGENTS_GRAPH_HOME` to a directory of `tmp_path` (KI-062-03) | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `158c694a` |
-| S-03 | `scripts/merge_json.py` | modify — `RETIRED_VALUES` removes `skills.sh` from hosts; test `tests/test_merge_json.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-03 | `scripts/merge_json.py` | modify — `RETIRED_VALUES` removes `skills.sh` from hosts; test `tests/test_merge_json.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `073ddad3` |
 | S-04 | `rules/skills_and_integrations.md` | modify — two-rung ladder and entry rule D4 | medium | `doc_orchestrator` | sonnet | medium | 7867 | | ⏳ |
 | S-05 | `agents/skill_architect.md` | modify — `skill_search` and description without external search; `check_model_tiers.py` exits 0 | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
 | S-06 | `docs/standards/templates/SKILL_ASSIGNMENT_TEMPLATE.md` | modify — rung table and example without `skills.sh` and `autoskills-3rd`; `check_template_gates.py` exits 0 | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
@@ -153,7 +153,7 @@ One structural subject per unit. Units that share a subject never run together.
 | `skills/manifest_skills.json`, `NOTICE.md`, `config/invocation_exceptions.json` | S-08, S-12 to S-21 | Plan rows S-08, S-12 |
 | `Makefile` | S-23 | `RA-16` |
 | `tests/test_install.py` | S-25 | Plan row S-25 |
-| `tests/test_merge_json.py` `test_retired_values_are_exactly_the_reviewed_three_lists` | S-03 | The test pins the list of paths; the unit changes it in its commit |
+| `tests/test_merge_json.py` `test_retired_values_are_exactly_the_reviewed_four_lists` | S-03 | The test pins the list of paths; the unit changes it in its commit |
 
 ## Dependent files (graphify and reference graph)
 
