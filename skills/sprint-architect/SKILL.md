@@ -7,7 +7,7 @@ description: Breaks a strategic Roadmap into a Work Breakdown Structure (compone
 
 ## Domain
 - **Category:** Project Management / Workflow Orchestration
-- **Origin:** Custom synthesis from `skills.sh` planning standards.
+- **Origin:** Custom synthesis of planning standards.
 - **Status:** `ACTIVE_LOCAL`
 - **Sovereignty:** `local` (Project-Specific)
 
