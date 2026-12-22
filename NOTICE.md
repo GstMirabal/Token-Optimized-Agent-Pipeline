@@ -12,7 +12,7 @@ This repository is distributed under the MIT License (`LICENSE.txt`), except for
 | `skills/django-tdd-3rd/` | MIT | ECC — [github.com/affaan-m/ECC](https://github.com/affaan-m/ECC). |
 | `skills/django-verification-3rd/` | MIT | ECC — [github.com/affaan-m/ECC](https://github.com/affaan-m/ECC). |
 | `skills/vite/` | MIT | Anthony Fu — generated from [vitejs/vite](https://github.com/vitejs/vite) (MIT) by the scripts at [antfu/skills](https://github.com/antfu/skills) (MIT), as its own `source` metadata states. |
-| `skills/seo/` | MIT | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) — the `web-quality-skills` named in the skill's `author` field. |
+| `skills/seo-3rd/` | MIT | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) — the `web-quality-skills` named in the skill's `author` field. |
 | `skills/accessibility-3rd/` | MIT | [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills). |
 | `skills/nodejs-backend-patterns-3rd/` | MIT | [wshobson/agents](https://github.com/wshobson/agents). |
 
