@@ -39,7 +39,9 @@ Tracking of atomic goals achieved during the session.
 - [x] **Phase 5, Approval Gate** (2026-12-22): explicit Human OK for Sprint 062 on plan commit `7a9d0c67`.
 - [ ] **Phase 6, Execution** (in progress)
     - `[x]` Second human re-plan (2026-12-22): the nucleus keeps the broker for push, pull request, status and merge; 56 units; audit round 7 opened `RV-62-23` to `RV-62-34`.
-    - `[ ]` Hotfix `H-011` (human, 2026-12-22) takes `RV-62-23` out of G-11: the broker runs `git` only in a private repository; branch `hotfix/H-011`, pull request 106, merged as `996723df` and brought into this branch. S-11 does not start, and the broker is not used for another push, until the human reinstalls it.
+    - `[ ]` Hotfix `H-011` (human, 2026-12-22) takes `RV-62-23` out of G-11: the broker runs `git` only in a private repository; branch `hotfix/H-011`, pull request 106, merged as `996723df` and brought into this branch. The human reinstalled the broker at `996723df` on 2026-12-22 (installed file equal to the commit by SHA-256). S-11 does not start, and the broker is not used, until Claude Code restarts.
+    - `[x]` S-02 landed as `36db3d27`.
+    - `[ ]` Audit round 9 opened `RV-62-41` to `RV-62-46`; clause (c) stops the loop until the human decides the re-plan.
 - [ ] **Phase 7, Quality Gate** (pending)
 - [ ] **Phase 8** (pending)
 
@@ -77,7 +79,8 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | Friction Point | Resolution / Workaround | KI ID |
 | :--- | :--- | :--- |
 | `config/model_tiers.json` `context_limits.haiku` says 200K, while the Models overview page read on 2026-12-22 gives Claude Haiku 5.5 a context window of 1M tokens. Not measured: which model the Claude Code alias `haiku` resolves to | Out of the scope of P-01 (`c773d6bd`), which the human confirmed for `catalog_snapshot` only. Open: measure the alias, then correct the row | KI-062-01 |
-| `make verify` contacts `www.skills.sh`: `scripts/session_start.py` probes every domain of the template `allowedDomains`, and a test of the suite runs that probe against the network. The sandbox refused the connection | S-02 removes the domain from the template | KI-062-02 |
+| `make verify` contacts `www.skills.sh`: `scripts/session_start.py` probes every domain of the template `allowedDomains`, and a test of the suite runs that probe against the network. The sandbox refused the connection | S-02 (`36db3d27`) removed the domain from the template | KI-062-02 |
+| `tests/test_install.py::test_no_marker_and_no_home_path_in_output` fails when `~/.config/agents-graph/graph_first_guard.py` exists: the fixture `install` does not set `AGENTS_GRAPH_HOME`, so the test reads the real home. With the variable set to an absent directory it passes | Not in the plan: the human decides a new unit before S-03. `make verify` fails on this machine until then | KI-062-03 |
 
 ---
 

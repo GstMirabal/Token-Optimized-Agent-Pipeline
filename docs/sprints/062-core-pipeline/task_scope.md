@@ -65,7 +65,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | S-01 | `docs/decisions/ADR-0039-external-skill-intake.md` | create — D3 to D6; amends `ADR-0028` section 2.4 and the D8 row of `ADR-0024` | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ `0dbaa360` |
-| S-02 | `claude/settings.hooks.json` | modify — remove `skills.sh` from `sandbox.network.allowedDomains` | low | `implementer_agent` | sonnet | medium | 4613 | yes | ⏳ |
+| S-02 | `claude/settings.hooks.json` | modify — remove `skills.sh` from `sandbox.network.allowedDomains` | low | `implementer_agent` | sonnet | medium | 4613 | yes | ✅ `36db3d27` |
 | S-03 | `scripts/merge_json.py` | modify — `RETIRED_VALUES` removes `skills.sh` from hosts; test `tests/test_merge_json.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-04 | `rules/skills_and_integrations.md` | modify — two-rung ladder and entry rule D4 | medium | `doc_orchestrator` | sonnet | medium | 7867 | | ⏳ |
 | S-05 | `agents/skill_architect.md` | modify — `skill_search` and description without external search; `check_model_tiers.py` exits 0 | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
@@ -452,3 +452,36 @@ Diff audited: commits `e7ab7a86`, `0dbaa360` and `dade6a9a`, read by a fresh `ru
 | RV-62-40 | S3 | `IMPLEMENTATION_PLAN.md` S-22 | `ADR-0039` section 3 | Nobody confirmed the list of own directories | S-22 |
 
 **Round result**: opened RV-62-35 S2, RV-62-36 S2, RV-62-37 S2, RV-62-38 S2, RV-62-39 S3, RV-62-40 S3; highest S2; next round 9
+
+## Round 9 — audit of the round 8 fixes and the merge of H-011 (clause a)
+
+Diff audited by a fresh `rule_validator`: `git show 91a82c68`, `git show --cc f9ca559e`, `git show fd22a6f9`. Commit `36db3d27` (S-02) landed during the audit and was not read.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+### Earlier findings
+
+| Id | State | Closing text |
+| :--- | :--- | :--- |
+| RV-62-23 | open until Claude Code restarts | Pull request 106 is merged and the human reinstalled the broker; the running process is still the old one |
+| RV-62-29, RV-62-31, RV-62-35, RV-62-38 to RV-62-40 | closed | Text of the plan and of this file |
+| RV-62-36 | closed | Remaining defects: RV-62-41 and RV-62-44 |
+| RV-62-37 | closed | Remaining defects: RV-62-42 and RV-62-43 |
+
+### Findings
+
+No fix is applied: clause (c) stops the loop until the human decides.
+
+| Id | Severity | File:line | Proof | Finding | Fix proposed |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-41 | S1 | Ordering row of `H-011` in this file; `SPRINT_LOG.md` line of `H-011` | `GITHUB_BROKER_SETUP_GUIDE.md` section 3.5: a running session keeps the broker process it started | Both rows accept the reinstall alone, so S-11 or a push could use the old process | Both rows also require Claude Code restarted after the reinstall |
+| RV-62-42 | S2 | `IMPLEMENTATION_PLAN.md` G-17 | `grep -n "mcp remove" docs/sprints/062-core-pipeline/*.md` printed nothing | G-17 adds the local registration and does not remove the user-scope one, so host sessions still list the broker | G-17: the guide runs `claude mcp remove agents-broker -s user` before the local registration, in the D12 reinstall step |
+| RV-62-43 | S3 | `IMPLEMENTATION_PLAN.md` G-12 | `GITHUB_BROKER_BLUEPRINT.md:85` says "from the user-scope registration" | The list of places in G-12 omits Flow 1 step 1 | Delete the list |
+| RV-62-44 | S3 | Ordering row of `H-011` in this file | `git branch -a --list '*H-011*'` shows only the local branch | The criterion names a branch that pruning deletes | Name `996723df` |
+| RV-62-45 | S3 | `IMPLEMENTATION_PLAN.md:223` | `grep -n -e "def push_tag" -e "def create_release" scripts/github_broker.py` prints 632 and 671 | The cell cites lines 485 and 521 | Delete the line numbers |
+| RV-62-46 | S3 | Row G-18 of this file | The plan row of G-18 has `rg -c "release.yml"` | This row keeps only a criterion that an unchanged file passes | Delete the criterion from this row |
+
+**Round result**: opened RV-62-41 S1, RV-62-42 S2, RV-62-43 S3, RV-62-44 S3, RV-62-45 S3, RV-62-46 S3; highest S1; next re-plan with human
