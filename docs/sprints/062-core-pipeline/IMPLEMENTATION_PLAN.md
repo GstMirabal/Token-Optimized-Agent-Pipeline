@@ -76,7 +76,7 @@ ya no firma tags ni publica versiones; `make verify` sale `0`.
 
 Las unidades que comparten archivo nunca van en el mismo lote paralelo (`jurisdictional_lock`):
 `scripts/merge_json.py` (S-03, G-05),
-`skills/manifest_skills.json` (acompañante de S-08 y de S-12 a S-21, que van en serie),
+`skills/manifest_skills.json` (acompañante de S-08, de S-12 a S-21 y de S-28, que van en serie),
 `README.md` (acompañante de cada unidad que cambia el número de skills, scripts o archivos de `config/`:
 `check_readme_counts.py` sale `0` antes de su commit), `NOTICE.md` (acompañante de S-12 a S-21),
 `scripts/install_github_mcp.py` (G-02, G-03),
@@ -118,7 +118,8 @@ del criterio de su fila.
 | S-19 | `skills/vercel-composition-patterns` | igual que S-12 | low | `skill_architect` |
 | S-20 | `skills/vercel-react-best-practices` | igual que S-12 | low | `skill_architect` |
 | S-21 | `skills/vite` | igual que S-12 | low | `skill_architect` |
-| S-22 | `config/external_skills.json` | create — después de que el humano confirme la tabla de S-11 y la lista de directorios propios: por cada skill conservada, directorio, repositorio, commit y hash del árbol, y la lista de directorios propios del framework. Una `-3rd` existente o `skill-creator` sin coincidencia en S-11 vuelve a Phase 1 con su lista de consumidores antes de borrarse | medium | `implementer_agent` |
+| S-28 | `skills/skills-samples-3rd` | delete — después de S-21 y antes de S-22, con su entrada de `skills/manifest_skills.json` y de `config/invocation_exceptions.json` y el número de skills de `README.md`; el humano la confirmó el 2026-12-22 al aceptar la tabla de S-11; hecho cuando `test -d skills/skills-samples-3rd` sale `1` | low | `skill_architect` |
+| S-22 | `config/external_skills.json` | create — después de que el humano confirme la tabla de S-11 y la lista de directorios propios: por cada skill conservada, directorio, repositorio, commit y hash del árbol local, y la lista de directorios propios del framework. Una skill conservada sin coincidencia (`skill-creator` y las cinco `django-*-3rd`) lleva el commit más cercano de `SKILL_PROVENANCE.md` y una marca de copia modificada; su hash es el del árbol local, que es el que S-23 compara. Una `-3rd` existente o `skill-creator` sin coincidencia en S-11 vuelve a Phase 1 con su lista de consumidores antes de borrarse | medium | `implementer_agent` |
 | S-23 | `scripts/check_external_skills.py` | create — exit `2` si un directorio de `skills/` no está registrado como externo ni declarado propio, si un directorio `-3rd` no tiene registro, si un registro no tiene directorio o si el hash difiere; llamado desde `make verify` (`Makefile` en el mismo commit, `RA-16`); test `tests/test_check_external_skills.py` | medium | `implementer_agent` |
 | S-24 | `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` | modify — después de S-21: cierra cada fila abierta con el resultado de S-11 | low | `doc_orchestrator` |
 | S-25 | `scripts/install.py` | modify — después de S-21: quita del host los enlaces rotos de `.claude/skills` que apuntan a `.agents/skills`; donde instala copias, nombra las de una lista `RETIRED_SKILLS` para que el humano las borre y no borra ninguna; test en `tests/test_install.py` | medium | `implementer_agent` |
@@ -187,8 +188,8 @@ del criterio de su fila.
 | Field | Value | Reproduce |
 | :--- | :--- | :--- |
 | Delegation | `native` | `docs/active_state.json` `delegation_mode` |
-| Work units | 58 | Filas de las tablas Work: P 2, S 27, G 20, C 9 |
-| Subagents dispatched | hasta 58 de ejecución, más Phases 2 a 4 y los dos gates de Phase 7 | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
+| Work units | 59 | Filas de las tablas Work: P 2, S 28, G 20, C 9 |
+| Subagents dispatched | hasta 59 de ejecución, más Phases 2 a 4 y los dos gates de Phase 7 | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
 | Prior session ratio | 7.5 y 1.8 en los dos ciclos de la sesión `9345ec08`; pico 366683 tokens | `python3 scripts/session_cost.py --from-anchor --json` |
 
 Una sesión por bloque: suspensión después de P y S, y después de G. Un ciclo de la sesión anterior

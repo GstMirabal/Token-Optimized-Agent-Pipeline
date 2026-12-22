@@ -1,6 +1,6 @@
 # Task Scope — Sprint 062 (core-pipeline)
 
-Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-27, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 58 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `e7ab7a86` (re-plan of 2026-12-22), base `a3afca1b`.
+Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-28, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 59 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `e7ab7a86` (re-plan of 2026-12-22), base `a3afca1b`.
 Staffing authority: `agent_assignment.md` (Phase 4.1). `skill_assignment.md` (Phase 4.2) was read: it assigns no skill that adds a Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`. Enforced by `scripts/check_task_scope.py`.
 Mode: `claude-code`, `delegation_mode: native`. Sprint id 62 is at or above `MODEL_FROM_SPRINT` (28) and `COST_FROM_SPRINT` (60), so Model, Effort, `Est. cost` and `Suspend after` are all required.
@@ -25,7 +25,7 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 
 | Units | Group | Est. cost each |
 | :--- | :--- | :--- |
-| P-01, S-02, S-08, S-12 to S-21 | `risk low` | 4613 |
+| P-01, S-02, S-08, S-12 to S-21, S-28 | `risk low` | 4613 |
 | P-02, S-01, S-11, G-06, G-07 | `create/doc` (no risk split) | 115354 |
 | S-22, G-04 | `risk medium` | 10101 |
 | G-09 | `risk high` | 54797 |
@@ -40,14 +40,14 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 | Segment closes at | Accumulated `Est. cost` | Reason |
 | :--- | :--- | :--- |
 | S-02 | 239934 | P-01 to S-02; S-26 would reach 244651 |
-| S-09 | 52236 | S-26, S-03 to S-07, S-27 and S-09; S-11 to S-25 (225469) then fits in one segment |
-| S-25 | 225469 | End of blocks P and S (plan `## Cost`) |
+| S-09 | 52236 | S-26, S-03 to S-07, S-27 and S-09; S-11 to S-25 (230082) then fits in one segment |
+| S-25 | 230082 | End of blocks P and S (plan `## Cost`) |
 | G-05 | 38773 | G-01 to G-05; G-06 plus G-07 would reach 269481 |
 | G-07 | 230708 | G-06, G-07; G-08 would reach 264282 |
 | G-21 | 206050 | End of block G (plan `## Cost`): G-08 to G-21 in row order |
 | C-09 | 47464 | Block C; last unit, Phase 7 follows in fresh dispatches |
 
-Total estimate: 1040634 `fresh` tokens over the 58 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
+Total estimate: 1045247 `fresh` tokens over the 59 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
 
 ## Work
 
@@ -87,7 +87,8 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | S-19 | `skills/vercel-composition-patterns` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
 | S-20 | `skills/vercel-react-best-practices` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
 | S-21 | `skills/vite` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
-| S-22 | `config/external_skills.json` | create — after the human confirms the S-11 table and the list of own directories: directory, repository, commit and tree hash per kept skill, and the list of own directories; an unmatched `-3rd` or `skill-creator` returns to Phase 1 | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-28 | `skills/skills-samples-3rd` | delete — with its entries in `skills/manifest_skills.json` and `config/invocation_exceptions.json` and the skill count of `README.md` | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
+| S-22 | `config/external_skills.json` | create — after the human confirms the S-11 table and the list of own directories: directory, repository, commit and local tree hash per kept skill, a modified-copy mark for a kept skill without a match, and the list of own directories; an unmatched `-3rd` or `skill-creator` returns to Phase 1 | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-23 | `scripts/check_external_skills.py` | create — exit 2 on a directory neither recorded nor listed as own, a missing record, a missing directory or a hash difference; `Makefile` call; test `tests/test_check_external_skills.py` | medium | `implementer_agent` | sonnet | medium | 33574 | | ⏳ |
 | S-24 | `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` | modify — close each open row with the S-11 result | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | S-25 | `scripts/install.py` | modify — remove from the host the broken `.claude/skills` links into `.agents/skills`; where copies are installed, name those in `RETIRED_SKILLS` and delete none; test `tests/test_install.py` | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
@@ -140,8 +141,8 @@ One structural subject per unit. Units that share a subject never run together.
 | P-01 first; P-02 before G-08, G-09, G-14, G-16 | Plan, abort criterion 1 |
 | `H-011` before S-11 and before every G unit: pull request 106 merged and `main` merged into `ai-sprint/062`, done when `git merge-base --is-ancestor 996723df HEAD` exits 0; for S-11 and for any broker call, also the broker reinstalled by the human and Claude Code restarted after the reinstall | RV-62-23, RV-62-36, RV-62-41, RV-62-44 |
 | S-02 before S-26; S-26 before S-03 and S-25; S-02 before S-03; S-04, S-05, S-06, S-09, S-27 before S-08; S-27 before S-12 to S-21 | The commit hook refuses the deletion of a whole skill until S-27 (KI-062-05); retired value must leave the template first; no live rule names a deleted path |
-| S-11 before S-08, S-10, S-12 to S-22 (group K-1 starts after S-11 and after the human confirms its table, `ADR-0039` section 2.2) | Plan S-11; `agent_assignment.md` dispatch groups |
-| S-08, S-12 to S-21 in series; S-22 before S-23; S-21 before S-24 and S-25 | Shared `skills/manifest_skills.json`, `NOTICE.md`; plan S-24, S-25 |
+| S-11 before S-08, S-10, S-12 to S-22 and S-28 (group K-1 starts after S-11 and after the human confirms its table, `ADR-0039` section 2.2) | Plan S-11; `agent_assignment.md` dispatch groups |
+| S-08, S-12 to S-21, S-28 in series; S-28 before S-22; S-22 before S-23; S-21 before S-24 and S-25 | Shared `skills/manifest_skills.json`, `NOTICE.md`; plan S-24, S-25 |
 | G-02 before G-03; G-04 before G-05 | Shared file; retired server must leave the template first |
 | G-06 before G-08; G-07 before G-08 to G-11 | Plan G-06, G-07 |
 | G-11 before G-12 | Plan G-11 |
@@ -149,9 +150,9 @@ One structural subject per unit. Units that share a subject never run together.
 
 | Companion | Units | Rule |
 | :--- | :--- | :--- |
-| `README.md` | S-08, a deleting S-12 to S-21, S-22, S-23, G-08 | `check_readme_counts.py` exits 0 before the commit; `--write` rewrites only the script and config counts, the skill count is edited by hand. `implementer_agent` has no write scope on `README.md`: the main session updates it |
+| `README.md` | S-08, a deleting S-12 to S-21, S-28, S-22, S-23, G-08 | `check_readme_counts.py` exits 0 before the commit; `--write` rewrites only the script and config counts, the skill count is edited by hand. `implementer_agent` has no write scope on `README.md`: the main session updates it |
 | `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` | G-14, G-15, G-16, C-01, C-07 when a step table changes | Regenerate with `python3 scripts/map_workflows.py`; `--check` exits 0 |
-| `skills/manifest_skills.json`, `NOTICE.md`, `config/invocation_exceptions.json` | S-08, S-12 to S-21 | Plan rows S-08, S-12 |
+| `skills/manifest_skills.json`, `NOTICE.md`, `config/invocation_exceptions.json` | S-08, S-12 to S-21, S-28 | Plan rows S-08, S-12, S-28 |
 | `Makefile` | S-23 | `RA-16` |
 | `tests/test_install.py` | S-25 | Plan row S-25 |
 | `tests/test_merge_json.py` `test_retired_values_are_exactly_the_reviewed_four_lists` | S-03 | The test pins the list of paths; the unit changes it in its commit |
@@ -576,3 +577,9 @@ RV-62-49 to RV-62-52 are closed. No finding is open.
 **Round result**: opened none; highest none; next human approval
 
 The human's approval of 2026-12-22 (chat, session 145) covered adding S-27 and the C-07 text, auditing them, and then executing S-27 and S-08. It was given before rounds 12 and 13. The `--no-renames` clause of S-27 entered in round 12.
+
+## Re-plan of 2026-12-22, session 146
+
+The human confirmed the S-11 table (`SKILL_PROVENANCE.md`) in chat. The message that asked for the confirmation said that a unit would be added to delete `skills/skills-samples-3rd` and that `skill-creator` would be recorded as a modified copy. Unit S-28 enters the plan and S-22 gains the modified-copy mark.
+
+**Human decision**: 2026-12-22; re-plan

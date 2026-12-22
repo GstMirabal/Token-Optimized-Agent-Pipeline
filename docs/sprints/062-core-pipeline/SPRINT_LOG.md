@@ -50,7 +50,8 @@ Tracking of atomic goals achieved during the session.
     - `[x]` The human approved the new unit S-27 and the extension of C-07 (2026-12-22); 58 units.
     - `[x]` Audit rounds 12 and 13: `RV-62-49` to `RV-62-52` opened and closed.
     - `[x]` S-27 landed as `0614090a` and S-08 as `e7279ea1`; every step of `make verify` exits 0 with them (2545 tests passed); 33 skills remain.
-    - `[x]` S-11 landed as `7b17bd6d`: 17 external skills measured, no compromise indicator. Nine of the ten unmarked skills match an author commit; the main session repeated the nine tree comparisons with `git rev-parse`. The keep or delete decisions wait for the human.
+    - `[x]` S-11 landed as `7b17bd6d`: 17 external skills measured, no compromise indicator. Nine of the ten unmarked skills match an author commit; the main session repeated the nine tree comparisons with `git rev-parse`. The human confirmed the table on 2026-12-22 (session 146): 15 kept, `nodejs-best-practices` and `skills-samples-3rd` deleted.
+    - `[x]` Unit S-28 deletes `skills/skills-samples-3rd`, which no unit covered; S-22 marks a kept skill without a match as a modified copy; 59 units.
 - [ ] **Phase 7, Quality Gate** (pending)
 - [ ] **Phase 8** (pending)
 
@@ -65,7 +66,7 @@ Unit text lives in the plan's `## Work` tables. Unit status lives in `task_scope
 | Order | Block | Scope | Unit ids |
 | :--- | :--- | :--- | :--- |
 | 1 | P | Precondition | P-01, P-02 |
-| 2 | S | External skills | S-01 to S-27 |
+| 2 | S | External skills | S-01 to S-28 |
 | 3 | G | Signed release, broker and GitHub access | G-01 to G-24, without G-10, G-13, G-20 and G-22 (re-plan of 2026-12-22) |
 | 4 | C | Texts and checks | C-01 to C-09 |
 
@@ -75,6 +76,7 @@ Unit text lives in the plan's `## Work` tables. Unit status lives in `task_scope
 | P-02 runs before G-08, G-09, G-14 and G-16. | `## Abort criterion` item 1 |
 | S-11 runs before S-12 to S-22. | S-11, S-12, S-22 |
 | S-22 runs before S-23. | S-22, S-23 |
+| S-28 runs after S-21 and before S-22. | S-28 |
 | G-06 runs before G-08. | G-06 |
 | G-07 runs before the code units G-08 to G-11. | G-07 |
 | G-23 runs before G-16. | G-23 |
