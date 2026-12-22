@@ -29,6 +29,7 @@ def install(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
         (tmp_path / name).mkdir()
     shutil.copy(REPO / "claude" / "settings.hooks.json", tmp_path / "claude" / "settings.hooks.json")
     monkeypatch.setattr(module.sys, "platform", "linux")
+    monkeypatch.setenv("AGENTS_GRAPH_HOME", str(tmp_path / "graph_home"))
     return module
 
 
