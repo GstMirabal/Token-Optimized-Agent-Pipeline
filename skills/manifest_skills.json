@@ -173,17 +173,6 @@
       ]
     },
     {
-      "name": "nodejs-best-practices",
-      "path": "nodejs-best-practices",
-      "description": "Node.js development principles and decision-making. Framework selection, async patterns, security, and architecture. Teaches thinking, not copying.",
-      "category": "Quality",
-      "tags": [
-        "node",
-        "security",
-        "best-practices"
-      ]
-    },
-    {
       "name": "omni-context-minimizer",
       "path": "omni-context-minimizer",
       "description": "Use this Skill imperatively BEFORE reading any code file containing more than 200 lines. This script extracts and returns a structural skeleton (Imports, Class Names, and Function Signatures) discarding all internal logic, thus preventing massive context window consumption. Works for NodeJS, Python, Go, Rust, and Java.",
