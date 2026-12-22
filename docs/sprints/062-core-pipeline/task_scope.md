@@ -530,3 +530,7 @@ This round opens no `S0`-`S2`: clause (b) closes the loop. The human decides RV-
 **Human decision**: 2026-12-22; approval
 
 The human chose to apply RV-62-48 without another round (clause (b)). The commit that adds this line changes G-17.
+
+## Closure of RV-62-23 (2026-12-22, session 145)
+
+RV-62-23 is closed. Pull request 106 is merged (`git merge-base --is-ancestor 996723df HEAD` exits 0), the human reinstalled the broker at `996723df`, and the human confirmed in session 145 that Claude Code was restarted after the reinstall. The restart is the human's statement: the sandbox hides other processes, so no command of the agent measured it. S-11 and the broker calls are no longer held by this finding.

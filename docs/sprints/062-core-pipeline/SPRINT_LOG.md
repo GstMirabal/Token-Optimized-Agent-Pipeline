@@ -39,7 +39,7 @@ Tracking of atomic goals achieved during the session.
 - [x] **Phase 5, Approval Gate** (2026-12-22): explicit Human OK for Sprint 062 on plan commit `7a9d0c67`.
 - [ ] **Phase 6, Execution** (in progress)
     - `[x]` Second human re-plan (2026-12-22): the nucleus keeps the broker for push, pull request, status and merge; 56 units; audit round 7 opened `RV-62-23` to `RV-62-34`.
-    - `[ ]` Hotfix `H-011` (human, 2026-12-22) takes `RV-62-23` out of G-11: the broker runs `git` only in a private repository; branch `hotfix/H-011`, pull request 106, merged as `996723df` and brought into this branch. The human reinstalled the broker at `996723df` on 2026-12-22 (installed file equal to the commit by SHA-256). S-11 does not start, and the broker is not used, until Claude Code restarts.
+    - `[x]` Hotfix `H-011` (human, 2026-12-22) takes `RV-62-23` out of G-11: the broker runs `git` only in a private repository; branch `hotfix/H-011`, pull request 106, merged as `996723df` and brought into this branch. The human reinstalled the broker at `996723df` on 2026-12-22 (installed file equal to the commit by SHA-256). The human confirmed on 2026-12-22 (session 145) that Claude Code was restarted after the reinstall; `RV-62-23` is closed.
     - `[x]` S-02 landed as `36db3d27`.
     - `[x]` Audit round 9 opened `RV-62-41` to `RV-62-46`; the human approved the six fixes and the new unit S-26 (2026-12-22); 57 units.
     - `[x]` S-26 landed as `158c694a`; `make verify` exits 0 with it (2525 tests passed).
