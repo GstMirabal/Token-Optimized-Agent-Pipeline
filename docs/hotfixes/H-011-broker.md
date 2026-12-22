@@ -43,13 +43,19 @@ configuration keys and the `.git/commondir` redirect still ran a planted program
 The skipped `pre-push` hook rejects non-fast-forward updates. The broker loses nothing: it never
 passes `--force` or a `+` refspec, so the remote rejects such an update itself.
 
-**Scope limit**: the fix covers the operations of the broker. It does not cover
-`scripts/install_broker.py`, which the human runs and which starts `git` in the repository.
+**Installation**: `scripts/install_broker.py` had the same defect when it ran from the checkout an
+agent works in: the script itself is writable from the sandbox, and it starts `git` there. Its code
+does not change; `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` section 3.5 now runs it from a fresh
+clone in a directory the sandbox cannot write.
+
+**Scope limit**: the fix covers the broker's operations and its installation. The human still runs
+other repository scripts, such as `scripts/install.py`, from the checkout.
 
 Branch/commit: `hotfix/H-011`; the commits are the output of `git log --oneline a3afca1b..hotfix/H-011`.
 
 **The fix takes effect only when the human reinstalls the broker** from the `main` commit that
-contains it (`docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` section 3.5) and starts a new session.
+contains it, in a fresh clone (`docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` section 3.5), and starts
+a new session.
 
 ## 4. Verification
 
