@@ -102,12 +102,12 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | G-06 | `docs/architecture/RELEASE_BLUEPRINT.md` | create — blueprint from the template, before the code | low | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 | G-07 | `docs/decisions/ADR-0040-release-in-actions.md` | create — D7 to D13; amends `ADR-0025`, `ADR-0031`, `ADR-0035`, `ADR-0037`, `ADR-0038` D6 and D7 and the listing command of `ADR-0036` | high | `doc_orchestrator` | sonnet | medium | 115354 | yes | ⏳ |
 | G-08 | `scripts/release_preflight.py` | create — D9 (2): first `## [X.Y.Z]` section of `CHANGELOG.md`, commit equal to the tip of `main`, tag absent; passes or fails, no outputs; `invoked_by: .github/workflows/release.yml`; test `tests/test_release_preflight.py` | medium | `implementer_agent` | sonnet | medium | 33574 | | ⏳ |
-| G-09 | `.github/workflows/release.yml` | create — `workflow_dispatch` with no inputs, no job outputs, environment `release`, pinned actions, `contents: write` on the signing job only; preflight job with no environment or secrets; signing job per D9 (3): version from `CHANGELOG.md` in the full `X.Y.Z` form, signs `github.sha`, no `${{ }}` inside `run:`, no interpreter that loads checkout files, pinned `actions/checkout` with `persist-credentials: false` as its only action, Release body and `config/allowed_signers` read as data; verify, tag push with the deploy key and pinned host key, Release; both keys in `600` temporary files, always removed; test `tests/test_release_workflow.py`: the whole file equals a reviewed copy | high | `implementer_agent` | sonnet | medium | 54797 | | ⏳ |
+| G-09 | `.github/workflows/release.yml` | create — `workflow_dispatch` with no inputs, no job outputs, environment `release`, pinned actions, `contents: write` on the signing job only; preflight job with no environment or secrets; signing job per D9 (3): version from `CHANGELOG.md` in the full `X.Y.Z` form, signs `github.sha`, no `${{ }}` inside `run:`, no interpreter that loads checkout files, pinned `actions/checkout` with `persist-credentials: false` as its only action, Release body and `config/allowed_signers` read as data; verify, tag push with the deploy key and pinned host key, Release; both keys in `600` temporary files, always removed; test `tests/test_release_workflow.py`: the whole file equals a reviewed copy held in that test file, and the version step, read from the YAML, runs with `bash` on temporary `CHANGELOG.md` files (sealed version, heading that is not `X.Y.Z`, multi-line value, no version); no other step runs before deployment | high | `implementer_agent` | sonnet | medium | 54797 | | ⏳ |
 | G-10 | `config/github_mcp.json` | modify — add `actions_run_trigger` and, if A5 confirms, Dependabot alert reads; test in `tests/test_install_github_mcp.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | G-11 | `scripts/github_broker.py` | modify — remove six operations and their tests in `tests/test_github_broker.py` | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | G-12 | `docs/architecture/GITHUB_BROKER_BLUEPRINT.md` | modify — one operation | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | G-13 | `claude/settings.hooks.json` | modify — remove the `pr_status` and `dependabot_alert` permissions; test `tests/test_template_sandbox.py` | low | `implementer_agent` | sonnet | medium | 4613 | | ⏳ |
-| G-14 | `workflows/deployment_workflow.md` | modify — nucleus push by broker, PR and merge by MCP, except a PR that changes `.github/workflows/`, which the human merges in the web with a merge commit (D11, `RA-08`); `release_tagging` and `github_release` become one step that launches `release.yml` with no inputs, waits for the human approval and verifies the tag; D12 exit | high | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
+| G-14 | `workflows/deployment_workflow.md` | modify — nucleus push by broker, PR and merge by MCP, except a PR that changes `.github/workflows/`, which the human merges in the web with a merge commit (D11, `RA-08`); `release_tagging` and `github_release` become one step that launches `release.yml` with no inputs, waits for the human approval and verifies the tag; if the tag is pushed and the Release fails, the human creates it in the web from that tag; D12 exit | high | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
 | G-15 | `workflows/deployment_workflow.md` | modify — listing (b1) with `--paginate`, `includes_parents=false` and a `main` or tags filter | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
 | G-23 | `scripts/check_github_posture.py` | modify — repeatable option naming each admitted actor (`Integration` with `actor_id`, or `DeployKey`) on the creation-only tag ruleset, exact match; `fix(` with test `tests/test_check_github_posture.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | G-16 | `workflows/repository_hardening_workflow.md` | modify — environment, two secrets, deploy key as bypass actor, a step that lists the deploy keys again (one with write access), later removal of the broker App actor, remove the `merge_pr` paragraph, call the check with the G-23 option | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
@@ -317,3 +317,30 @@ Diff audited: `git diff HEAD --stat -- docs/sprints/062-core-pipeline` lists `IM
 | RV-62-20 | S3 | `IMPLEMENTATION_PLAN.md:136` (G-09), `:65` (D9 (4)) | `grep -n -o "copia revisada" docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` prints lines 65 and 136 | The reviewed copy has no named location: the test file or a separate fixture, which the unit row would not list | G-09: state that the copy is held in `tests/test_release_workflow.py` |
 
 **Round result**: opened RV-62-19 S2, RV-62-20 S3; highest S2; next round 5
+
+## Round 5 — audit of the round 4 fixes (clause a)
+
+Diff audited: `git diff HEAD --stat -- docs/sprints/062-core-pipeline` lists `IMPLEMENTATION_PLAN.md` only (1 file, 2 insertions, 2 deletions, measured before this record), uncommitted over HEAD `474cb303`. The content was read with `git diff HEAD -- docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md`: the G-09 row and the G-14 row. No unit entered the plan (60 units).
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+### Earlier findings
+
+| Id | State | Closing text |
+| :--- | :--- | :--- |
+| RV-62-19 | closed in the plan text; the code does not exist yet | G-09 runs the version step, read from the YAML, with `bash` against temporary `CHANGELOG.md` files. The expected results that the round 4 fix named are not in the row: RV-62-22. PyYAML `6.0.4` is in `requirements-quality.txt`, which `ci.yml` line 37 installs, and `venv_skillopt` imports it |
+| RV-62-20 | closed | G-09 states that the reviewed copy is held in `tests/test_release_workflow.py` |
+
+### Findings
+
+| Id | Severity | File:line | Proof | Finding | Smallest fix |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-21 | S2 | `IMPLEMENTATION_PLAN.md:136` (G-09), `:141` (G-14), `:65` (D9 (3)) | `git log -p -3 -G"G-08 . .scripts/release_preflight" -U0 -- docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` shows that commit `474cb303` removed "extracción del cuerpo desde `CHANGELOG.md`" from G-08 and added it to no row; `grep -n "github_release" workflows/deployment_workflow.md` shows that the row G-14 replaces defines the body as the full `## [X.Y.Z]` section | No row states what the Release body is in the new path, and its extraction moved from a tested script to a `release.yml` step that no test runs ("El resto de los pasos no se ejecuta antes del despliegue"). A wrong or empty body is published with no failure. The human web creation that this diff adds to G-14 names no body either. Missed by round 4, which reviewed the removal | G-09: the Release body is the text of the `## [X.Y.Z]` section of the version; the `bash` test also runs the body step and compares its output with that section. G-14: the web creation uses that section as body |
+| RV-62-22 | S3 | `IMPLEMENTATION_PLAN.md:136` (G-09) | `grep -n -o "ninguna versión\. El resto" docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` prints line 136: the list of four inputs ends with no expected result | The row does not state what the test asserts for each input; D9 (3) implies it | G-09: the sealed version is returned; the other three exit non-zero or give no value that is not `X.Y.Z` |
+
+Second consecutive round with an `S0`-`S2` since the `re-plan` decision line (rounds 4 and 5). Under clause (c), an `S0`-`S2` opened in round 6 stops the loop.
+
+**Round result**: opened RV-62-21 S2, RV-62-22 S3; highest S2; next round 6
