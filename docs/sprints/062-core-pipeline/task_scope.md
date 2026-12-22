@@ -72,10 +72,10 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | S-05 | `agents/skill_architect.md` | modify — `skill_search` and description without external search; `check_model_tiers.py` exits 0 | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ✅ `831b4bd8` |
 | S-06 | `docs/standards/templates/SKILL_ASSIGNMENT_TEMPLATE.md` | modify — rung table and example without `skills.sh` and `autoskills-3rd`; `check_template_gates.py` exits 0 | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `56eaef49` |
 | S-07 | `scripts/check_forge_ladder.py` | modify — from sprint 62 a creation needs a rung 1 miss; earlier sprints unchanged; test `tests/test_check_forge_ladder.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `b84ebbc7` |
-| S-27 | `hooks/on_commit.py` | modify — `audit_three_file_standard` skips a skill with no file left in the git index and refuses one that keeps files without `SKILL.md`, also when `SKILL.md` was moved out (`--no-renames` in this audit only) (KI-062-05); docstring names rung P2 (KI-062-04); test in a real git repository in `tests/test_on_commit.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-27 | `hooks/on_commit.py` | modify — `audit_three_file_standard` skips a skill with no file left in the git index and refuses one that keeps files without `SKILL.md`, also when `SKILL.md` was moved out (`--no-renames` in this audit only) (KI-062-05); docstring names rung P2 (KI-062-04); test in a real git repository in `tests/test_on_commit.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `0614090a` |
 | S-09 | `skills/README.md` | modify — third-party example without `autoskills-3rd` | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ `9f84260f` |
 | S-11 | `docs/sprints/062-core-pipeline/SKILL_PROVENANCE.md` | create — 17 rows with the literal `skill` in the first column: repository, commit, differences, full read, `keep` or `delete`; downloads are data | high | `skill_architect` | sonnet | medium | 115354 | | ⏳ |
-| S-08 | `skills/autoskills-3rd` | delete — with its entries in `skills/manifest_skills.json` and `config/invocation_exceptions.json` | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
+| S-08 | `skills/autoskills-3rd` | delete — with its entries in `skills/manifest_skills.json` and `config/invocation_exceptions.json` | low | `skill_architect` | sonnet | medium | 4613 | | ✅ `e7279ea1` |
 | S-10 | `skills/sprint-architect/SKILL.md` | modify — `Origin` line without `skills.sh` | low | `skill_architect` | sonnet | medium | 2798 | | ⏳ |
 | S-12 | `skills/accessibility` | modify — rename to `-3rd` or delete per S-11; create, rename or remove its `NOTICE.md` row and manifest entry | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
 | S-13 | `skills/frontend-design` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
@@ -561,3 +561,18 @@ The counts, the cost total, the segment sums and the dispatch count were measure
 | RV-62-52 | S3 | `IMPLEMENTATION_PLAN.md` S-27 | `rg -n "P4" hooks/on_commit.py` prints lines 999 and 1000 | The docstring change had no done-criterion | S-27: that command exits 1 |
 
 **Round result**: opened RV-62-49 S2, RV-62-50 S2, RV-62-51 S2, RV-62-52 S3; highest S2; next round 13
+
+## Round 13 — audit of the round 12 fixes (clause a)
+
+Diff audited by a fresh `rule_validator`: `git show 3b0b3f3a -- docs/sprints/062-core-pipeline`.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+RV-62-49 to RV-62-52 are closed. No finding is open.
+
+**Round result**: opened none; highest none; next human approval
+
+The human's approval of 2026-12-22 (chat, session 145) covered adding S-27 and the C-07 text, auditing them, and then executing S-27 and S-08. It was given before rounds 12 and 13. The `--no-renames` clause of S-27 entered in round 12.

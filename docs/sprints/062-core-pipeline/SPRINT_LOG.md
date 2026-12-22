@@ -48,6 +48,8 @@ Tracking of atomic goals achieved during the session.
     - `[x]` P-02 measured in `RELEASE_MEASUREMENT.md`: A1 and A2 `PASS`. The human created the environment `release` on 2026-12-22. Open point for G-16: `can_admins_bypass` is `true`.
     - `[x]` S-04 (`0b9cd43a`), S-05 (`831b4bd8`), S-06 (`56eaef49`), S-07 (`b84ebbc7`) and S-09 (`9f84260f`) landed; every step of `make verify` exits 0 with them (2540 tests passed, steps run concurrently).
     - `[x]` The human approved the new unit S-27 and the extension of C-07 (2026-12-22); 58 units.
+    - `[x]` Audit rounds 12 and 13: `RV-62-49` to `RV-62-52` opened and closed.
+    - `[x]` S-27 landed as `0614090a` and S-08 as `e7279ea1`; every step of `make verify` exits 0 with them (2545 tests passed); 33 skills remain.
 - [ ] **Phase 7, Quality Gate** (pending)
 - [ ] **Phase 8** (pending)
 
@@ -89,9 +91,11 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | `config/model_tiers.json` `context_limits.haiku` says 200K, while the Models overview page read on 2026-12-22 gives Claude Haiku 5.5 a context window of 1M tokens. Not measured: which model the Claude Code alias `haiku` resolves to | Out of the scope of P-01 (`c773d6bd`), which the human confirmed for `catalog_snapshot` only. Open: measure the alias, then correct the row | KI-062-01 |
 | `make verify` contacts `www.skills.sh`: `scripts/session_start.py` probes every domain of the template `allowedDomains`, and a test of the suite runs that probe against the network. The sandbox refused the connection | S-02 (`36db3d27`) removed the domain from the template | KI-062-02 |
 | `tests/test_install.py::test_no_marker_and_no_home_path_in_output` fails when `~/.config/agents-graph/graph_first_guard.py` exists: the fixture `install` does not set `AGENTS_GRAPH_HOME`, so the test reads the real home. With the variable set to an absent directory it passes | Fixed by S-26 (`158c694a`) | KI-062-03 |
-| Two texts outside the plan units name the ladder that S-04 (`0b9cd43a`) and S-07 (`b84ebbc7`) replaced: the `4.2 Skill Assignment` row of `workflows/pipeline_workflow.md` ("without a P3 trail") and a docstring of `hooks/on_commit.py` ("P4 rung") | Units S-27 and C-07, approved by the human on 2026-12-22 | KI-062-04 |
-| The `pre-commit` hook refuses a commit that deletes a whole skill: `audit_three_file_standard` of `hooks/on_commit.py` reports `Missing SKILL.md` for the removed directory. It stopped the commit of S-08 | Unit S-27, approved by the human on 2026-12-22; S-08 waits for it | KI-062-05 |
-| S-08 was dispatched to `implementer_agent`, while `agent_assignment.md` assigns it to `skill_architect` because `skills/` is outside the `write_scope` of the former | Dispatch error of the main session. The main session reviewed the diff and every `make verify` step exited 0; the work is kept | KI-062-06 |
+| Two texts outside the plan units name the ladder that S-04 (`0b9cd43a`) and S-07 (`b84ebbc7`) replaced: the `4.2 Skill Assignment` row of `workflows/pipeline_workflow.md` ("without a P3 trail") and a docstring of `hooks/on_commit.py` ("P4 rung") | The `hooks/on_commit.py` text is fixed by S-27 (`0614090a`); the `workflows/pipeline_workflow.md` text waits for C-07 | KI-062-04 |
+| The `pre-commit` hook refuses a commit that deletes a whole skill: `audit_three_file_standard` of `hooks/on_commit.py` reports `Missing SKILL.md` for the removed directory. It stopped the commit of S-08 | Fixed by S-27 (`0614090a`); S-08 (`e7279ea1`) was committed through the fixed hook | KI-062-05 |
+| S-08 (`e7279ea1`) was dispatched to `implementer_agent`, while `agent_assignment.md` assigns it to `skill_architect` because `skills/` is outside the `write_scope` of the former | Dispatch error of the main session. The main session reviewed the diff and every `make verify` step exited 0; the work is kept | KI-062-06 |
+| `_audit_skill_structure` of `hooks/on_commit.py` reads the disk, not the git index: after `git rm --cached skills/x/SKILL.md` the file stays on disk and the audit returns `True` (measured in audit round 13) | Open: no unit covers it | KI-062-07 |
+| `get_staged_files` of `hooks/on_commit.py` returns an empty list when `git diff --cached` fails, so `audit_three_file_standard` passes on a git error; read in the code, not executed | Open: no unit covers it | KI-062-08 |
 
 ---
 
