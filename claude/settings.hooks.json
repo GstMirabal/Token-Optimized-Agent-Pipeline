@@ -96,8 +96,7 @@
         "github.com",
         "pypi.org",
         "files.pythonhosted.org",
-        "api.osv.dev",
-        "skills.sh"
+        "api.osv.dev"
       ]
     },
     "filesystem": {
