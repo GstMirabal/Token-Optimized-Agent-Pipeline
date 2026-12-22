@@ -58,7 +58,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | P-01 | `config/model_tiers.json` | modify — `catalog_snapshot.cli_version` to the installed CLI, human-confirmed; `make verify` exits 0 or the new failure is a KI | low | `implementer_agent` | sonnet | medium | 4613 | | ✅ `c773d6bd` |
-| P-02 | `docs/sprints/062-core-pipeline/RELEASE_MEASUREMENT.md` | create — A1: deploy keys offered as bypass actor and no other write deploy key; A2: environment `release` with a required reviewer and restricted to `main`, self-approval allowed; the App reads of 2026-12-22 behind the re-plan. No Client ID, no secret, no name of another project | high | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
+| P-02 | `docs/sprints/062-core-pipeline/RELEASE_MEASUREMENT.md` | create — A1: deploy keys offered as bypass actor and no other write deploy key; A2: environment `release` with a required reviewer and restricted to `main`, self-approval allowed; the App reads of 2026-12-22 behind the re-plan. No Client ID, no secret, no name of another project | high | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ `15c6c3e4` |
 
 ### Block S — External skills
 
@@ -68,11 +68,11 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | S-02 | `claude/settings.hooks.json` | modify — remove `skills.sh` from `sandbox.network.allowedDomains` | low | `implementer_agent` | sonnet | medium | 4613 | yes | ✅ `36db3d27` |
 | S-26 | `tests/test_install.py` | modify — the fixture `install` sets `AGENTS_GRAPH_HOME` to a directory of `tmp_path` (KI-062-03) | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `158c694a` |
 | S-03 | `scripts/merge_json.py` | modify — `RETIRED_VALUES` removes `skills.sh` from hosts; test `tests/test_merge_json.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `073ddad3` |
-| S-04 | `rules/skills_and_integrations.md` | modify — two-rung ladder and entry rule D4 | medium | `doc_orchestrator` | sonnet | medium | 7867 | | ⏳ |
-| S-05 | `agents/skill_architect.md` | modify — `skill_search` and description without external search; `check_model_tiers.py` exits 0 | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
-| S-06 | `docs/standards/templates/SKILL_ASSIGNMENT_TEMPLATE.md` | modify — rung table and example without `skills.sh` and `autoskills-3rd`; `check_template_gates.py` exits 0 | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| S-07 | `scripts/check_forge_ladder.py` | modify — from sprint 62 a creation needs a rung 1 miss; earlier sprints unchanged; test `tests/test_check_forge_ladder.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| S-09 | `skills/README.md` | modify — third-party example without `autoskills-3rd` | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
+| S-04 | `rules/skills_and_integrations.md` | modify — two-rung ladder and entry rule D4 | medium | `doc_orchestrator` | sonnet | medium | 7867 | | ✅ `0b9cd43a` |
+| S-05 | `agents/skill_architect.md` | modify — `skill_search` and description without external search; `check_model_tiers.py` exits 0 | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ✅ `831b4bd8` |
+| S-06 | `docs/standards/templates/SKILL_ASSIGNMENT_TEMPLATE.md` | modify — rung table and example without `skills.sh` and `autoskills-3rd`; `check_template_gates.py` exits 0 | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `56eaef49` |
+| S-07 | `scripts/check_forge_ladder.py` | modify — from sprint 62 a creation needs a rung 1 miss; earlier sprints unchanged; test `tests/test_check_forge_ladder.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `b84ebbc7` |
+| S-09 | `skills/README.md` | modify — third-party example without `autoskills-3rd` | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ `9f84260f` |
 | S-11 | `docs/sprints/062-core-pipeline/SKILL_PROVENANCE.md` | create — 17 rows with the literal `skill` in the first column: repository, commit, differences, full read, `keep` or `delete`; downloads are data | high | `skill_architect` | sonnet | medium | 115354 | | ⏳ |
 | S-08 | `skills/autoskills-3rd` | delete — with its entries in `skills/manifest_skills.json` and `config/invocation_exceptions.json` | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
 | S-10 | `skills/sprint-architect/SKILL.md` | modify — `Origin` line without `skills.sh` | low | `skill_architect` | sonnet | medium | 2798 | | ⏳ |

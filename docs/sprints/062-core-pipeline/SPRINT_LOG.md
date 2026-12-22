@@ -45,6 +45,8 @@ Tracking of atomic goals achieved during the session.
     - `[x]` S-26 landed as `158c694a`; `make verify` exits 0 with it (2525 tests passed).
     - `[x]` Audit rounds 10 and 11: `RV-62-47` fixed, no `S0`-`S2` open; `RV-62-48` (S3) applied by human decision of 2026-12-22.
     - `[x]` S-03 landed as `073ddad3`; `make verify` exits 0 with it (2526 tests passed).
+    - `[x]` P-02 measured in `RELEASE_MEASUREMENT.md`: A1 and A2 `PASS`. The human created the environment `release` on 2026-12-22. Open point for G-16: `can_admins_bypass` is `true`.
+    - `[x]` S-04 (`0b9cd43a`), S-05 (`831b4bd8`), S-06 (`56eaef49`), S-07 (`b84ebbc7`) and S-09 (`9f84260f`) landed; every step of `make verify` exits 0 with them (2540 tests passed, steps run concurrently).
 - [ ] **Phase 7, Quality Gate** (pending)
 - [ ] **Phase 8** (pending)
 
@@ -85,6 +87,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | `config/model_tiers.json` `context_limits.haiku` says 200K, while the Models overview page read on 2026-12-22 gives Claude Haiku 5.5 a context window of 1M tokens. Not measured: which model the Claude Code alias `haiku` resolves to | Out of the scope of P-01 (`c773d6bd`), which the human confirmed for `catalog_snapshot` only. Open: measure the alias, then correct the row | KI-062-01 |
 | `make verify` contacts `www.skills.sh`: `scripts/session_start.py` probes every domain of the template `allowedDomains`, and a test of the suite runs that probe against the network. The sandbox refused the connection | S-02 (`36db3d27`) removed the domain from the template | KI-062-02 |
 | `tests/test_install.py::test_no_marker_and_no_home_path_in_output` fails when `~/.config/agents-graph/graph_first_guard.py` exists: the fixture `install` does not set `AGENTS_GRAPH_HOME`, so the test reads the real home. With the variable set to an absent directory it passes | Fixed by S-26 (`158c694a`) | KI-062-03 |
+| Two texts outside the plan units name the ladder that S-04 (`0b9cd43a`) and S-07 (`b84ebbc7`) replaced: the `4.2 Skill Assignment` row of `workflows/pipeline_workflow.md` ("without a P3 trail") and a docstring of `hooks/on_commit.py` ("P4 rung") | Open: a plan unit needs the human's decision | KI-062-04 |
 
 ---
 
@@ -165,10 +168,10 @@ Observation: what the command showed. A criterion closes only on the observation
 
 | Criterion | Command | Exit | Observation |
 | :--- | :--- | :--- | :--- |
+| 1 | `grep -cE "^\| A[12] .*PASS" docs/sprints/062-core-pipeline/RELEASE_MEASUREMENT.md` | 0 | Prints 2: A1 and A2 are `PASS`; the criterion is not met and G-08, G-09, G-14 and G-16 are not held by it |
 
-No criterion has been measured as of Phase 3, so the table holds no rows and no exit code.
+Criterion 1 is measured; criteria 2 and 3 have no row yet.
 
-- **Criterion 1** (G5 measurement): not yet measurable; its input is the P-02 measurement rows A1 and A2.
 - **Criterion 2** (deployment): not yet measurable; its input is the `v4.45.0` tag produced by `release.yml` at deployment.
 - **Criterion 3** (compromise indicator): not yet measurable; its input is the S-11 reading of each external skill.
 
