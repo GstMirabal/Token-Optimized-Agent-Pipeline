@@ -490,3 +490,20 @@ No fix is applied: clause (c) stops the loop until the human decides.
 **Human decision**: 2026-12-22; re-plan
 
 The human approved the six proposed fixes and the new unit S-26 (`KI-062-03`). They are applied in the commit that adds this line.
+
+## Round 10 — audit of the re-plan fixes, S-02 and S-26 (clause a)
+
+Diff audited by a fresh `rule_validator`: `git diff fd22a6f9 75281a79`.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+RV-62-41 to RV-62-46 are closed. S-02 and S-26 have no finding; the counts, the cost total and the segment sums were measured again and hold.
+
+| Id | Severity | File:line | Proof | Finding | Fix applied |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-47 | S2 | `IMPLEMENTATION_PLAN.md` G-17 | `grep -c "claude mcp remove agents-broker -s user" docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` prints 1, the troubleshooting row of line 191 | The criterion "2 or more" passed only if that row kept the retired user scope | G-17: one `-s user` line, one or more `-s local` lines, and the troubleshooting rows change to local scope |
+
+**Round result**: opened RV-62-47 S2; highest S2; next round 11
