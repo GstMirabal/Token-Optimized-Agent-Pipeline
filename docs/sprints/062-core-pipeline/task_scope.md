@@ -66,7 +66,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | S-01 | `docs/decisions/ADR-0039-external-skill-intake.md` | create — D3 to D6; amends `ADR-0028` section 2.4 and the D8 row of `ADR-0024` | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ `0dbaa360` |
 | S-02 | `claude/settings.hooks.json` | modify — remove `skills.sh` from `sandbox.network.allowedDomains` | low | `implementer_agent` | sonnet | medium | 4613 | yes | ✅ `36db3d27` |
-| S-26 | `tests/test_install.py` | modify — the fixture `install` sets `AGENTS_GRAPH_HOME` to a directory of `tmp_path` (KI-062-03) | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| S-26 | `tests/test_install.py` | modify — the fixture `install` sets `AGENTS_GRAPH_HOME` to a directory of `tmp_path` (KI-062-03) | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `158c694a` |
 | S-03 | `scripts/merge_json.py` | modify — `RETIRED_VALUES` removes `skills.sh` from hosts; test `tests/test_merge_json.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-04 | `rules/skills_and_integrations.md` | modify — two-rung ladder and entry rule D4 | medium | `doc_orchestrator` | sonnet | medium | 7867 | | ⏳ |
 | S-05 | `agents/skill_architect.md` | modify — `skill_search` and description without external search; `check_model_tiers.py` exits 0 | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
@@ -507,3 +507,22 @@ RV-62-41 to RV-62-46 are closed. S-02 and S-26 have no finding; the counts, the 
 | RV-62-47 | S2 | `IMPLEMENTATION_PLAN.md` G-17 | `grep -c "claude mcp remove agents-broker -s user" docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` prints 1, the troubleshooting row of line 191 | The criterion "2 or more" passed only if that row kept the retired user scope | G-17: one `-s user` line, one or more `-s local` lines, and the troubleshooting rows change to local scope |
 
 **Round result**: opened RV-62-47 S2; highest S2; next round 11
+
+## Round 11 — audit of the round 10 fix (clause a)
+
+Diff audited by a fresh `rule_validator`: `git diff 75281a79 7f9980c2 -- docs/sprints/062-core-pipeline`.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+RV-62-47 is closed.
+
+| Id | Severity | File:line | Proof | Finding | Fix proposed |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-48 | S3 | `IMPLEMENTATION_PLAN.md` G-17 | `rg -n -e "--scope user agents-broker" -e "with .--scope user" docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` prints lines 129 and 193 | No count of the G-17 criterion reads those two lines, so the unit could be marked done while they keep user scope | G-17: the same command prints nothing and exits 1 |
+
+This round opens no `S0`-`S2`: clause (b) closes the loop. The human decides RV-62-48.
+
+**Round result**: opened RV-62-48 S3; highest S3; next human approval
