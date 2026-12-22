@@ -5,6 +5,7 @@
 **Owner**: `principal_agent`
 **Writer**: `doc_orchestrator`
 **Supersedes**: `ADR-0019` (`docs/decisions/ADR-0019-sandbox-regime.md`) decisions D2 (`gh`) and D6 (GitHub credential) only. ADR-0019 stays `Accepted` and is not edited beyond the line `Superseded by ADR-0025` in its D2 and D6 rows; every part of it not named here is unchanged.
+**Amended by**: `H-011` (`docs/hotfixes/H-011-broker.md`): D1, the token also reaches the environment of the broker's `git push` child; D5, the human runs the installer from a fresh clone that the sandbox cannot write.
 **Triggers**: 2, 3 (`rules/documentation_standard.md §3.1`): the deny lists in `claude/settings.hooks.json` and the tag-signature check in `install.py` are part of the contract that hosts install from the nucleus (trigger 2), and the broker holds a credential behind a security boundary (trigger 3). Trigger 3 alone requires the full MADR format of sections 4 and 5.
 
 ---

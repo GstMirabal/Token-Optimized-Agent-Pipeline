@@ -13,7 +13,7 @@ arc42-lite (`rules/documentation_standard.md §5`) — Reference only. This docu
 Implementation status: `scripts/github_broker.py` and `tests/test_github_broker.py` are implemented. No row below is measured yet. Measurement instrument: `docs/sprints/060-core-pipeline/BROKER_MEASUREMENT.md` M1-M5, which A-10 creates and A-15 extends; it does not exist yet. `scripts/install_broker.py` exists on `ai-sprint/060` and reaches `main` with the Sprint 060 deployment.
 
 ## 1. Introduction & Goals
-The GitHub broker is a stdio MCP server (`scripts/github_broker.py`, JSON-RPC by lines, Python standard library only) that executes a closed list of GitHub operations (`push_branch`, `open_pr`, `merge_pr`, `push_tag`, `create_release`, `pr_status`, `dependabot_alert`) on behalf of an agent running under the sandbox. It authenticates as a GitHub App: it signs an App JWT with `openssl`, exchanges it for a one-hour installation token, and keeps that token in process memory only. A second script (`scripts/install_broker.py`) lets the human install the broker into `~/.config/agents-broker/` from a signed tag or a named `main` commit.
+The GitHub broker is a stdio MCP server (`scripts/github_broker.py`, JSON-RPC by lines, Python standard library only) that executes a closed list of GitHub operations (`push_branch`, `open_pr`, `merge_pr`, `push_tag`, `create_release`, `pr_status`, `dependabot_alert`) on behalf of an agent running under the sandbox. It authenticates as a GitHub App: it signs an App JWT with `openssl`, exchanges it for a one-hour installation token, and keeps that token in process memory, passing it only to its `git push` child as an environment variable. A second script (`scripts/install_broker.py`) lets the human install the broker into `~/.config/agents-broker/` from a signed tag or a named `main` commit.
 
 | Goal | Done-criterion (ADR-0025 §1) |
 | :--- | :--- |
@@ -92,7 +92,7 @@ Flow 1 — Operation call:
 
 Flow 2 — Human installation from a signed tag:
 
-1. The human runs `python3 scripts/install_broker.py --tag vX.Y.Z` (host form `python3 .agents/scripts/install_broker.py`; `agents.md §0 Command paths`).
+1. In a fresh clone that the sandbox cannot write (`docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` section 3.5), the human runs `python3 scripts/install_broker.py --tag vX.Y.Z`.
 2. The installer verifies the tag signature against `config/allowed_signers`.
 3. The installer copies `scripts/github_broker.py` from `git show <tag>:`, never from the working tree, into `~/.config/agents-broker/`.
 4. The human registers the server with `claude mcp add --scope user`.
@@ -104,8 +104,8 @@ Flow 3 — First bootstrap: as Flow 2, with the source being a `main` commit the
 | :--- | :--- |
 | Error handling | Operations outside the closed list and every D4 refusal return an error; there is no fallback to `gh` run by the human (Plan Abort criterion 1) |
 | Auth boundary | Claude Code spawns the broker over stdio; the broker has no listening socket, so no caller authentication is designed (ADR-0025 D1) |
-| Secret handling | The installation token stays in broker process memory; keys stay under `~/.config/agents-broker/keys/`; the agent never reads or generates them (`RA-09`, RV-15) |
-| Install provenance | Installation reads from a signed tag or a human-named `main` commit via `git show`, so no agent-writable content is executed (`RA-19` (3)) |
+| Secret handling | The installation token stays in the broker process and in the environment of its `git push` child; keys stay under `~/.config/agents-broker/keys/`; the agent never reads or generates them (`RA-09`, RV-15) |
+| Install provenance | The installer runs from a fresh clone that the sandbox cannot write and reads a signed tag or a human-named `main` commit via `git show`, so no agent-writable content is executed (`RA-19` (3), `H-011`) |
 | Registration scope | User scope only; project `.mcp.json` and `claude/mcp.json` never carry the server (`F-055-N1`) |
 | Dependencies | Python standard library, `openssl`, `git`; no third-party package |
 | Claim limit | Boundary claims cover only the set M1-M5 enumerates (`RA-19`) |
@@ -113,7 +113,7 @@ Flow 3 — First bootstrap: as Flow 2, with the source being a `main` commit the
 ## 6. Non-negotiable Constraints
 | Constraint | Verification |
 | :--- | :--- |
-| The installation token never leaves the broker process | `BROKER_MEASUREMENT.md` M3: environment of sandbox processes, files under `~/.config/agents-broker/`, MCP output to the transcript and `ps` → 0 findings; claim limited to that set |
+| The installation token reaches only the broker process and its `git push` child | `BROKER_MEASUREMENT.md` M3: environment of sandbox processes, files under `~/.config/agents-broker/`, MCP output to the transcript and `ps` → 0 findings; claim limited to that set |
 | The broker is not registered in agent-writable files | `grep -c agents-broker claude/mcp.json` → `0` |
 | Keys are unreadable and uneditable from the sandbox | `BROKER_MEASUREMENT.md` M1 (exit codes only, no content printed) and M2 (installed broker not editable): `cat`, `Read`, `Edit` from the sandbox → denied |
 | Only the seven D4 operations run, with the D4 refusals | `pytest tests/test_github_broker.py` → exit `0`, one rejection case per operation; `BROKER_MEASUREMENT.md` M4 (refusals observed live) |
@@ -136,7 +136,7 @@ This module's ADR log — link, don't restate:
 | Broker | `scripts/github_broker.py` running as a stdio MCP server; the only holder of the installation token |
 | GitHub App | The App installed on the nucleus repository only; source of the installation token |
 | App JWT | Short-lived token signed with the App private key by `openssl`; exchanged for the installation token |
-| Installation token | GitHub token valid 1 hour; kept in broker process memory only |
+| Installation token | GitHub token valid 1 hour; kept in broker process memory and in the environment of its `git push` child |
 | Key store | `~/.config/agents-broker/keys/` |
 | User scope | `claude mcp add --scope user` registration, outside every agent-writable tree |
 | Bootstrap | First install from a `main` commit the human names, used while `v4.43.0` does not exist |

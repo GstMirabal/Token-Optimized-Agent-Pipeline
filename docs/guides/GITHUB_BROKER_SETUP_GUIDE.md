@@ -92,7 +92,7 @@ The human creates `~/.config/agents-broker/config.json` as a JSON object with th
 | `required_checks` | JSON list with the names of the 3 required check runs that `merge_pr` requires in `success` (ADR-0025 D4); not validated at startup, but `merge_pr` is refused when it is not configured | `Broker._failing_checks` (called by `Broker.merge_pr`) |
 | `root_commits` | Non-empty JSON list of 40-hex commit SHAs: the value of `git rev-list --max-parents=0 HEAD` run in a clone of the repository with `main` at the tip. NEVER use `--all`, which would also list roots of foreign refs fetched into the clone. Required by `push_branch` only; the other tools are unaffected | `Broker._assert_roots_known` (called by `Broker.push_branch`) |
 
-Why `root_commits` exists: `push_branch` refuses a push whose history shares no root commit with the configured repository, so a foreign history cannot be pushed even when `origin` is spoofed. The broker has no source of the genuine roots other than this list, so the human writes it once.
+Why `root_commits` exists: `push_branch` refuses a push whose history shares no root commit with the configured repository, which stops an accidental push of another project; it is not a boundary, because whoever writes the object store can build a commit on a known root. The broker has no source of the genuine roots other than this list, so the human writes it once.
 
 | # | Operation | Target | Done-criterion |
 | :--- | :--- | :--- | :--- |
@@ -138,7 +138,7 @@ This section runs in Sprint 061, after installing from the signed 060 tag (secti
 
 | # | Operation | Target | Done-criterion |
 | :--- | :--- | :--- | :--- |
-| 1 | Run `test -f ~/.config/agents-graph/graph_mcp.py; echo $?` (or the same path under `$AGENTS_GRAPH_HOME` when set; precondition: the file installed by `install_broker.py` per M-18) | Installed server file | Prints `0`; if it prints `1`, stop: re-run section 3.5 step 2 |
+| 1 | Run `test -f ~/.config/agents-graph/graph_mcp.py; echo $?` (or the same path under `$AGENTS_GRAPH_HOME` when set; precondition: the file installed by `install_broker.py` per M-18) | Installed server file | Prints `0`; if it prints `1`, stop: repeat section 3.5 steps 1 to 4 |
 | 2 | Run the `claude mcp add --scope user agents-graph -- python3 <graph dir>/graph_mcp.py --root <repository root>` line that `install_broker.py` printed after `[install_broker] register it (run this yourself):`, with `--root` set to the checkout to query, because the printed line names the temporary clone of section 3.5 | User-scope registration `agents-graph` with `--root <repository root>` | Exit `0` |
 | 3 | Run `claude mcp list` | Registered servers | The output contains a line for `agents-graph` |
 | 4 | From the nucleus checkout root, run `python3 scripts/install.py` (host form: `python3 .agents/scripts/install.py`, `agents.md` section 0, Command paths). Then restart Claude Code, as in section 3.6 step 5 | Registration of the `graph_first_guard.py` hook in `.claude/settings.json`. In the nucleus, `install.py` writes the hook entry (`PreToolUse`, matcher `Grep\|Bash`) only when `graph_first_guard.py` exists under `$AGENTS_GRAPH_HOME` or `~/.config/agents-graph` at that moment (`nucleus_settings_block`), so step 1 comes first. In a host, the entry comes from the template `claude/settings.hooks.json` | `grep -c graph_first_guard .claude/settings.json` prints `1` |

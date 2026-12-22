@@ -5,7 +5,7 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 ## [Unreleased]
 
 ### Security
-- **Hotfix `H-011`** (`docs/hotfixes/H-011-broker.md`, `d1727175`; fixes `8f8dbcdc` and `e0487a43`): the broker runs outside the sandbox, and its `git` children ran in the working directory's repository, so they executed its hooks (`pre-push` runs `hooks/on_push.py` from the working tree) and the programs its configuration names, which a sandboxed process can plant. `push_branch` and `push_tag` now read the `origin` URL and the branch tip as data, and sign and push from a private repository under the broker home that borrows only the object store. A tag pushed by `push_tag` reaches the local repository through `git fetch --tags`. An installed broker keeps the defect until the human reinstalls it from a `main` commit that contains the fix.
+- **Hotfix `H-011`** (`docs/hotfixes/H-011-broker.md`, `d1727175`; fixes `8f8dbcdc`, `e0487a43`, `9f4d86b1` and `319a6e35`): the broker runs outside the sandbox, and its `git` children ran in the working directory's repository, so they executed its hooks (`pre-push` runs `hooks/on_push.py` from the working tree) and the programs its configuration names, which a sandboxed process can plant. `push_branch` and `push_tag` now read the `origin` URL and the branch tip as data, and sign and push from a private repository under the broker home that borrows only the object store. A tag pushed by `push_tag` reaches the local repository through `git fetch --tags`. An installed broker keeps the defect until the human reinstalls it from a `main` commit that contains the fix.
 
 ## [4.44.0] - 2026-12-21
 
