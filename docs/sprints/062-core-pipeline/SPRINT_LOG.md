@@ -32,7 +32,10 @@ Tracking of atomic goals achieved during the session.
     - `[x]` `open-sprint --id 62` exit 0.
     - `[x]` Plan extracted to `IMPLEMENTATION_PLAN.md` and committed.
     - `[x]` Initial Roadmap recorded in this log; five plan inconsistencies it exposed fixed in the plan before approval (D3 check subset, D5, shared files, G-05 split into G-05 and G-22, abort criterion 3).
-- [ ] **Phase 4** (pending)
+- [x] **Phase 4, Assignment and Rule Audit** (2026-12-22)
+    - `[x]` `agent_assignment.md`, `skill_assignment.md` and `task_scope.md` written for the 60 units.
+    - `[x]` Six audit rounds; round 3 stopped by clause (c), human re-plan of the release, round 6 without findings.
+    - `[x]` Human decisions of 2026-12-22: option A of `RV-62-12` (plan D11) and the re-plan of `RV-62-16` (plan D9).
 - [ ] **Phase 5, Approval Gate** (pending)
 - [ ] **Phase 6** (pending)
 - [ ] **Phase 7, Quality Gate** (pending)
@@ -185,7 +188,7 @@ Result: non-empty; the observed outcome.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: Phase 4, starting from the Initial Roadmap above.
+**Next Phase**: Phase 5, Approval Gate.
 
 <!-- A superseded Next Phase stays, reduced to one line naming what superseded it. -->
 
