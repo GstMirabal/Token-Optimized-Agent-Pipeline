@@ -50,6 +50,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` The human approved the new unit S-27 and the extension of C-07 (2026-12-22); 58 units.
     - `[x]` Audit rounds 12 and 13: `RV-62-49` to `RV-62-52` opened and closed.
     - `[x]` S-27 landed as `0614090a` and S-08 as `e7279ea1`; every step of `make verify` exits 0 with them (2545 tests passed); 33 skills remain.
+    - `[x]` S-11 landed as `7b17bd6d`: 17 external skills measured, no compromise indicator. Nine of the ten unmarked skills match an author commit; the main session repeated the nine tree comparisons with `git rev-parse`. The keep or delete decisions wait for the human.
 - [ ] **Phase 7, Quality Gate** (pending)
 - [ ] **Phase 8** (pending)
 
@@ -96,6 +97,8 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | S-08 (`e7279ea1`) was dispatched to `implementer_agent`, while `agent_assignment.md` assigns it to `skill_architect` because `skills/` is outside the `write_scope` of the former | Dispatch error of the main session. The main session reviewed the diff and every `make verify` step exited 0; the work is kept | KI-062-06 |
 | `_audit_skill_structure` of `hooks/on_commit.py` reads the disk, not the git index: after `git rm --cached skills/x/SKILL.md` the file stays on disk and the audit returns `True` (measured in audit round 13) | Open: no unit covers it | KI-062-07 |
 | `get_staged_files` of `hooks/on_commit.py` returns an empty list when `git diff --cached` fails, so `audit_three_file_standard` passes on a git error; read in the code, not executed | Open: no unit covers it | KI-062-08 |
+| S-08 (`e7279ea1`) landed before S-11 (`7b17bd6d`), while the ordering table of `task_scope.md` puts S-11 and the human confirmation of its table before S-08 | Ordering error of the main session. D6 decides the deletion of `skills/autoskills-3rd` without the S-11 result, and S-11 has no row for it; the work is kept | KI-062-09 |
+| `config/quality_audit_exclusions.json` records `skills/skill-creator/scripts/improve_description.py` as `identical` to upstream commit `3d595115`; the blobs differ (`06bcec76` local, `a270777b` upstream). The local blob equals the one of upstream commit `2c7ec5e7` | Open: no unit covers it | KI-062-10 |
 
 ---
 
@@ -178,11 +181,11 @@ Observation: what the command showed. A criterion closes only on the observation
 | :--- | :--- | :--- | :--- |
 | 1 | `grep -cE "^\| A[12] .*PASS" docs/sprints/062-core-pipeline/RELEASE_MEASUREMENT.md` | 0 | Prints 2: A1 and A2 are `PASS`; the criterion is not met and G-08, G-09, G-14 and G-16 are not held by it |
 
-Criterion 1 is measured; criteria 2 and 3 have no row yet.
+| 3 | `rg -c "no indicator;" docs/sprints/062-core-pipeline/SKILL_PROVENANCE.md` | 0 | Prints 17: the S-11 reading records no compromise indicator in any external skill; the criterion is not met. A reading does not certify that the content is benign |
+
+Criteria 1 and 3 are measured; criterion 2 has no row yet.
 
 - **Criterion 2** (deployment): not yet measurable; its input is the `v4.45.0` tag produced by `release.yml` at deployment.
-- **Criterion 3** (compromise indicator): not yet measurable; its input is the S-11 reading of each external skill.
-
 ---
 
 ## ✅ Plan Results
