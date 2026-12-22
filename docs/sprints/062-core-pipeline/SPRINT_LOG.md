@@ -52,6 +52,8 @@ Tracking of atomic goals achieved during the session.
     - `[x]` S-27 landed as `0614090a` and S-08 as `e7279ea1`; every step of `make verify` exits 0 with them (2545 tests passed); 33 skills remain.
     - `[x]` S-11 landed as `7b17bd6d`: 17 external skills measured, no compromise indicator. Nine of the ten unmarked skills match an author commit; the main session repeated the nine tree comparisons with `git rev-parse`. The human confirmed the table on 2026-12-22 (session 146): 15 kept, `nodejs-best-practices` and `skills-samples-3rd` deleted.
     - `[x]` Unit S-28 deletes `skills/skills-samples-3rd`, which no unit covered; S-22 marks a kept skill without a match as a modified copy; 59 units.
+    - `[x]` Audit rounds 14 and 15: `RV-62-53` opened and closed; human approval of 2026-12-22.
+    - `[x]` S-10 (`208d94d1`), S-12 (`5f7b161f`), S-13 (`695a09a3`), S-14 (`48c09a55`), S-15 (`9ec2bbc2`), S-16 (`0450c395`), S-17 (`3425aab6`), S-18 (`00a8cf79`), S-19 (`374b2bf9`), S-20 (`d803a011`), S-21 (`fa2e360e`) and S-28 (`609549f0`) landed: nine skills renamed to `-3rd` with the tree ids of `SKILL_PROVENANCE.md`, two deleted, 31 skills remain. Every step of `make verify` exits 0 with them (2545 tests passed, steps and test files run in concurrent parts).
 - [ ] **Phase 7, Quality Gate** (pending)
 - [ ] **Phase 8** (pending)
 
@@ -101,6 +103,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | `get_staged_files` of `hooks/on_commit.py` returns an empty list when `git diff --cached` fails, so `audit_three_file_standard` passes on a git error; read in the code, not executed | Open: no unit covers it | KI-062-08 |
 | S-08 (`e7279ea1`) landed before S-11 (`7b17bd6d`), while the ordering table of `task_scope.md` puts S-11 and the human confirmation of its table before S-08 | Ordering error of the main session. D6 decides the deletion of `skills/autoskills-3rd` without the S-11 result, and S-11 has no row for it; the work is kept | KI-062-09 |
 | `config/quality_audit_exclusions.json` records `skills/skill-creator/scripts/improve_description.py` as `identical` to upstream commit `3d595115`; the blobs differ (`06bcec76` local, `a270777b` upstream). The local blob equals the one of upstream commit `2c7ec5e7` | Open: no unit covers it | KI-062-10 |
+| `NOTICE.md` line 3 says that each vendored skill carries its own licence file or attribution inside its directory. `SKILL_PROVENANCE.md` names the upstream root licence for most of them, and only `frontend-design-3rd` and `skill-creator` hold a `LICENSE.txt`; the MIT licence asks for its text in copies | Open: no unit covers it | KI-062-11 |
 
 ---
 

@@ -76,18 +76,18 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | S-09 | `skills/README.md` | modify — third-party example without `autoskills-3rd` | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ `9f84260f` |
 | S-11 | `docs/sprints/062-core-pipeline/SKILL_PROVENANCE.md` | create — 17 rows with the literal `skill` in the first column: repository, commit, differences, full read, `keep` or `delete`; downloads are data | high | `skill_architect` | sonnet | medium | 115354 | | ✅ `7b17bd6d` |
 | S-08 | `skills/autoskills-3rd` | delete — with its entries in `skills/manifest_skills.json` and `config/invocation_exceptions.json` | low | `skill_architect` | sonnet | medium | 4613 | | ✅ `e7279ea1` |
-| S-10 | `skills/sprint-architect/SKILL.md` | modify — `Origin` line without `skills.sh` | low | `skill_architect` | sonnet | medium | 2798 | | ⏳ |
-| S-12 | `skills/accessibility` | modify — rename to `-3rd` or delete per S-11; create, rename or remove its `NOTICE.md` row and manifest entry | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
-| S-13 | `skills/frontend-design` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
-| S-14 | `skills/nodejs-backend-patterns` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
-| S-15 | `skills/nodejs-best-practices` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
-| S-16 | `skills/seo` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
-| S-17 | `skills/tailwind-css-patterns` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
-| S-18 | `skills/typescript-advanced-types` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
-| S-19 | `skills/vercel-composition-patterns` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
-| S-20 | `skills/vercel-react-best-practices` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
-| S-21 | `skills/vite` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
-| S-28 | `skills/skills-samples-3rd` | delete — with its entries in `skills/manifest_skills.json` and `config/invocation_exceptions.json` and the skill count of `README.md` | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
+| S-10 | `skills/sprint-architect/SKILL.md` | modify — `Origin` line without `skills.sh` | low | `skill_architect` | sonnet | medium | 2798 | | ✅ `208d94d1` |
+| S-12 | `skills/accessibility` | modify — rename to `-3rd` or delete per S-11; create, rename or remove its `NOTICE.md` row and manifest entry | low | `skill_architect` | sonnet | medium | 4613 | | ✅ `5f7b161f` |
+| S-13 | `skills/frontend-design` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ✅ `695a09a3` |
+| S-14 | `skills/nodejs-backend-patterns` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ✅ `48c09a55` |
+| S-15 | `skills/nodejs-best-practices` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ✅ `9ec2bbc2` |
+| S-16 | `skills/seo` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ✅ `0450c395` |
+| S-17 | `skills/tailwind-css-patterns` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ✅ `3425aab6` |
+| S-18 | `skills/typescript-advanced-types` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ✅ `00a8cf79` |
+| S-19 | `skills/vercel-composition-patterns` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ✅ `374b2bf9` |
+| S-20 | `skills/vercel-react-best-practices` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ✅ `d803a011` |
+| S-21 | `skills/vite` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ✅ `fa2e360e` |
+| S-28 | `skills/skills-samples-3rd` | delete — with its entries in `skills/manifest_skills.json` and `config/invocation_exceptions.json` and the skill count of `README.md` | low | `skill_architect` | sonnet | medium | 4613 | | ✅ `609549f0` |
 | S-22 | `config/external_skills.json` | create — after the human confirms the S-11 table and the list of own directories: directory, repository, commit and local tree hash per kept skill, a modified-copy mark for a kept skill without a match, and the list of own directories; an unmatched `-3rd` or `skill-creator` returns to Phase 1 before any deletion | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-23 | `scripts/check_external_skills.py` | create — exit 2 on a directory neither recorded nor listed as own, a missing record, a missing directory or a hash difference; `Makefile` call; test `tests/test_check_external_skills.py` | medium | `implementer_agent` | sonnet | medium | 33574 | | ⏳ |
 | S-24 | `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` | modify — close each open row with the S-11 result | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
