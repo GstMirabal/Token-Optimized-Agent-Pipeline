@@ -54,7 +54,7 @@ gave `493 passed`. `check_template_gates.py`, `check_model_tiers.py`,
 | Unit | Skill / tool | Destination | P1–P4 trail |
 | :--- | :--- | :--- | :--- |
 | P-01 | none; `scripts/detect_new_models.py --check`, `scripts/check_model_tiers.py`, `make verify` | N/A | P1: no packaging skill |
-| P-02 | none; DOC. The measurements are human web steps and GitHub MCP calls; no script verifies A1 to A6 | N/A | P1: no packaging skill |
+| P-02 | none; DOC. The measurements are reads of the GitHub web settings; no script verifies A1 and A2 | N/A | P1: no packaging skill |
 | S-01 | none; DOC | N/A | P1: no packaging skill |
 | S-02 | none; plan D3 `rg`, `tests/test_template_sandbox.py` (sandbox invariants; it does not assert the domain list) | N/A | P1: no packaging skill |
 | S-03 | OMNI; PY with `tests/test_merge_json.py` | N/A | P1: OMNI only |
@@ -89,19 +89,15 @@ gave `493 passed`. `check_template_gates.py`, `check_model_tiers.py`,
 | G-07 | none; DOC | N/A | P1: no packaging skill |
 | G-08 | none; PY with `tests/test_release_preflight.py` (created by this unit) | N/A | P1: no packaging skill |
 | G-09 | none; YAML parse with `venv_skillopt` PyYAML `6.0.4` (syntax only) and `tests/test_release_workflow.py` (created by this unit). No tool here checks Actions semantics (section 5, gap 1) | N/A | P1: no packaging skill |
-| G-10 | none; JSON parse step of `make verify`, `rg -n actions_run_trigger config/github_mcp.json`. `tests/test_install_github_mcp.py`, which at Phase 4.2 builds its own config; this unit adds the test of the shipped tool list | N/A | P1: no packaging skill |
-| G-11 | OMNI; PY with `tests/test_github_broker.py`, plan `rg -n -e "def open_pr" ...` exit 1 | N/A | P1: OMNI only |
+| G-11 | OMNI; PY with `tests/test_github_broker.py`, plan `rg -n -e "def push_tag" ...` exit 1 | N/A | P1: OMNI only |
 | G-12 | none; DOC | N/A | P1: no packaging skill |
-| G-13 | none; `tests/test_template_sandbox.py` | N/A | P1: no packaging skill |
 | G-14 | none; DOC. The workflow run itself is first exercised at deployment | N/A | P1: no packaging skill |
 | G-15 | none; DOC. No repository tool executes the (b1) listing | N/A | P1: no packaging skill |
 | G-16 | none; DOC. `check_github_posture.py` verifies the actor steps only after G-23 (section 5, gap 2) | N/A | P1: no packaging skill |
 | G-17 | none; DOC | N/A | P1: no packaging skill |
 | G-18 | none; DOC, `scripts/check_model_tiers.py` | N/A | P1: no packaging skill |
 | G-19 | none; DOC | N/A | P1: no packaging skill |
-| G-20 | none; DOC | N/A | P1: no packaging skill |
 | G-21 | OMNI; PY with `tests/test_sync_agents_pin.py`; `commit-msg` paired-test gate | N/A | P1: OMNI only |
-| G-22 | OMNI; PY with `tests/test_merge_json.py` | N/A | P1: OMNI only |
 | G-23 | OMNI; PY with `tests/test_check_github_posture.py`; `commit-msg` paired-test gate | N/A | P1: OMNI only |
 | G-24 | none; DOC | N/A | P1: no packaging skill |
 | C-01 | none; DOC | N/A | P1: no packaging skill |
@@ -127,12 +123,12 @@ No A/B of `fresh` tokens was run for any candidate. `PLAN` below stands for
 
 | Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Change a framework Python script with its paired test | S-03, S-07, S-23, S-25, G-02, G-03, G-05, G-08, G-11, G-21, G-22, G-23, C-02, C-03, C-04, C-05, C-06, C-08 | a | `grep -cE "^. [SGC]-[0-9]+ . .scripts/" PLAN` gives 18; `python3 scripts/capability_usage.py`: `implementer_agent` 546 assignments | none | No skill packages it; `ruff`, `quality_audit.py` and pytest are the gates; no A/B |
-| Edit a governance or documentation file and run the reference checks | P-02, S-01, S-04, S-05, S-06, S-09, S-10, S-11, S-24, G-01, G-06, G-07, G-12, G-14, G-15, G-16, G-17, G-18, G-19, G-20, G-24, C-01, C-07, C-09 | a, b | `grep -cE -e "^. [PSGC]-[0-9]+ . .docs/" -e "^. [PSGC]-[0-9]+ . .rules/" -e "^. [PSGC]-[0-9]+ . .agents/" -e "^. [PSGC]-[0-9]+ . .workflows/" -e "^. S-09 . .skills/" -e "^. S-10 . .skills/" PLAN` gives 24; `capability_usage.py`: `doc_orchestrator` 391 assignments. (b) applies to C-09: `orchestrator` does not cite `rules/documentation_standard.md` | none | The two DOC scripts already run in one command each; no A/B |
+| Change a framework Python script with its paired test | S-03, S-07, S-23, S-25, G-02, G-03, G-05, G-08, G-11, G-21, G-23, C-02, C-03, C-04, C-05, C-06, C-08 | a | `grep -cE "^. [SGC]-[0-9]+ . .scripts/" PLAN` gives 17; `python3 scripts/capability_usage.py`: `implementer_agent` 546 assignments | none | No skill packages it; `ruff`, `quality_audit.py` and pytest are the gates; no A/B |
+| Edit a governance or documentation file and run the reference checks | P-02, S-01, S-04, S-05, S-06, S-09, S-10, S-11, S-24, G-01, G-06, G-07, G-12, G-14, G-15, G-16, G-17, G-18, G-19, G-24, C-01, C-07, C-09 | a, b | `grep -cE -e "^. [PSGC]-[0-9]+ . .docs/" -e "^. [PSGC]-[0-9]+ . .rules/" -e "^. [PSGC]-[0-9]+ . .agents/" -e "^. [PSGC]-[0-9]+ . .workflows/" -e "^. S-09 . .skills/" -e "^. S-10 . .skills/" PLAN` gives 23; `capability_usage.py`: `doc_orchestrator` 391 assignments. (b) applies to C-09: `orchestrator` does not cite `rules/documentation_standard.md` | none | The two DOC scripts already run in one command each; no A/B |
 | Rename or delete a skill directory and regenerate the manifest | S-08, S-12 to S-21 | a, b | `grep -cE -e "^. S-08 . .skills/" -e "^. S-1[2-9] . .skills/" -e "^. S-2[01] . .skills/" PLAN` gives 11; `skill_architect` cites no `rules/` file while `rules/skills_and_integrations.md` governs the subject; `capability_usage.py`: `skill_architect` 77 assignments | none | `mass-standardizer` covers the regeneration step only; the rename or delete is one `git` command; no A/B |
 | Verify external skill provenance and integrity | S-11, S-22, S-23 | a, b | `grep -cE -e "^. S-11 . .docs/" -e "^. S-22 . .config/" -e "^. S-23 . .scripts/" PLAN` gives 3; neither `skill_architect` nor `implementer_agent` cites `rules/skills_and_integrations.md` | none | S-23 delivers the deterministic part as a script called by `make verify`; a skill would duplicate it; no A/B |
-| Retire framework-shipped values from host settings | S-03, G-05, G-22 | a | `grep -cE "^. [SG]-[0-9]+ . .scripts/merge_json.py" PLAN` gives 3 | none | The operation lives in `scripts/merge_json.py` and its test; no A/B |
-| Edit a shipped JSON or CI template | P-01, S-02, S-22, G-04, G-09, G-10, G-13 | a, b | `grep -cE -e "^. [PSG]-[0-9]+ . .config/" -e "^. [PSG]-[0-9]+ . .claude/" -e "^. [PSG]-[0-9]+ . .[.]github/" PLAN` gives 7; `implementer_agent` does not cite `rules/project_topology.md` | none | No skill packages it; no A/B |
+| Retire framework-shipped values from host settings | S-03, G-05 | a | `grep -cE "^. [SG]-[0-9]+ . .scripts/merge_json.py" PLAN` gives 2 | none | The operation lives in `scripts/merge_json.py` and its test; no A/B |
+| Edit a shipped JSON or CI template | P-01, S-02, S-22, G-04, G-09 | a, b | `grep -cE -e "^. [PSG]-[0-9]+ . .config/" -e "^. [PSG]-[0-9]+ . .claude/" -e "^. [PSG]-[0-9]+ . .[.]github/" PLAN` gives 5; `implementer_agent` does not cite `rules/project_topology.md` | none | No skill packages it; no A/B |
 
 ---
 
@@ -140,7 +136,7 @@ No A/B of `fresh` tokens was run for any candidate. `PLAN` below stands for
 
 | Skill | Why |
 | :--- | :--- |
-| `omni-context-minimizer` | Skeleton of the Python targets over 200 lines (`agents.md §2 ast_skeleton`): S-03, S-07, S-25, G-02, G-03, G-05, G-11, G-21, G-22, G-23, C-02, C-03, C-04, C-05, C-06, C-08. It parses code, so it is not assigned to Markdown or JSON targets |
+| `omni-context-minimizer` | Skeleton of the Python targets over 200 lines (`agents.md §2 ast_skeleton`): S-03, S-07, S-25, G-02, G-03, G-05, G-11, G-21, G-23, C-02, C-03, C-04, C-05, C-06, C-08. It parses code, so it is not assigned to Markdown or JSON targets |
 | `mass-standardizer` | Only `generate_manifest.py`, for S-08 and S-12 to S-21. `mass_standardizer.py` is not assigned: it creates missing files, which no unit asks for |
 
 ## 4. Skills considered and rejected
@@ -151,7 +147,7 @@ No A/B of `fresh` tokens was run for any candidate. `PLAN` below stands for
 | `env-shielding-auditor` | On `.` it exits 1 at base with 615 reported leaks, the listed ones in test files and `memory_index.json`; on a file in a directory without `.gitignore` it exits 1 with no leak (`.github/workflows/ci.yml`). The `pre-commit` hook does the secret check |
 | `token-saver-auditor` | Audits the plan (`audit_plan.py --current-sprint`, exit 0); it judges no unit. `make verify` runs it |
 | `graphify` | Structural questions go to `scripts/graph_query.py` (`agents.md §2 graph_sovereignty`); no unit needs a graph as output |
-| `mcp-registry` | Routes MCP servers to subagents through its own `registry.json`; G-04 and G-10 edit the shipped template and pin file, which it does not check |
+| `mcp-registry` | Routes MCP servers to subagents through its own `registry.json`; G-04 edits the shipped template, which it does not check |
 | `skill-creator`, `skills-samples-3rd` | No skill is created this sprint |
 | `sprint-architect` | S-10 edits it; it is the subject, not a tool |
 | `readme-standardizer` | Generates project READMEs; S-09 is a one-example edit of `skills/README.md` |
@@ -177,4 +173,4 @@ stays open: the test reads the YAML and does not run Actions.
 | 6 | S-11 | `NOTICE.md` names a source repository for `vite`, `seo` and `accessibility` only among the ten; for the other seven no source URL was found in `NOTICE.md` or in their `SKILL.md`. `skill_architect` has no web search tool |
 | 7 | S-11 | `skills/skill-creator` is listed as vendored in `NOTICE.md`, carries no `-3rd` suffix, and is in neither group of plan row S-11 |
 | 8 | G-05 | `_retire_mcp_servers` in `scripts/merge_json.py` compares `command` and `args`; a server declared by `url` needs new code |
-| 9 | G-16 | `workflows/repository_hardening_workflow.md` line 167 describes agent merges through the broker's `merge_pr`, which G-11 removes; the G-16 row does not name that paragraph |
+| 9 | G-16 | `workflows/repository_hardening_workflow.md` line 167 describes agent merges through the broker's `merge_pr`; the G-16 row adds the D11 refusal to that paragraph |

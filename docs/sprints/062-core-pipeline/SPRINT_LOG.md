@@ -38,6 +38,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` Human decisions of 2026-12-22: option A of `RV-62-12` (plan D11) and the re-plan of `RV-62-16` (plan D9).
 - [x] **Phase 5, Approval Gate** (2026-12-22): explicit Human OK for Sprint 062 on plan commit `7a9d0c67`.
 - [ ] **Phase 6, Execution** (in progress)
+    - `[x]` Second human re-plan (2026-12-22): the nucleus keeps the broker for push, pull request, status and merge; 56 units; audit round 7 opened `RV-62-23` to `RV-62-34`.
 - [ ] **Phase 7, Quality Gate** (pending)
 - [ ] **Phase 8** (pending)
 
@@ -53,18 +54,17 @@ Unit text lives in the plan's `## Work` tables. Unit status lives in `task_scope
 | :--- | :--- | :--- | :--- |
 | 1 | P | Precondition | P-01, P-02 |
 | 2 | S | External skills | S-01 to S-25 |
-| 3 | G | Signed release, broker and GitHub access | G-01 to G-24 |
+| 3 | G | Signed release, broker and GitHub access | G-01 to G-24, without G-10, G-13, G-20 and G-22 (re-plan of 2026-12-22) |
 | 4 | C | Texts and checks | C-01 to C-09 |
 
 | Ordering constraint | Source in the plan |
 | :--- | :--- |
 | P-01 runs first. | `### Precondición`, `## Verification` |
-| P-02 runs before G-08, G-09, G-10, G-14 and G-16. | `## Abort criterion` item 1 |
+| P-02 runs before G-08, G-09, G-14 and G-16. | `## Abort criterion` item 1 |
 | S-11 runs before S-12 to S-22. | S-11, S-12, S-22 |
 | S-22 runs before S-23. | S-22, S-23 |
 | G-06 runs before G-08. | G-06 |
 | G-07 runs before the code units G-08 to G-11. | G-07 |
-| G-11 runs before G-22. | G-22 |
 | G-23 runs before G-16. | G-23 |
 | S-21 runs before S-24 and S-25. | S-24, S-25 |
 
@@ -160,10 +160,9 @@ Observation: what the command showed. A criterion closes only on the observation
 
 No criterion has been measured as of Phase 3, so the table holds no rows and no exit code.
 
-- **Criterion 1** (G5 measurement): not yet measurable; its input is the P-02 measurement rows A1, A2 and A4.
+- **Criterion 1** (G5 measurement): not yet measurable; its input is the P-02 measurement rows A1 and A2.
 - **Criterion 2** (deployment): not yet measurable; its input is the `v4.45.0` tag produced by `release.yml` at deployment.
-- **Criterion 3** (nucleus MCP): not yet measurable; its input is the P-02 measurement row A3.
-- **Criterion 4** (compromise indicator): not yet measurable; its input is the S-11 reading of each external skill.
+- **Criterion 3** (compromise indicator): not yet measurable; its input is the S-11 reading of each external skill.
 
 ---
 

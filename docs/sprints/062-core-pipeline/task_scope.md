@@ -1,6 +1,6 @@
 # Task Scope — Sprint 062 (core-pipeline)
 
-Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-25, G-01 to G-24, C-01 to C-09, 60 units; `## Design` D1-D15; `## Abort criterion` 1-4), HEAD `34007de8` plus the uncommitted re-plan of 2026-12-22, base `a3afca1b`.
+Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-25, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 56 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `34007de8` plus the uncommitted re-plan of 2026-12-22, base `a3afca1b`.
 Staffing authority: `agent_assignment.md` (Phase 4.1). `skill_assignment.md` (Phase 4.2) was read: it assigns no skill that adds a Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`. Enforced by `scripts/check_task_scope.py`.
 Mode: `claude-code`, `delegation_mode: native`. Sprint id 62 is at or above `MODEL_FROM_SPRINT` (28) and `COST_FROM_SPRINT` (60), so Model, Effort, `Est. cost` and `Suspend after` are all required.
@@ -25,17 +25,17 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 
 | Units | Group | Est. cost each |
 | :--- | :--- | :--- |
-| P-01, S-02, S-08, S-12 to S-21, G-13 | `risk low` | 4613 |
+| P-01, S-02, S-08, S-12 to S-21 | `risk low` | 4613 |
 | P-02, S-01, S-11, G-06, G-07 | `create/doc` (no risk split) | 115354 |
-| S-22, G-04, G-10 | `risk medium` | 10101 |
+| S-22, G-04 | `risk medium` | 10101 |
 | G-09 | `risk high` | 54797 |
 | S-03, S-07, S-25, G-02, G-05, G-21, G-23, C-05, C-06 | `modify/script/medium` | 10101 |
-| G-03, G-22, C-02, C-03, C-04, C-08 | `modify/script/low` | 4717 |
+| G-03, C-02, C-03, C-04, C-08 | `modify/script/low` | 4717 |
 | G-11 | `modify/script/high` | 66204 |
 | S-23, G-08 | `create/script/medium` | 33574 |
 | S-04, G-19 | `modify/rule/medium` | 7867 |
 | S-05, G-01, G-14, G-15, G-16, G-17 | `modify/doc` (no medium or high split) | 3753 |
-| S-06, S-09, S-10, S-24, G-12, G-18, G-20, G-24, C-01, C-07, C-09 | `modify/doc/low` | 2798 |
+| S-06, S-09, S-10, S-24, G-12, G-18, G-24, C-01, C-07, C-09 | `modify/doc/low` | 2798 |
 
 | Segment closes at | Accumulated `Est. cost` | Reason |
 | :--- | :--- | :--- |
@@ -44,10 +44,10 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 | S-25 | 225469 | End of blocks P and S (plan `## Cost`) |
 | G-05 | 38773 | G-01 to G-05; G-06 plus G-07 would reach 269481 |
 | G-07 | 230708 | G-06, G-07; G-08 would reach 264282 |
-| G-22 | 228279 | End of block G (plan `## Cost`): G-08 to G-22 |
+| G-21 | 206050 | End of block G (plan `## Cost`): G-08 to G-21 in row order |
 | C-09 | 47464 | Block C; last unit, Phase 7 follows in fresh dispatches |
 
-Total estimate: 1048045 `fresh` tokens over the 60 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
+Total estimate: 1025816 `fresh` tokens over the 56 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
 
 ## Work
 
@@ -58,7 +58,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | P-01 | `config/model_tiers.json` | modify — `catalog_snapshot.cli_version` to the installed CLI, human-confirmed; `make verify` exits 0 or the new failure is a KI | low | `implementer_agent` | sonnet | medium | 4613 | | ✅ `c773d6bd` |
-| P-02 | `docs/sprints/062-core-pipeline/RELEASE_MEASUREMENT.md` | create — measurements A1 to A6: `DeployKey` bypass actor and no other write deploy key; environment `release`; nucleus MCP tools; App installation page against the two permissions of D11 and the five excluded ones, launch of the workflow recorded at deployment; Dependabot alert tools; MCP merge of a `.github/workflows/` change refused between two test branches, with a positive control, branches deleted after. Human web steps; no Client ID, no secret | high | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
+| P-02 | `docs/sprints/062-core-pipeline/RELEASE_MEASUREMENT.md` | create — A1: deploy keys offered as bypass actor and no other write deploy key; A2: environment `release` with a required reviewer and restricted to `main`, self-approval allowed; the App reads of 2026-12-22 behind the re-plan. No Client ID, no secret, no name of another project | high | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 
 ### Block S — External skills
 
@@ -85,8 +85,8 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | S-19 | `skills/vercel-composition-patterns` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
 | S-20 | `skills/vercel-react-best-practices` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
 | S-21 | `skills/vite` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ⏳ |
-| S-22 | `config/external_skills.json` | create — directory, repository, commit and tree hash per kept skill; an unmatched `-3rd` or `skill-creator` returns to Phase 1 | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| S-23 | `scripts/check_external_skills.py` | create — exit 2 on a missing record, a missing directory or a hash difference; `Makefile` call; test `tests/test_check_external_skills.py` | medium | `implementer_agent` | sonnet | medium | 33574 | | ⏳ |
+| S-22 | `config/external_skills.json` | create — after the human confirms the S-11 table: directory, repository, commit and tree hash per kept skill, and the list of own directories; an unmatched `-3rd` or `skill-creator` returns to Phase 1 | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-23 | `scripts/check_external_skills.py` | create — exit 2 on a directory neither recorded nor listed as own, a missing record, a missing directory or a hash difference; `Makefile` call; test `tests/test_check_external_skills.py` | medium | `implementer_agent` | sonnet | medium | 33574 | | ⏳ |
 | S-24 | `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` | modify — close each open row with the S-11 result | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | S-25 | `scripts/install.py` | modify — remove from the host the broken `.claude/skills` links into `.agents/skills`; where copies are installed, name those in `RETIRED_SKILLS` and delete none; test `tests/test_install.py` | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
 
@@ -100,24 +100,20 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | G-04 | `claude/mcp.json` | modify — remove the remote `github` server; test `tests/test_mcp_template.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | G-05 | `scripts/merge_json.py` | modify — remove the remote `github` server from hosts by `url`; a changed entry stays; test `tests/test_merge_json.py` | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
 | G-06 | `docs/architecture/RELEASE_BLUEPRINT.md` | create — blueprint from the template, before the code | low | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
-| G-07 | `docs/decisions/ADR-0040-release-in-actions.md` | create — D7 to D13; amends `ADR-0025`, `ADR-0031`, `ADR-0035`, `ADR-0037`, `ADR-0038` D6 and D7 and the listing command of `ADR-0036` | high | `doc_orchestrator` | sonnet | medium | 115354 | yes | ⏳ |
+| G-07 | `docs/decisions/ADR-0040-release-in-actions.md` | create — D7 to D13; amends `ADR-0025`, `ADR-0035`, `ADR-0037`, `ADR-0038` D6 and D7 and the listing command of `ADR-0036` | high | `doc_orchestrator` | sonnet | medium | 115354 | yes | ⏳ |
 | G-08 | `scripts/release_preflight.py` | create — D9 (2): first `## [X.Y.Z]` section of `CHANGELOG.md`, commit equal to the tip of `main`, tag absent; passes or fails, no outputs; `invoked_by: .github/workflows/release.yml`; test `tests/test_release_preflight.py` | medium | `implementer_agent` | sonnet | medium | 33574 | | ⏳ |
 | G-09 | `.github/workflows/release.yml` | create — `workflow_dispatch` with no inputs, no job outputs, environment `release`, pinned actions, `contents: write` on the signing job only; preflight job with no environment or secrets; signing job per D9 (3): version from `CHANGELOG.md` in the full `X.Y.Z` form, signs `github.sha`, no `${{ }}` inside `run:`, no interpreter that loads checkout files, pinned `actions/checkout` with `persist-credentials: false` as its only action, Release body and `config/allowed_signers` read as data; annotated signed tag `vX.Y.Z`, `verify-tag`, push without force with the deploy key and pinned host key, then in a later step the Release of that tag already on the remote, named `vX.Y.Z`, not a prerelease, body the full text of the `## [X.Y.Z]` section of `CHANGELOG.md`; both keys in `600` temporary files, always removed; test `tests/test_release_workflow.py`: the whole file equals a reviewed copy held in that test file, and the version and body steps, read from the YAML, run with `bash` on temporary `CHANGELOG.md` files (a sealed version gives exactly that version and the text of its section, without the next one; a heading that is not `X.Y.Z`, a multi-line value, no version or an empty section exit non-zero); no other step runs before deployment | high | `implementer_agent` | sonnet | medium | 54797 | | ⏳ |
-| G-10 | `config/github_mcp.json` | modify — add `actions_run_trigger` and, if A5 confirms, Dependabot alert reads; test in `tests/test_install_github_mcp.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| G-11 | `scripts/github_broker.py` | modify — remove six operations and their tests in `tests/test_github_broker.py` | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
-| G-12 | `docs/architecture/GITHUB_BROKER_BLUEPRINT.md` | modify — one operation | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| G-13 | `claude/settings.hooks.json` | modify — remove the `pr_status` and `dependabot_alert` permissions; test `tests/test_template_sandbox.py` | low | `implementer_agent` | sonnet | medium | 4613 | | ⏳ |
-| G-14 | `workflows/deployment_workflow.md` | modify — nucleus push by broker, PR and merge by MCP, except a PR that changes `.github/workflows/`, which the human merges in the web with a merge commit (D11, `RA-08`); `release_tagging` and `github_release` become one step that launches `release.yml` with no inputs, waits for the human approval and verifies the tag; if the tag is pushed and the Release fails, the human creates it in the web from that tag with the same `CHANGELOG.md` section as body; D12 exit | high | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
+| G-11 | `scripts/github_broker.py` | modify — remove `push_tag` and `create_release` with their tests; `merge_pr` compares the `.github/workflows` tree of the head with `main`, refuses a difference and sends the checked head `sha` (D11); every `git` child runs without checkout hooks unless a hotfix landed it (RV-62-23); tests in `tests/test_github_broker.py` | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
+| G-12 | `docs/architecture/GITHUB_BROKER_BLUEPRINT.md` | modify — five operations and the D11 refusal | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| G-14 | `workflows/deployment_workflow.md` | modify — nucleus push, PR, status and merge by broker, except a PR that changes `.github/workflows/`, which the human merges in the web with a merge commit (D11, `RA-08`); `release_tagging` and `github_release` become one step in which the human launches `release.yml` with no inputs and approves it, and the agent verifies the tag; `broker_precondition` names four tools; the three acts PROHIBITED to the agent; if the tag is pushed and the Release fails, the human creates it in the web from that tag with the same `CHANGELOG.md` section as body; D12 exit | high | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
 | G-15 | `workflows/deployment_workflow.md` | modify — listing (b1) with `--paginate`, `includes_parents=false` and a `main` or tags filter | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
 | G-23 | `scripts/check_github_posture.py` | modify — repeatable option naming each admitted actor (`Integration` with `actor_id`, or `DeployKey`) on the creation-only tag ruleset, exact match; `fix(` with test `tests/test_check_github_posture.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| G-16 | `workflows/repository_hardening_workflow.md` | modify — environment, two secrets, deploy key as bypass actor, a step that lists the deploy keys again (one with write access), later removal of the broker App actor, remove the `merge_pr` paragraph, call the check with the G-23 option | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
-| G-17 | `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` | modify — `push_branch` only, local-scope registration, removal of the local signing key and broker reinstall in one step after `v4.45.0` verifies (D8, D12) | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
+| G-16 | `workflows/repository_hardening_workflow.md` | modify — environment with self-approval allowed, two secrets, deploy key generated outside agent-readable paths and deleted after upload, deploy key as bypass actor, a step that lists the deploy keys again (one with write access), later removal of the broker App actor, add the D11 refusal to the `merge_pr` paragraph, call the check with the G-23 option | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
+| G-17 | `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` | modify — the five operations of D10, local-scope registration, removal of the local signing key and broker reinstall in one step after `v4.45.0` verifies (D8, D12) | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
 | G-18 | `agents/devops_agent.md` | modify — nucleus operations per D10; `check_model_tiers.py` exits 0 | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| G-19 | `rules/project_topology.md` | modify — `gh` and `git push` rows per D10 | medium | `doc_orchestrator` | sonnet | medium | 7867 | | ⏳ |
-| G-20 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify — the two permissions of D11 for the publisher only, the five excluded ones and the mode difference | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| G-19 | `rules/project_topology.md` | modify — `gh` row: broker operations per D10, the D11 refusal and the G-14 prohibition; "until Sprint 062" removed | medium | `doc_orchestrator` | sonnet | medium | 7867 | | ⏳ |
 | G-24 | `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | modify — remove "until Sprint 062", describe the nucleus path per D10 and D11, and state the G-23 option in the two rows about non-empty `bypass_actors` | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| G-21 | `scripts/sync_agents_pin.py` | modify — own message for a rewritten tag, with the host step; `fix(` with test `tests/test_sync_agents_pin.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| G-22 | `scripts/merge_json.py` | modify — remove the retired broker permissions from hosts; test `tests/test_merge_json.py` | low | `implementer_agent` | sonnet | medium | 4717 | yes | ⏳ |
+| G-21 | `scripts/sync_agents_pin.py` | modify — own message for a rewritten tag, with the host step; `fix(` with test `tests/test_sync_agents_pin.py` | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
 
 ### Block C — Texts and checks
 
@@ -131,7 +127,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | C-06 | `scripts/check_role_artifact.py` | modify — same criterion; `fix(` with test `tests/test_check_role_artifact.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | C-07 | `workflows/pipeline_workflow.md` | modify — Phase 7 remediation id convention | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | C-08 | `scripts/unit_cost.py` | modify — `UnitCostError` when no unit resolves; `fix(` with test `tests/test_unit_cost.py` | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — measured state of appendix 062; appendices 063, 064, 065 | low | `orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — measured state of appendix 062, broker retirement recorded as decided against; appendices 063, 064, 065 | low | `orchestrator` | sonnet | medium | 2798 | | ⏳ |
 
 ## Jurisdiction, ordering and companions
 
@@ -139,16 +135,14 @@ One structural subject per unit. Units that share a subject never run together.
 
 | Constraint | Source |
 | :--- | :--- |
-| P-01 first; P-02 before G-08, G-09, G-10, G-14, G-16 | Plan, abort criterion 1 |
+| P-01 first; P-02 before G-08, G-09, G-14, G-16 | Plan, abort criterion 1 |
 | S-02 before S-03; S-04, S-05, S-06, S-09 before S-08 | Retired value must leave the template first; no live rule names a deleted path |
 | S-11 before S-08, S-10, S-12 to S-22 (group K-1 starts after S-11) | Plan S-11; `agent_assignment.md` dispatch groups |
 | S-08, S-12 to S-21 in series; S-22 before S-23; S-21 before S-24 and S-25 | Shared `skills/manifest_skills.json`, `NOTICE.md`; plan S-24, S-25 |
 | G-02 before G-03; G-04 before G-05 | Shared file; retired server must leave the template first |
 | G-06 before G-08; G-07 before G-08 to G-11 | Plan G-06, G-07 |
-| G-11 before G-12 and G-22; G-13 before G-22 | Plan G-22; `prune_retired_values` keeps a value the template still ships |
-| G-23 before G-16; G-14 before G-15; G-01 before G-20 | Plan G-23; shared files |
-| A3 failure holds G-11, G-12, G-13, G-14, G-17, G-18, G-19, G-22, G-24 | Plan, abort criterion 3 |
-| A6 needs A3 and A4; its test branches use a name `push_branch` accepts (`deploy-notes/*`) or are made by the human; if A6 fails, the human decides the D11 fallback before G-07 | Plan P-02, abort criterion 1; `workflows/deployment_workflow.md` row `branch_push` |
+| G-11 before G-12 | Plan G-11 |
+| G-23 before G-16; G-14 before G-15 | Plan G-23; shared files |
 
 | Companion | Units | Rule |
 | :--- | :--- | :--- |
@@ -157,7 +151,7 @@ One structural subject per unit. Units that share a subject never run together.
 | `skills/manifest_skills.json`, `NOTICE.md`, `config/invocation_exceptions.json` | S-08, S-12 to S-21 | Plan rows S-08, S-12 |
 | `Makefile` | S-23 | `RA-16` |
 | `tests/test_install.py` | S-25 | Plan row S-25 |
-| `tests/test_merge_json.py` `test_retired_values_are_exactly_the_reviewed_three_lists` | S-03, G-22 | The test pins the list of paths; both units change it in their commit |
+| `tests/test_merge_json.py` `test_retired_values_are_exactly_the_reviewed_three_lists` | S-03 | The test pins the list of paths; the unit changes it in its commit |
 
 ## Dependent files (graphify and reference graph)
 
@@ -384,3 +378,45 @@ This round opens no `S0`-`S2`: clause (b) closes the loop. There is no `S3` for 
 **Round result**: opened none; highest none; next human approval
 
 **Human decision**: 2026-12-22; approval
+
+**Human decision**: 2026-12-22; re-plan
+
+Scope of that decision (chat, 2026-12-22): the nucleus keeps the broker for push, pull request, status and merge; no new GitHub App and no MCP registration in the nucleus; `merge_pr` refuses a pull request that changes `.github/workflows/`; the human launches and approves each release. Units G-10, G-13, G-20 and G-22 leave the plan.
+
+## Round 7 — audit of the broker re-plan (clause a)
+
+First round of the loop that starts after the second `re-plan` decision line.
+
+Diff audited: `git diff HEAD --stat -- docs/sprints/062-core-pipeline` lists `IMPLEMENTATION_PLAN.md`, `agent_assignment.md`, `skill_assignment.md` and `task_scope.md` (4 files, 63 insertions, 78 deletions, measured before this record), all uncommitted over HEAD `4dfdd032`. The content was read with `git diff HEAD -- docs/sprints/062-core-pipeline`. Units G-10, G-13, G-20 and G-22 left the plan (56 units). The unit counts, the cost total, the segment sums and the counts in the three `Candidates` rows that changed were measured again and hold.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+### Earlier findings
+
+| Id | State | Closing text |
+| :--- | :--- | :--- |
+| RV-62-01 to RV-62-22 | no change to their closure, except as stated here | The App permissions of RV-62-02, RV-62-05 and RV-62-13 and the measurement A6 left the plan. The vector of RV-62-12 (the agent carries a workflow change to `main`) is now held by broker code in place of a withheld permission: see RV-62-23, RV-62-24 and RV-62-26 |
+
+### Findings
+
+| Id | Severity | File:line | Proof | Finding | Smallest fix |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-23 | S0 (suspected) | `IMPLEMENTATION_PLAN.md:67` (D11), `:64` (D8), G-11; `scripts/github_broker.py:335`, `:423` | `cat .git/hooks/pre-push` ends in `exec python3 hooks/on_push.py "$@"`; `test -w hooks/on_push.py` exits 0 inside the sandbox and `test -w .git/hooks/pre-push` exits 1; `denyWrite` of `.claude/settings.json` lists `./.env`, `./agents` and `./venv_skillopt` only; `git_env` puts the installation token in the environment of the `git push` child. Not executed: a reproduction needs a write and a broker push | The broker runs `git push` outside the sandbox in the checkout, and git runs the `pre-push` hook, which runs a working-tree file the agent can edit without a commit. A call to `push_branch` then executes agent-written code as the user, with the token in its environment and with `~/.config/agents-broker/keys/` readable: the App private key and, until it is deleted, the signing key. With the token or the App key the code merges a workflow change through the REST API without `merge_pr`, and that workflow reads both environment secrets after the next approval. D11 and the word "directamente" of D8 do not hold, and no plan text declares this route. It predates the re-plan and rounds 1 to 6 did not raise it | G-11: every `git` child of the broker runs with `-c core.hooksPath=/dev/null`, with a test that installs a marker `pre-push` hook in a temporary repository and asserts it does not run. D11 and D8 state that the barrier exists only after the human reinstalls the broker, and G-07 records the route. The human decides whether it ships before 062 as an `RA-03` hotfix. Remediation re-runs the `RA-19` enumeration |
+| RV-62-24 | S2 | `IMPLEMENTATION_PLAN.md:67` (D11) against `:68` (D12) | D11 reads "incluido el de 062" followed by "Lo aplica `merge_pr` del broker"; D12 reads that the installed `merge_pr` can merge workflow changes until the reinstall; `scripts/install_broker.py` accepts `--commit` only for an ancestor of `main` and `--tag` only for a signed tag | For the 062 pull request nothing enforces D11: the refusal is not installed until after `v4.45.0`. The human merge rests on the text of G-14 alone | D11: state that the 062 merge is a procedural step only, and that the code barrier starts at the reinstall of D12 |
+| RV-62-25 | S2 | `workflows/deployment_workflow.md:19` (`broker_precondition`), `IMPLEMENTATION_PLAN.md:139` (G-14) | `grep -n "all six tool names" workflows/deployment_workflow.md` prints line 19, which requires `push_tag` and `create_release` | After the reinstall of D12 the broker lacks two of the six names, so the row blocks every broker step of the next deployment. The G-14 row says "como hoy" and names `release_tagging` and `github_release` only. During 062 and in the D12 exit the two names are still needed | G-14: `broker_precondition` requires `push_branch`, `open_pr`, `pr_status` and `merge_pr`, and requires `push_tag` and `create_release` only on the D12 exit; the closing note of the file says which tools sign and publish |
+| RV-62-26 | S2 | `rules/project_topology.md:44`, `IMPLEMENTATION_PLAN.md:144` (G-19), `:63` (D7) | Line 44 lets the agent run `gh` in an unsandboxed session for calls outside the `ADR-0025` D4 set and lists `gh pr merge` and `gh release create`; `git diff HEAD` shows that the D11 sentence on who can approve the environment was removed | Once `create_release` leaves the set, no text forbids the agent from using `gh` with the human's credential to merge a workflow pull request, launch `release.yml` or approve its environment, any of which passes around `merge_pr`. D7 and D11 rest on who performs the step and no row states it as a prohibition. Which tools the `github` MCP server visible to the session can reach was not measured | G-19 and G-14: PROHIBITED for the agent, in any session and through any tool: merging a pull request that changes `.github/workflows/`, launching `release.yml` and approving a pending deployment. D11 limit: name the other credentials as not enumerated |
+| RV-62-27 | S2 | `IMPLEMENTATION_PLAN.md:63` (D7), `:64` (D8), `:141` (G-16) | `grep -n "deploy key" docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md`: no line says where the private half is generated or that the local copy is deleted; D8 deletes the signing key copy only | A deploy key generated in the checkout, in `$TMPDIR` or in an unlisted home path stays readable by the agent and is the only bypass actor of tag creation | G-16: generate it in a new `700` directory outside every path the sandbox reads or writes (or under `~/.config/agents-broker/`), upload it, delete both halves' local files, with a `test ! -e` done-criterion |
+| RV-62-28 | S2 | `SPRINT_LOG.md:62`, `:67`, `:163`, `:165`; `IMPLEMENTATION_PLAN.md:269` | `grep -n "G-10\|G-22\|A1, A2 and A4\|row A3" docs/sprints/062-core-pipeline/SPRINT_LOG.md`; `scripts/check_plan_closure.py:236` demands a row with a command and an exit for every numbered criterion | The patch did not reach the sprint log (`RA-14`): it still orders G-10 and G-22, measures criterion 1 with A4 and criterion 3 with A3, and records no second re-plan. Item 3 stays numbered as "Retirado", so the close check still demands a measurement for it | `orchestrator` updates the log rows; at close record the criterion 3 row with `grep -c "Retirado" <plan>` and its exit, or renumber the criteria so that no retired item is numbered |
+| RV-62-29 | S3 | `IMPLEMENTATION_PLAN.md:134` (G-07), `:69` (D13), `:238` | `sed -n 45p docs/decisions/ADR-0038-github-access.md` (D14: the official MCP is registered in the nucleus, `get_job_logs`) | Residue of the earlier design: G-07 amends `ADR-0031` although `dependabot_alert` stays; D13 rejects a broker operation as "contradice D10", whose text no longer says one operation; `ADR-0038` D14 is not amended although the decision registers no MCP in the nucleus and `pr_flow` calls `get_job_logs`; "G-07 before G-08 to G-11" spans a removed unit; `## Documentary impact` still lists "permisos"; G-17 does not name the tag-signing key section 3.3 of the setup guide | G-07: drop `ADR-0031` and state how `ADR-0038` D14 stands; D13: give the `Administration` reason alone; G-17: section 3.3 applies only until `v4.45.0` |
+| RV-62-30 | S3 | `IMPLEMENTATION_PLAN.md:161` (C-09) | `sed -n 1907p docs/roadmaps/core/pipeline/021-030-program-queue.md` (row 1: G5 and retirement of the broker) | The broker is kept, so the second half of row 1 and the declared cost of D10 have no destination; C-09 does not name them | C-09: record the retirement of the broker as decided against on 2026-12-22, or give it an appendix row |
+| RV-62-31 | S3 | `IMPLEMENTATION_PLAN.md:83`, `:138`, `:139`, `:143`, `:144` | `python3 scripts/verify_references.py` and `check_absolute_paths.py` exit on references and paths, not on the content these rows change | The done-criteria of G-12, G-14, G-18 and G-19 cannot fail for an unchanged or wrong file; G-17 has the same shape | One `rg` per row that fails at base, for example `rg -n "until Sprint 062" rules/project_topology.md agents/devops_agent.md` exit 1, and a `merge_pr` refusal term expected in G-12, G-14 and G-19 |
+| RV-62-32 | S3 | `IMPLEMENTATION_PLAN.md:92` (A2), `:141` (G-16) | `grep -c "autoaprob" docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` prints 0 | The human launches and approves with one account. The removed D11 sentence said the option that prevents self-review stays off; no row says it now, and with it on the release cannot be approved | A2 and G-16: "Prevent self-review" off |
+| RV-62-33 | S3 | `IMPLEMENTATION_PLAN.md:67` (D11), `:137` (G-11) | Not measured: whether the file list and `changed_files` of a pull request can lag behind its head `sha` after a push | Both values come from the same GitHub computation, so their equality does not show that they belong to the checked head | Optional hardening in G-11: also refuse unless the `.github/workflows` tree at the head `sha` equals the one at the tip of `main`, both read by `sha` |
+| RV-62-34 | S3 | `IMPLEMENTATION_PLAN.md:282`, `task_scope.md:3` | `git log --oneline -1` prints `4dfdd032` | The `Approval` table cites plan commit `7a9d0c67`, which lacks this re-plan, and the `Source:` line names HEAD `34007de8` | At the approval of this re-plan, record its commit in the table and in the `Source:` line |
+
+Under clause (c) this is the first round with an `S0`-`S2` since the last `**Human decision**:` line. The `S0` blocks merge and deploy until it is measured.
+
+**Round result**: opened RV-62-23 S0, RV-62-24 S2, RV-62-25 S2, RV-62-26 S2, RV-62-27 S2, RV-62-28 S2, RV-62-29 S3, RV-62-30 S3, RV-62-31 S3, RV-62-32 S3, RV-62-33 S3, RV-62-34 S3; highest S0; next round 8
