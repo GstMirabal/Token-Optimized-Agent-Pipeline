@@ -63,6 +63,11 @@ ORIGIN_RE = re.compile(
 )
 
 
+# Repository hooks run working-tree code, which the agent can write; the broker runs outside
+# the sandbox and holds the token, so no `git` child may run one (H-011, RA-19 (3)).
+GIT_COMMAND = ("git", "-c", "core.hooksPath=/dev/null")
+
+
 class BrokerRefusal(Exception):
     """An operation was refused by a D4 rule or by a missing precondition."""
 
@@ -323,6 +328,8 @@ class Broker:
     def git(self, args: list[str]) -> str:
         """Run `git` in the broker's working directory with the token in the child env.
 
+        Repository hooks are disabled (`GIT_COMMAND`, H-011).
+
         Args:
             args: Arguments after `git`.
 
@@ -332,7 +339,7 @@ class Broker:
         Raises:
             BrokerRefusal: `git` exited non-zero.
         """
-        done = run_command(["git", *args], env=self.git_env())
+        done = run_command([*GIT_COMMAND, *args], env=self.git_env())
         text = (done.stdout + done.stderr).decode("utf-8", errors="replace")
         text = text.replace(self._token, "[redacted]") if self._token else text
         if done.returncode != 0:
@@ -349,7 +356,7 @@ class Broker:
             BrokerRefusal: The directory is not a git repository, has no `origin`
                 remote, or its `origin` is not the configured repository.
         """
-        done = run_command(["git", "remote", "get-url", "origin"])
+        done = run_command([*GIT_COMMAND, "remote", "get-url", "origin"])
         url = done.stdout.decode("utf-8", errors="replace").strip()
         found = ORIGIN_RE.fullmatch(url) if done.returncode == 0 else None
         if found is None:
@@ -387,7 +394,7 @@ class Broker:
                 "40-hex commit SHAs (list them with `git rev-list --max-parents=0 HEAD`)"
             )
         known = {s.lower() for s in listed}
-        done = run_command(["git", "rev-list", "--max-parents=0", f"refs/heads/{branch}"])
+        done = run_command([*GIT_COMMAND, "rev-list", "--max-parents=0", f"refs/heads/{branch}"])
         roots = done.stdout.decode("utf-8", errors="replace").split()
         if done.returncode != 0 or not roots:
             raise BrokerRefusal(f"push refused: cannot list the root commits of `{branch}`")

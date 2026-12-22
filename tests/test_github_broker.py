@@ -29,6 +29,8 @@ SHA = "a" * 40
 ROOT = "b" * 40
 ROOT2 = "c" * 40
 REQUIRED = ["lint", "test", "audit"]
+NO_HOOKS = ["-c", "core.hooksPath=/dev/null"]
+REAL_RUN_COMMAND = broker_mod.run_command
 
 
 class Recorder:
@@ -36,6 +38,7 @@ class Recorder:
 
     def __init__(self) -> None:
         self.http: list[tuple[str, str, dict[str, Any] | None]] = []
+        self.argvs: list[list[str]] = []
         self.commands: list[list[str]] = []
         self.envs: list[dict[str, str] | None] = []
         self.routes: dict[tuple[str, str], tuple[int, Any]] = {}
@@ -61,6 +64,9 @@ class Recorder:
         return subprocess.CompletedProcess(args, 0, self.origin.encode() + b"\n", b"")
 
     def run_command(self, args: list[str], env: Any = None, stdin: Any = None) -> Any:
+        self.argvs.append(args)
+        if args[1:3] == NO_HOOKS:
+            args = [args[0], *args[3:]]
         if args[:4] == ["git", "remote", "get-url", "origin"]:
             return self.origin_reply(args)
         if args[:3] == ["git", "rev-list", "--max-parents=0"]:
@@ -251,6 +257,50 @@ def test_push_proceeds_when_origin_matches(
     call_push(broker, rec, tool)
     assert "push" in rec.commands[-1]
     assert rec.origin_lookups
+
+
+# -- repository hooks never run (H-011) -----------------------------------------
+
+
+def real_git(cwd: Path, *args: str) -> str:
+    identity = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
+    done = subprocess.run(
+        ["git", *identity, *args], cwd=cwd, capture_output=True, text=True, check=True
+    )
+    return done.stdout.strip()
+
+
+def test_push_branch_runs_no_repository_hook(
+    broker: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    work, remote, marker = tmp_path / "work", tmp_path / "remote.git", tmp_path / "hook_ran"
+    work.mkdir()
+    real_git(tmp_path, "init", "-q", "--bare", str(remote))
+    real_git(work, "init", "-q")
+    real_git(work, "checkout", "-q", "-b", "hotfix/H-011")
+    real_git(work, "commit", "-q", "--allow-empty", "-m", "root")
+    real_git(work, "remote", "add", "origin", "https://github.com/owner/repo.git")
+    hooks = work / ".git" / "hooks"
+    hooks.mkdir(exist_ok=True)
+    for name in ("pre-push", "reference-transaction"):
+        (hooks / name).write_text(f"#!/bin/sh\necho {name} >> '{marker}'\n")
+        (hooks / name).chmod(0o755)
+    head = real_git(work, "rev-parse", "HEAD")
+    broker.config["root_commits"] = [head]
+    monkeypatch.chdir(work)
+    monkeypatch.setattr(broker_mod, "run_command", REAL_RUN_COMMAND)
+    monkeypatch.setattr(broker_mod, "GIT_REMOTE_TEMPLATE", str(remote))
+    assert broker.call("push_branch", {"branch": "hotfix/H-011"}) == {"pushed": "hotfix/H-011"}
+    assert real_git(remote, "rev-parse", "refs/heads/hotfix/H-011") == head
+    assert not marker.exists()
+
+
+@pytest.mark.parametrize("tool", ["push_branch", "push_tag"])
+def test_every_git_child_disables_hooks(broker: Any, rec: Recorder, tool: str) -> None:
+    call_push(broker, rec, tool)
+    children = [a for a in rec.argvs if a[0] == "git"]
+    assert len(children) >= 2
+    assert all(a[1:3] == NO_HOOKS for a in children)
 
 
 # -- open_pr / create_release / pr_status --------------------------------------
