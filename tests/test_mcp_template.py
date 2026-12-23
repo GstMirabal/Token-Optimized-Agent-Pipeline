@@ -1,4 +1,4 @@
-"""Guards what the template claude/mcp.json launches (Sprint 056, D12, Q3; Hotfix H-007).
+"""Guards the template claude/mcp.json (Sprint 056, D12, Q3; Hotfix H-007; Sprint 062 G-04).
 
 install.py merges the template into every host's .mcp.json, cursor_adapter.py
 derives .cursor/mcp.json from it, and Claude Code launches each MCP server
@@ -30,19 +30,15 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "claude" / "mcp.json"
 
-# The template as reviewed in Hotfix H-007. Change it only together with
-# claude/mcp.json, and only after reviewing what the new entry launches.
+# The template as reviewed in Hotfix H-007 and Sprint 062 G-04. Change it only
+# together with claude/mcp.json, and only after reviewing what the new entry
+# launches.
 REVIEWED_TEMPLATE: dict[str, Any] = {
     "mcpServers": {
         "graphify": {
             "command": ".agents/venv_skillopt/bin/python",
             "args": ["-I", "-m", "graphify.serve", "graphify-out/graph.json"],
             "description": "Graphify Knowledge Graph MCP Server",
-        },
-        "github": {
-            "type": "http",
-            "url": "https://api.githubcopilot.com/mcp/",
-            "description": "GitHub Remote MCP Server (OAuth via /mcp)",
         },
     },
 }
@@ -53,6 +49,14 @@ PRE_H007_SERVER: dict[str, Any] = {
     "args": [".agents/mcp_servers/github_mcp/scripts/start_mcp.sh"],
     "env": {},
     "description": "Git Security and Audit Filter - Git Sync Auditor",
+}
+
+# The remote `github` entry removed in Sprint 062 G-04 (it conflicts with the
+# local-scope server of ADR-0038), kept as a rejected case.
+RETIRED_REMOTE_GITHUB_SERVER: dict[str, Any] = {
+    "type": "http",
+    "url": "https://api.githubcopilot.com/mcp/",
+    "description": "GitHub Remote MCP Server (OAuth via /mcp)",
 }
 
 
@@ -101,7 +105,7 @@ def _python_servers() -> list[tuple[str, dict[str, Any]]]:
 
     Returns:
         (name, server) pairs whose command ends with `/python` or `/python3`;
-        an http server has no `command` and is skipped.
+        a server with no `command` is skipped.
     """
     return [
         (name, server) for name, server in _template()["mcpServers"].items()
@@ -121,7 +125,7 @@ def test_python_server_runs_isolated(name: str, server: dict[str, Any]) -> None:
 
 
 def test_template_equals_reviewed_copy() -> None:
-    """The shipped template is exactly the reviewed copy (H-007)."""
+    """The shipped template is exactly the reviewed copy (H-007, Sprint 062 G-04)."""
     assert _is_reviewed(_template())
 
 
@@ -146,6 +150,8 @@ def _graphify(template: dict[str, Any]) -> dict[str, Any]:
 
 MUTATIONS: dict[str, Callable[[dict[str, Any]], None]] = {
     "pre-H-007 server": lambda t: t["mcpServers"].update({"git-sync-agent": PRE_H007_SERVER}),
+    "retired remote github server": lambda t: t["mcpServers"].update(
+        {"github": RETIRED_REMOTE_GITHUB_SERVER}),
     "extra server": lambda t: t["mcpServers"].update(
         {"x": {"command": "docker", "args": ["run", "-i", "--rm", "ghcr.io/github/github-mcp-server"]}}),
     "env": lambda t: _graphify(t).update({"env": {"DYLD_INSERT_LIBRARIES": ".agents/x.dylib"}}),
