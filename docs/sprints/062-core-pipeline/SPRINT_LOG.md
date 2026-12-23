@@ -55,7 +55,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` Audit rounds 14 and 15: `RV-62-53` opened and closed; human approval of 2026-12-22.
     - `[x]` S-10 (`208d94d1`), S-12 (`5f7b161f`), S-13 (`695a09a3`), S-14 (`48c09a55`), S-15 (`9ec2bbc2`), S-16 (`0450c395`), S-17 (`3425aab6`), S-18 (`00a8cf79`), S-19 (`374b2bf9`), S-20 (`d803a011`), S-21 (`fa2e360e`) and S-28 (`609549f0`) landed: nine skills renamed to `-3rd` with the tree ids of `SKILL_PROVENANCE.md`, two deleted, 31 skills remain. Every step of `make verify` exits 0 with them (2545 tests passed, steps and test files run in concurrent parts).
     - `[x]` `skills/graphify`, which S-11 left out, measured: its single file is identical to the author's at `461e346f`, full reading without indicators. The human approved keeping it and five units (2026-12-23); S-34 was added for the name exception; 65 units.
-    - `[x]` Audit round 16 opened `RV-62-54` to `RV-62-61`; fixed in the plan: S-25 stops installing `skills/graphify` as a separate skill, S-34 edits the rule and not the ADR.
+    - `[x]` Audit round 16 opened `RV-62-54` to `RV-62-61`; fixed in the plan: S-25 stops installing `skills/graphify` as a separate skill, S-34 edits the rule and not the ADR. Round 17 closed the eight and opened two S3; the human approval is pending.
 - [ ] **Phase 7, Quality Gate** (pending)
 - [ ] **Phase 8** (pending)
 

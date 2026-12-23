@@ -655,7 +655,7 @@ The counts, sums, dispatch count, upstream identities and own and external lists
 
 | Id | Severity | File:line | Proof | Finding | Fix applied |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| RV-62-54 | S1 | Plan row S-30 | `scripts/install.py` links every directory of `skills/` into the host `.claude/skills/`; the skill declares `trigger: /graphify` | A host can invoke the skill directly, without the prohibitions of `commands/graphify.md`, and its Step 1 installs an unpinned package | S-25 stops linking `skills/graphify` and removes the existing link; the command stays as the only installed route |
+| RV-62-54 | S1 | Plan row S-30 | `scripts/install.py` links every directory of `skills/` into the host `.claude/skills/`; the skill declares `trigger: /graphify` | A host can invoke the skill directly, without the prohibitions of `commands/graphify.md`, and its Step 1 installs an unpinned package | S-25 stops linking `skills/graphify` and removes the existing link; the command stays as the only linked route |
 | RV-62-55 | S2 | Plan row S-34 | `rules/documentation_standard.md` section 3: an accepted ADR is never edited in place; `ADR-0039` is `Accepted` | S-34 edited an accepted ADR | S-34 edits the rule instead; `ADR-0039` is not edited |
 | RV-62-56 | S2 | `rules/skills_and_integrations.md:22` | The rule requires the `-3rd` suffix for every external skill | Two kept skills break the rule and no unit named the exception | S-34 names both exceptions in the rule |
 | RV-62-57 | S2 | Plan row S-31 | The only criterion counted copyright lines | The unit could pass without the MIT text | Six criteria, and the seven repositories named |
@@ -665,3 +665,23 @@ The counts, sums, dispatch count, upstream identities and own and external lists
 | RV-62-61 | S3 | Plan `## Documentary impact` | No row for `commands/graphify.md` | Missing row | Row added |
 
 **Round result**: opened RV-62-54 S1, RV-62-55 S2, RV-62-56 S2, RV-62-57 S2, RV-62-58 S2, RV-62-59 S2, RV-62-60 S2, RV-62-61 S3; highest S1; next round 17
+
+## Round 17 — audit of the round 16 fixes (clause a)
+
+Diff audited by a fresh `rule_validator`: `git show 92005a81 -- docs/sprints/062-core-pipeline`.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+RV-62-54 to RV-62-61 are closed.
+
+| Id | Severity | File:line | Proof | Finding | Fix applied |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-62 | S3 | Plan rows S-30, S-34 | Two sample lines that permit the installs satisfy every `rg` text of S-30 | The criteria test that a term appears, not what the text says | None in the plan: the main session reads both texts before each commit, and Phase 7 reads them again |
+| RV-62-63 | S3 | `skills/manifest_skills.json:120`; fix cell of RV-62-54 | The manifest entry keeps `path: graphify` | An agent that opens the skill through the manifest does not read `commands/graphify.md`; "installed route" was too wide | The cell says "linked route" |
+
+**Not measured**: whether Cursor or Codex discover `.agents/skills/` in a host on their own.
+
+**Round result**: opened RV-62-62 S3, RV-62-63 S3; highest S3; next human approval
