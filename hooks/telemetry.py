@@ -16,12 +16,11 @@ TELEMETRY_PATH = Path("memory/telemetry/raw_errors.json")
 
 def log_error(hook_name: str, error_type: str, details: str):
     """Logs errors for heuristic distillation (Sprint #028 / #031)."""
-    if not TELEMETRY_PATH.exists():
-        TELEMETRY_PATH.parent.mkdir(parents=True, exist_ok=True)
-        with open(TELEMETRY_PATH, "w") as f:
-            json.dump([], f)
-    
     try:
+        if not TELEMETRY_PATH.exists():
+            TELEMETRY_PATH.parent.mkdir(parents=True, exist_ok=True)
+            TELEMETRY_PATH.write_text("[]")
+
         with open(TELEMETRY_PATH, "r") as f:
             data = json.load(f)
         
@@ -34,5 +33,5 @@ def log_error(hook_name: str, error_type: str, details: str):
         
         with open(TELEMETRY_PATH, "w") as f:
             json.dump(data, f, indent=2)
-    except (OSError, ValueError, AttributeError) as e:  # unreadable/corrupt/non-list log
+    except Exception as e:  # noqa: BLE001  # fault boundary: a logging failure must not change the hook exit code
         print(f"⚠️ [TELEMETRY] Failed to log error: {e}")
