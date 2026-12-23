@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -1411,3 +1412,240 @@ def test_briefing_over_the_cap_keeps_the_domain_line(
     capped = session_start.apply_line_cap(full)
     assert capped[0] == "# /start briefing"
     assert capped[1] == "Readiness finding (advisory): sandbox refuses template domain api.osv.dev."
+
+
+# ---------------------------------------------------------------------------
+# S-39: a host whose bridge lock is behind HEAD (claude) and a Cursor install
+# that would delete files of the host profile. Throwaway hosts under tmp_path,
+# the real installer and a real git checkout for the framework.
+# ---------------------------------------------------------------------------
+
+PROFILE_FILES = (".cursor/rules/host-domain.mdc", ".cursor/agents/host-agent.md")
+
+
+def _git(cwd: Path, *args: str) -> str:
+    """Run git in ``cwd`` with a throwaway identity; return stripped stdout."""
+    identity = ("-c", "user.name=t", "-c", "user.email=t@example.invalid")
+    proc = subprocess.run(
+        ["git", *identity, *args], cwd=str(cwd), capture_output=True, text=True, check=True
+    )
+    return proc.stdout.strip()
+
+
+def _framework_checkout(tmp_path: Path) -> Path:
+    """Copy the installer's inputs to ``host/.agents``, `.git` being a pointer file."""
+    framework = tmp_path / "host" / ".agents"
+    for rel in ("scripts", "agents", "commands", "rules", "claude", "config",
+                "docs/standards/templates"):
+        shutil.copytree(REPO / rel, framework / rel,
+                        ignore=shutil.ignore_patterns("__pycache__"))
+    (framework / "skills").mkdir()
+    (framework / ".gitignore").write_text(".bridge_*.lock\n__pycache__/\n", encoding="utf-8")
+    _git(framework, "init", "-q", f"--separate-git-dir={tmp_path / 'gitdir'}")
+    _git(framework, "add", "-A")
+    _git(framework, "commit", "-q", "--no-verify", "-m", "fixture")
+    return framework
+
+
+@pytest.fixture()
+def host_checkout(session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    """A host directory with the framework as its ``.agents`` submodule."""
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", "/dev/null")
+    monkeypatch.setenv("AGENTS_GRAPH_HOME", str(tmp_path / "graph_home"))
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: False)
+    framework = _framework_checkout(tmp_path)
+    return framework.parent, framework
+
+
+def _install(framework: Path, *args: str) -> None:
+    """Run the real installer of the throwaway checkout."""
+    argv = [sys.executable, str(framework / "scripts" / "install.py"), *args]
+    subprocess.run(argv, cwd=str(framework), capture_output=True, text=True, check=True)
+
+
+def test_host_claude_stale_lock_with_intact_mirror_installs(
+    session_start, host_checkout
+) -> None:
+    host, framework = host_checkout
+    _install(framework, "--target", "claude")
+    lock = framework / ".bridge_claude.lock"
+    lock.write_text("0" * 40 + "\n", encoding="utf-8")
+    (host / ".mcp.json").unlink()
+    assert session_start._bridge_triage(framework, "claude") == (0, [])
+    assert (host / ".mcp.json").is_file()
+    assert lock.read_text(encoding="utf-8").strip() == _git(framework, "rev-parse", "HEAD")
+
+
+def test_host_claude_install_refused_by_exclusion_is_advisory_without_lock(
+    session_start, host_checkout
+) -> None:
+    host, framework = host_checkout
+    _install(framework, "--target", "claude")
+    lock = framework / ".bridge_claude.lock"
+    lock.unlink()
+    (host / ".claude" / "settings.local.json").write_text(
+        json.dumps({"sandbox": {"excludedCommands": ["docker"]}}), encoding="utf-8"
+    )
+    code, notes = session_start._bridge_triage(framework, "claude")
+    assert code == 0
+    assert len(notes) == 1 and "excludedCommands" in notes[0]
+    assert "python3 .agents/scripts/install.py --target claude" in notes[0]
+    assert not lock.exists()
+
+
+def test_host_claude_install_with_denied_write_is_advisory_without_lock(
+    session_start, host_checkout
+) -> None:
+    host, framework = host_checkout
+    _install(framework, "--target", "claude")
+    lock = framework / ".bridge_claude.lock"
+    lock.unlink()
+    settings = host / ".claude" / "settings.json"
+    settings.chmod(0o444)
+    try:
+        code, notes = session_start._bridge_triage(framework, "claude")
+    finally:
+        settings.chmod(0o644)
+    assert code == 0
+    assert len(notes) == 1 and "permission denied" in notes[0]
+    assert not lock.exists()
+
+
+class FreshInstallError(Exception):
+    """An exception type the triage does not enumerate."""
+
+
+@pytest.mark.parametrize("failure", ["exit", "raise"])
+def test_host_claude_any_install_failure_is_advisory_with_its_cause(
+    session_start, host_checkout, monkeypatch: pytest.MonkeyPatch, failure: str
+) -> None:
+    _, framework = host_checkout
+    _install(framework, "--target", "claude")
+    lock = framework / ".bridge_claude.lock"
+    lock.unlink()
+
+    def broken(root_path: Path, target: str) -> tuple[int, str]:
+        if failure == "raise":
+            raise FreshInstallError("unexpected-cause")
+        return 2, "boot\nunexpected-cause\n"
+
+    monkeypatch.setattr(session_start, "_run_bridge_install", broken)
+    code, notes = session_start._bridge_triage(framework, "claude")
+    assert code == 0
+    assert len(notes) == 1 and "unexpected-cause" in notes[0]
+    assert not lock.exists()
+
+
+def _cursor_host_with_profile(host: Path, framework: Path) -> Path:
+    """Install the Cursor bridge with a profile rule and agent; drop the lock."""
+    profile = host / "profile"
+    (profile / "rules").mkdir(parents=True)
+    (profile / "agents").mkdir()
+    (profile / "rules" / "host-domain.md").write_text(
+        "---\ndescription: host rule\nglobs: src/**\n---\nbody\n", encoding="utf-8"
+    )
+    (profile / "agents" / "host_agent.md").write_text(
+        "---\nname: host-agent\ndescription: host agent\n---\nbody\n", encoding="utf-8"
+    )
+    _install(framework, "--target", "cursor", "--profile-path", str(profile))
+    assert all((host / rel).is_file() for rel in PROFILE_FILES)
+    (framework / ".bridge_cursor.lock").unlink()
+    return host / ".cursor" / "commands" / "start.md"
+
+
+def _assert_cursor_install_withheld(session_start, host: Path, framework: Path) -> str:
+    """Triage the cursor target; assert nothing was deleted or locked."""
+    code, notes = session_start._bridge_triage(framework, "cursor")
+    assert code == 0
+    assert all((host / rel).is_file() for rel in PROFILE_FILES)
+    assert not (framework / ".bridge_cursor.lock").exists()
+    assert len(notes) == 1
+    for expected in (
+        *PROFILE_FILES,
+        "python3 .agents/scripts/install.py --target cursor",
+        "--profile-path <path>",
+        "deletes",
+        ".cursor/mcp.json",
+    ):
+        assert expected in notes[0]
+    return notes[0]
+
+
+def test_host_cursor_incomplete_mirror_keeps_profile_files(
+    session_start, host_checkout
+) -> None:
+    host, framework = host_checkout
+    _cursor_host_with_profile(host, framework).unlink()
+    (host / ".cursor" / "commands" / "retired.md").write_text("x", encoding="utf-8")
+    (host / ".cursor" / "rules" / "notes.txt").write_text("x", encoding="utf-8")
+    note = _assert_cursor_install_withheld(session_start, host, framework)
+    assert ".cursor/commands/retired.md" in note
+    assert "notes.txt" not in note
+
+
+def test_host_cursor_own_commands_dir_keeps_profile_files(
+    session_start, host_checkout
+) -> None:
+    from bridge_state import bridge_stale, mirror_missing
+
+    host, framework = host_checkout
+    _cursor_host_with_profile(host, framework)
+    (host / "commands").mkdir()
+    (host / "commands" / "host-own.md").write_text("x", encoding="utf-8")
+    assert not mirror_missing(host, "cursor", framework_root=framework)
+    assert bridge_stale(host, "cursor", nucleus=False, framework_root=framework)
+    _assert_cursor_install_withheld(session_start, host, framework)
+
+
+def test_host_cursor_incomplete_mirror_without_extra_files_installs(
+    session_start, host_checkout
+) -> None:
+    host, framework = host_checkout
+    _install(framework, "--target", "cursor")
+    lock = framework / ".bridge_cursor.lock"
+    lock.unlink()
+    command = host / ".cursor" / "commands" / "start.md"
+    command.unlink()
+    assert session_start._bridge_triage(framework, "cursor") == (0, [])
+    assert command.is_file()
+    assert lock.is_file()
+
+
+def test_host_cursor_unknown_prune_set_does_not_install(
+    session_start, host_checkout, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, framework = host_checkout
+
+    def broken(source: Path) -> set[str]:
+        raise FreshInstallError("unreadable-profile")
+
+    installs: list[str] = []
+    monkeypatch.setattr(session_start, "bridge_stale", lambda *a, **k: True)
+    monkeypatch.setattr(session_start, "expected_cursor_agent_names", broken, raising=False)
+    monkeypatch.setattr(
+        session_start,
+        "_run_bridge_install",
+        lambda root_path, target: (installs.append(target), (0, ""))[1],
+    )
+    code, notes = session_start._bridge_triage(framework, "cursor")
+    assert (code, installs) == (0, [])
+    assert len(notes) == 1 and "unreadable-profile" in notes[0]
+
+
+@pytest.mark.parametrize("target", ["claude", "cursor"])
+def test_nucleus_stale_lock_with_intact_mirror_only_refreshes(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, target: str
+) -> None:
+    refreshed: list[str] = []
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: True)
+    monkeypatch.setattr(session_start, "bridge_stale", lambda *a, **k: False)
+    monkeypatch.setattr(session_start, "_lock_stale", lambda *a, **k: True)
+    monkeypatch.setattr(session_start, "_run_bridge_install", lambda *a: pytest.fail("installed"))
+    monkeypatch.setattr(
+        session_start,
+        "_refresh_bridge_lock",
+        lambda root_path, name: refreshed.append(name) or 0,
+    )
+    assert session_start._bridge_triage(tmp_path, target) == (0, [])
+    assert refreshed == [target]
