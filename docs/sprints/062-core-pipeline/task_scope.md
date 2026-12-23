@@ -872,3 +872,7 @@ RV-62-85 and RV-62-86 are closed. The five artifacts agree on the changed text.
 **Not measured**: the test suite; S-39 itself; `_bridge_triage` and `install.py` end to end in this round; a real host, a sandbox or Cursor.
 
 **Round result**: opened RV-62-87 S3, RV-62-88 S3; highest S3; next human approval
+
+The human approved S-35 to S-41 and their execution in chat on 2026-12-23, after round 23 and after a message that listed the seven units, the declared limits and both open `S3`. The human chose to apply RV-62-87 and RV-62-88 without another round; the plan rows S-39 and `CHANGELOG.md` carry them.
+
+**Human decision**: 2026-12-23; approval
