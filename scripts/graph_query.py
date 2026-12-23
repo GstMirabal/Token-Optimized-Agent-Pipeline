@@ -30,15 +30,22 @@ Output: JSON on stdout. A sorted list of ``file::symbol`` (call queries) or of
 file paths (import queries); ``path`` prints ``{"path": [...]}`` or
 ``{"path": null}``. The graph is never printed.
 
+Which graph. An explicit ``--root`` always wins. Without it, in a host the root
+is the parent of the framework checkout, so the command reads the graph of the
+project (``<host>/graphify-out/``); in the nucleus the root is this checkout
+(``_mode.is_nucleus`` decides). A copy installed without ``_mode.py`` cannot
+decide and exits 2 unless ``--root`` is given.
+
 invoked_by: scripts/graph_mcp.py (M-04); agents/principal_agent.md, agents/rule_validator.md, agents/qa_agent.md, agents/implementer_agent.md, agents/doc_orchestrator.md (M-07..M-11).
 
 Usage:
-    python3 scripts/graph_query.py [--graph graphify-out/graph.json] [--root <framework root>] <kind> <operands>
+    python3 scripts/graph_query.py [--graph graphify-out/graph.json] [--root <dir holding graphify-out/>] <kind> <operands>
 
 Exit codes:
     0 - an answer is printed, an empty list included
     2 - ``graph.json`` is missing, oversized or unparsable, the file or symbol
-        is unknown to the graph, or the arguments are bad
+        is unknown to the graph, the arguments are bad, or ``--root`` is missing
+        and ``_mode.py`` cannot be imported
 """
 
 from __future__ import annotations
@@ -307,7 +314,8 @@ def _build_parser() -> argparse.ArgumentParser:
     """Build the command-line parser: global options plus one subcommand per kind."""
     parser = argparse.ArgumentParser(description="Structural queries over graph.json.")
     parser.add_argument("--graph", default=GRAPH_DEFAULT, help="graph.json path, relative to --root")
-    parser.add_argument("--root", default=None, help="framework root (default: this checkout)")
+    root_help = "directory holding the graph (default: the host project; in the nucleus, this checkout)"
+    parser.add_argument("--root", default=None, help=root_help)
     sub = parser.add_subparsers(dest="kind", required=True)
     shapes = {
         "callers": ("file", "symbol"),
@@ -331,13 +339,20 @@ def main(argv: list[str] | None = None) -> int:
 
     Returns:
         int: ``0`` when an answer is printed, ``2`` on a missing, oversized or
-            unparsable graph, an unknown file or symbol, or bad arguments.
+            unparsable graph, an unknown file or symbol, bad arguments, or a
+            missing ``--root`` when ``_mode.py`` cannot be imported.
     """
     parser = _build_parser()
     args = vars(parser.parse_args(argv))
     root_arg, graph_arg, kind = args.pop("root"), args.pop("graph"), args.pop("kind")
-    root = Path(root_arg) if root_arg else agents_root()
     try:
+        if root_arg:
+            root = Path(root_arg)
+        else:
+            # Lazy: the installed graph-server copy has no _mode.py.
+            from _mode import is_nucleus
+
+            root = agents_root() if is_nucleus() else agents_root().parent
         index = build_index(load_graph(root / graph_arg))
         result = run_query(index, kind, list(args.values()))
     except Exception as exc:  # noqa: BLE001 - fault boundary: any failure is a refusal, never a silent empty answer
