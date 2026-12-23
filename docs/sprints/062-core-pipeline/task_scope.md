@@ -146,7 +146,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | C-06 | `scripts/check_role_artifact.py` | modify — same criterion; `fix(` with test `tests/test_check_role_artifact.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | C-07 | `workflows/pipeline_workflow.md` | modify — Phase 7 remediation id convention; row 4.2 states that the forge check refuses a claimed creation without the miss its sprint requires (KI-062-04) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | C-08 | `scripts/unit_cost.py` | modify — `UnitCostError` when no unit resolves; `fix(` with test `tests/test_unit_cost.py` | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — measured state of appendix 062, broker retirement recorded as decided against; appendices 063, 064 (KI-062-20, KI-062-22), 065 (KI-062-21) | low | `orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — measured state of appendix 062, broker retirement recorded as decided against; appendices 063, 064 (KI-062-20, KI-062-22), 065 (KI-062-21, KI-062-23, KI-062-24) | low | `orchestrator` | sonnet | medium | 2798 | | ⏳ |
 
 ## Jurisdiction, ordering and companions
 

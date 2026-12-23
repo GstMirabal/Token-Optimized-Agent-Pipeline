@@ -176,7 +176,7 @@ del criterio de su fila.
 | C-06 | `scripts/check_role_artifact.py` | modify — fila 10: el mismo criterio; `fix(` con test en `tests/test_check_role_artifact.py` | medium | `implementer_agent` |
 | C-07 | `workflows/pipeline_workflow.md` | modify — fila 11: convención de ids de remediación en Phase 7; fila 4.2: el `Forge check` rechaza una creación declarada sin el fallo registrado que exige su sprint, el del peldaño 1 desde el 62 y el de `skills.sh` en los anteriores (`KI-062-04`); hecho cuando `rg -n "No skill was forged" workflows/pipeline_workflow.md` sale `1` | low | `doc_orchestrator` |
 | C-08 | `scripts/unit_cost.py` | modify — fila 12: `UnitCostError` cuando ninguna unidad se resuelve; `fix(` con test en `tests/test_unit_cost.py` | low | `implementer_agent` |
-| C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — estado medido del apéndice 062, con la retirada del broker de la fila 1 registrada como descartada (humano 2026-12-22); apéndices 063, 064 y 065 con el orden de D1, con `KI-062-20` y `KI-062-22` en el 064 y `KI-062-21` en el 065; la fila de `agents.md` recoge su tamaño medido (20155 bytes con `wc -c agents.md` el 2026-12-22, objetivo de 059: 20000) y las filas propias de una herramienta (`RA-09`, `RA-18`, `RA-19`) | low | `orchestrator` |
+| C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — estado medido del apéndice 062, con la retirada del broker de la fila 1 registrada como descartada (humano 2026-12-22); apéndices 063, 064 y 065 con el orden de D1, con `KI-062-20` y `KI-062-22` en el 064 y `KI-062-21`, `KI-062-23` y `KI-062-24` en el 065 (los dos últimos, humano 2026-12-23); la fila de `agents.md` recoge su tamaño medido (20155 bytes con `wc -c agents.md` el 2026-12-22, objetivo de 059: 20000) y las filas propias de una herramienta (`RA-09`, `RA-18`, `RA-19`) | low | `orchestrator` |
 
 ---
 
@@ -292,6 +292,8 @@ superó el límite blando de 5×, así que `task_scope.md` puede añadir puntos 
 | Copias de Cursor anticuadas en un host tras subir el pin (`KI-062-20`) | S-39 evita que el boot borre las copias del perfil; detectar y refrescar las copias anticuadas exige conocer el perfil: apéndice 064, que escribe C-09 |
 | Una instalación de Cursor sobrescribe `.cursor/mcp.json` y pierde los servidores que añadió el host (`KI-062-22`) | Exige un merge como el de `.mcp.json`: apéndice 064, que escribe C-09 |
 | Raíz del grafo en `graph_mcp.py` y `graph_battery.py` dentro de un host (`KI-062-21`) | Afecta al registro del servidor y al orden de Gate 1: apéndice 065, que escribe C-09 |
+| Escritura parcial del registro de `log_error` en `hooks/telemetry.py` (`KI-062-23`) | Decisión humana de 2026-12-23: apéndice 065, que escribe C-09 |
+| Subcomandos `path` y `explain` de `skills/graphify/SKILL.md` frente a `rules/graphify.md` (`KI-062-24`) | Decisión humana de 2026-12-23: apéndice 065, que escribe C-09 |
 | Certificar que una skill conservada es benigna | Ningún check lo prueba (D4); S-11 registra una lectura, no una garantía |
 | Skills instaladas en cada host fuera de `.agents` | Jurisdicción del host (`agents.md` §3 `jurisdiction`); la nota de `v4.45.0` lo avisa |
 | `skills.sh` en `~/.claude/settings.json` y skills de `~/.agents/skills` | Configuración personal del humano: paso opcional suyo |
