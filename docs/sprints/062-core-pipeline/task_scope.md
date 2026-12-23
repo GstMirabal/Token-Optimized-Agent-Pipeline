@@ -775,3 +775,26 @@ RV-62-65 to RV-62-74 are closed. The counts, sums and dispatch count were measur
 **Not measured**: the test suite; S-39 under a real host or sandbox; a host graph queried after S-41; false positives of the non-UTF-8 scan; a manifest marked `-diff` in `.gitattributes`; refspecs in chained commands.
 
 **Round result**: opened RV-62-75 S1, RV-62-76 S2, RV-62-77 S2, RV-62-78 S3, RV-62-79 S3; highest S1; next round 20
+
+## Round 20 — audit of the round 19 fixes (clause a)
+
+Diff audited by a fresh `rule_validator`: `git show 369c92ba -- docs/sprints/062-core-pipeline`.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+RV-62-75 to RV-62-79 are closed. The unit count and the cost sum were measured again and hold; the dispatch count was read, not recomputed.
+
+| Id | Severity | File:line | Proof | Finding | Smallest fix |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-80 | S1 (`escape`) | `_bridge_triage` of `scripts/session_start.py`; KI-062-20 | In a throwaway host, after an install with `--profile-path`, removing `.cursor/commands/graphify.md` and calling `_bridge_triage(root, "cursor")` returns `(0, [])` and the profile rule is gone | The current boot already reinstalls an incomplete Cursor mirror without the profile and deletes the profile copies. The defect predates the plan; a reinstall with `--profile-path` restores the copies; no name added since `v4.44.0` triggers it | A unit, or KI-062-20 corrected with destination 064: a human decision |
+| RV-62-81 | S2 | Plan row C-01; plan `## Tests`, row S-39 | Both say that a stale lock in a host runs the installer, without the target | The narrowing of S-39 did not reach them; C-01 would write a rule that is false for Cursor | Name the `claude` target in both rows |
+| RV-62-82 | S3 | Plan row S-38 | "da al menos 1 (hoy sale `1`)" | The exit code reads as a count | "hoy: exit `1`, sin coincidencias" |
+
+**Not measured**: the test suite; S-39 under a real host or sandbox; a host graph queried after S-41; the deletion of a profile agent through the boot; Cursor itself.
+
+Rounds 18, 19 and 20 opened an `S0`-`S2` in a row, so clause (c) stops the loop. The three findings are not fixed: the human re-plans first.
+
+**Round result**: opened RV-62-80 S1, RV-62-81 S2, RV-62-82 S3; highest S1; next re-plan with human
