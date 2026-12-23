@@ -21,8 +21,6 @@ This repository is distributed under the MIT License (`LICENSE.txt`), except for
 | `skills/vercel-composition-patterns-3rd/` | MIT | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills). MIT as declared in the upstream `README.md` and `SKILL.md`; no licence file found upstream. |
 | `skills/vercel-react-best-practices-3rd/` | MIT | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills). MIT as declared in the upstream `README.md` and `SKILL.md`; no licence file found upstream. |
 
-For vendored skills whose license/provenance is **not yet verified**, see `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` — those are tracked separately and are not covered by this notice.
-
 ## MIT License texts
 
 | Source repository of the copyright line | Skills it covers |

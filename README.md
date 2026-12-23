@@ -211,7 +211,7 @@ This links Claude Code commands/agents under `.claude/` and materializes Cursor 
 
 ## License
 
-Distributed under the MIT License — see [`LICENSE.txt`](LICENSE.txt). A handful of vendored skills carry their own license instead; those are disclosed in [`NOTICE.md`](NOTICE.md), and skills whose provenance is still unverified are tracked in [`docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md`](docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md).
+Distributed under the MIT License — see [`LICENSE.txt`](LICENSE.txt). A handful of vendored skills carry their own license instead; those are disclosed in [`NOTICE.md`](NOTICE.md), and the origin of each external skill is recorded in [`config/external_skills.json`](config/external_skills.json); the closed provenance audit is [`docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md`](docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
