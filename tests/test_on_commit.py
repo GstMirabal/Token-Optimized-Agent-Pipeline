@@ -1286,3 +1286,184 @@ def test_guards_invoke_the_warning_for_a_fix_message(monkeypatch):
     monkeypatch.setattr(on_commit, "MESSAGE_AUDITS", ())
     on_commit._run_commit_message_guards('git commit -m "fix(x): y #058"')
     assert seen == ["fix(x): y #058"]
+
+
+# --- What the hook cannot read, it refuses (KI-062-12, KI-062-13) -----------
+
+
+def _drop_staged_blob(repo: Path, name: str) -> None:
+    """Deletes the loose object behind one index entry, so git cannot read it."""
+    sha = subprocess.run(
+        ["git", "rev-parse", f":{name}"], cwd=repo,
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    (repo / ".git" / "objects" / sha[:2] / sha[2:]).unlink()
+
+
+def _pre_commit(repo: Path, payload: str = "") -> subprocess.CompletedProcess[str]:
+    """Runs `on_commit.py` as a process in `repo`; no payload is the native hook."""
+    return _run_hook(repo, ["on_commit.py"], payload, {})
+
+
+def test_a_staged_blob_git_cannot_read_is_refused(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "config.py").write_text("x = 1\n")
+    _git(repo, "add", "config.py")
+    _drop_staged_blob(repo, "config.py")
+    result = _pre_commit(repo)
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "config.py" in result.stderr
+
+
+def test_a_failing_index_entry_query_is_refused(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "config.py").write_text("x = 1\n")
+    _git(repo, "add", "config.py")
+    _drop_staged_blob(repo, "config.py")
+    real_run = subprocess.run
+
+    def _run(args, **kwargs):
+        if args[:2] == ["git", "ls-files"]:
+            raise subprocess.CalledProcessError(128, args)
+        return real_run(args, **kwargs)
+
+    monkeypatch.setattr(on_commit.subprocess, "run", _run)
+    with pytest.raises(SystemExit) as refusal:
+        on_commit.audit_secret_shielding()
+    assert refusal.value.code == 2
+
+
+@pytest.mark.parametrize(
+    "prefix",
+    [
+        pytest.param(b"# caf\xe9\n", id="latin_1"),
+        pytest.param(b"\x00\xff\xfe\n", id="binary_bytes"),
+    ],
+)
+def test_a_secret_in_a_file_that_is_not_utf_8_is_refused(tmp_path, monkeypatch, prefix):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "settings.py").write_bytes(prefix + f"SECRET_KEY = '{LIVE}'\n".encode())
+    _git(repo, "add", "settings.py")
+    result = _pre_commit(repo)
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "Hardcoded secret" in result.stdout
+
+
+def test_a_secret_on_a_crlf_line_is_still_refused(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "app.cfg").write_bytes(f"API_KEY={LIVE}\r\nx=1\r\n".encode())
+    _git(repo, "add", "app.cfg")
+    assert not on_commit.audit_secret_shielding()
+
+
+def test_a_staged_deletion_is_admitted(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "rm", "-q", "skills/old/notes.md")
+    result = _pre_commit(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_a_staged_gitlink_is_admitted(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},vendor/sub")
+    result = _pre_commit(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_an_unmerged_path_is_admitted(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "checkout", "-q", "-b", "other")
+    (repo / "skills/old/notes.md").write_text("theirs\n")
+    _git(repo, "commit", "-q", "-a", "-m", "theirs")
+    _git(repo, "checkout", "-q", "-")
+    (repo / "skills/old/notes.md").write_text("ours\n")
+    _git(repo, "commit", "-q", "-a", "-m", "ours")
+    merge = subprocess.run(["git", "merge", "other"], cwd=repo,
+                           capture_output=True, check=False)
+    assert merge.returncode == 1
+    result = _pre_commit(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_a_failing_dependency_diff_is_refused(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "requirements.txt").write_text("requests==2.0\n")
+    _git(repo, "add", "requirements.txt")
+    _drop_staged_blob(repo, "requirements.txt")
+    # An unchanged file on disk would let git rebuild the diff without the blob.
+    (repo / "requirements.txt").write_text("changed on disk\n")
+    message = tmp_path / "MSG"
+    message.write_text("feat(x): y #062\n")
+    result = _run_hook(repo, ["on_commit_msg.py", str(message)], "", {})
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "Cannot diff the staged manifests" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        pytest.param([("color.ui", "always")], id="color_always"),
+        pytest.param([("diff.external", "true")], id="external_diff"),
+        pytest.param([("diff.blank.textconv", "true")], id="textconv"),
+    ],
+)
+def test_git_diff_settings_do_not_hide_a_new_dependency(tmp_path, monkeypatch, settings):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / ".git" / "info" / "attributes").write_text("*.txt diff=blank\n")
+    for key, value in settings:
+        _git(repo, "config", key, value)
+    (repo / "requirements.txt").write_text("requests==2.0\n")
+    _git(repo, "add", "requirements.txt")
+    assert on_commit.newly_added_dependencies(["requirements.txt"]) == {"requests"}
+
+
+def test_a_manifest_that_is_not_utf_8_is_still_read(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "requirements.txt").write_bytes(b"# caf\xe9\nrequests==2.0\n")
+    _git(repo, "add", "requirements.txt")
+    assert on_commit.newly_added_dependencies(["requirements.txt"]) == {"requests"}
+
+
+# --- A crash refuses, a failing mirror does not (RA-11) ---------------------
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        pytest.param("[]", id="payload_is_a_list"),
+        pytest.param('{"tool_input": null}', id="tool_input_is_null"),
+    ],
+)
+def test_a_crash_in_the_hook_process_exits_2(tmp_path, monkeypatch, payload):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    result = _pre_commit(repo, payload)
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "Unexpected error" in result.stderr
+
+
+def test_an_unforeseen_exception_type_in_main_exits_2(monkeypatch):
+    class Unforeseen(Exception):
+        """A type the hook cannot have enumerated."""
+
+    def _raise() -> str:
+        raise Unforeseen("boom")
+
+    monkeypatch.setattr(on_commit, "read_hook_command", _raise)
+    code = None
+    try:
+        on_commit.main()
+    except SystemExit as exc:
+        code = exc.code
+    except Unforeseen:
+        code = 1  # What the interpreter would exit with, uncaught.
+    assert code == 2
+
+
+def test_a_failing_state_mirror_does_not_block(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "docs").mkdir()
+    (repo / "docs" / "active_state.json").write_text("{}")
+    (repo / ".agent_state").write_text("a file where the mirror wants a directory\n")
+    result = _pre_commit(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "state mirror failed" in result.stderr

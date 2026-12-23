@@ -15,7 +15,8 @@ Exit codes:
         call. ``RA-11`` requires ``2``, not ``1`` — the model only sees stderr on
         exit ``2``. This hook is dual-wired (native ``pre-commit`` +
         ``claude/settings.hooks.json`` PreToolUse); ``block()`` always
-        ``sys.exit(2)``.
+        ``sys.exit(2)``. An unexpected exception inside ``main()`` also exits
+        ``2``; a failure to import this module is outside that guard.
 """
 
 import itertools
@@ -111,6 +112,7 @@ def _has_indexed_files(skill_path: Path) -> bool:
 
 
 SYMLINK_MODE = "120000"
+GITLINK_MODE = "160000"
 
 
 def _index_modes(path: str) -> dict[str, str]:
@@ -137,9 +139,40 @@ def _index_modes(path: str) -> dict[str, str]:
 
 def _staged_blob(path: str) -> bytes:
     """Returns the staged content of one path; for a symlink, its target."""
+    # The explicit stage 0 keeps a path such as `2:name` from being read as
+    # stage 2 of `name`.
     return subprocess.run(
-        ["git", "show", f":{path}"], capture_output=True, check=True
+        ["git", "show", f":0:{path}"], capture_output=True, check=True
     ).stdout
+
+
+def _has_staged_blob(path: str) -> bool:
+    """Tells whether the index entry of one path holds content git must give.
+
+    Args:
+        path: Repository-relative file, matched literally.
+
+    Returns:
+        False for a path deleted from the index, a gitlink and an unmerged path
+        (no stage 0 entry).
+
+    Raises:
+        subprocess.CalledProcessError: The index query failed.
+        OSError: git cannot be run.
+    """
+    result = subprocess.run(
+        ["git", "ls-files", "-s", "-z", "--", f":(literal){path}"],
+        capture_output=True,
+        check=True
+    )
+    for record in os.fsdecode(result.stdout).split("\0"):
+        meta, tab, name = record.partition("\t")
+        if not tab or name != path:
+            continue
+        mode, _, stage = meta.split()
+        if stage == "0":
+            return mode != GITLINK_MODE
+    return False
 
 
 def _resolve_indexed(path: str) -> str:
@@ -770,52 +803,92 @@ def announce_waivers(content: str, path: Path, file_path: str) -> None:
             )
 
 
+def _blob_unless_absent(path: str) -> bytes | None:
+    """Returns the staged content of one path, or None when there is none.
+
+    Raises:
+        subprocess.CalledProcessError: git cannot give content that the index
+            says it holds, or the index query failed.
+        OSError: git cannot be run.
+    """
+    try:
+        return _staged_blob(path)
+    except subprocess.CalledProcessError:
+        if not _has_staged_blob(path):
+            return None
+        raise
+
+
+def _staged_text(file_path: str) -> str | None:
+    """Reads the staged content of one path as text, for the secret scan.
+
+    Bytes that are not UTF-8 become replacement characters, so the ASCII text
+    around them is still scanned. UTF-16 content stays outside: its interleaved
+    NUL bytes keep every secret pattern from matching. Line endings are
+    normalised to `\\n`, which the patterns anchored at end of line need.
+
+    Args:
+        file_path: Path of the staged file, as written by git.
+
+    Returns:
+        The text, or None when the index holds no content to give: a deleted
+        path, a gitlink or an unmerged path.
+
+    Raises:
+        SystemExit: With code 2 when git cannot give the content, or cannot
+            tell whether there is content to give (`RA-11`).
+    """
+    try:
+        raw = _blob_unless_absent(file_path)
+    except (subprocess.CalledProcessError, OSError, ValueError) as exc:
+        logger.exception("staged content unreadable: %s", file_path)
+        block(f"Cannot read the staged content of {file_path}, commit refused: {exc}")
+    if raw is None:
+        return None
+    text = raw.decode("utf-8", errors="replace")
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
 def _scan_file_for_secrets(file_path: str) -> str | None:
     """Scans one staged file and returns its violation message, if any.
+
+    A file that is not UTF-8 is scanned with replacement characters; UTF-16
+    content is not covered.
 
     Args:
         file_path: Path of the staged file, as written by git.
 
     Returns:
         The violation message for this file, or None when it is clean.
+
+    Raises:
+        SystemExit: With code 2 when git cannot give the staged content.
     """
     path = Path(file_path)
 
     if is_forbidden_secret_file(path):
         return f"Forbidden file staged: {file_path}"
 
-    # Basic content scanning for API keys or secrets
-    try:
-        content = subprocess.run(
-            ["git", "show", f":{file_path}"],
-            capture_output=True,
-            text=True,
-            check=True
-        ).stdout
-
-        if _is_test_artifact(path):
-            return None
-
-        announce_waivers(content, path, file_path)
-
-        leak = find_hardcoded_secret(content, path)
-        if leak:
-            # The remedy travels with the refusal. A gate whose only
-            # visible option is to disable it gets disabled: the affordance
-            # existed one round before this message did, and a host that
-            # cannot find it is in the same position as a host without it.
-            return (
-                f"Hardcoded secret assigned to '{leak}' in {file_path}. "
-                "If this is a false positive, append "
-                "`# secret-scan: allow <reason>` to that line — the reason "
-                "is required and the waiver is printed on every commit."
-            )
-    except (subprocess.CalledProcessError, OSError, ValueError) as exc:
-        # Skip binary files (UnicodeDecodeError is a ValueError) or git errors.
-        logger.debug("secret scan skipped %s: %s", file_path, exc)
+    content = _staged_text(file_path)
+    if content is None or _is_test_artifact(path):
         return None
 
-    return None
+    # Basic content scanning for API keys or secrets
+    announce_waivers(content, path, file_path)
+
+    leak = find_hardcoded_secret(content, path)
+    if not leak:
+        return None
+    # The remedy travels with the refusal. A gate whose only visible option is
+    # to disable it gets disabled: the affordance existed one round before this
+    # message did, and a host that cannot find it is in the same position as a
+    # host without it.
+    return (
+        f"Hardcoded secret assigned to '{leak}' in {file_path}. "
+        "If this is a false positive, append "
+        "`# secret-scan: allow <reason>` to that line — the reason "
+        "is required and the waiver is printed on every commit."
+    )
 
 
 def audit_secret_shielding() -> bool:
@@ -1017,13 +1090,20 @@ def newly_added_dependencies(manifests: list[str], ref: str = "--cached") -> set
     bumps and removals, where demanding a justification line is nonsense. The
     signal is a name that appears on the added side and nowhere on the removed
     side; anything else is maintenance of something already admitted.
+
+    Raises:
+        SystemExit: With code 2 when `git diff` fails, because an empty set
+            would pass the audit (`RA-11`).
     """
+    # The three `--no-*` flags keep the user's git configuration from colouring
+    # or replacing the diff text parsed below.
     diff = subprocess.run(
-        ["git", "diff", ref, "-U0", "--"] + manifests,
-        capture_output=True, text=True, check=False,
+        ["git", "diff", "--no-color", "--no-ext-diff", "--no-textconv",
+         ref, "-U0", "--"] + manifests,
+        capture_output=True, encoding="utf-8", errors="replace", check=False,
     )
     if diff.returncode != 0:
-        return set()
+        block(f"Cannot diff the staged manifests, commit refused: {diff.stderr.strip()}")
 
     added, removed = set(), set()
     for line in diff.stdout.splitlines():
@@ -1305,7 +1385,21 @@ def _run_commit_message_guards(command: str) -> None:
     warn_remediation_chain(message)
 
 
-def main():
+def _mirror_state_best_effort() -> None:
+    """Mirrors the state anchor; a failure is logged and never blocks."""
+    try:
+        from hooks.state_mirror import mirror_active_state
+        mirror_active_state()
+    except Exception:
+        logger.warning("state mirror failed, commit not blocked", exc_info=True)
+
+
+def _run_gates() -> None:
+    """Runs every gate that applies to the hook's payload.
+
+    Raises:
+        SystemExit: With code 0 to allow and 2 to refuse.
+    """
     command = read_hook_command()
 
     # Guard 1 (RA-12): no direct pushes to main/master outside deployment.
@@ -1341,15 +1435,28 @@ def main():
         log_error("on_commit", "SECRET_VIOLATION", "secret_sovereignty scrutiny detected vulnerabilities")
 
     if three_file_ok and secrets_ok:
-        try:
-            from hooks.state_mirror import mirror_active_state
-            mirror_active_state()
-        except ImportError:
-            pass
+        _mirror_state_best_effort()
         print("✅ [DEVOPS AGENT] PR_COMMIT_UNLOCKED: PASSED.")
         sys.exit(0)
     else:
         block("CRITICAL VIOLATION DETECTED. Commit blocked.")
+
+
+def main() -> None:
+    """Runs the gates and refuses when one of them crashes.
+
+    ``PreToolUse`` only warns on exit ``1``, the code of an uncaught exception
+    (`RA-11`). ``SystemExit`` is not an ``Exception``, so it passes unchanged.
+
+    Raises:
+        SystemExit: With code 0 to allow and 2 to refuse.
+    """
+    try:
+        _run_gates()
+    except Exception as exc:
+        logger.exception("commit gate crashed")
+        block(f"Unexpected error in the commit gate, commit refused: {exc}")
+
 
 if __name__ == "__main__":
     main()
