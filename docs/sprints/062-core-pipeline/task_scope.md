@@ -1,6 +1,6 @@
 # Task Scope — Sprint 062 (core-pipeline)
 
-Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-41, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 72 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `afee8008` (re-plan of session 148) with the fixes of audit round 20, base `a3afca1b`.
+Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-41, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 72 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `32afd2a2` (re-plan of session 148) with the fixes of audit round 21, base `a3afca1b`.
 Staffing authority: `agent_assignment.md` (Phase 4.1). `skill_assignment.md` (Phase 4.2) was read: it assigns no skill that adds a Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`. Enforced by `scripts/check_task_scope.py`.
 Mode: `claude-code`, `delegation_mode: native`. Sprint id 62 is at or above `MODEL_FROM_SPRINT` (28) and `COST_FROM_SPRINT` (60), so Model, Effort, `Est. cost` and `Suspend after` are all required.
@@ -106,7 +106,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | S-37 | `hooks/telemetry.py` | modify — `log_error` creates its file inside the `try`, which catches every `Exception`; `fix(` with test `tests/test_telemetry.py` (KI-062-14) | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | S-41 | `scripts/graph_query.py` | modify — without `--root`, a host reads the graph of its project and not the one of `.agents`; the nucleus does not change; `fix(` with test in `tests/test_graph_query.py` (RV-62-68) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-38 | `commands/graphify.md` | modify — quoted interpreter in the `Invocation form` table; section `Questions` sends code questions to `scripts/graph_query.py` (after S-41), no natural-language query; other corpora go to `GRAPH_REPORT.md` (KI-062-16, KI-062-17) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| S-39 | `scripts/session_start.py` | modify — in a host, `_bridge_triage` runs the installer when the `claude` bridge lock is stale; `cursor` keeps the lock refresh (KI-062-20), and an incomplete `cursor` mirror that holds files outside the framework set gives an advisory instead of an install; a failed install over an intact mirror is an advisory and the boot exits 0; `fix(` with test in `tests/test_session_start.py` (KI-062-18) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-39 | `scripts/session_start.py` | modify — in a host, `_bridge_triage` runs the installer when the `claude` bridge lock is stale; `cursor` keeps the lock refresh (KI-062-20), and an incomplete or divergent `cursor` mirror that holds files the install would delete gives an advisory instead of an install; a failed install over an intact mirror is an advisory and the boot exits 0; `fix(` with test in `tests/test_session_start.py` (KI-062-18) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-40 | `scripts/install.py` | modify — link only directories that hold `SKILL.md` and remove the installer link of one that does not; `fix(` with test in `tests/test_install.py` (KI-062-19) | low | `implementer_agent` | sonnet | medium | 4717 | yes | ⏳ |
 
 ### Block G — Signed release, broker and GitHub access
@@ -146,7 +146,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | C-06 | `scripts/check_role_artifact.py` | modify — same criterion; `fix(` with test `tests/test_check_role_artifact.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | C-07 | `workflows/pipeline_workflow.md` | modify — Phase 7 remediation id convention; row 4.2 states that the forge check refuses a claimed creation without the miss its sprint requires (KI-062-04) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | C-08 | `scripts/unit_cost.py` | modify — `UnitCostError` when no unit resolves; `fix(` with test `tests/test_unit_cost.py` | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — measured state of appendix 062, broker retirement recorded as decided against; appendices 063, 064 (KI-062-20), 065 (KI-062-21) | low | `orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — measured state of appendix 062, broker retirement recorded as decided against; appendices 063, 064 (KI-062-20, KI-062-22), 065 (KI-062-21) | low | `orchestrator` | sonnet | medium | 2798 | | ⏳ |
 
 ## Jurisdiction, ordering and companions
 
@@ -810,3 +810,25 @@ The human chose in chat on 2026-12-23 to fix RV-62-80 inside S-39 instead of lea
 | RV-62-82 | S-38 says exit `1`, no matches |
 
 **Human decision**: 2026-12-23; re-plan
+
+## Round 21 — audit of the round 20 fixes (clause a)
+
+Diff audited by a fresh `rule_validator`: `git show 32afd2a2 -- docs/sprints/062-core-pipeline`.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+RV-62-81 and RV-62-82 are closed. RV-62-80 is closed for the incomplete mirror; the divergent mirror is RV-62-83.
+
+| Id | Severity | File:line | Proof | Finding | Fix applied |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-83 | S1 (`escape`) | Plan row S-39; `commands_stale` of `scripts/cursor_adapter.py` | In a throwaway host with a profile, a complete mirror and its own `commands/` directory, `mirror_missing` is `False`, `content_stale` is `True`, `_bridge_triage` returns `(0, [])` and the profile rule and agent are gone | Every Cursor boot of that host deletes the profile copies, and the guard of S-39 covered only the incomplete mirror | The guard runs before every Cursor install that the boot launches in a host; C-01 and the tests follow it |
+| RV-62-84 | S2 | Plan row S-39; `_prune_dir` of `scripts/cursor_adapter.py` | A rule written by hand in `.cursor/rules/` is absent after `install.py --target cursor`, with and without `--profile-path` | The advisory offered a command that deletes a file no profile supplies, without saying so | The advisory says it |
+
+Observed outside the diff: a Cursor install overwrites `.cursor/mcp.json` and a server added by the host is lost. Recorded as KI-062-22, appendix 064.
+
+**Not measured**: the test suite; S-39 itself; a real host, a sandbox or Cursor; whether a real host has a `commands/` directory; a host graph queried after S-41.
+
+**Round result**: opened RV-62-83 S1, RV-62-84 S2; highest S1; next round 22
