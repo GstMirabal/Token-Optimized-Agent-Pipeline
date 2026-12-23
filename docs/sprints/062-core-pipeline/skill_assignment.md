@@ -82,13 +82,13 @@ gave `493 passed`. `check_template_gates.py`, `check_model_tiers.py`,
 | S-29 | none; `git ls-tree` on the clone of S-11, the plan D5 `rg -c`, DOC | N/A | P1: no packaging skill |
 | S-30 | none; DOC | N/A | P1: no packaging skill |
 | S-31 | none; DOC, the plan S-31 `rg -c` | N/A | P1: no packaging skill |
+| S-34 | none; DOC | N/A | P1: no packaging skill |
 | S-32 | OMNI; PY with `tests/test_on_commit.py`; `commit-msg` paired-test gate | N/A | P1: OMNI only |
 | S-33 | none; `scripts/quality_audit.py`, `tests/test_ruff_config.py`, the plan S-33 `rg` | N/A | P1: no packaging skill |
-| S-34 | none; DOC | N/A | P1: no packaging skill |
 | S-22 | none; JSON parse step of `make verify`, `check_readme_counts.py`. Record content is verified only once S-23 exists | N/A | P1: no packaging skill |
 | S-23 | none; PY with `tests/test_check_external_skills.py` (created by this unit), `verify_references.py` for the `Makefile` invoker | N/A | P1: no packaging skill |
 | S-24 | none; DOC | N/A | P1: no packaging skill |
-| S-25 | OMNI; PY with `tests/test_install.py` | N/A | P1: OMNI only |
+| S-25 | OMNI; PY with `tests/test_install.py`; `tests/test_installer.sh` | N/A | P1: OMNI only |
 | G-01 | none; DOC, `rg -n "claude mcp get" docs/guides/GITHUB_ACCESS_GUIDE.md` | N/A | P1: no packaging skill |
 | G-02 | OMNI; PY with `tests/test_install_github_mcp.py` (inode test written first); `commit-msg` paired-test gate | N/A | P1: OMNI only |
 | G-03 | OMNI; PY with `tests/test_install_github_mcp.py`; `commit-msg` paired-test gate | N/A | P1: OMNI only |

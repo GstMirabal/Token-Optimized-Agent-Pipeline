@@ -66,9 +66,9 @@ whether the directory is renamed or deleted.
 | S-29 | `docs/sprints/062-core-pipeline/SKILL_PROVENANCE.md` | modify | sequential | `skill_architect` | N/A | `agents/skill_architect.md` |
 | S-30 | `commands/graphify.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | S-31 | `NOTICE.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| S-34 | `rules/skills_and_integrations.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | S-32 | `hooks/on_commit.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-33 | `config/quality_audit_exclusions.json` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
-| S-34 | `docs/decisions/ADR-0039-external-skill-intake.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | S-22 | `config/external_skills.json` | create | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-23 | `scripts/check_external_skills.py` | create | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-24 | `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
