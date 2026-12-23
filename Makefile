@@ -90,6 +90,7 @@ verify:
 	cd $(AGENTS_DIR) && python3 scripts/check_skill_dependencies.py
 	cd $(AGENTS_DIR) && python3 scripts/check_changelog_tags.py
 	cd $(AGENTS_DIR) && python3 scripts/check_manifest_parity.py
+	cd $(AGENTS_DIR) && python3 scripts/check_external_skills.py
 	cd $(AGENTS_DIR) && python3 scripts/check_absolute_paths.py
 	cd $(AGENTS_DIR) && python3 skills/topology-monitor/scripts/legacy_app_auditor.py
 	cd $(AGENTS_DIR) && $(PY) -m ruff check --no-cache .
