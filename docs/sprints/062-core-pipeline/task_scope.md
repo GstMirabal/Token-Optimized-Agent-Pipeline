@@ -1,6 +1,6 @@
 # Task Scope — Sprint 062 (core-pipeline)
 
-Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-41, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 72 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `f9d868c1` (re-plan of session 148) with the fixes of audit round 19, base `a3afca1b`.
+Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-41, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 72 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `afee8008` (re-plan of session 148) with the fixes of audit round 20, base `a3afca1b`.
 Staffing authority: `agent_assignment.md` (Phase 4.1). `skill_assignment.md` (Phase 4.2) was read: it assigns no skill that adds a Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`. Enforced by `scripts/check_task_scope.py`.
 Mode: `claude-code`, `delegation_mode: native`. Sprint id 62 is at or above `MODEL_FROM_SPRINT` (28) and `COST_FROM_SPRINT` (60), so Model, Effort, `Est. cost` and `Suspend after` are all required.
@@ -106,7 +106,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | S-37 | `hooks/telemetry.py` | modify — `log_error` creates its file inside the `try`, which catches every `Exception`; `fix(` with test `tests/test_telemetry.py` (KI-062-14) | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | S-41 | `scripts/graph_query.py` | modify — without `--root`, a host reads the graph of its project and not the one of `.agents`; the nucleus does not change; `fix(` with test in `tests/test_graph_query.py` (RV-62-68) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-38 | `commands/graphify.md` | modify — quoted interpreter in the `Invocation form` table; section `Questions` sends code questions to `scripts/graph_query.py` (after S-41), no natural-language query; other corpora go to `GRAPH_REPORT.md` (KI-062-16, KI-062-17) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| S-39 | `scripts/session_start.py` | modify — in a host, `_bridge_triage` runs the installer when the `claude` bridge lock is stale; `cursor` keeps the lock refresh (KI-062-20); a failed install over an intact mirror is an advisory and the boot exits 0; `fix(` with test in `tests/test_session_start.py` (KI-062-18) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-39 | `scripts/session_start.py` | modify — in a host, `_bridge_triage` runs the installer when the `claude` bridge lock is stale; `cursor` keeps the lock refresh (KI-062-20), and an incomplete `cursor` mirror that holds files outside the framework set gives an advisory instead of an install; a failed install over an intact mirror is an advisory and the boot exits 0; `fix(` with test in `tests/test_session_start.py` (KI-062-18) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-40 | `scripts/install.py` | modify — link only directories that hold `SKILL.md` and remove the installer link of one that does not; `fix(` with test in `tests/test_install.py` (KI-062-19) | low | `implementer_agent` | sonnet | medium | 4717 | yes | ⏳ |
 
 ### Block G — Signed release, broker and GitHub access
@@ -795,6 +795,18 @@ RV-62-75 to RV-62-79 are closed. The unit count and the cost sum were measured a
 
 **Not measured**: the test suite; S-39 under a real host or sandbox; a host graph queried after S-41; the deletion of a profile agent through the boot; Cursor itself.
 
-Rounds 18, 19 and 20 opened an `S0`-`S2` in a row, so clause (c) stops the loop. The three findings are not fixed: the human re-plans first.
+Rounds 18, 19 and 20 opened an `S0`-`S2` in a row, so clause (c) stops the loop. The three findings were left unfixed until the human decision below.
 
 **Round result**: opened RV-62-80 S1, RV-62-81 S2, RV-62-82 S3; highest S1; next re-plan with human
+
+## Re-plan after round 20, session 148
+
+The human chose in chat on 2026-12-23 to fix RV-62-80 inside S-39 instead of leaving it to appendix 064, after a message that gave both options and the cost of the first: the Cursor mirror stays incomplete until someone runs the command of the advisory. This closes the stop of clause (c); it is not the approval of the plan.
+
+| Id | Fix applied |
+| :--- | :--- |
+| RV-62-80 | S-39 does not install over an incomplete `cursor` mirror that holds a file the install would delete; it prints the files and the command. KI-062-20 keeps the old copies |
+| RV-62-81 | C-01 and the Tests row name the `claude` target |
+| RV-62-82 | S-38 says exit `1`, no matches |
+
+**Human decision**: 2026-12-23; re-plan
