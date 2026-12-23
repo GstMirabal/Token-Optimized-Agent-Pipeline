@@ -383,3 +383,65 @@ class TestTemplateOwnedMcpServers:
         result = merge({"mcpServers": {"github-sentinel": copy.deepcopy(entry)}}, template)
         assert result["mcpServers"]["github-sentinel"] == entry
         assert "github-sentinel" in capsys.readouterr().err
+
+
+# The only `github` server entry the template ever shipped; G-04 removed it.
+SHIPPED_GITHUB = {
+    "type": "http",
+    "url": "https://api.githubcopilot.com/mcp/",
+    "description": "GitHub Remote MCP Server (OAuth via /mcp)",
+}
+HOST_HEADER_VALUE = "Bearer HOST-HEADER-SENTINEL"
+
+
+class TestRetiredHttpMcpServer:
+    """The retired remote `github` server leaves hosts that did not change it (G-05)."""
+
+    @pytest.mark.parametrize("entry", [
+        SHIPPED_GITHUB,
+        {**SHIPPED_GITHUB, "description": "host wording"},
+        {key: value for key, value in SHIPPED_GITHUB.items() if key != "description"},
+    ], ids=["shipped", "other description", "no description"])
+    def test_shipped_entry_is_removed(
+        self, entry: dict, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """The shipped `type` and `url` alone identify the entry; the removal is named."""
+        result = merge({"mcpServers": {"github": copy.deepcopy(entry)}}, _real_mcp_template())
+        assert "github" not in result["mcpServers"]
+        assert "removed retired MCP server 'github'" in capsys.readouterr().err
+
+    @pytest.mark.parametrize("entry", [
+        {**SHIPPED_GITHUB, "url": "https://host.example.com/mcp/"},
+        {**SHIPPED_GITHUB, "type": "sse"},
+        {**SHIPPED_GITHUB, "headers": {"Authorization": HOST_HEADER_VALUE}},
+        {**SHIPPED_GITHUB, "env": {}},
+        {**SHIPPED_GITHUB, "command": None},
+        {"command": "node", "args": ["mine.js"]},
+        {},
+        None,
+    ], ids=["url", "type", "headers", "env", "null command", "stdio", "empty", "null entry"])
+    def test_changed_entry_is_kept_and_reported_without_values(
+        self, entry: object, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """A `github` entry the host changed survives; the notice prints no host value."""
+        result = merge({"mcpServers": {"github": copy.deepcopy(entry)}}, _real_mcp_template())
+        assert result["mcpServers"]["github"] == entry
+        notices = capsys.readouterr().err
+        assert "kept MCP server 'github'" in notices
+        assert "launch" not in notices
+        assert HOST_HEADER_VALUE not in notices
+        assert "example.com" not in notices and "mine.js" not in notices
+
+    def test_template_that_ships_the_name_keeps_it(self) -> None:
+        """A name the template still defines is not retired."""
+        template = {"mcpServers": {"github": SHIPPED_GITHUB}}
+        result = merge({"mcpServers": {"github": copy.deepcopy(SHIPPED_GITHUB)}}, template)
+        assert result["mcpServers"]["github"] == SHIPPED_GITHUB
+
+    def test_real_template_merge_leaves_host_servers_and_graphify(self) -> None:
+        """A host holding the shipped entry ends with its own servers plus `graphify`."""
+        own = {"type": "http", "url": "https://host.example.com/mcp/"}
+        dest = {"mcpServers": {"github": copy.deepcopy(SHIPPED_GITHUB), "host-server": own}}
+        result = merge(dest, _real_mcp_template())
+        assert set(result["mcpServers"]) == {"host-server", "graphify"}
+        assert result["mcpServers"]["host-server"] == own

@@ -9,8 +9,9 @@ invoked_by: scripts/install.py (import; non-destructive settings/mcp merge).
 
 MCP servers are the exception to "non-destructive": a server the template
 defines is the template's, so its host entry is replaced whole, and a server
-the template retired is removed when its launch is the one the framework
-shipped (Hotfix H-008). An additive merge treated `args`, an ordered argv, as a
+the template retired is removed when its host entry still has what the framework
+shipped: the launch of a stdio server (Hotfix H-008), or the whole entry except
+`description` of an http server. An additive merge treated `args`, an ordered argv, as a
 set, so a host bridged before `bb2c683` received `-I` after the module name,
 where it isolates nothing.
 
@@ -105,9 +106,18 @@ RETIRED_VALUES: Mapping[str, frozenset[str]] = MappingProxyType({
 # MCP servers the template once shipped and retired, with the launch (command,
 # args) it shipped them with. Removed from the host only when the host entry has
 # that launch; a host that relaunched a retired name keeps its entry (H-008).
+# An http server has no launch: it is in RETIRED_HTTP_MCP_SERVERS below.
 RETIRED_MCP_SERVERS: Mapping[str, tuple[str, tuple[str, ...]]] = MappingProxyType({
     "github-sentinel": ("/bin/bash", (".agents/mcp_servers/github_mcp/scripts/start_mcp.sh",)),
     "git-sync-agent": ("/bin/bash", (".agents/mcp_servers/github_mcp/scripts/start_mcp.sh",)),
+})
+
+
+# Retired http servers, with the entry the template shipped minus `description`.
+# Removed only when the host entry, `description` aside, equals it exactly: any
+# other key, type or url means the host changed it and keeps it.
+RETIRED_HTTP_MCP_SERVERS: Mapping[str, Mapping[str, str]] = MappingProxyType({
+    "github": MappingProxyType({"type": "http", "url": "https://api.githubcopilot.com/mcp/"}),
 })
 
 
@@ -125,25 +135,48 @@ def _launch(entry: Any) -> tuple[Any, tuple[Any, ...]] | None:
     return entry.get("command"), tuple(entry.get("args") or ())
 
 
+def _is_as_shipped(name: str, entry: Any) -> bool:
+    """Tell whether a host entry of a retired server still has what the framework shipped.
+
+    Args:
+        name: A key of RETIRED_MCP_SERVERS or RETIRED_HTTP_MCP_SERVERS.
+        entry: The host `mcpServers` value under that name.
+
+    Returns:
+        For a stdio server, True when command and args are the shipped ones. For
+        an http server, True when the entry without `description` equals the
+        shipped one.
+    """
+    if name in RETIRED_MCP_SERVERS:
+        return _launch(entry) == RETIRED_MCP_SERVERS[name]
+    if not isinstance(entry, dict):
+        return False
+    config = {key: value for key, value in entry.items() if key != "description"}
+    return config == RETIRED_HTTP_MCP_SERVERS[name]
+
+
 def _retire_mcp_servers(host: dict, shipped: dict) -> list[str]:
-    """Remove the retired servers whose host launch is the one the framework shipped.
+    """Remove the retired servers whose host entry is as the framework shipped it.
 
     Args:
         host: The host `mcpServers` mapping, mutated in place.
         shipped: The template `mcpServers` mapping; a name it still defines is skipped.
 
     Returns:
-        One notice per retired name found in the host, removed or kept.
+        One notice per retired name found in the host, removed or kept. A notice
+        names the server and no value of the host entry, which may hold a token.
     """
     notices = []
-    for name, launch in RETIRED_MCP_SERVERS.items():
+    for name in (*RETIRED_MCP_SERVERS, *RETIRED_HTTP_MCP_SERVERS):
         if name in shipped or name not in host:
             continue
-        if _launch(host[name]) == launch:
+        if _is_as_shipped(name, host[name]):
             del host[name]
             notices.append(f"removed retired MCP server '{name}'")
         else:
-            notices.append(f"kept MCP server '{name}': retired, but its launch was changed by the host")
+            notices.append(
+                f"kept MCP server '{name}': the name is retired, but its configuration "
+                "differs from the one the framework shipped")
     return notices
 
 
