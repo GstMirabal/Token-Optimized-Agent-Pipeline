@@ -19,7 +19,7 @@ Each candidate ends in a recorded decision `forge`, `reuse` or `none`, with evid
 - **Domain Coupling Constraint**: If an introduced skill strictly serves the current project and not the entire global `.agents` capability matrix, it must permanently reside mapped directly inside the unified `skills/` directory, rejecting any sub-folder grouping or `/.local_skills/` unstandardized folders.
 
 ## 3. Third-party Immutability & Topology
-- **Nomenclature Mandate**: Any third-party tool, vendor library, or external fork imported into the skill library MUST be explicitly identifiable via the `-3rd` string suffix appended to its directory name (e.g., `django-expert-3rd`).
+- **Nomenclature Mandate**: Any third-party tool, vendor library, or external fork imported into the skill library MUST be explicitly identifiable via the `-3rd` string suffix appended to its directory name (e.g., `django-expert-3rd`). The only two exceptions are `skills/skill-creator` and `skills/graphify`, external skills that keep their name because commands, rules, configuration or tests cite it; each MUST be recorded in `config/external_skills.json`, and a new exception needs a human decision.
 - **Skill Documentation Veto**: Modifying, standardizing, or refactoring native README files or technical specifications of an imported external skill living in `skills/` is strictly prohibited. The upstream integrity of vendor technical instructions must remain completely virgin.
 
 ### External skill entry
