@@ -120,13 +120,15 @@ The deployment side of this step is in `workflows/deployment_workflow.md` (host 
 
 ## 5. Verify it worked
 
-In a new session, ask the agent to call the `get_me` tool. Expected: it returns your GitHub user (this exact call was not measured in Sprint 061; the measured reads are in M1 and M3). For `app` mode, ask for a read of a private repository where the App is not installed: expected a `404`, which shows the reach is limited (M1). For the registration, in your own terminal:
+In a new session, ask the agent to call the `get_me` tool. Expected: it returns your GitHub user (this exact call was not measured in Sprint 061; the measured reads are in M1 and M3). For `app` mode, ask for a read of a private repository where the App is not installed: expected a `404`, which shows the reach is limited (M1). For the registration, in your own terminal, from the project directory:
 
 ```bash
-claude mcp get github
+claude mcp list
 ```
 
-Expected: `Scope: Local config`, type `stdio`, command `~/.config/agents-github/github-mcp-server` (P-02 measurement).
+Expected: a line for `github` whose command is the `github-mcp-server` binary under `~/.config/agents-github/`.
+
+**Warning**: `claude mcp get github` prints the client secret (`GITHUB_OAUTH_CLIENT_SECRET`, mode `app`) in clear text. Do not run it where the agent can read the output, and never paste its output into the chat. If that happened: on the App page generate a new client secret and delete the exposed one, run `claude mcp remove github -s local`, then run the installer again (section 4.1, step 6).
 
 ## 6. If something goes wrong
 
@@ -135,6 +137,7 @@ Expected: `Scope: Local config`, type `stdio`, command `~/.config/agents-github/
 | Installer exits `2` printing the reach text | `--mode builtin` without `--accept-all-repositories` | Add the flag, or use `--mode app` |
 | Installer exits `2` and says mode `app` needs the client secret | No `GITHUB_OAUTH_CLIENT_SECRET` and no terminal | Run it from a terminal and answer the prompt |
 | Installer exits `2` without `--mode` | No default mode exists | Pass `--mode app` or `--mode builtin` |
+| Installer download fails with `SSL: CERTIFICATE_VERIFY_FAILED` | The Python that runs the installer cannot verify the server certificate. Observed only on macOS with the python.org Python | Never disable TLS verification. **macOS**: run `python3 -c "import sys; print(sys.base_prefix)"`. A path under `/Library/Frameworks/Python.framework/` means python.org: run `Install Certificates.command` in the `Python <version>` folder of that version under Applications. For a Python from another source, update the CA certificates through that source. **Linux** (not observed): install or update the distribution's `ca-certificates` package. **Windows** (not observed): Python uses the system certificate store; update it, or add the root certificate of a corporate proxy if it is missing. Then run the installer again |
 | The App appears with the name `<app-name>` | Placeholder left unreplaced in the link (R1) | Delete that App in GitHub settings and open the link again with a real name |
 | Login fails with `incorrect_client_credentials` | `app` mode registered without the client secret | Re-run the installer and give the secret at the prompt |
 | `git push` from the agent fails with `could not read Username` | Sandbox keychain (M2) | Run `git push origin <branch>` in your own terminal |
