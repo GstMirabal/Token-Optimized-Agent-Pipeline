@@ -12,7 +12,7 @@ Where the skill and this section differ, follow this section.
 
 ### Interpreter
 
-This block replaces the skill's Step 1 and its `Interpreter guard` for subcommands. Run it from the project root before any graphify command, the skill's fast path included.
+This block replaces the skill's Step 1 and its `Interpreter guard` for subcommands. Run it from the project root before any graphify command.
 
 | Mode | Interpreter (`PY`) |
 | :--- | :--- |
@@ -60,3 +60,33 @@ The console script is not used (`rules/graphify.md`). `-I` stops a `graphify/` f
 | `python3 -m graphify <cmd>` | `"$PY" -I -m graphify <cmd>` |
 | `python3 -m graphify.<module>` | `"$PY" -I -m graphify.<module>` |
 | `"command": "python3"` in the MCP configuration example | The absolute path of the interpreter above |
+| `$(cat graphify-out/.graphify_python)` | `"$PY" -I` |
+
+Keep the quotes around `"$PY"`. A project path with a space then stays one word.
+
+### Questions
+
+This section replaces the skill's `Fast path` and its `/graphify query` subcommand. Run no step of either one.
+
+Answer questions about the code with `scripts/graph_query.py`:
+
+| Mode | Command |
+| :--- | :--- |
+| Nucleus | `python3 scripts/graph_query.py <subcommand> ...` |
+| Host | `python3 .agents/scripts/graph_query.py <subcommand> ...` |
+
+In a host, the command reads the graph of the project.
+
+| Subcommand | Operands |
+| :--- | :--- |
+| `callers` | `<file> <symbol>` |
+| `callees` | `<file> <symbol>` |
+| `dependents` | `<file>` |
+| `impact` | `<file>` |
+| `path` | `<file> <from_symbol> <to_symbol>` |
+
+Natural-language queries are not used (`rules/graphify.md`, "Rules" list).
+
+For a corpus that is not code, read `graphify-out/GRAPH_REPORT.md`. Read `graphify-out/wiki/index.md` too, if it exists.
+
+When the skill offers to run `/graphify query` after a build, do not run it. Answer the question as this section says.
