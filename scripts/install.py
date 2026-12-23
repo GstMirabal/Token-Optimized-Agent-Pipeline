@@ -10,15 +10,15 @@ Usage:
         [--target claude|cursor|both]
 
 What it does:
-  1. Symlinks agents/*.md, commands/*.md and skills/*/ into the host's .claude/
-     tree, so Claude Code auto-discovers them (it never reads inside a submodule).
+  1. Symlinks agents/*.md, commands/*.md and each skills/*/ that holds a
+     SKILL.md into the host's .claude/ tree, so Claude Code auto-discovers them (it never reads inside a submodule).
      Falls back to copying when symlinks are unavailable (e.g. Windows without
      Developer Mode) — re-run after submodule updates to refresh copies.
      In a host, skills/graphify is not linked into .claude/skills
      (/agents:graphify reads it by path). Before linking, the Claude bridge
-     removes from .claude/skills the graphify link an earlier install wrote and
-     each broken link with the installer's own link text
-     (../../.agents/skills/<entry name>). A real directory named in
+     removes from .claude/skills each link with the installer's own link text
+     (../../.agents/skills/<entry name>) that names graphify, is broken or leads
+     to a directory without SKILL.md. The directory in the framework stays. A real directory named in
      RETIRED_SKILLS is named for the human to delete, never deleted.
   2. Non-destructively merges claude/settings.hooks.json into the host's
      .claude/settings.json, and claude/mcp.json into the host's .mcp.json.
@@ -134,7 +134,8 @@ def _is_retired_link(entry: Path) -> bool:
         entry: Symlink directly under the host's `.claude/skills`.
 
     Returns:
-        bool: True for such a link when it is broken or names UNLINKED_SKILL.
+        bool: True for such a link when it names UNLINKED_SKILL or its target
+            holds no SKILL.md (a broken link included).
 
     Raises:
         OSError: When the link cannot be read.
@@ -142,7 +143,7 @@ def _is_retired_link(entry: Path) -> bool:
     written = f"../../.agents/skills/{entry.name}"
     if os.readlink(entry).replace(os.sep, "/") != written:
         return False
-    return entry.name == UNLINKED_SKILL or not entry.exists()
+    return entry.name == UNLINKED_SKILL or not (entry / "SKILL.md").is_file()
 
 
 def _remove_retired_link(entry: Path) -> None:
@@ -1102,7 +1103,7 @@ def install_host_claude_bridge(profile_dir: Path | None) -> int:
                  HOST_DIR / ".claude" / "commands" / "agents" / f.name)
 
     for d in sorted((AGENTS_DIR / "skills").iterdir()):
-        if d.is_dir() and d.name != UNLINKED_SKILL:
+        if d.name != UNLINKED_SKILL and (d / "SKILL.md").is_file():
             link_one(f"../../.agents/skills/{d.name}", HOST_DIR / ".claude" / "skills" / d.name)
 
     merge_into(AGENTS_DIR / "claude" / "settings.hooks.json",

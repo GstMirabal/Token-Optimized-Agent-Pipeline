@@ -1,4 +1,4 @@
-"""Tests for install.py: transcript marker (Sprint 060 N-03, ADR-0027) and skill links (S-25).
+"""Tests for install.py: transcript marker (Sprint 060 N-03, ADR-0027) and skill links (S-25, S-40).
 
 Every case runs against a tmp_path root; the real home and checkout are never touched.
 """
@@ -141,6 +141,8 @@ def bridge(install, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     for name in ("agents", "commands", "claude", "skills/alpha", "skills/graphify",
                  "docs/standards/templates"):
         (framework / name).mkdir(parents=True)
+    for name in ("alpha", "graphify"):
+        (framework / "skills" / name / "SKILL.md").write_text("framework")
     for rel in ("claude/settings.hooks.json", "claude/mcp.json",
                 "docs/standards/templates/IDENTITY_TEMPLATE.json"):
         shutil.copy(REPO / rel, framework / rel)
@@ -275,3 +277,49 @@ def test_refused_install_removes_nothing(bridge, tmp_path: Path) -> None:
 def test_retired_names_are_not_current_skills(install) -> None:
     current = {p.name for p in (REPO / "skills").iterdir() if (p / "SKILL.md").is_file()}
     assert install.RETIRED_SKILLS & current == {install.UNLINKED_SKILL}
+
+
+def _leftover_skill(host: Path) -> Path:
+    """Create a removed skill's directory that holds only untracked dependencies."""
+    leftover = host / ".agents" / "skills" / "old-skill"
+    (leftover / "node_modules").mkdir(parents=True)
+    return leftover
+
+
+def test_directory_without_skill_md_is_not_linked(bridge, tmp_path: Path) -> None:
+    _leftover_skill(tmp_path)
+    assert bridge.install_host_claude_bridge(None) == 0
+    link = tmp_path / ".claude" / "skills" / "old-skill"
+    assert not link.is_symlink() and not link.exists()
+
+
+def test_installed_link_to_directory_without_skill_md_is_removed(
+        bridge, tmp_path: Path) -> None:
+    leftover = _leftover_skill(tmp_path)
+    link = _host_link(tmp_path, "old-skill", "../../.agents/skills/old-skill")
+    assert link.is_dir()
+    assert bridge.install_host_claude_bridge(None) == 0
+    assert not link.is_symlink() and not link.exists()
+    assert (leftover / "node_modules").is_dir()
+
+
+def test_own_link_named_like_a_leftover_stays(bridge, tmp_path: Path) -> None:
+    _leftover_skill(tmp_path)
+    (tmp_path / "own-skill").mkdir()
+    link = _host_link(tmp_path, "old-skill", "../../own-skill")
+    bridge.install_host_claude_bridge(None)
+    assert link.is_symlink()
+    assert str(link.readlink()) == "../../own-skill"
+
+
+def test_every_current_skill_except_graphify_stays_linked(bridge, tmp_path: Path) -> None:
+    framework_skills = tmp_path / ".agents" / "skills"
+    shutil.rmtree(framework_skills)
+    shutil.copytree(REPO / "skills", framework_skills, symlinks=True,
+                    ignore=shutil.ignore_patterns("node_modules", "__pycache__"))
+    expected = {p.name for p in (REPO / "skills").iterdir() if (p / "SKILL.md").is_file()}
+    expected.remove("graphify")
+    skills = tmp_path / ".claude" / "skills"
+    for _ in range(2):
+        assert bridge.install_host_claude_bridge(None) == 0
+        assert {p.name for p in skills.iterdir()} == expected
