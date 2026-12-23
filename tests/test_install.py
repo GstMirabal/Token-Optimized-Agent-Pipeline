@@ -1,4 +1,4 @@
-"""Tests for the transcript marker rendering of install.py (Sprint 060 N-03, ADR-0027).
+"""Tests for install.py: transcript marker (Sprint 060 N-03, ADR-0027) and skill links (S-25).
 
 Every case runs against a tmp_path root; the real home and checkout are never touched.
 """
@@ -132,3 +132,146 @@ def test_unrendered_marker_fails_closed(install, tmp_path: Path) -> None:
         install.merge_into(tmp_path / "claude" / "settings.hooks.json", dest, tmp_path)
     assert exc.value.code != 0
     assert dest.read_text() == before
+
+
+@pytest.fixture()
+def bridge(install, monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    """Arrange a tmp host with a framework checkout at `<host>/.agents`."""
+    framework = tmp_path / ".agents"
+    for name in ("agents", "commands", "claude", "skills/alpha", "skills/graphify",
+                 "docs/standards/templates"):
+        (framework / name).mkdir(parents=True)
+    for rel in ("claude/settings.hooks.json", "claude/mcp.json",
+                "docs/standards/templates/IDENTITY_TEMPLATE.json"):
+        shutil.copy(REPO / rel, framework / rel)
+    monkeypatch.setattr(install, "AGENTS_DIR", framework)
+    return install
+
+
+def _host_link(host: Path, name: str, text: str) -> Path:
+    link = host / ".claude" / "skills" / name
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(text)
+    return link
+
+
+def test_broken_framework_skill_link_is_removed(bridge, tmp_path: Path) -> None:
+    link = _host_link(tmp_path, "seo", "../../.agents/skills/seo")
+    assert bridge.install_host_claude_bridge(None) == 0
+    assert not link.is_symlink()
+    assert (tmp_path / ".claude" / "skills" / "alpha").is_symlink()
+
+
+@pytest.mark.parametrize(("name", "text"), [
+    ("mine", "../../elsewhere/mine"),
+    ("seo", "../../.agents/profiles/example-project/skills/seo"),
+    ("alias", "../../.agents/skills/seo"),
+    ("deep", "../../.agents/skills/deep/inner"),
+])
+def test_other_broken_links_stay(bridge, tmp_path: Path, name: str, text: str) -> None:
+    link = _host_link(tmp_path, name, text)
+    bridge.install_host_claude_bridge(None)
+    assert link.is_symlink()
+    assert str(link.readlink()) == text
+
+
+def test_working_links_and_own_directory_stay(bridge, tmp_path: Path) -> None:
+    (tmp_path / "profile" / "skills" / "vite").mkdir(parents=True)
+    profile = _host_link(tmp_path, "vite", "../../profile/skills/vite")
+    current = _host_link(tmp_path, "alpha", "../../.agents/skills/alpha")
+    own = tmp_path / ".claude" / "skills" / "my-skill"
+    own.mkdir()
+    bridge.install_host_claude_bridge(None)
+    assert profile.is_symlink() and profile.is_dir()
+    assert current.is_symlink() and current.is_dir()
+    assert own.is_dir()
+
+
+def test_graphify_is_not_linked_and_its_installed_link_is_removed(
+        bridge, tmp_path: Path) -> None:
+    link = _host_link(tmp_path, "graphify", "../../.agents/skills/graphify")
+    assert link.is_dir()
+    bridge.install_host_claude_bridge(None)
+    assert not link.is_symlink() and not link.exists()
+    assert (tmp_path / ".agents" / "skills" / "graphify").is_dir()
+
+
+@pytest.mark.parametrize("text", ["../../own-graphify", "../../own-graphify-missing"])
+def test_own_graphify_link_stays(bridge, tmp_path: Path, text: str) -> None:
+    (tmp_path / "own-graphify").mkdir()
+    link = _host_link(tmp_path, "graphify", text)
+    bridge.install_host_claude_bridge(None)
+    assert link.is_symlink()
+    assert str(link.readlink()) == text
+
+
+def test_retired_copies_are_named_and_not_deleted(bridge, tmp_path: Path, capsys) -> None:
+    skills = tmp_path / ".claude" / "skills"
+    for name in ("graphify", "seo", "my-skill"):
+        (skills / name).mkdir(parents=True)
+        (skills / name / "SKILL.md").write_text("host")
+    bridge.install_host_claude_bridge(None)
+    out = capsys.readouterr().out
+    for name in ("graphify", "seo"):
+        assert f"{skills / name} has the name" in out
+    assert f"{skills / 'my-skill'} has the name" not in out
+    assert all((skills / n / "SKILL.md").read_text() == "host"
+               for n in ("graphify", "seo", "my-skill"))
+
+
+def test_skill_cleanup_rerun_is_idempotent(bridge, tmp_path: Path, capsys) -> None:
+    _host_link(tmp_path, "graphify", "../../.agents/skills/graphify")
+    _host_link(tmp_path, "seo", "../../.agents/skills/seo")
+    bridge.install_host_claude_bridge(None)
+    skills = tmp_path / ".claude" / "skills"
+    first = sorted(p.name for p in skills.iterdir())
+    capsys.readouterr()
+    assert bridge.install_host_claude_bridge(None) == 0
+    assert sorted(p.name for p in skills.iterdir()) == first == ["alpha"]
+    assert "retired skill link" not in capsys.readouterr().out
+
+
+def test_unremovable_link_is_reported_and_install_completes(
+        bridge, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
+    stuck = _host_link(tmp_path, "seo", "../../.agents/skills/seo")
+    other = _host_link(tmp_path, "vite", "../../.agents/skills/vite")
+    real_unlink = Path.unlink
+
+    def unlink(path: Path, *args, **kwargs) -> None:
+        if path == stuck:
+            raise PermissionError("denied")
+        real_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "unlink", unlink)
+    assert bridge.install_host_claude_bridge(None) == 0
+    assert stuck.is_symlink()
+    assert not other.is_symlink()
+    assert f"Could not remove retired skill link {stuck}" in capsys.readouterr().err
+    assert (tmp_path / ".claude" / "skills" / "alpha").is_symlink()
+
+
+def test_skills_dir_leading_into_framework_is_not_cleaned(bridge, tmp_path: Path) -> None:
+    inner = tmp_path / ".agents" / "skills" / "seo"
+    inner.symlink_to("../../.agents/skills/seo")
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude" / "skills").symlink_to("../.agents/skills")
+    bridge.remove_retired_skills(tmp_path / ".claude" / "skills")
+    assert inner.is_symlink()
+
+
+def test_absent_skills_dir_is_a_noop(bridge, tmp_path: Path) -> None:
+    bridge.remove_retired_skills(tmp_path / ".claude" / "skills")
+    assert not (tmp_path / ".claude").exists()
+
+
+def test_refused_install_removes_nothing(bridge, tmp_path: Path) -> None:
+    link = _host_link(tmp_path, "seo", "../../.agents/skills/seo")
+    (tmp_path / ".claude" / "settings.json").write_text(
+        json.dumps({"sandbox": {"excludedCommands": ["host-tool"]}}))
+    assert bridge.install_host_claude_bridge(None) == bridge.EXCLUSION_REFUSED
+    assert link.is_symlink()
+
+
+def test_retired_names_are_not_current_skills(install) -> None:
+    current = {p.name for p in (REPO / "skills").iterdir() if (p / "SKILL.md").is_file()}
+    assert install.RETIRED_SKILLS & current == {install.UNLINKED_SKILL}

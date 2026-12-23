@@ -38,6 +38,10 @@ mkdir -p "$WORK/host/.claude/agents"
 echo "host content" > "$WORK/host/.claude/agents/principal_agent.md"
 echo '{"model": "opus"}' > "$WORK/host/.claude/settings.json"
 printf 'node_modules/\n*.pyc\n' > "$WORK/host/.gitignore"
+# Links an earlier install wrote: graphify (no longer linked) and a removed skill.
+mkdir -p "$WORK/host/.claude/skills"
+ln -s ../../.agents/skills/graphify "$WORK/host/.claude/skills/graphify"
+ln -s ../../.agents/skills/seo "$WORK/host/.claude/skills/seo"
 
 cd "$WORK/host"
 
@@ -48,7 +52,11 @@ bash .agents/scripts/install.sh --profile example-project > /dev/null
 [ -L .claude/agents/orchestrator.md ] || fail "agent symlink missing"
 [ -f .claude/agents/orchestrator.md ] || fail "agent symlink broken"
 [ -L .claude/commands/agents/start.md ] || fail "command symlink missing"
-[ -L .claude/skills/graphify ] || fail "skill symlink missing"
+[ -L .claude/skills/skill-creator ] || fail "skill symlink missing"
+[ -f .claude/skills/skill-creator/SKILL.md ] || fail "skill symlink broken"
+[ ! -e .claude/skills/graphify ] && [ ! -L .claude/skills/graphify ] \
+  || fail "graphify must not be linked"
+[ ! -L .claude/skills/seo ] || fail "retired skill link not removed"
 [ "$(cat .claude/agents/principal_agent.md)" = "host content" ] \
   || fail "host file was clobbered"
 

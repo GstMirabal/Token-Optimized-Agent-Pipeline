@@ -14,6 +14,12 @@ What it does:
      tree, so Claude Code auto-discovers them (it never reads inside a submodule).
      Falls back to copying when symlinks are unavailable (e.g. Windows without
      Developer Mode) — re-run after submodule updates to refresh copies.
+     In a host, skills/graphify is not linked into .claude/skills
+     (/agents:graphify reads it by path). Before linking, the Claude bridge
+     removes from .claude/skills the graphify link an earlier install wrote and
+     each broken link with the installer's own link text
+     (../../.agents/skills/<entry name>). A real directory named in
+     RETIRED_SKILLS is named for the human to delete, never deleted.
   2. Non-destructively merges claude/settings.hooks.json into the host's
      .claude/settings.json, and claude/mcp.json into the host's .mcp.json.
   3. Appends the constitution import (@.agents/agents.md) to the host CLAUDE.md.
@@ -66,6 +72,16 @@ EXCLUSION_REFUSED = 2
 RENDER_OWNED_RE = re.compile(r"^.+ -I .+/scripts/with_env\.py \S+$")
 TRANSCRIPT_MARKER = "{{PROJECT_TRANSCRIPT_DIR}}"
 TRANSCRIPT_PREFIX = "~/.claude/projects/"
+# Linked directly, this skill installs unpinned packages without the
+# prohibitions of commands/graphify.md (Sprint 062, S-25).
+UNLINKED_SKILL = "graphify"
+# Skill directory names this framework removed, renamed or no longer links.
+RETIRED_SKILLS: frozenset[str] = frozenset({
+    "accessibility", "autoskills-3rd", "frontend-design", "graphify",
+    "nodejs-backend-patterns", "nodejs-best-practices", "seo", "skills-samples-3rd",
+    "tailwind-css-patterns", "typescript-advanced-types", "vercel-composition-patterns",
+    "vercel-react-best-practices", "vite",
+})
 
 
 def _symlink_matches(dest: Path, target: str) -> bool:
@@ -106,6 +122,82 @@ def link_one(target: str, dest: Path) -> None:
         else:
             shutil.copy2(src, dest)
         print(f"✅ Copied (no symlink support) {dest}")
+
+
+def _is_retired_link(entry: Path) -> bool:
+    """Whether a host skill symlink is one the installer wrote and must remove.
+
+    Ownership is judged on the link text alone: only
+    `../../.agents/skills/<entry name>`, the text the installer writes, counts.
+
+    Args:
+        entry: Symlink directly under the host's `.claude/skills`.
+
+    Returns:
+        bool: True for such a link when it is broken or names UNLINKED_SKILL.
+
+    Raises:
+        OSError: When the link cannot be read.
+    """
+    written = f"../../.agents/skills/{entry.name}"
+    if os.readlink(entry).replace(os.sep, "/") != written:
+        return False
+    return entry.name == UNLINKED_SKILL or not entry.exists()
+
+
+def _remove_retired_link(entry: Path) -> None:
+    """Remove entry when it is a retired installer link; report a failure.
+
+    A failure is printed to stderr and does not stop the install or change its
+    exit code.
+
+    Args:
+        entry: Symlink directly under the host's `.claude/skills`.
+    """
+    try:
+        if not _is_retired_link(entry):
+            return
+        entry.unlink()
+    except OSError as exc:
+        print(f"⚠️  Could not remove retired skill link {entry}: {type(exc).__name__}: {exc}. "
+              "Delete it by hand.", file=sys.stderr)
+        return
+    print(f"🧹 Removed retired skill link {entry}")
+
+
+def _clean_skill_entry(entry: Path) -> None:
+    """Remove a retired link, or name a real directory with a retired name.
+
+    Args:
+        entry: Direct child of the host's `.claude/skills`.
+    """
+    if entry.is_symlink():
+        _remove_retired_link(entry)
+        return
+    if entry.is_dir() and entry.name in RETIRED_SKILLS:
+        print(f"⚠️  {entry} has the name of a skill this framework no longer installs. "
+              "Delete it if it is a copy made by this installer; keep it if it is your "
+              "own. Nothing was deleted.")
+
+
+def remove_retired_skills(skills_dir: Path) -> None:
+    """Clean the host's `.claude/skills` of skills the installer no longer links.
+
+    Symlinks are removed per `_is_retired_link`. A real directory named in
+    RETIRED_SKILLS may be a copy (platform without symlinks) or the host's own,
+    so it is only named. Nothing is done when skills_dir is absent or resolves
+    into the framework checkout, where nothing may be deleted.
+
+    Args:
+        skills_dir: The host's `.claude/skills` path.
+    """
+    if not skills_dir.is_dir():
+        return
+    real = skills_dir.resolve()
+    if any(path.samefile(AGENTS_DIR) for path in (real, *real.parents)):
+        return
+    for entry in sorted(skills_dir.iterdir()):
+        _clean_skill_entry(entry)
 
 
 def install_command(target: str, nucleus: bool) -> str:
@@ -1000,6 +1092,7 @@ def install_host_claude_bridge(profile_dir: Path | None) -> int:
         report_surviving_exclusions(found)
         return EXCLUSION_REFUSED
     print(f"🌉 Installing Claude Code bridge for .agents into {HOST_DIR} ...")
+    remove_retired_skills(HOST_DIR / ".claude" / "skills")
 
     for f in sorted((AGENTS_DIR / "agents").glob("*.md")):
         link_one(f"../../.agents/agents/{f.name}", HOST_DIR / ".claude" / "agents" / f.name)
@@ -1009,7 +1102,7 @@ def install_host_claude_bridge(profile_dir: Path | None) -> int:
                  HOST_DIR / ".claude" / "commands" / "agents" / f.name)
 
     for d in sorted((AGENTS_DIR / "skills").iterdir()):
-        if d.is_dir():
+        if d.is_dir() and d.name != UNLINKED_SKILL:
             link_one(f"../../.agents/skills/{d.name}", HOST_DIR / ".claude" / "skills" / d.name)
 
     merge_into(AGENTS_DIR / "claude" / "settings.hooks.json",

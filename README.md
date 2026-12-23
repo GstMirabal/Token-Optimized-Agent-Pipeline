@@ -104,7 +104,7 @@ The Token-Optimized Agent Pipeline is an AI agent governance framework designed 
    ```bash
    .agents/scripts/install.py --target both   # or: claude | cursor
    ```
-   Legacy entry point `scripts/install.sh` remains as a deprecation shim that forwards to `install.py`. For Claude Code this symlinks `.agents/agents/*.md` → `.claude/agents/`, `.agents/commands/*.md` → `.claude/commands/agents/` (exposed as `/agents:*`), `.agents/skills/*/` → `.claude/skills/`, merges hooks + MCP into `.claude/settings.json` / `.mcp.json`, and adds the `@.agents/agents.md` import to `CLAUDE.md`. For Cursor it materializes `.cursor/commands/`, `.cursor/rules/*.mdc`, and `.cursor/mcp.json` from the same sources. It never overwrites non-symlinked host content.
+   Legacy entry point `scripts/install.sh` remains as a deprecation shim that forwards to `install.py`. For Claude Code this symlinks `.agents/agents/*.md` → `.claude/agents/`, `.agents/commands/*.md` → `.claude/commands/agents/` (exposed as `/agents:*`), `.agents/skills/*/` → `.claude/skills/` (except `skills/graphify`, which `/agents:graphify` reads by its path), merges hooks + MCP into `.claude/settings.json` / `.mcp.json`, and adds the `@.agents/agents.md` import to `CLAUDE.md`. For Cursor it materializes `.cursor/commands/`, `.cursor/rules/*.mdc`, and `.cursor/mcp.json` from the same sources. It never overwrites non-symlinked host content.
 
    **Project profiles (opt-in)**: project-family packs (extra rules, specialist agents, domain skills) live under `profiles/` and are only linked when explicitly requested:
    ```bash
