@@ -58,7 +58,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` Audit round 16 opened `RV-62-54` to `RV-62-61`; fixed in the plan: S-25 stops installing `skills/graphify` as a separate skill, S-34 edits the rule and not the ADR. Round 17 closed the eight and opened two S3; the human approved on 2026-12-23.
     - `[x]` S-29 (`8649d0d3`), S-30 (`2f95b481`), S-31 (`2595be75`), S-34 (`0ce46e6a`), S-32 (`78e7546f`) and S-33 (`ca725e28`) landed. `check_fix_reproduces.py` exits 0 on S-32. Every step of `make verify` exits 0 with them (2573 tests passed, steps and test files run in concurrent parts). The session is suspended after S-33, as planned; next S-22.
     - `[x]` S-22 (`adf1e3ed`), S-23 (`ccabf640`), S-24 (`702e8a4a`) and S-25 (`9a3fc304`) landed on 2026-12-23 (session 147); blocks P and S are complete. Each done-criterion was run by the main session. Every step of `make verify` exits 0 with them (2632 tests passed, steps and test files run in concurrent parts). S-24 also corrects one stale sentence in `NOTICE.md` and one in `README.md`. The session is suspended after S-25, as planned. The human decided on 2026-12-23 that KI-062-12 to KI-062-19 come before block G: next, a re-plan that gives them units, its audit and the human approval; then G-01.
-    - `[x]` Session 148 (2026-12-23) wrote the re-plan of KI-062-12 to KI-062-19: units S-35 to S-40, 71 units. KI-062-12 to KI-062-15 were reproduced in throwaway repositories. Next: its audit and the human approval.
+    - `[x]` Session 148 (2026-12-23) wrote the re-plan of KI-062-12 to KI-062-19: units S-35 to S-40. KI-062-12 to KI-062-15 were reproduced in throwaway repositories. Audit round 18 opened `RV-62-65` to `RV-62-74`; fixed in the plan, with a new unit S-41 for the host graph; 72 units. Next: round 19 and the human approval.
 - [ ] **Phase 7, Quality Gate** (pending)
 - [ ] **Phase 8** (pending)
 
@@ -73,7 +73,7 @@ Unit text lives in the plan's `## Work` tables. Unit status lives in `task_scope
 | Order | Block | Scope | Unit ids |
 | :--- | :--- | :--- | :--- |
 | 1 | P | Precondition | P-01, P-02 |
-| 2 | S | External skills | S-01 to S-40 |
+| 2 | S | External skills | S-01 to S-41 |
 | 3 | G | Signed release, broker and GitHub access | G-01 to G-24, without G-10, G-13, G-20 and G-22 (re-plan of 2026-12-22) |
 | 4 | C | Texts and checks | C-01 to C-09 |
 
@@ -87,8 +87,8 @@ Unit text lives in the plan's `## Work` tables. Unit status lives in `task_scope
 | S-28 to S-34 run before S-22. | S-22 |
 | S-29 runs before S-31 and S-34. | S-31, S-34 |
 | S-30 runs before S-25. | S-25 |
-| S-35 runs before S-36; S-39 runs before S-40 and C-01. | S-36, S-40, C-01 |
-| S-35 to S-40 run before G-01. | G-01 |
+| S-35 runs before S-36; S-41 runs before S-38; S-39 runs before S-40 and C-01. | S-36, S-38, S-40, C-01 |
+| S-35 to S-41 run before G-01. | G-01 |
 | G-06 runs before G-08. | G-06 |
 | G-07 runs before the code units G-08 to G-11. | G-07 |
 | G-23 runs before G-16. | G-23 |

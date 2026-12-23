@@ -1,6 +1,6 @@
 # Task Scope — Sprint 062 (core-pipeline)
 
-Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-40, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 71 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `9dae2c3c` with the re-plan of session 148 (S-35 to S-40), base `a3afca1b`.
+Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-41, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 72 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `645cbd6b` (re-plan of session 148) with the fixes of audit round 18, base `a3afca1b`.
 Staffing authority: `agent_assignment.md` (Phase 4.1). `skill_assignment.md` (Phase 4.2) was read: it assigns no skill that adds a Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`. Enforced by `scripts/check_task_scope.py`.
 Mode: `claude-code`, `delegation_mode: native`. Sprint id 62 is at or above `MODEL_FROM_SPRINT` (28) and `COST_FROM_SPRINT` (60), so Model, Effort, `Est. cost` and `Suspend after` are all required.
@@ -29,7 +29,7 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 | P-02, S-01, S-11, G-06, G-07 | `create/doc` (no risk split) | 115354 |
 | S-22, G-04 | `risk medium` | 10101 |
 | G-09 | `risk high` | 54797 |
-| S-03, S-07, S-25, S-27, S-32, S-35, S-36, S-39, G-02, G-05, G-21, G-23, C-05, C-06 | `modify/script/medium` | 10101 |
+| S-03, S-07, S-25, S-27, S-32, S-35, S-36, S-39, S-41, G-02, G-05, G-21, G-23, C-05, C-06 | `modify/script/medium` | 10101 |
 | S-26, S-37, S-40, G-03, C-02, C-03, C-04, C-08 | `modify/script/low` | 4717 |
 | G-11 | `modify/script/high` | 66204 |
 | S-23, G-08 | `create/script/medium` | 33574 |
@@ -44,13 +44,13 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 | S-09 | 52236 | S-26, S-03 to S-07, S-27 and S-09; S-11 opens the next segment |
 | S-33 | 200653 | S-11 to S-33 in row order, with S-34 before S-32; S-22 to S-25 would reach 257227 |
 | S-25 | 56574 | S-22 to S-25 |
-| S-40 | 42535 | End of blocks P and S (plan `## Cost`): S-35 to S-40 |
+| S-40 | 52636 | End of blocks P and S (plan `## Cost`): S-35 to S-41, with S-41 before S-38 |
 | G-05 | 38773 | G-01 to G-05; G-06 plus G-07 would reach 269481 |
 | G-07 | 230708 | G-06, G-07; G-08 would reach 264282 |
 | G-21 | 206050 | End of block G (plan `## Cost`): G-08 to G-21 in row order |
 | C-09 | 47464 | Block C; last unit, Phase 7 follows in fresh dispatches |
 
-Total estimate: 1114927 `fresh` tokens over the 71 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
+Total estimate: 1125028 `fresh` tokens over the 72 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
 
 ## Work
 
@@ -101,11 +101,12 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | S-23 | `scripts/check_external_skills.py` | create — exit 2 on a directory neither recorded nor listed as own, a missing record, a missing directory or a hash difference; `Makefile` call; test `tests/test_check_external_skills.py` | medium | `implementer_agent` | sonnet | medium | 33574 | | ✅ `ccabf640` |
 | S-24 | `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` | modify — close each open row with the S-11 result | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `702e8a4a` |
 | S-25 | `scripts/install.py` | modify — remove from the host the broken `.claude/skills` links into `.agents/skills`; stop linking `skills/graphify` and remove its existing link; where copies are installed, name those in `RETIRED_SKILLS` (with `graphify`) and delete none; tests `tests/test_install.py`, `tests/test_installer.sh` | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ✅ `9a3fc304` |
-| S-35 | `hooks/on_commit.py` | modify — exit 2 when `git show` or `git diff` fails, except a deleted path and a gitlink; scan files that are not UTF-8; an unexpected exception in `main()` exits 2; `fix(` with tests in `tests/test_on_commit.py` (KI-062-12, KI-062-13) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| S-36 | `hooks/on_commit.py` | modify — recognise `git commit` and `git push` behind global options; for the commit, `-C`, `--git-dir` and `--work-tree` stay out and the docstring declares it; `fix(` with test in `tests/test_on_commit.py` (KI-062-15) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-35 | `hooks/on_commit.py` | modify — exit 2 when `git show` or `git diff` fails, except a deleted path, a gitlink and an unmerged path; that `git diff` ignores colour, external diff and textconv settings; scan files that are not UTF-8; an unexpected exception in `main()` exits 2, a failed state mirror does not; `fix(` with tests in `tests/test_on_commit.py` (KI-062-12, KI-062-13) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-36 | `hooks/on_commit.py` | modify — recognise `git commit` and `git push` behind global options, quoted values included; refuse every refspec whose destination is `main` or `master`; for the commit, `-C`, `--git-dir` and `--work-tree` stay out and the docstring declares it; `fix(` with test in `tests/test_on_commit.py` (KI-062-15) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-37 | `hooks/telemetry.py` | modify — `log_error` creates its file inside the `try`, which catches every `Exception`; `fix(` with test `tests/test_telemetry.py` (KI-062-14) | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| S-38 | `commands/graphify.md` | modify — quoted interpreter in the `Invocation form` table; section `Questions` sends code questions to `scripts/graph_query.py`, no natural-language query (KI-062-16, KI-062-17) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| S-39 | `scripts/session_start.py` | modify — in a host, `_bridge_triage` runs the installer when the bridge lock is stale, for both targets; `fix(` with test in `tests/test_session_start.py` (KI-062-18) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-41 | `scripts/graph_query.py` | modify — without `--root`, a host reads the graph of its project and not the one of `.agents`; the nucleus does not change; `fix(` with test in `tests/test_graph_query.py` (RV-62-68) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-38 | `commands/graphify.md` | modify — quoted interpreter in the `Invocation form` table; section `Questions` sends code questions to `scripts/graph_query.py` (after S-41), no natural-language query; other corpora go to `GRAPH_REPORT.md` (KI-062-16, KI-062-17) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| S-39 | `scripts/session_start.py` | modify — in a host, `_bridge_triage` runs the installer when the bridge lock is stale, for both targets; a failed install over an intact mirror is an advisory and the boot exits 0; `fix(` with test in `tests/test_session_start.py` (KI-062-18) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-40 | `scripts/install.py` | modify — link only directories that hold `SKILL.md` and remove the installer link of one that does not; `fix(` with test in `tests/test_install.py` (KI-062-19) | low | `implementer_agent` | sonnet | medium | 4717 | yes | ⏳ |
 
 ### Block G — Signed release, broker and GitHub access
@@ -158,7 +159,7 @@ One structural subject per unit. Units that share a subject never run together.
 | S-02 before S-26; S-26 before S-03 and S-25; S-02 before S-03; S-04, S-05, S-06, S-09, S-27 before S-08; S-27 before S-12 to S-21 | The commit hook refuses the deletion of a whole skill until S-27 (KI-062-05); retired value must leave the template first; no live rule names a deleted path |
 | S-11 before S-08, S-10, S-12 to S-22 and S-28 (group K-1 starts after S-11 and after the human confirms its table, `ADR-0039` section 2.2) | Plan S-11; `agent_assignment.md` dispatch groups |
 | S-08, S-12 to S-21, S-28 in series; S-28 to S-34 before S-22; S-29 before S-31 and S-34; S-30 before S-25; S-22 before S-23; S-21 before S-24 and S-25 | Shared `skills/manifest_skills.json`, `NOTICE.md`; plan S-24, S-25 |
-| S-35 before S-36; S-39 before S-40 and C-01; S-35 to S-40 before G-01 | Shared file; plan S-39, S-40, C-01; human decision of 2026-12-23 |
+| S-35 before S-36; S-41 before S-38; S-39 before S-40 and C-01; S-35 to S-41 before G-01 | Shared file; plan S-38, S-39, S-40, C-01; human decision of 2026-12-23 |
 | G-02 before G-03; G-04 before G-05 | Shared file; retired server must leave the template first |
 | G-06 before G-08; G-07 before G-08 to G-11 | Plan G-06, G-07 |
 | G-11 before G-12 | Plan G-11 |
@@ -172,7 +173,9 @@ One structural subject per unit. Units that share a subject never run together.
 | `Makefile` | S-23 | `RA-16` |
 | `tests/test_install.py`, `tests/test_installer.sh` | S-25 | Plan row S-25 |
 | `tests/test_on_commit.py` | S-32, S-35, S-36 | Plan rows S-32, S-35, S-36 |
+| `hooks/on_commit_msg.py` (docstring) | S-35 | Plan row S-35 |
 | `tests/test_telemetry.py` (new) | S-37 | Plan row S-37 |
+| `tests/test_graph_query.py` | S-41 | Plan row S-41 |
 | `tests/test_session_start.py` | S-39 | Plan row S-39 |
 | `tests/test_install.py` | S-40 | Plan row S-40 |
 | `tests/test_merge_json.py` `test_retired_values_are_exactly_the_reviewed_four_lists` | S-03 | The test pins the list of paths; the unit changes it in its commit |
@@ -199,6 +202,9 @@ One structural subject per unit. Units that share a subject never run together.
 | `scripts/check_gate_log.py` | `scripts/audit_cursor_era.py`, `scripts/check_plan_closure.py`, `scripts/check_role_artifact.py`, `scripts/model_ledger.py` | `tests/test_check_gate_log.py`, `config/template_gates.json` |
 | `scripts/check_role_artifact.py` | `scripts/audit_cursor_era.py` | `tests/test_check_role_artifact.py` |
 | `scripts/unit_cost.py` | `tests/test_unit_cost.py` | none |
+| `hooks/on_commit.py` | `hooks/on_commit_msg.py`, `scripts/upstream_outbox.py`, `tests/test_code_craft_gates.py`, `tests/test_on_commit.py` | not searched |
+| `hooks/telemetry.py` | `hooks/on_commit.py`, `hooks/on_commit_msg.py`, `hooks/on_init.py` | not searched |
+| `scripts/graph_query.py` | `scripts/graph_mcp.py`, `tests/test_graph_query.py` | `scripts/install_broker.py`, `tests/test_install_broker.py` |
 | `scripts/check_forge_ladder.py` | `[]` | `tests/test_check_forge_ladder.py`, `config/template_gates.json` |
 | `workflows/pipeline_workflow.md`, `workflows/start_workflow.md` | `[]` | `tests/test_cursor_phase1.py`, `tests/test_gate_row_wording.py` |
 
@@ -718,3 +724,31 @@ Measured on 2026-12-23 in throwaway repositories, against HEAD `9dae2c3c`:
 KI-062-16, KI-062-17 and KI-062-18 were read, not executed. Three points differ from the proposal shown in chat, and the approval request names them: S-35 also turns an unexpected exception of `main()` into exit 2; S-36 also covers `git push`; S-38 uses no natural-language query, because `rules/graphify.md` already prohibits it. S-39 covers `cursor` too: `commands_stale` reads `commands/` under the host root, which a host does not have, so it returns `False` there.
 
 **Human decision**: 2026-12-23; re-plan
+
+## Round 18 — audit of the re-plan of session 148 (clause a)
+
+Diff audited by a fresh `rule_validator`: `git show 645cbd6b -- docs/sprints/062-core-pipeline`.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+The counts, sums and dispatch count were measured again and hold.
+
+| Id | Severity | File:line | Proof | Finding | Fix applied |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-65 | S1 | Plan row S-35 | In a merge conflict `git show :f` exits 128 with `is in the index, but not at stage 0` | `git add f && git commit` that resolves a merge would be blocked, because `PreToolUse` reads the index before the `git add` | S-35 admits an unmerged path, with a test |
+| RV-62-66 | S1 | Plan row S-35 | `newly_added_dependencies` returns `set()` with `color.ui=always` and with `GIT_EXTERNAL_DIFF=true`; `git diff` exits 0 | The gate still passed in silence under user git settings | S-35 passes `--no-color --no-ext-diff --no-textconv`, with a test |
+| RV-62-67 | S1 | `hooks/on_commit.py` `is_blocked_push` | `False` for `HEAD:main`, `<branch>:main`, `refs/heads/main`, `+main` and `-o x origin main` | The RA-12 push guard passes ordinary refspecs; the defect predates the re-plan | S-36 refuses them and declares the push that names no destination |
+| RV-62-68 | S1 | Plan row S-38 | In a host, `python3 .agents/scripts/graph_query.py dependents ...` exits 2 with `graph missing` when only the project has a graph | The route S-38 names reads the graph of `.agents` | New unit S-41, before S-38 |
+| RV-62-69 | S2 | Plan row S-39 | `install.py --target claude` exits 2 on a host with an `excludedCommands` entry | S-39 would stop every boot of that host after a pin change | A failed install over an intact mirror is an advisory |
+| RV-62-70 | S2 | Plan row S-39 | `run_boot` runs `_bridge_triage` in the process that moved the pin | The boot that moves a host to `v4.45.0` runs the old triage | Row `CHANGELOG.md` of `## Documentary impact`: the host runs the installer once |
+| RV-62-71 | S2 | `## Dependent files` | `graph_query.py dependents` prints importers for both hook files | Two subjects with dependents were not listed | Rows added |
+| RV-62-72 | S3 | Plan row S-36 | `git -c user.name="A B" commit` is valid | Quoted values were not named | S-36 names them |
+| RV-62-73 | S3 | Plan row S-35 | `mirror_active_state` is guarded by `except ImportError` only | A failed mirror would block; a docstring would be stale | S-35 covers both |
+| RV-62-74 | S3 | Plan row S-38 | `graph_query.py` answers only code symbols | No route for a corpus that is not code | S-38 names `GRAPH_REPORT.md` and the wiki |
+
+**Not measured**: the test suite; S-39 under a real host sandbox; false positives of the non-UTF-8 scan in hosts; S-40 on a host with a leftover directory; platforms without symlinks.
+
+**Round result**: opened RV-62-65 S1, RV-62-66 S1, RV-62-67 S1, RV-62-68 S1, RV-62-69 S2, RV-62-70 S2, RV-62-71 S2, RV-62-72 S3, RV-62-73 S3, RV-62-74 S3; highest S1; next round 19
