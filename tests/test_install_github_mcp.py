@@ -12,7 +12,9 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 import platform
+import stat
 import subprocess
 import sys
 import tarfile
@@ -249,6 +251,37 @@ def test_unexpected_exception_exits_2(world: Env) -> None:
         install_dir=world.install_dir,
     )
     assert code == 2 and world.runs == []
+
+
+def test_reinstall_replaces_binary_with_new_inode(world: Env) -> None:
+    """Reinstalling leaves a new inode holding the new content with mode 0755."""
+    world.install_dir.mkdir()
+    target = world.install_dir / mod.extract_binary(world.asset, world.name)[0]
+    target.write_bytes(b"previous binary")
+    with target.open("rb") as old_handle:  # keeps the old inode number from being reused
+        mod.install_binary(world.asset, world.name, world.install_dir)
+        assert target.stat().st_ino != os.fstat(old_handle.fileno()).st_ino
+    assert target.read_bytes() == BINARY
+    assert stat.S_IMODE(target.stat().st_mode) == 0o755
+    assert list(world.install_dir.iterdir()) == [target]
+
+
+def test_failed_replace_keeps_previous_binary(
+    world: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failing replace propagates, keeps the old binary and leaves no temporary file."""
+    world.install_dir.mkdir()
+    target = world.install_dir / mod.extract_binary(world.asset, world.name)[0]
+    target.write_bytes(b"previous binary")
+
+    def failing_replace(source: str, destination: str) -> None:
+        raise OSError("replace refused")
+
+    monkeypatch.setattr(mod.os, "replace", failing_replace)
+    with pytest.raises(OSError, match="replace refused"):
+        mod.install_binary(world.asset, world.name, world.install_dir)
+    assert target.read_bytes() == b"previous binary"
+    assert list(world.install_dir.iterdir()) == [target]
 
 
 def test_unsupported_platform_raises() -> None:
