@@ -1,6 +1,7 @@
 """GitHub App broker: a stdio MCP server that executes a closed list of GitHub operations.
 
-Implements ADR-0025 D4 (`docs/decisions/ADR-0025-github-app-broker.md`) as designed in
+Implements ADR-0025 D4 (`docs/decisions/ADR-0025-github-app-broker.md`), with the
+operation list and the `merge_pr` workflow refusal of ADR-0040, as designed in
 `docs/architecture/GITHUB_BROKER_BLUEPRINT.md`. The server reads one JSON-RPC message
 per line on stdin and writes one per line on stdout; logs go to stderr only. It signs an
 App JWT with `openssl`, exchanges it for a one-hour installation token and keeps that
@@ -9,7 +10,7 @@ variable. The token is never written to a file, passed in argv, or put in a
 tool result. It holds no listening socket.
 
 Operations (anything else is an error): `push_branch`, `open_pr`, `merge_pr`,
-`push_tag`, `create_release`, `pr_status`, `dependabot_alert`.
+`pr_status`, `dependabot_alert`.
 
 Configuration is read from `$AGENTS_BROKER_HOME` (default `~/.config/agents-broker`):
 
@@ -17,7 +18,6 @@ Configuration is read from `$AGENTS_BROKER_HOME` (default `~/.config/agents-brok
 | :--- | :--- |
 | `config.json` | `app_id`, `installation_id`, `repository` (`owner/name`), `required_checks` (list of the check-run names `merge_pr` requires in `success`), `root_commits` (non-empty list of 40-hex root commit SHAs of the repository; required by `push_branch` only, which refuses a tip with a root outside it) |
 | `keys/app_private_key.pem` | App private key (human-generated; this script only passes its path to `openssl`) |
-| `keys/tag_signing` | Dedicated ed25519 SSH key used to sign tags |
 
 invoked_by: docs/guides/GITHUB_BROKER_SETUP_GUIDE.md
 
@@ -51,13 +51,11 @@ API_ROOT = "https://api.github.com"
 GIT_REMOTE_TEMPLATE = "https://github.com/{repository}.git"
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_NAME = "agents-broker"
-SIGNER_PRINCIPAL = "agents-broker"
 HTTP_TIMEOUT_SECONDS = 30
 TOKEN_REFRESH_MARGIN_SECONDS = 300
 
 PUSH_BRANCH_RE = re.compile(r"^(ai-sprint|hotfix|deploy-notes)/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
 MERGE_HEAD_RE = re.compile(r"^(ai-sprint|hotfix)/[A-Za-z0-9._/-]+$")
-TAG_RE = re.compile(r"^v\d+\.\d+\.\d+$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 MERGE_METHODS = ("merge", "squash", "rebase")
 ORIGIN_RE = re.compile(
@@ -67,7 +65,7 @@ ORIGIN_RE = re.compile(
 
 
 class BrokerRefusal(Exception):
-    """An operation was refused by a D4 rule or by a missing precondition."""
+    """An operation was refused by a D4 or D11 rule or by a missing precondition."""
 
 
 def _schema(properties: dict[str, dict[str, str]], required: list[str]) -> dict[str, Any]:
@@ -90,7 +88,6 @@ def _schema(properties: dict[str, dict[str, str]], required: list[str]) -> dict[
 
 STR = {"type": "string"}
 INT = {"type": "integer"}
-BOOL = {"type": "boolean"}
 
 TOOLS: dict[str, tuple[str, dict[str, Any]]] = {
     "push_branch": (
@@ -102,16 +99,11 @@ TOOLS: dict[str, tuple[str, dict[str, Any]]] = {
         _schema({"head": STR, "base": STR, "title": STR, "body": STR}, ["head", "base", "title"]),
     ),
     "merge_pr": (
-        "Merge a pull request whose head is ai-sprint/* or hotfix/*, base main, required checks green.",
+        (
+            "Merge a pull request whose head is ai-sprint/* or hotfix/*, base main, required "
+            "checks green, and .github/workflows equal to the tip of main."
+        ),
         _schema({"number": INT, "merge_method": STR}, ["number"]),
-    ),
-    "push_tag": (
-        "Create an SSH-signed vX.Y.Z tag on a commit of main and push it.",
-        _schema({"tag": STR, "commit": STR}, ["tag", "commit"]),
-    ),
-    "create_release": (
-        "Publish a GitHub Release for an existing tag.",
-        _schema({"tag": STR, "name": STR, "body": STR, "prerelease": BOOL}, ["tag"]),
     ),
     "pr_status": (
         "Read the state and check-run conclusions of a pull request.",
@@ -604,8 +596,93 @@ class Broker:
         conclusions = {run.get("name"): run.get("conclusion") for run in runs}
         return [name for name in required if conclusions.get(name) != "success"]
 
+    def _subtree_sha(self, sha: str, name: str) -> str:
+        """Read the SHA of the directory `name` in one level of a Git tree.
+
+        Args:
+            sha: A validated 40-hex tree or commit SHA.
+            name: The entry to find.
+
+        Returns:
+            str: The 40-hex tree SHA of the entry.
+
+        Raises:
+            BrokerRefusal: The request fails, the reply is malformed or truncated, or it
+                does not hold exactly one `name` entry that is a tree with a 40-hex SHA.
+        """
+        reply = self.api("GET", f"/git/trees/{sha}")
+        if not isinstance(reply, dict) or reply.get("truncated") is not False:
+            raise BrokerRefusal(f"tree {sha} is truncated or malformed")
+        entries = reply.get("tree")
+        if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+            raise BrokerRefusal(f"tree {sha} is malformed")
+        found = [e for e in entries if e.get("path") == name]
+        if len(found) != 1 or found[0].get("type") != "tree":
+            raise BrokerRefusal(f"tree {sha} has no single `{name}` directory")
+        child = found[0].get("sha")
+        if not isinstance(child, str) or not SHA_RE.fullmatch(child):
+            raise BrokerRefusal(f"tree {sha} gives no valid SHA for `{name}`")
+        return child
+
+    def _workflows_sha(self, commit: str) -> str:
+        """Read the tree SHA of `.github/workflows` at a commit.
+
+        Args:
+            commit: A validated 40-hex commit SHA.
+
+        Returns:
+            str: The tree SHA.
+
+        Raises:
+            BrokerRefusal: Either level of the walk cannot be read.
+        """
+        return self._subtree_sha(self._subtree_sha(commit, ".github"), "workflows")
+
+    def _main_tip(self) -> str:
+        """Read the commit at the tip of `main`.
+
+        Returns:
+            str: The 40-hex commit SHA.
+
+        Raises:
+            BrokerRefusal: The request fails or the reply holds no 40-hex `object.sha`.
+        """
+        reply = self.api("GET", "/git/ref/heads/main")
+        target = reply.get("object") if isinstance(reply, dict) else None
+        sha = target.get("sha") if isinstance(target, dict) else None
+        if not isinstance(sha, str) or not SHA_RE.fullmatch(sha):
+            raise BrokerRefusal("the ref of main gives no valid commit SHA")
+        return sha
+
+    def _assert_workflows_unchanged(self, head_sha: str) -> None:
+        """Refuse unless `.github/workflows` is the same at `head_sha` and at `main` (D11).
+
+        Args:
+            head_sha: The validated pull request head commit.
+
+        Raises:
+            BrokerRefusal: The two trees differ, or either one cannot be read.
+        """
+        try:
+            head_tree = self._workflows_sha(head_sha)
+            main_tree = self._workflows_sha(self._main_tip())
+        except BrokerRefusal as refusal:
+            raise BrokerRefusal(
+                f"merge_pr refused: cannot read the tree of `.github/workflows`: {refusal}"
+            ) from refusal
+        if head_tree != main_tree:
+            raise BrokerRefusal(
+                "merge_pr refused: the pull request changes `.github/workflows`: the human merges it "
+                "on the GitHub web page, or the branch is behind a workflow change on main and must "
+                "be updated first"
+            )
+
     def merge_pr(self, number: int, merge_method: str = "merge") -> dict[str, Any]:
-        """Merge a pull request when head, base and required checks satisfy D4.
+        """Merge a pull request when it satisfies D4 and the workflow refusal D11.
+
+        D4 covers head, base and required checks. D11 of Sprint 062 (ADR-0040) refuses a
+        head whose `.github/workflows` differs from that of `main`. The head SHA is read
+        once and sent with the merge, so GitHub rejects a head that moved afterwards.
 
         Args:
             number: Pull request number.
@@ -615,7 +692,9 @@ class Broker:
             dict[str, Any]: Whether it merged and the merge commit SHA.
 
         Raises:
-            BrokerRefusal: Head, base or a required check does not satisfy D4.
+            BrokerRefusal: Head, base or a required check does not satisfy D4, the head
+                SHA is malformed, or `.github/workflows` differs from `main` or cannot
+                be read (D11).
         """
         if merge_method not in MERGE_METHODS:
             raise BrokerRefusal(f"merge_pr refused: merge_method must be one of {MERGE_METHODS}")
@@ -623,68 +702,16 @@ class Broker:
         head, base = pull["head"], pull["base"]
         if not MERGE_HEAD_RE.fullmatch(str(head.get("ref", ""))) or base.get("ref") != "main":
             raise BrokerRefusal("merge_pr refused: head must be ai-sprint/* or hotfix/* and base main")
-        failing = self._failing_checks(str(head["sha"]))
+        head_sha = str(head.get("sha", ""))
+        if not SHA_RE.fullmatch(head_sha):
+            raise BrokerRefusal("merge_pr refused: the pull request head SHA is not a 40-hex SHA")
+        failing = self._failing_checks(head_sha)
         if failing:
             raise BrokerRefusal(f"merge_pr refused: checks not in success: {', '.join(failing)}")
-        reply = self.api("PUT", f"/pulls/{number}/merge", {"merge_method": merge_method})
+        self._assert_workflows_unchanged(head_sha)
+        payload = {"merge_method": merge_method, "sha": head_sha}
+        reply = self.api("PUT", f"/pulls/{number}/merge", payload)
         return {"merged": bool(reply.get("merged")), "sha": reply.get("sha")}
-
-    def push_tag(self, tag: str, commit: str) -> dict[str, Any]:
-        """Create an SSH-signed tag on a commit of `main` and push it, without force.
-
-        The tag is created in the private repository, so the working directory's repository
-        receives it only through a later `git fetch --tags`.
-
-        Args:
-            tag: Tag name `vX.Y.Z`.
-            commit: Full 40-hex commit SHA.
-
-        Returns:
-            dict[str, Any]: The pushed tag and commit.
-
-        Raises:
-            BrokerRefusal: The tag name is not `vX.Y.Z`, the commit is not on `main`, or
-                the working directory is not a clone of the configured repository.
-        """
-        if not TAG_RE.fullmatch(tag):
-            raise BrokerRefusal(f"push_tag refused: `{tag}` is not vX.Y.Z")
-        if not SHA_RE.fullmatch(commit):
-            raise BrokerRefusal("push_tag refused: commit must be a full 40-hex SHA")
-        status = self.api("GET", f"/compare/main...{commit}").get("status")
-        if status not in ("identical", "behind"):
-            raise BrokerRefusal("push_tag refused: the commit is not on main")
-        common = self._repository_common_dir()
-        key = str(self.home / "keys" / "tag_signing")
-        remote = GIT_REMOTE_TEMPLATE.format(repository=self.repository)
-        sign = [
-            "-c", "gpg.format=ssh",
-            "-c", f"user.signingkey={key}",
-            "-c", f"user.name={SIGNER_PRINCIPAL}",
-            "-c", f"user.email={SIGNER_PRINCIPAL}",
-            "tag", "-s", "-m", f"Release {tag}", tag, commit,
-        ]  # fmt: skip
-        with self.private_repo(common) as repo:
-            self.git(repo, sign)
-            self.git(repo, ["push", remote, f"refs/tags/{tag}:refs/tags/{tag}"], self.token_env())
-        return {"pushed": tag, "commit": commit}
-
-    def create_release(
-        self, tag: str, name: str = "", body: str = "", prerelease: bool = False
-    ) -> dict[str, Any]:
-        """Publish a GitHub Release for a tag.
-
-        Args:
-            tag: Existing tag name.
-            name: Release title; defaults to the tag.
-            body: Release notes.
-            prerelease: Mark the release as a pre-release.
-
-        Returns:
-            dict[str, Any]: The release id and URL.
-        """
-        payload = {"tag_name": tag, "name": name or tag, "body": body, "prerelease": prerelease}
-        reply = self.api("POST", "/releases", payload)
-        return {"id": reply.get("id"), "url": reply.get("html_url")}
 
     def pr_status(self, number: int) -> dict[str, Any]:
         """Read a pull request's state and its check-run conclusions.
