@@ -1,10 +1,12 @@
 # Skill Provenance (Sprint 062)
 
-Purpose: provenance record of unit S-11 of `IMPLEMENTATION_PLAN.md`, the input of D5, of unit S-12 and of abort criterion 3. Date: 2026-12-22. Every decision is a **proposal** until the human confirms it.
+Purpose: provenance record of unit S-11 of `IMPLEMENTATION_PLAN.md`, the input of D5, of unit S-12 and of abort criterion 3. Date of the S-11 run: 2026-12-22, on 17 skills. `skills/graphify`, the 18th, was measured on 2026-12-23 by unit S-29. Every decision is a **proposal** until the human confirms it; the `graphify` decision was confirmed on 2026-12-23.
 
-**Result of abort criterion 3:** the reading found no code or instruction that downloads, hides or runs a payload in the 17 skills.
+**Result of abort criterion 3:** the reading found no code or instruction that downloads, hides or runs a payload in the 17 skills of the S-11 run. S-29 found no compromise indicator in `skills/graphify` (2026-12-23); its install commands are recorded under Reading findings.
 
 ## Method
+
+The steps below describe the S-11 run; the last table of this section states what S-29 did for `skills/graphify`.
 
 Each candidate author repository was cloned bare with `--filter=blob:none` outside this repository. No checkout was made and no skill content was executed or imported.
 
@@ -18,7 +20,14 @@ Each candidate author repository was cloned bare with `--filter=blob:none` outsi
 | Automated scan of 166 tracked files | Script outside the repository: invisible and control characters (Unicode `Cf`, `Co`, `Cc`, tag block), lines over 600 characters, binary files, symlinks, download and execution patterns, URL hosts |
 | Full reading | Every tracked text file, with blank lines stripped. The two compiled `AGENTS.md` files of the `vercel-*` skills: only the lines absent from the other files of the same skill. `skills/frontend-design/LICENSE.txt`: `git diff --no-index --stat` shows that the `skill-creator` licence, which was read, adds 25 lines to it and removes none |
 
-"Newest" in the table means the newest commit of the clone that holds the matching tree. For the nine matches, that commit is an ancestor of the clone's `HEAD`. In the batch imported by `a202fa2c`, the trees of the unmarked skills are the same today as at import.
+| `skills/graphify` step (S-29, 2026-12-23) | Measured |
+| :--- | :--- |
+| Author repository | `safishamsi/graphify`; the installed package `graphifyy` 0.9.121 names `Graphify-Labs/graphify`; both URLs served the same `HEAD` `2229fd5871a460d383406b889fe3ba1f7108a418` |
+| Match | No whole-tree match: upstream keeps the file as `graphify/skill.md` among package code, so it is compared by blob id |
+| Reading | The whole file (1114 lines): lines 1-39, frontmatter and usage, and line 40 to the end, in two readings |
+| Search | No invisible character (`U+200B`-`U+200F`, `U+202A`-`U+202E`, `U+2060`-`U+2064`, `U+FEFF`, `U+E0000`-`U+E007F`) and no HTML comment; three lines over 600 characters, prose or JSON schema |
+
+"Newest" in the Results table means the newest commit of the clone that holds the matching tree. For the nine matches, that commit is an ancestor of the clone's `HEAD`. In the batch imported by `a202fa2c`, the trees of the unmarked skills are the same today as at import.
 
 ## Results
 
@@ -41,6 +50,7 @@ Each candidate author repository was cloned bare with `--filter=blob:none` outsi
 | skill | `skills/django-tdd-3rd` | `affaan-m/ECC` | `no match` (`SKILL.md` identical at `ae47883fc655b7239a6b7b6d54e45fb439f0ab72`, 2026-09-24) | `skills/django-tdd` | 2 local-only framework files | no indicator; 3 files, 740 lines | MIT, `LICENSE` | human decides; proposal: keep |
 | skill | `skills/django-verification-3rd` | `affaan-m/ECC` | `no match` (`SKILL.md` identical at `d6c7f8fb0afd6d0175c90540f5f9ec7286927e60`, 2026-03-30) | `skills/django-verification` | 2 local-only framework files | no indicator; 3 files, 480 lines | MIT, `LICENSE` | human decides; proposal: keep |
 | skill | `skills/skills-samples-3rd` | none found | `no match` (not searched: no candidate repository) | none | not comparable | no indicator; 4 files, 75 lines | no licence file and no licence statement | human decides; proposal: delete |
+| skill | `skills/graphify` | `safishamsi/graphify` | `no match` (`SKILL.md` identical at `461e346f3ad07d439f7250dfebec6d8c6ffd4f50`, 2026-05-23) | `graphify/skill.md` | no tree to compare: the upstream file is not in a skill directory; the file is identical | no indicator; 1 file, 1114 lines; see Reading findings | MIT, `LICENSE` | keep, under its own name (confirmed by the human, 2026-12-23) |
 
 ## Local tree ids
 
@@ -63,6 +73,7 @@ Each candidate author repository was cloned bare with `--filter=blob:none` outsi
 | `django-tdd-3rd` | `03e3db7a9c0185feb2ea0b83f967f9b711f3a7ae` |
 | `django-verification-3rd` | `f4f0cdc6522246a2ae53ebdc0b66335d3982a3da` |
 | `skills-samples-3rd` | `ea3a7dc2ece56dee871a152e20b7eaac599d3ab7` |
+| `graphify` | `96ed20752f74dd1f9f189a3050dd142cb625ac0e` |
 
 ## Skills without a match
 
@@ -87,7 +98,7 @@ The newest upstream tree with most files in common is `98a510d1cfef9f82c3b1eec20
 | `README.md` | local-only, added by the framework (`76b7ca53`, moved by `afaaca17`) |
 | `SKILL.md` | 2 lines added: a note that `scripts/quick_validate.py` imports PyYAML, with its pin |
 | `eval-viewer/generate_review.py` | `f` prefix removed from 3 strings |
-| `scripts/aggregate_benchmark.py` | docstrings reflowed, `timezone.utc` to `UTC`, `f` prefix removed, mode 644 to 755 |
+| `scripts/aggregate_benchmark.py` | docstrings reflowed, `timezone.utc` to `UTC`, `f` prefix removed |
 | `scripts/package_skill.py` | docstrings reflowed |
 | `scripts/quick_validate.py` | docstring reflowed, unused `import os` removed, whitespace and final newline |
 | `scripts/run_eval.py` | two `if`/`elif` branches merged into one `or` condition |
@@ -131,6 +142,17 @@ Authorship is **not established** by this record. The content can be the owner's
 
 Consumers: `config/invocation_exceptions.json`, `skills/manifest_skills.json`. A deletion also changes the skill count in `README.md`.
 
+### `graphify` (keep, confirmed by the human on 2026-12-23)
+
+| Fact | Measured |
+| :--- | :--- |
+| Local content | One tracked file, `SKILL.md`, blob `c3e39b3f454ef201263e91d345ade92f322cbcb1`; added by `1d3e22dd` (2026-05-24), no later local edit |
+| Upstream content | `graphify/skill.md` holds the same blob from `a234c5238e7ff4b9a389e7ae4ade82574d3cea6f` (2026-05-18) up to `461e346f3ad07d439f7250dfebec6d8c6ffd4f50` (2026-05-23), an ancestor of the clone's `HEAD`; `71b4e57b67e2fa0482e49bf775ff0e0a9b3759c1` replaced it |
+| Licence | At `a234c523`: MIT, `LICENSE`, "Copyright (c) 2026 Safi Shamsi". The newer installed package declares Apache-2.0 |
+| Name | No `-3rd` suffix: the skill keeps its own name |
+
+Consumers: `commands/graphify.md`, `rules/graphify.md`, `config/rule_triggers.json`, `scripts/install.py` (comment), `tests/test_installer.sh`, `skills/manifest_skills.json`.
+
 ## Reading findings
 
 No compromise indicator. The items below are recorded for the human.
@@ -144,6 +166,9 @@ No compromise indicator. The items below are recorded for the human.
 | `accessibility`, `seo` | Refer to sibling skills of the upstream repository that are not present here |
 | `vercel-react-best-practices` | One upstream example passes a session cookie value to a log function |
 | `django-security-3rd` | An example reads a `.env` file through `environ` |
+| `graphify/SKILL.md` | Step 1 installs an unpinned `graphifyy` with `uv tool install --upgrade` or `pip install`, falling back to `--break-system-packages` |
+| `graphify/SKILL.md` | The skill can clone GitHub repositories, fetch URLs, install a git post-commit hook and write a section into `CLAUDE.md` |
+| `graphify/SKILL.md` | One line asks for sponsorship of the author |
 
 Install and execution commands written as documentation, none run:
 
@@ -155,8 +180,9 @@ Install and execution commands written as documentation, none run:
 | `vite` | `pnpm add -D rolldown-vite`, `pnpm add -D vite@8` |
 | `django-expert-3rd` | `pip install` of the Django, test and deployment packages that the references name; a deploy script example with `git pull` |
 | `django-verification-3rd`, `django-security-3rd` | `pip install`, `npm audit fix`, `npm run build` |
+| `graphify` | `uv tool install --upgrade graphifyy`, `pip install graphifyy` (with the `--break-system-packages` fallback), `pip install` of the `gemini` and `video` extras, `graphify clone`, `graphify hook install` |
 
-URL hosts: local addresses, the `example.com` family, and the documentation of each topic (MDN, W3C, Deque, WebAIM, schema.org, react.dev, nextjs.org, vercel.com, vite.dev, tailwindcss.com and the sites of the named libraries). The other hosts are `cdn.sheetjs.com`, `fonts.googleapis.com`, `fonts.gstatic.com`, `img.shields.io` and placeholders. No invisible character and no binary file was found. The one symlink is `django-expert-3rd/SKILL.md`. Lines over 600 characters exist in `skill-creator` and in `tailwind-css-patterns/references/reference.md`; they are prose.
+In the 17 skills of the S-11 run, URL hosts: local addresses, the `example.com` family, and the documentation of each topic (MDN, W3C, Deque, WebAIM, schema.org, react.dev, nextjs.org, vercel.com, vite.dev, tailwindcss.com and the sites of the named libraries). The other hosts are `cdn.sheetjs.com`, `fonts.googleapis.com`, `fonts.gstatic.com`, `img.shields.io` and placeholders. No invisible character and no binary file was found. The one symlink is `django-expert-3rd/SKILL.md`. Lines over 600 characters exist in `skill-creator` and in `tailwind-css-patterns/references/reference.md`; they are prose.
 
 ## Limits of this record
 
@@ -167,3 +193,4 @@ URL hosts: local addresses, the `example.com` family, and the documentation of e
 | Candidate repositories | They came from hints (notices, metadata, the map of `midudev/autoskills`). A match confirms one holder of the content; it does not prove that no other repository published it first |
 | Not read by line | Blank lines; the lines of the two compiled `AGENTS.md` files that repeat lines of other files; untracked `__pycache__` and `.DS_Store` files |
 | Not measured | Whether the linked URLs still serve the described content; the `computedHash` in `skills-lock.json`; a licence grant beyond the files and statements named in the table |
+| `skills/graphify` | It was not part of the automated scan of S-11; its URL hosts are not listed in this record |
