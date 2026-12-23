@@ -54,6 +54,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` Unit S-28 deletes `skills/skills-samples-3rd`, which no unit covered; S-22 marks a kept skill without a match as a modified copy; 59 units.
     - `[x]` Audit rounds 14 and 15: `RV-62-53` opened and closed; human approval of 2026-12-22.
     - `[x]` S-10 (`208d94d1`), S-12 (`5f7b161f`), S-13 (`695a09a3`), S-14 (`48c09a55`), S-15 (`9ec2bbc2`), S-16 (`0450c395`), S-17 (`3425aab6`), S-18 (`00a8cf79`), S-19 (`374b2bf9`), S-20 (`d803a011`), S-21 (`fa2e360e`) and S-28 (`609549f0`) landed: nine skills renamed to `-3rd` with the tree ids of `SKILL_PROVENANCE.md`, two deleted, 31 skills remain. Every step of `make verify` exits 0 with them (2545 tests passed, steps and test files run in concurrent parts).
+    - `[x]` `skills/graphify`, which S-11 left out, measured: its single file is identical to the author's at `461e346f`, full reading without indicators. The human approved keeping it and five units (2026-12-23); S-34 was added for `ADR-0039`; 65 units.
 - [ ] **Phase 7, Quality Gate** (pending)
 - [ ] **Phase 8** (pending)
 
@@ -68,7 +69,7 @@ Unit text lives in the plan's `## Work` tables. Unit status lives in `task_scope
 | Order | Block | Scope | Unit ids |
 | :--- | :--- | :--- | :--- |
 | 1 | P | Precondition | P-01, P-02 |
-| 2 | S | External skills | S-01 to S-28 |
+| 2 | S | External skills | S-01 to S-34 |
 | 3 | G | Signed release, broker and GitHub access | G-01 to G-24, without G-10, G-13, G-20 and G-22 (re-plan of 2026-12-22) |
 | 4 | C | Texts and checks | C-01 to C-09 |
 
@@ -79,6 +80,8 @@ Unit text lives in the plan's `## Work` tables. Unit status lives in `task_scope
 | S-11 runs before S-12 to S-22. | S-11, S-12, S-22 |
 | S-22 runs before S-23. | S-22, S-23 |
 | S-28 runs after S-21 and before S-22. | S-28 |
+| S-28 to S-34 run before S-22. | S-22 |
+| S-29 runs before S-31 and S-34. | S-31, S-34 |
 | G-06 runs before G-08. | G-06 |
 | G-07 runs before the code units G-08 to G-11. | G-07 |
 | G-23 runs before G-16. | G-23 |
@@ -99,11 +102,11 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | Two texts outside the plan units name the ladder that S-04 (`0b9cd43a`) and S-07 (`b84ebbc7`) replaced: the `4.2 Skill Assignment` row of `workflows/pipeline_workflow.md` ("without a P3 trail") and a docstring of `hooks/on_commit.py` ("P4 rung") | The `hooks/on_commit.py` text is fixed by S-27 (`0614090a`); the `workflows/pipeline_workflow.md` text waits for C-07 | KI-062-04 |
 | The `pre-commit` hook refuses a commit that deletes a whole skill: `audit_three_file_standard` of `hooks/on_commit.py` reports `Missing SKILL.md` for the removed directory. It stopped the commit of S-08 | Fixed by S-27 (`0614090a`); S-08 (`e7279ea1`) was committed through the fixed hook | KI-062-05 |
 | S-08 (`e7279ea1`) was dispatched to `implementer_agent`, while `agent_assignment.md` assigns it to `skill_architect` because `skills/` is outside the `write_scope` of the former | Dispatch error of the main session. The main session reviewed the diff and every `make verify` step exited 0; the work is kept | KI-062-06 |
-| `_audit_skill_structure` of `hooks/on_commit.py` reads the disk, not the git index: after `git rm --cached skills/x/SKILL.md` the file stays on disk and the audit returns `True` (measured in audit round 13) | Open: no unit covers it | KI-062-07 |
-| `get_staged_files` of `hooks/on_commit.py` returns an empty list when `git diff --cached` fails, so `audit_three_file_standard` passes on a git error; read in the code, not executed | Open: no unit covers it | KI-062-08 |
+| `_audit_skill_structure` of `hooks/on_commit.py` reads the disk, not the git index: after `git rm --cached skills/x/SKILL.md` the file stays on disk and the audit returns `True` (measured in audit round 13) | Open: planned as S-32 | KI-062-07 |
+| `get_staged_files` of `hooks/on_commit.py` returns an empty list when `git diff --cached` fails, so `audit_three_file_standard` passes on a git error. `audit_secret_shielding` passes too: both returned `True` with `GIT_DIR` set to an absent directory (2026-12-23) | Open: planned as S-32 | KI-062-08 |
 | S-08 (`e7279ea1`) landed before S-11 (`7b17bd6d`), while the ordering table of `task_scope.md` puts S-11 and the human confirmation of its table before S-08 | Ordering error of the main session. D6 decides the deletion of `skills/autoskills-3rd` without the S-11 result, and S-11 has no row for it; the work is kept | KI-062-09 |
-| `config/quality_audit_exclusions.json` records `skills/skill-creator/scripts/improve_description.py` as `identical` to upstream commit `3d595115`; the blobs differ (`06bcec76` local, `a270777b` upstream). The local blob equals the one of upstream commit `2c7ec5e7` | Open: no unit covers it | KI-062-10 |
-| `NOTICE.md` line 3 says that each vendored skill carries its own licence file or attribution inside its directory. `SKILL_PROVENANCE.md` names the upstream root licence for most of them, and only `frontend-design-3rd` and `skill-creator` hold a `LICENSE.txt`; the MIT licence asks for its text in copies | Open: no unit covers it | KI-062-11 |
+| `config/quality_audit_exclusions.json` records `skills/skill-creator/scripts/improve_description.py` as `identical` to upstream commit `3d595115`; the blobs differ (`06bcec76` local, `a270777b` upstream). The local blob equals the one of upstream commit `2c7ec5e7` | Open: planned as S-33 | KI-062-10 |
+| `NOTICE.md` line 3 says that each vendored skill carries its own licence file or attribution inside its directory. `SKILL_PROVENANCE.md` names the upstream root licence for most of them, and only `frontend-design-3rd` and `skill-creator` hold a `LICENSE.txt`; the MIT licence asks for its text in copies | Open: planned as S-31 | KI-062-11 |
 
 ---
 

@@ -79,6 +79,12 @@ gave `493 passed`. `check_template_gates.py`, `check_model_tiers.py`,
 | S-20 | same tools as S-12 | N/A | P1: manifest step only |
 | S-21 | same tools as S-12 | N/A | P1: manifest step only |
 | S-28 | same tools as S-12 | N/A | P1: manifest step only |
+| S-29 | none; `git ls-tree` on the clone of S-11, the plan D5 `rg -c`, DOC | N/A | P1: no packaging skill |
+| S-30 | none; DOC | N/A | P1: no packaging skill |
+| S-31 | none; DOC, the plan S-31 `rg -c` | N/A | P1: no packaging skill |
+| S-32 | OMNI; PY with `tests/test_on_commit.py`; `commit-msg` paired-test gate | N/A | P1: OMNI only |
+| S-33 | none; `scripts/quality_audit.py`, `tests/test_ruff_config.py`, the plan S-33 `rg` | N/A | P1: no packaging skill |
+| S-34 | none; DOC | N/A | P1: no packaging skill |
 | S-22 | none; JSON parse step of `make verify`, `check_readme_counts.py`. Record content is verified only once S-23 exists | N/A | P1: no packaging skill |
 | S-23 | none; PY with `tests/test_check_external_skills.py` (created by this unit), `verify_references.py` for the `Makefile` invoker | N/A | P1: no packaging skill |
 | S-24 | none; DOC | N/A | P1: no packaging skill |
@@ -126,12 +132,12 @@ No A/B of `fresh` tokens was run for any candidate. `PLAN` below stands for
 
 | Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Change a framework Python script with its paired test | S-03, S-07, S-23, S-25, S-26, S-27, G-02, G-03, G-05, G-08, G-11, G-21, G-23, C-02, C-03, C-04, C-05, C-06, C-08 | a | `grep -cE "^. [SGC]-[0-9]+ . .(scripts\|hooks\|tests)/" PLAN` gives 19; `python3 scripts/capability_usage.py`: `implementer_agent` 546 assignments | none | No skill packages it; `ruff`, `quality_audit.py` and pytest are the gates; no A/B |
-| Edit a governance or documentation file and run the reference checks | P-02, S-01, S-04, S-05, S-06, S-09, S-10, S-11, S-24, G-01, G-06, G-07, G-12, G-14, G-15, G-16, G-17, G-18, G-19, G-24, C-01, C-07, C-09 | a, b | `grep -cE -e "^. [PSGC]-[0-9]+ . .docs/" -e "^. [PSGC]-[0-9]+ . .rules/" -e "^. [PSGC]-[0-9]+ . .agents/" -e "^. [PSGC]-[0-9]+ . .workflows/" -e "^. S-09 . .skills/" -e "^. S-10 . .skills/" PLAN` gives 23; `capability_usage.py`: `doc_orchestrator` 391 assignments. (b) applies to C-09: `orchestrator` does not cite `rules/documentation_standard.md` | none | The two DOC scripts already run in one command each; no A/B |
+| Change a framework Python script with its paired test | S-03, S-07, S-23, S-25, S-26, S-27, S-32, G-02, G-03, G-05, G-08, G-11, G-21, G-23, C-02, C-03, C-04, C-05, C-06, C-08 | a | `grep -cE "^. [SGC]-[0-9]+ . .(scripts\|hooks\|tests)/" PLAN` gives 20; `python3 scripts/capability_usage.py`: `implementer_agent` 546 assignments | none | No skill packages it; `ruff`, `quality_audit.py` and pytest are the gates; no A/B |
+| Edit a governance or documentation file and run the reference checks | P-02, S-01, S-04, S-05, S-06, S-09, S-10, S-11, S-24, S-29, S-30, S-31, S-34, G-01, G-06, G-07, G-12, G-14, G-15, G-16, G-17, G-18, G-19, G-24, C-01, C-07, C-09 | a, b | `grep -cE -e "^. [PSGC]-[0-9]+ . .docs/" -e "^. [PSGC]-[0-9]+ . .rules/" -e "^. [PSGC]-[0-9]+ . .agents/" -e "^. [PSGC]-[0-9]+ . .workflows/" -e "^. S-09 . .skills/" -e "^. S-10 . .skills/" -e "^. S-30 . .commands/" -e "^. S-31 . .NOTICE" PLAN` gives 27; `capability_usage.py`: `doc_orchestrator` 391 assignments. (b) applies to C-09: `orchestrator` does not cite `rules/documentation_standard.md` | none | The two DOC scripts already run in one command each; no A/B |
 | Rename or delete a skill directory and regenerate the manifest | S-08, S-12 to S-21, S-28 | a, b | `grep -cE -e "^. S-08 . .skills/" -e "^. S-1[2-9] . .skills/" -e "^. S-2[018] . .skills/" PLAN` gives 12; `skill_architect` cites no `rules/` file while `rules/skills_and_integrations.md` governs the subject; `capability_usage.py`: `skill_architect` 77 assignments | none | `mass-standardizer` covers the regeneration step only; the rename or delete is one `git` command; no A/B |
 | Verify external skill provenance and integrity | S-11, S-22, S-23 | a, b | `grep -cE -e "^. S-11 . .docs/" -e "^. S-22 . .config/" -e "^. S-23 . .scripts/" PLAN` gives 3; neither `skill_architect` nor `implementer_agent` cites `rules/skills_and_integrations.md` | none | S-23 delivers the deterministic part as a script called by `make verify`; a skill would duplicate it; no A/B |
 | Retire framework-shipped values from host settings | S-03, G-05 | a | `grep -cE "^. [SG]-[0-9]+ . .scripts/merge_json.py" PLAN` gives 2 | none | The operation lives in `scripts/merge_json.py` and its test; no A/B |
-| Edit a shipped JSON or CI template | P-01, S-02, S-22, G-04, G-09 | a, b | `grep -cE -e "^. [PSG]-[0-9]+ . .config/" -e "^. [PSG]-[0-9]+ . .claude/" -e "^. [PSG]-[0-9]+ . .[.]github/" PLAN` gives 5; `implementer_agent` does not cite `rules/project_topology.md` | none | No skill packages it; no A/B |
+| Edit a shipped JSON or CI template | P-01, S-02, S-22, S-33, G-04, G-09 | a, b | `grep -cE -e "^. [PSG]-[0-9]+ . .config/" -e "^. [PSG]-[0-9]+ . .claude/" -e "^. [PSG]-[0-9]+ . .[.]github/" PLAN` gives 6; `implementer_agent` does not cite `rules/project_topology.md` | none | No skill packages it; no A/B |
 
 ---
 
@@ -139,7 +145,7 @@ No A/B of `fresh` tokens was run for any candidate. `PLAN` below stands for
 
 | Skill | Why |
 | :--- | :--- |
-| `omni-context-minimizer` | Skeleton of the Python targets over 200 lines (`agents.md §2 ast_skeleton`): S-03, S-07, S-25, G-02, G-03, G-05, G-11, G-21, G-23, C-02, C-03, C-04, C-05, C-06, C-08. It parses code, so it is not assigned to Markdown or JSON targets |
+| `omni-context-minimizer` | Skeleton of the Python targets over 200 lines (`agents.md §2 ast_skeleton`): S-03, S-07, S-25, S-32, G-02, G-03, G-05, G-11, G-21, G-23, C-02, C-03, C-04, C-05, C-06, C-08. It parses code, so it is not assigned to Markdown or JSON targets |
 | `mass-standardizer` | Only `generate_manifest.py`, for S-08, S-12 to S-21 and S-28. `mass_standardizer.py` is not assigned: it creates missing files, which no unit asks for |
 
 ## 4. Skills considered and rejected

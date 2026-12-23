@@ -1,6 +1,6 @@
 # Task Scope — Sprint 062 (core-pipeline)
 
-Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-28, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 59 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `e7ab7a86` (re-plan of 2026-12-22), base `a3afca1b`.
+Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-34, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 65 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `e7ab7a86` (re-plan of 2026-12-22), base `a3afca1b`.
 Staffing authority: `agent_assignment.md` (Phase 4.1). `skill_assignment.md` (Phase 4.2) was read: it assigns no skill that adds a Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`. Enforced by `scripts/check_task_scope.py`.
 Mode: `claude-code`, `delegation_mode: native`. Sprint id 62 is at or above `MODEL_FROM_SPRINT` (28) and `COST_FROM_SPRINT` (60), so Model, Effort, `Est. cost` and `Suspend after` are all required.
@@ -25,29 +25,30 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 
 | Units | Group | Est. cost each |
 | :--- | :--- | :--- |
-| P-01, S-02, S-08, S-12 to S-21, S-28 | `risk low` | 4613 |
+| P-01, S-02, S-08, S-12 to S-21, S-28, S-33 | `risk low` | 4613 |
 | P-02, S-01, S-11, G-06, G-07 | `create/doc` (no risk split) | 115354 |
 | S-22, G-04 | `risk medium` | 10101 |
 | G-09 | `risk high` | 54797 |
-| S-03, S-07, S-25, S-27, G-02, G-05, G-21, G-23, C-05, C-06 | `modify/script/medium` | 10101 |
+| S-03, S-07, S-25, S-27, S-32, G-02, G-05, G-21, G-23, C-05, C-06 | `modify/script/medium` | 10101 |
 | S-26, G-03, C-02, C-03, C-04, C-08 | `modify/script/low` | 4717 |
 | G-11 | `modify/script/high` | 66204 |
 | S-23, G-08 | `create/script/medium` | 33574 |
 | S-04, G-19 | `modify/rule/medium` | 7867 |
 | S-05, G-01, G-14, G-15, G-16, G-17 | `modify/doc` (no medium or high split) | 3753 |
-| S-06, S-09, S-10, S-24, G-12, G-18, G-24, C-01, C-07, C-09 | `modify/doc/low` | 2798 |
+| S-06, S-09, S-10, S-24, S-29, S-30, S-31, S-34, G-12, G-18, G-24, C-01, C-07, C-09 | `modify/doc/low` | 2798 |
 
 | Segment closes at | Accumulated `Est. cost` | Reason |
 | :--- | :--- | :--- |
 | S-02 | 239934 | P-01 to S-02; S-26 would reach 244651 |
-| S-09 | 52236 | S-26, S-03 to S-07, S-27 and S-09; S-11 to S-25 (230082) then fits in one segment |
-| S-25 | 230082 | End of blocks P and S (plan `## Cost`) |
+| S-09 | 52236 | S-26, S-03 to S-07, S-27 and S-09; S-11 opens the next segment |
+| S-34 | 199414 | S-11 to S-34 in row order; S-22 to S-25 would reach 255988 |
+| S-25 | 56574 | End of blocks P and S (plan `## Cost`): S-22 to S-25 |
 | G-05 | 38773 | G-01 to G-05; G-06 plus G-07 would reach 269481 |
 | G-07 | 230708 | G-06, G-07; G-08 would reach 264282 |
 | G-21 | 206050 | End of block G (plan `## Cost`): G-08 to G-21 in row order |
 | C-09 | 47464 | Block C; last unit, Phase 7 follows in fresh dispatches |
 
-Total estimate: 1045247 `fresh` tokens over the 59 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
+Total estimate: 1071153 `fresh` tokens over the 65 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
 
 ## Work
 
@@ -88,7 +89,13 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | S-20 | `skills/vercel-react-best-practices` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ✅ `d803a011` |
 | S-21 | `skills/vite` | modify — same as S-12 | low | `skill_architect` | sonnet | medium | 4613 | | ✅ `fa2e360e` |
 | S-28 | `skills/skills-samples-3rd` | delete — with its entries in `skills/manifest_skills.json` and `config/invocation_exceptions.json` and the skill count of `README.md` | low | `skill_architect` | sonnet | medium | 4613 | | ✅ `609549f0` |
-| S-22 | `config/external_skills.json` | create — after the human confirms the S-11 table and the list of own directories: directory, repository, commit and local tree hash per kept skill, a modified-copy mark for a kept skill without a match, and the list of own directories; an unmatched `-3rd` or `skill-creator` returns to Phase 1 before any deletion | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-29 | `docs/sprints/062-core-pipeline/SKILL_PROVENANCE.md` | modify — row 18 for `skills/graphify` (single file identical at `461e346f`, no tree match), and the mode of `aggregate_benchmark.py` corrected; the D5 check gives 18 | low | `skill_architect` | sonnet | medium | 2798 | | ⏳ |
+| S-30 | `commands/graphify.md` | modify — replace Step 1 of the skill with the `venv_skillopt` interpreter, stop when the import fails; prohibit the installs of Step 1, `graphify hook install` and `graphify claude install`; module form only | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| S-31 | `NOTICE.md` | modify — `graphify` row, line 3 corrected, `skill-creator` declared modified, MIT text with 7 verbatim copyright lines, the two repositories without a licence file declared (KI-062-11) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| S-32 | `hooks/on_commit.py` | modify — audit the git index instead of the disk, following an indexed symlink; refuse the commit when `git diff --cached` fails; `fix(` with tests in `tests/test_on_commit.py` (KI-062-07, KI-062-08) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-33 | `config/quality_audit_exclusions.json` | modify — ten entries and `_doc` to upstream commit `2c7ec5e7` with `match` measured again (KI-062-10) | low | `implementer_agent` | sonnet | medium | 4613 | | ⏳ |
+| S-34 | `docs/decisions/ADR-0039-external-skill-intake.md` | modify — section 2.3 adds `skills/graphify`, kept under its name; section 3 adds the rows of S-28 to S-34 | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
+| S-22 | `config/external_skills.json` | create — after S-28 to S-34, with the S-11 table, the S-29 row and the list of own directories confirmed by the human (16 external, 15 own): directory, repository, commit and local tree hash per kept skill, a modified-copy mark for a kept skill without a match (not for `skills/graphify`, whose single file is identical), and the list of own directories; an unmatched `-3rd` or `skill-creator` returns to Phase 1 before any deletion | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-23 | `scripts/check_external_skills.py` | create — exit 2 on a directory neither recorded nor listed as own, a missing record, a missing directory or a hash difference; `Makefile` call; test `tests/test_check_external_skills.py` | medium | `implementer_agent` | sonnet | medium | 33574 | | ⏳ |
 | S-24 | `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` | modify — close each open row with the S-11 result | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | S-25 | `scripts/install.py` | modify — remove from the host the broken `.claude/skills` links into `.agents/skills`; where copies are installed, name those in `RETIRED_SKILLS` and delete none; test `tests/test_install.py` | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
@@ -142,7 +149,7 @@ One structural subject per unit. Units that share a subject never run together.
 | `H-011` before S-11 and before every G unit: pull request 106 merged and `main` merged into `ai-sprint/062`, done when `git merge-base --is-ancestor 996723df HEAD` exits 0; for S-11 and for any broker call, also the broker reinstalled by the human and Claude Code restarted after the reinstall | RV-62-23, RV-62-36, RV-62-41, RV-62-44 |
 | S-02 before S-26; S-26 before S-03 and S-25; S-02 before S-03; S-04, S-05, S-06, S-09, S-27 before S-08; S-27 before S-12 to S-21 | The commit hook refuses the deletion of a whole skill until S-27 (KI-062-05); retired value must leave the template first; no live rule names a deleted path |
 | S-11 before S-08, S-10, S-12 to S-22 and S-28 (group K-1 starts after S-11 and after the human confirms its table, `ADR-0039` section 2.2) | Plan S-11; `agent_assignment.md` dispatch groups |
-| S-08, S-12 to S-21, S-28 in series; S-28 before S-22; S-22 before S-23; S-21 before S-24 and S-25 | Shared `skills/manifest_skills.json`, `NOTICE.md`; plan S-24, S-25 |
+| S-08, S-12 to S-21, S-28 in series; S-28 to S-34 before S-22; S-29 before S-31 and S-34; S-22 before S-23; S-21 before S-24 and S-25 | Shared `skills/manifest_skills.json`, `NOTICE.md`; plan S-24, S-25 |
 | G-02 before G-03; G-04 before G-05 | Shared file; retired server must leave the template first |
 | G-06 before G-08; G-07 before G-08 to G-11 | Plan G-06, G-07 |
 | G-11 before G-12 | Plan G-11 |
@@ -155,6 +162,7 @@ One structural subject per unit. Units that share a subject never run together.
 | `skills/manifest_skills.json`, `NOTICE.md`, `config/invocation_exceptions.json` | S-08, S-12 to S-21, S-28 | Plan rows S-08, S-12, S-28 |
 | `Makefile` | S-23 | `RA-16` |
 | `tests/test_install.py` | S-25 | Plan row S-25 |
+| `tests/test_on_commit.py` | S-32 | Plan row S-32 |
 | `tests/test_merge_json.py` `test_retired_values_are_exactly_the_reviewed_four_lists` | S-03 | The test pins the list of paths; the unit changes it in its commit |
 
 ## Dependent files (graphify and reference graph)
@@ -617,3 +625,18 @@ RV-62-53 is closed. No finding is open.
 The human confirmed the S-11 table on 2026-12-22 (chat, session 146) after a message that named the next steps: S-10, S-12 to S-21 and a new unit for `skills/skills-samples-3rd`. That confirmation was given before rounds 14 and 15.
 
 **Human decision**: 2026-12-22; approval
+
+## Re-plan of 2026-12-23, session 146
+
+The human asked for the measurement of `skills/graphify`, which S-11 left out, and approved keeping it and adding five units (S-29 to S-33) in chat. The proposal stated that the approval also confirmed the list of own directories. S-34 was added afterwards: the name exception of `skills/graphify` needs its row in `ADR-0039`, which none of the five units edits. The human has not seen S-34 yet; the approval after the audit covers it.
+
+Measured on 2026-12-23, beyond what `SPRINT_LOG.md` recorded: with `GIT_DIR` set to an absent directory, `audit_three_file_standard` and `audit_secret_shielding` both return `True` (KI-062-08).
+
+| List | Directories under `skills/` |
+| :--- | :--- |
+| Own (15) | `compliance-checker`, `contract-writer`, `env-shielding-auditor`, `js-standardizer`, `mass-standardizer`, `mcp-registry`, `omni-context-minimizer`, `python-quality-auditor`, `readme-standardizer`, `skillopt`, `slash-commander`, `sprint-architect`, `token-saver-auditor`, `topology-monitor`, `topology-scaffolder` |
+| External (16) | the 14 directories with the `-3rd` suffix, `skill-creator`, `graphify` |
+
+The own list rests on a search for foreign authorship marks; it was not compared with any repository.
+
+**Human decision**: 2026-12-23; re-plan
