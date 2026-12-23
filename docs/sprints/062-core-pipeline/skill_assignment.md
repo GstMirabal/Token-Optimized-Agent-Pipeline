@@ -89,6 +89,12 @@ gave `493 passed`. `check_template_gates.py`, `check_model_tiers.py`,
 | S-23 | none; PY with `tests/test_check_external_skills.py` (created by this unit), `verify_references.py` for the `Makefile` invoker | N/A | P1: no packaging skill |
 | S-24 | none; DOC | N/A | P1: no packaging skill |
 | S-25 | OMNI; PY with `tests/test_install.py`; `tests/test_installer.sh` | N/A | P1: OMNI only |
+| S-35 | OMNI; PY with `tests/test_on_commit.py`; `commit-msg` paired-test gate | N/A | P1: OMNI only |
+| S-36 | OMNI; PY with `tests/test_on_commit.py`; `commit-msg` paired-test gate | N/A | P1: OMNI only |
+| S-37 | none; PY with `tests/test_telemetry.py` | N/A | P1: no packaging skill |
+| S-38 | none; DOC, the plan S-38 `rg -c` | N/A | P1: no packaging skill |
+| S-39 | OMNI; PY with `tests/test_session_start.py` | N/A | P1: OMNI only |
+| S-40 | OMNI; PY with `tests/test_install.py` | N/A | P1: OMNI only |
 | G-01 | none; DOC, `rg -n "claude mcp get" docs/guides/GITHUB_ACCESS_GUIDE.md` | N/A | P1: no packaging skill |
 | G-02 | OMNI; PY with `tests/test_install_github_mcp.py` (inode test written first); `commit-msg` paired-test gate | N/A | P1: OMNI only |
 | G-03 | OMNI; PY with `tests/test_install_github_mcp.py`; `commit-msg` paired-test gate | N/A | P1: OMNI only |
@@ -132,8 +138,8 @@ No A/B of `fresh` tokens was run for any candidate. `PLAN` below stands for
 
 | Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Change a framework Python script with its paired test | S-03, S-07, S-23, S-25, S-26, S-27, S-32, G-02, G-03, G-05, G-08, G-11, G-21, G-23, C-02, C-03, C-04, C-05, C-06, C-08 | a | `grep -cE "^. [SGC]-[0-9]+ . .(scripts\|hooks\|tests)/" PLAN` gives 20; `python3 scripts/capability_usage.py`: `implementer_agent` 546 assignments | none | No skill packages it; `ruff`, `quality_audit.py` and pytest are the gates; no A/B |
-| Edit a governance or documentation file and run the reference checks | P-02, S-01, S-04, S-05, S-06, S-09, S-10, S-11, S-24, S-29, S-30, S-31, S-34, G-01, G-06, G-07, G-12, G-14, G-15, G-16, G-17, G-18, G-19, G-24, C-01, C-07, C-09 | a, b | `grep -cE -e "^. [PSGC]-[0-9]+ . .docs/" -e "^. [PSGC]-[0-9]+ . .rules/" -e "^. [PSGC]-[0-9]+ . .agents/" -e "^. [PSGC]-[0-9]+ . .workflows/" -e "^. S-09 . .skills/" -e "^. S-10 . .skills/" -e "^. S-30 . .commands/" -e "^. S-31 . .NOTICE" PLAN` gives 27; `capability_usage.py`: `doc_orchestrator` 391 assignments. (b) applies to C-09: `orchestrator` does not cite `rules/documentation_standard.md` | none | The two DOC scripts already run in one command each; no A/B |
+| Change a framework Python script with its paired test | S-03, S-07, S-23, S-25, S-26, S-27, S-32, S-35, S-36, S-37, S-39, S-40, G-02, G-03, G-05, G-08, G-11, G-21, G-23, C-02, C-03, C-04, C-05, C-06, C-08 | a | `grep -cE "^. [SGC]-[0-9]+ . .(scripts\|hooks\|tests)/" PLAN` gives 25; `python3 scripts/capability_usage.py`: `implementer_agent` 546 assignments | none | No skill packages it; `ruff`, `quality_audit.py` and pytest are the gates; no A/B |
+| Edit a governance or documentation file and run the reference checks | P-02, S-01, S-04, S-05, S-06, S-09, S-10, S-11, S-24, S-29, S-30, S-31, S-34, S-38, G-01, G-06, G-07, G-12, G-14, G-15, G-16, G-17, G-18, G-19, G-24, C-01, C-07, C-09 | a, b | `grep -cE -e "^. [PSGC]-[0-9]+ . .docs/" -e "^. [PSGC]-[0-9]+ . .rules/" -e "^. [PSGC]-[0-9]+ . .agents/" -e "^. [PSGC]-[0-9]+ . .workflows/" -e "^. S-09 . .skills/" -e "^. S-10 . .skills/" -e "^. S-3[08] . .commands/" -e "^. S-31 . .NOTICE" PLAN` gives 28; `capability_usage.py`: `doc_orchestrator` 391 assignments. (b) applies to C-09: `orchestrator` does not cite `rules/documentation_standard.md` | none | The two DOC scripts already run in one command each; no A/B |
 | Rename or delete a skill directory and regenerate the manifest | S-08, S-12 to S-21, S-28 | a, b | `grep -cE -e "^. S-08 . .skills/" -e "^. S-1[2-9] . .skills/" -e "^. S-2[018] . .skills/" PLAN` gives 12; `skill_architect` cites no `rules/` file while `rules/skills_and_integrations.md` governs the subject; `capability_usage.py`: `skill_architect` 77 assignments | none | `mass-standardizer` covers the regeneration step only; the rename or delete is one `git` command; no A/B |
 | Verify external skill provenance and integrity | S-11, S-22, S-23 | a, b | `grep -cE -e "^. S-11 . .docs/" -e "^. S-22 . .config/" -e "^. S-23 . .scripts/" PLAN` gives 3; neither `skill_architect` nor `implementer_agent` cites `rules/skills_and_integrations.md` | none | S-23 delivers the deterministic part as a script called by `make verify`; a skill would duplicate it; no A/B |
 | Retire framework-shipped values from host settings | S-03, G-05 | a | `grep -cE "^. [SG]-[0-9]+ . .scripts/merge_json.py" PLAN` gives 2 | none | The operation lives in `scripts/merge_json.py` and its test; no A/B |
@@ -145,7 +151,7 @@ No A/B of `fresh` tokens was run for any candidate. `PLAN` below stands for
 
 | Skill | Why |
 | :--- | :--- |
-| `omni-context-minimizer` | Skeleton of the Python targets over 200 lines (`agents.md §2 ast_skeleton`): S-03, S-07, S-25, S-32, G-02, G-03, G-05, G-11, G-21, G-23, C-02, C-03, C-04, C-05, C-06, C-08. It parses code, so it is not assigned to Markdown or JSON targets |
+| `omni-context-minimizer` | Skeleton of the Python targets over 200 lines (`agents.md §2 ast_skeleton`): S-03, S-07, S-25, S-32, S-35, S-36, S-39, S-40, G-02, G-03, G-05, G-11, G-21, G-23, C-02, C-03, C-04, C-05, C-06, C-08. It parses code, so it is not assigned to Markdown or JSON targets |
 | `mass-standardizer` | Only `generate_manifest.py`, for S-08, S-12 to S-21 and S-28. `mass_standardizer.py` is not assigned: it creates missing files, which no unit asks for |
 
 ## 4. Skills considered and rejected

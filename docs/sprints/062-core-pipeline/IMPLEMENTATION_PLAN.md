@@ -79,7 +79,8 @@ Las unidades que comparten archivo nunca van en el mismo lote paralelo (`jurisdi
 `skills/manifest_skills.json` (acompañante de S-08, de S-12 a S-21 y de S-28, que van en serie),
 `README.md` (acompañante de cada unidad que cambia el número de skills, scripts o archivos de `config/`:
 `check_readme_counts.py` sale `0` antes de su commit), `NOTICE.md` (acompañante de S-12 a S-21 y archivo de S-31),
-`hooks/on_commit.py` (S-27, S-32), `rules/skills_and_integrations.md` (S-04, S-34),
+`hooks/on_commit.py` (S-27, S-32, S-35, S-36), `commands/graphify.md` (S-30, S-38),
+`scripts/install.py` (S-25, S-40), `rules/skills_and_integrations.md` (S-04, S-34),
 `scripts/install_github_mcp.py` (G-02, G-03),
 `workflows/deployment_workflow.md` (G-14, G-15). Toda unidad de documento se cierra con
 `python3 scripts/verify_references.py` y `python3 scripts/check_absolute_paths.py` en exit `0`, además
@@ -130,6 +131,12 @@ del criterio de su fila.
 | S-23 | `scripts/check_external_skills.py` | create — exit `2` si un directorio de `skills/` no está registrado como externo ni declarado propio, si un directorio `-3rd` no tiene registro, si un registro no tiene directorio o si el hash difiere; llamado desde `make verify` (`Makefile` en el mismo commit, `RA-16`); test `tests/test_check_external_skills.py` | medium | `implementer_agent` |
 | S-24 | `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` | modify — después de S-21: cierra cada fila abierta con el resultado de S-11 | low | `doc_orchestrator` |
 | S-25 | `scripts/install.py` | modify — después de S-21 y de S-30: quita del host los enlaces rotos de `.claude/skills` que apuntan a `.agents/skills`; deja de enlazar `skills/graphify` y quita del host el enlace que ya exista, porque la skill suelta instala paquetes sin leer las prohibiciones de S-30; `/agents:graphify` la lee por su ruta y sigue igual. Donde instala copias, nombra las de una lista `RETIRED_SKILLS`, con `graphify` incluida, para que el humano las borre y no borra ninguna; tests en `tests/test_install.py`; `tests/test_installer.sh` comprueba el enlace de otra skill y la ausencia del de `graphify`; `README.md` nombra la excepción | medium | `implementer_agent` |
+| S-35 | `hooks/on_commit.py` | modify — el hook rechaza con exit `2` lo que hoy deja pasar sin mirar: (1) `_scan_file_for_secrets` si `git show` falla (`KI-062-12`); no son fallo una ruta borrada, que ya no está en el índice, ni un submódulo (modo `160000`), porque `git show` sale `128` en los dos y el hook bloquearía cada borrado y cada cambio de pin de un host; (2) un archivo que no es UTF-8 se escanea sustituyendo los bytes no válidos en lugar de saltarse (UTF-16 queda fuera y se declara en el docstring); (3) `newly_added_dependencies` si `git diff` falla (`KI-062-13`); (4) una excepción no prevista dentro de `main()` sale `2` y no `1`, que en `PreToolUse` solo avisa (`RA-11`); un fallo al importar el módulo queda fuera. `fix(` con tests en un repositorio git real en `tests/test_on_commit.py`, incluidos el borrado y el submódulo admitidos | medium | `implementer_agent` |
+| S-36 | `hooks/on_commit.py` | modify — después de S-35 (`KI-062-15`): reconoce `git commit` y `git push` con opciones globales entre `git` y el subcomando, como `git -c k=v commit` o `git --no-pager push`. `main()` y `is_blocked_push` usan el mismo reconocimiento. Subconjunto declarado en el docstring: para el commit quedan fuera `-C`, `--git-dir` y `--work-tree`, que nombran otro repositorio cuyo índice este hook no lee; para los dos, los alias de git y los comandos construidos con variables. Donde está instalado, el hook nativo de git cubre esos commits. `fix(` con test en `tests/test_on_commit.py` | medium | `implementer_agent` |
+| S-37 | `hooks/telemetry.py` | modify — `log_error` crea su directorio y su archivo dentro del `try`, y ese `try` captura toda `Exception` (`agents.md` §1 `exception_handling`): un fallo del registro se imprime y no cambia el exit del hook que lo llama (`KI-062-14`). `fix(` con test en `tests/test_telemetry.py`, nuevo | low | `implementer_agent` |
+| S-38 | `commands/graphify.md` | modify — (1) la tabla `Invocation form` sustituye `$(cat graphify-out/.graphify_python)` por `"$PY" -I`, entre comillas (`KI-062-16`); (2) una sección `Questions` sustituye la vía rápida de la skill y su subcomando `query`: las preguntas sobre el código se responden con `scripts/graph_query.py` (forma del núcleo y del host) y no se usan consultas en lenguaje natural, como ya manda `rules/graphify.md` (`KI-062-17`). Ni la skill ni la regla se editan. Hecho cuando `rg -c` da al menos 1 en `commands/graphify.md` para cada texto: `graph_query.py`, `Natural-language`, `cat graphify-out/.graphify_python\)` en una fila de la tabla | low | `doc_orchestrator` |
+| S-39 | `scripts/session_start.py` | modify — en un host, `_bridge_triage` ejecuta `install.py` cuando el lock del bridge no registra el commit actual de `.agents`, también con el mirror intacto, para `claude` y para `cursor` (`KI-062-18`); el lock lo escribe solo una instalación que termina bien, así que un permiso denegado deja el aviso actual y la siguiente sesión lo reintenta. En el núcleo sigue refrescando solo el lock. `fix(` con test en `tests/test_session_start.py`. La fila `bridge_check` de `workflows/start_workflow.md` la corrige C-01 | medium | `implementer_agent` |
+| S-40 | `scripts/install.py` | modify — después de S-39: `install_host_claude_bridge` enlaza solo los directorios de `skills/` que contienen `SKILL.md`, y `_is_retired_link` retira también el enlace del instalador cuyo destino existe sin `SKILL.md` (`KI-062-19`); el directorio sobrante dentro de `.agents` no se borra. `fix(` con test en `tests/test_install.py` | low | `implementer_agent` |
 
 ### Bloque G — Publicación firmada, broker y acceso a GitHub
 
@@ -160,7 +167,7 @@ del criterio de su fila.
 
 | # | File | Operation | Risk | Assignee (proposed) |
 | :--- | :--- | :--- | :--- | :--- |
-| C-01 | `workflows/start_workflow.md` | modify — fila 9: `drift_check` según el merge commit | low | `doc_orchestrator` |
+| C-01 | `workflows/start_workflow.md` | modify — fila 9: `drift_check` según el merge commit; `bridge_check` según S-39: en un host, un lock atrasado ejecuta la instalación | low | `doc_orchestrator` |
 | C-02 | `scripts/detect_drift.py` | modify — fila 9: docstrings y mensaje | low | `implementer_agent` |
 | C-03 | `scripts/session_state.py` | modify — fila 9: comentarios, docstring y ayuda | low | `implementer_agent` |
 | C-04 | `scripts/branch_sovereignty.py` | modify — fila 9: docstring y ayuda; conserva el código que reconoce ramas antiguas fusionadas con squash | low | `implementer_agent` |
@@ -195,11 +202,11 @@ del criterio de su fila.
 | Field | Value | Reproduce |
 | :--- | :--- | :--- |
 | Delegation | `native` | `docs/active_state.json` `delegation_mode` |
-| Work units | 65 | Filas de las tablas Work: P 2, S 34, G 20, C 9 |
-| Subagents dispatched | hasta 65 de ejecución, más Phases 2 a 4 y los dos gates de Phase 7 | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
+| Work units | 71 | Filas de las tablas Work: P 2, S 40, G 20, C 9 |
+| Subagents dispatched | hasta 71 de ejecución, más Phases 2 a 4 y los dos gates de Phase 7 | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
 | Prior session ratio | 7.5 y 1.8 en los dos ciclos de la sesión `9345ec08`; pico 366683 tokens | `python3 scripts/session_cost.py --from-anchor --json` |
 
-Una sesión por bloque: suspensión después de P y S, y después de G. S-33 añade una suspensión dentro de S. Un ciclo de la sesión anterior
+Una sesión por bloque: suspensión después de P y S, y después de G. S-33 y S-25 añaden suspensiones dentro de S; S-35 a S-40 cierran el bloque. Un ciclo de la sesión anterior
 superó el límite blando de 5×, así que `task_scope.md` puede añadir puntos de suspensión dentro de G.
 
 ---
@@ -219,6 +226,12 @@ superó el límite blando de 5×, así que `task_scope.md` puede añadir puntos 
 | Las exclusiones citan el commit que coincide (S-33) | **Yes** | `rg -c "3d595115" config/quality_audit_exclusions.json` → 11 |
 | `NOTICE.md` contiene los avisos de copyright (S-31) | **Yes** | `rg -c "^Copyright \(c\)" NOTICE.md` → exit 1 |
 | El host no recibe `graphify` como skill suelta (S-25) | **Yes** | `rg -n "skills/graphify" tests/test_installer.sh` → línea 51, que exige el enlace |
+| Un blob ilegible se rechaza y un archivo no UTF-8 se escanea (S-35) | **Yes** | `_scan_file_for_secrets` en un repositorio de prueba (2026-12-23): con el blob borrado → `None`; con una clave de prueba y un byte `0xE9` → `None`, y sin ese byte la detecta |
+| Un fallo de `git diff` rechaza el commit (S-35) | **Yes** | `newly_added_dependencies(["requirements.txt"])` con `GIT_DIR=/nonexistent` → `set()` (2026-12-23) |
+| `git -c a.b=c commit -m "bad"` y `git -c a.b=c push origin main` se rechazan (S-36) | **Yes** | `hooks/on_commit.py` con ese comando en stdin → exit 0 en los dos; sin `-c` → exit 2 en los dos (2026-12-23) |
+| Un fallo del registro no sale de `log_error` (S-37) | **Yes** | `log_error` con un archivo en el lugar del directorio → `NotADirectoryError` (2026-12-23) |
+| Un lock atrasado en un host ejecuta la instalación (S-39) | **Yes** | `unverified` en un host: se lee en `_bridge_triage`, que con el mirror intacto solo llama a `_refresh_bridge_lock`; el test de la unidad lo reproduce antes del arreglo |
+| El enlace a un directorio sin `SKILL.md` se retira (S-40) | **Yes** | Un enlace a un directorio que solo tiene `node_modules` no está roto (`exists()` → `True`), y `_is_retired_link` solo retira los rotos y `graphify` (2026-12-23) |
 | El binario se sustituye por un archivo nuevo (G-02) | **Yes** | `unverified`: la causa se lee en `target.write_bytes` de `install_binary`; el test de la unidad compara el inodo y se ejecuta antes del arreglo |
 | Registro `github` existente detectado (G-03) | **Yes** | `unverified`: observado en el host el 2026-12-22 (`706b2e6e`, fila 15); el test simula la salida de `claude mcp add` |
 | Rondas de gate que faltan (C-05, C-06) | **Yes** | `unverified`: la fila 10 lo registra sobre el log de 061 antes de `9027b43`; el test de cada unidad reproduce esa tabla antes del arreglo |
@@ -258,7 +271,7 @@ superó el límite blando de 5×, así que `task_scope.md` puede añadir puntos 
 | `agents/skill_architect.md`, `agents/devops_agent.md` | Búsqueda local; operaciones de GitHub |
 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | Apéndices 062 a 065 |
 | `NOTICE.md`, `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md`, `README.md` | Rutas, origen y avisos de licencia de las skills; recuentos |
-| `commands/graphify.md` | Intérprete del framework y prohibición de instalar |
+| `commands/graphify.md` | Intérprete del framework, prohibición de instalar y vía de las preguntas |
 
 ---
 

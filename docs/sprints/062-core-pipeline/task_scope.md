@@ -1,6 +1,6 @@
 # Task Scope — Sprint 062 (core-pipeline)
 
-Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-34, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 65 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `17622240` (re-plan of 2026-12-23) with the fixes of audit round 16, base `a3afca1b`.
+Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-40, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 71 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `9dae2c3c` with the re-plan of session 148 (S-35 to S-40), base `a3afca1b`.
 Staffing authority: `agent_assignment.md` (Phase 4.1). `skill_assignment.md` (Phase 4.2) was read: it assigns no skill that adds a Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`. Enforced by `scripts/check_task_scope.py`.
 Mode: `claude-code`, `delegation_mode: native`. Sprint id 62 is at or above `MODEL_FROM_SPRINT` (28) and `COST_FROM_SPRINT` (60), so Model, Effort, `Est. cost` and `Suspend after` are all required.
@@ -29,13 +29,13 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 | P-02, S-01, S-11, G-06, G-07 | `create/doc` (no risk split) | 115354 |
 | S-22, G-04 | `risk medium` | 10101 |
 | G-09 | `risk high` | 54797 |
-| S-03, S-07, S-25, S-27, S-32, G-02, G-05, G-21, G-23, C-05, C-06 | `modify/script/medium` | 10101 |
-| S-26, G-03, C-02, C-03, C-04, C-08 | `modify/script/low` | 4717 |
+| S-03, S-07, S-25, S-27, S-32, S-35, S-36, S-39, G-02, G-05, G-21, G-23, C-05, C-06 | `modify/script/medium` | 10101 |
+| S-26, S-37, S-40, G-03, C-02, C-03, C-04, C-08 | `modify/script/low` | 4717 |
 | G-11 | `modify/script/high` | 66204 |
 | S-23, G-08 | `create/script/medium` | 33574 |
 | S-04, G-19 | `modify/rule/medium` | 7867 |
 | S-05, G-01, G-14, G-15, G-16, G-17 | `modify/doc` (no medium or high split) | 3753 |
-| S-06, S-09, S-10, S-24, S-29, S-30, S-31, G-12, G-18, G-24, C-01, C-07, C-09 | `modify/doc/low` | 2798 |
+| S-06, S-09, S-10, S-24, S-29, S-30, S-31, S-38, G-12, G-18, G-24, C-01, C-07, C-09 | `modify/doc/low` | 2798 |
 | S-34 | `modify/rule/low` | 4037 |
 
 | Segment closes at | Accumulated `Est. cost` | Reason |
@@ -43,13 +43,14 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 | S-02 | 239934 | P-01 to S-02; S-26 would reach 244651 |
 | S-09 | 52236 | S-26, S-03 to S-07, S-27 and S-09; S-11 opens the next segment |
 | S-33 | 200653 | S-11 to S-33 in row order, with S-34 before S-32; S-22 to S-25 would reach 257227 |
-| S-25 | 56574 | End of blocks P and S (plan `## Cost`): S-22 to S-25 |
+| S-25 | 56574 | S-22 to S-25 |
+| S-40 | 42535 | End of blocks P and S (plan `## Cost`): S-35 to S-40 |
 | G-05 | 38773 | G-01 to G-05; G-06 plus G-07 would reach 269481 |
 | G-07 | 230708 | G-06, G-07; G-08 would reach 264282 |
 | G-21 | 206050 | End of block G (plan `## Cost`): G-08 to G-21 in row order |
 | C-09 | 47464 | Block C; last unit, Phase 7 follows in fresh dispatches |
 
-Total estimate: 1072392 `fresh` tokens over the 65 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
+Total estimate: 1114927 `fresh` tokens over the 71 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
 
 ## Work
 
@@ -100,6 +101,12 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | S-23 | `scripts/check_external_skills.py` | create — exit 2 on a directory neither recorded nor listed as own, a missing record, a missing directory or a hash difference; `Makefile` call; test `tests/test_check_external_skills.py` | medium | `implementer_agent` | sonnet | medium | 33574 | | ✅ `ccabf640` |
 | S-24 | `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` | modify — close each open row with the S-11 result | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `702e8a4a` |
 | S-25 | `scripts/install.py` | modify — remove from the host the broken `.claude/skills` links into `.agents/skills`; stop linking `skills/graphify` and remove its existing link; where copies are installed, name those in `RETIRED_SKILLS` (with `graphify`) and delete none; tests `tests/test_install.py`, `tests/test_installer.sh` | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ✅ `9a3fc304` |
+| S-35 | `hooks/on_commit.py` | modify — exit 2 when `git show` or `git diff` fails, except a deleted path and a gitlink; scan files that are not UTF-8; an unexpected exception in `main()` exits 2; `fix(` with tests in `tests/test_on_commit.py` (KI-062-12, KI-062-13) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-36 | `hooks/on_commit.py` | modify — recognise `git commit` and `git push` behind global options; for the commit, `-C`, `--git-dir` and `--work-tree` stay out and the docstring declares it; `fix(` with test in `tests/test_on_commit.py` (KI-062-15) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-37 | `hooks/telemetry.py` | modify — `log_error` creates its file inside the `try`, which catches every `Exception`; `fix(` with test `tests/test_telemetry.py` (KI-062-14) | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| S-38 | `commands/graphify.md` | modify — quoted interpreter in the `Invocation form` table; section `Questions` sends code questions to `scripts/graph_query.py`, no natural-language query (KI-062-16, KI-062-17) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| S-39 | `scripts/session_start.py` | modify — in a host, `_bridge_triage` runs the installer when the bridge lock is stale, for both targets; `fix(` with test in `tests/test_session_start.py` (KI-062-18) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-40 | `scripts/install.py` | modify — link only directories that hold `SKILL.md` and remove the installer link of one that does not; `fix(` with test in `tests/test_install.py` (KI-062-19) | low | `implementer_agent` | sonnet | medium | 4717 | yes | ⏳ |
 
 ### Block G — Signed release, broker and GitHub access
 
@@ -130,7 +137,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| C-01 | `workflows/start_workflow.md` | modify — `drift_check` per the merge commit | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| C-01 | `workflows/start_workflow.md` | modify — `drift_check` per the merge commit; `bridge_check` per S-39 | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | C-02 | `scripts/detect_drift.py` | modify — docstrings and message | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | C-03 | `scripts/session_state.py` | modify — comments, docstring and help | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | C-04 | `scripts/branch_sovereignty.py` | modify — docstring and help; squash-recognition code stays | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
@@ -151,6 +158,7 @@ One structural subject per unit. Units that share a subject never run together.
 | S-02 before S-26; S-26 before S-03 and S-25; S-02 before S-03; S-04, S-05, S-06, S-09, S-27 before S-08; S-27 before S-12 to S-21 | The commit hook refuses the deletion of a whole skill until S-27 (KI-062-05); retired value must leave the template first; no live rule names a deleted path |
 | S-11 before S-08, S-10, S-12 to S-22 and S-28 (group K-1 starts after S-11 and after the human confirms its table, `ADR-0039` section 2.2) | Plan S-11; `agent_assignment.md` dispatch groups |
 | S-08, S-12 to S-21, S-28 in series; S-28 to S-34 before S-22; S-29 before S-31 and S-34; S-30 before S-25; S-22 before S-23; S-21 before S-24 and S-25 | Shared `skills/manifest_skills.json`, `NOTICE.md`; plan S-24, S-25 |
+| S-35 before S-36; S-39 before S-40 and C-01; S-35 to S-40 before G-01 | Shared file; plan S-39, S-40, C-01; human decision of 2026-12-23 |
 | G-02 before G-03; G-04 before G-05 | Shared file; retired server must leave the template first |
 | G-06 before G-08; G-07 before G-08 to G-11 | Plan G-06, G-07 |
 | G-11 before G-12 | Plan G-11 |
@@ -163,7 +171,10 @@ One structural subject per unit. Units that share a subject never run together.
 | `skills/manifest_skills.json`, `NOTICE.md`, `config/invocation_exceptions.json` | S-08, S-12 to S-21, S-28 | Plan rows S-08, S-12, S-28 |
 | `Makefile` | S-23 | `RA-16` |
 | `tests/test_install.py`, `tests/test_installer.sh` | S-25 | Plan row S-25 |
-| `tests/test_on_commit.py` | S-32 | Plan row S-32 |
+| `tests/test_on_commit.py` | S-32, S-35, S-36 | Plan rows S-32, S-35, S-36 |
+| `tests/test_telemetry.py` (new) | S-37 | Plan row S-37 |
+| `tests/test_session_start.py` | S-39 | Plan row S-39 |
+| `tests/test_install.py` | S-40 | Plan row S-40 |
 | `tests/test_merge_json.py` `test_retired_values_are_exactly_the_reviewed_four_lists` | S-03 | The test pins the list of paths; the unit changes it in its commit |
 
 ## Dependent files (graphify and reference graph)
@@ -689,3 +700,21 @@ RV-62-54 to RV-62-61 are closed.
 The human approved the audited extension (S-29 to S-34 and the widened S-25) and its execution in chat on 2026-12-23, after round 17 and after a message that listed the seven units and the limits of RV-62-62 and RV-62-63.
 
 **Human decision**: 2026-12-23; approval
+
+## Re-plan of 2026-12-23, session 148
+
+The human decided on 2026-12-23 that KI-062-12 to KI-062-19 come before block G, and in session 148 accepted in chat that the main session write six units (S-35 to S-40). That was the order to write the re-plan, not its approval: the approval follows the audit.
+
+Measured on 2026-12-23 in throwaway repositories, against HEAD `9dae2c3c`:
+
+| KI | Result |
+| :--- | :--- |
+| KI-062-12 | `_scan_file_for_secrets` returns `None` for a staged file whose blob is gone, and for a file with a test key and one byte `0xE9`; it reports the same key without that byte. `git show :<path>` exits 128 for a deleted path and for a gitlink, so S-35 admits both |
+| KI-062-13 | `newly_added_dependencies` returns `set()` with `GIT_DIR` set to an absent directory |
+| KI-062-14 | `log_error` raises `NotADirectoryError` when its directory cannot be created |
+| KI-062-15 | The hook exits 0 on `git -c a.b=c commit -m "bad"` and on `git -c a.b=c push origin main`; without `-c` it exits 2 on both |
+| KI-062-19 | A link to a directory that holds only `node_modules` is not broken |
+
+KI-062-16, KI-062-17 and KI-062-18 were read, not executed. Three points differ from the proposal shown in chat, and the approval request names them: S-35 also turns an unexpected exception of `main()` into exit 2; S-36 also covers `git push`; S-38 uses no natural-language query, because `rules/graphify.md` already prohibits it. S-39 covers `cursor` too: `commands_stale` reads `commands/` under the host root, which a host does not have, so it returns `False` there.
+
+**Human decision**: 2026-12-23; re-plan

@@ -58,6 +58,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` Audit round 16 opened `RV-62-54` to `RV-62-61`; fixed in the plan: S-25 stops installing `skills/graphify` as a separate skill, S-34 edits the rule and not the ADR. Round 17 closed the eight and opened two S3; the human approved on 2026-12-23.
     - `[x]` S-29 (`8649d0d3`), S-30 (`2f95b481`), S-31 (`2595be75`), S-34 (`0ce46e6a`), S-32 (`78e7546f`) and S-33 (`ca725e28`) landed. `check_fix_reproduces.py` exits 0 on S-32. Every step of `make verify` exits 0 with them (2573 tests passed, steps and test files run in concurrent parts). The session is suspended after S-33, as planned; next S-22.
     - `[x]` S-22 (`adf1e3ed`), S-23 (`ccabf640`), S-24 (`702e8a4a`) and S-25 (`9a3fc304`) landed on 2026-12-23 (session 147); blocks P and S are complete. Each done-criterion was run by the main session. Every step of `make verify` exits 0 with them (2632 tests passed, steps and test files run in concurrent parts). S-24 also corrects one stale sentence in `NOTICE.md` and one in `README.md`. The session is suspended after S-25, as planned. The human decided on 2026-12-23 that KI-062-12 to KI-062-19 come before block G: next, a re-plan that gives them units, its audit and the human approval; then G-01.
+    - `[x]` Session 148 (2026-12-23) wrote the re-plan of KI-062-12 to KI-062-19: units S-35 to S-40, 71 units. KI-062-12 to KI-062-15 were reproduced in throwaway repositories. Next: its audit and the human approval.
 - [ ] **Phase 7, Quality Gate** (pending)
 - [ ] **Phase 8** (pending)
 
@@ -72,7 +73,7 @@ Unit text lives in the plan's `## Work` tables. Unit status lives in `task_scope
 | Order | Block | Scope | Unit ids |
 | :--- | :--- | :--- | :--- |
 | 1 | P | Precondition | P-01, P-02 |
-| 2 | S | External skills | S-01 to S-34 |
+| 2 | S | External skills | S-01 to S-40 |
 | 3 | G | Signed release, broker and GitHub access | G-01 to G-24, without G-10, G-13, G-20 and G-22 (re-plan of 2026-12-22) |
 | 4 | C | Texts and checks | C-01 to C-09 |
 
@@ -86,6 +87,8 @@ Unit text lives in the plan's `## Work` tables. Unit status lives in `task_scope
 | S-28 to S-34 run before S-22. | S-22 |
 | S-29 runs before S-31 and S-34. | S-31, S-34 |
 | S-30 runs before S-25. | S-25 |
+| S-35 runs before S-36; S-39 runs before S-40 and C-01. | S-36, S-40, C-01 |
+| S-35 to S-40 run before G-01. | G-01 |
 | G-06 runs before G-08. | G-06 |
 | G-07 runs before the code units G-08 to G-11. | G-07 |
 | G-23 runs before G-16. | G-23 |
@@ -111,14 +114,14 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | S-08 (`e7279ea1`) landed before S-11 (`7b17bd6d`), while the ordering table of `task_scope.md` puts S-11 and the human confirmation of its table before S-08 | Ordering error of the main session. D6 decides the deletion of `skills/autoskills-3rd` without the S-11 result, and S-11 has no row for it; the work is kept | KI-062-09 |
 | `config/quality_audit_exclusions.json` records `skills/skill-creator/scripts/improve_description.py` as `identical` to upstream commit `3d595115`; the blobs differ (`06bcec76` local, `a270777b` upstream). The local blob equals the one of upstream commit `2c7ec5e7` | Fixed by S-33 (`ca725e28`) | KI-062-10 |
 | `NOTICE.md` line 3 says that each vendored skill carries its own licence file or attribution inside its directory. `SKILL_PROVENANCE.md` names the upstream root licence for most of them, and only `frontend-design-3rd` and `skill-creator` hold a `LICENSE.txt`; the MIT licence asks for its text in copies | Fixed by S-31 (`2595be75`) | KI-062-11 |
-| `_scan_file_for_secrets` of `hooks/on_commit.py` reports no violation for a staged file when `git show` fails, so that file passes the secret scan. Read in the code; not reproduced | Open: no unit | KI-062-12 |
-| `newly_added_dependencies` of `hooks/on_commit.py` returns an empty set when `git diff` fails, so the dependency gate passes. Read in the code; not reproduced | Open: no unit | KI-062-13 |
-| `log_error` of `hooks/telemetry.py` creates its directory and file outside its `try`; an `OSError` there would end `hooks/on_commit.py` with exit 1, which only warns in `PreToolUse`, before `block()` gives exit 2. Read in the code; not reproduced | Open: no unit | KI-062-14 |
-| `hooks/on_commit.py` recognises a commit by the text `git commit`, so `git -c key=value commit` skips the `PreToolUse` gates; the native git hooks still run where they are installed. Read in the code; not reproduced | Open: no unit | KI-062-15 |
-| `skills/graphify/SKILL.md` runs `$(cat graphify-out/.graphify_python)` without quotes, so those steps fail in a project whose path contains a space; `commands/graphify.md` does not replace them | Open: no unit | KI-062-16 |
-| The fast path of `skills/graphify/SKILL.md` answers natural-language questions with `graphify query`, while `rules/graphify.md` names `scripts/graph_query.py`; `commands/graphify.md` does not decide between them | Open: no unit | KI-062-17 |
-| When `session_start.py --boot` moves the `.agents` pin of a host and no agent or command is missing, `_bridge_triage` only refreshes `.bridge_claude.lock`; `hooks/on_init.py` then finds the lock current and does not run `scripts/install.py`, so new skill links and the S-25 (`9a3fc304`) cleanup wait for a later install. Read in the code; not reproduced | Open: no unit | KI-062-18 |
-| A removed skill directory that survives in the submodule of a host because it holds ignored or untracked files (for example `node_modules`) keeps its link: the link is not broken, and `install_host_claude_bridge` links every directory of `skills/`. Read in the code; no host was examined | Open: no unit | KI-062-19 |
+| `_scan_file_for_secrets` of `hooks/on_commit.py` reports no violation for a staged file when `git show` fails, so that file passes the secret scan. Reproduced on 2026-12-23 (session 148) | Open: planned as S-35 | KI-062-12 |
+| `newly_added_dependencies` of `hooks/on_commit.py` returns an empty set when `git diff` fails, so the dependency gate passes. Reproduced on 2026-12-23 (session 148) | Open: planned as S-35 | KI-062-13 |
+| `log_error` of `hooks/telemetry.py` creates its directory and file outside its `try`; an `OSError` there would end `hooks/on_commit.py` with exit 1, which only warns in `PreToolUse`, before `block()` gives exit 2. Reproduced on 2026-12-23 (session 148) | Open: planned as S-37 | KI-062-14 |
+| `hooks/on_commit.py` recognises a commit by the text `git commit`, so `git -c key=value commit` skips the `PreToolUse` gates; the native git hooks still run where they are installed. Reproduced on 2026-12-23 (session 148) | Open: planned as S-36 | KI-062-15 |
+| `skills/graphify/SKILL.md` runs `$(cat graphify-out/.graphify_python)` without quotes, so those steps fail in a project whose path contains a space; `commands/graphify.md` does not replace them | Open: planned as S-38 | KI-062-16 |
+| The fast path of `skills/graphify/SKILL.md` answers natural-language questions with `graphify query`, while `rules/graphify.md` names `scripts/graph_query.py`; `commands/graphify.md` does not decide between them | Open: planned as S-38 | KI-062-17 |
+| When `session_start.py --boot` moves the `.agents` pin of a host and no agent or command is missing, `_bridge_triage` only refreshes `.bridge_claude.lock`; `hooks/on_init.py` then finds the lock current and does not run `scripts/install.py`, so new skill links and the S-25 (`9a3fc304`) cleanup wait for a later install. Read in the code; not reproduced | Open: planned as S-39 | KI-062-18 |
+| A removed skill directory that survives in the submodule of a host because it holds ignored or untracked files (for example `node_modules`) keeps its link: the link is not broken, and `install_host_claude_bridge` links every directory of `skills/`. Read in the code; no host was examined | Open: planned as S-40 | KI-062-19 |
 
 ---
 
