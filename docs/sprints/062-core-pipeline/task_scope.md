@@ -113,11 +113,11 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| G-01 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify — `claude mcp list` with the `get` warning; `CERTIFICATE_VERIFY_FAILED` row per operating system | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ⏳ |
-| G-02 | `scripts/install_github_mcp.py` | modify — write to a temporary file and rename; `fix(` with test `tests/test_install_github_mcp.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| G-03 | `scripts/install_github_mcp.py` | modify — detect an existing `github` registration and print the removal command; `fix(` with test | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| G-04 | `claude/mcp.json` | modify — remove the remote `github` server; test `tests/test_mcp_template.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| G-05 | `scripts/merge_json.py` | modify — remove the remote `github` server from hosts by `url`; a changed entry stays; test `tests/test_merge_json.py` | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
+| G-01 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify — `claude mcp list` with the `get` warning; `CERTIFICATE_VERIFY_FAILED` row per operating system | medium | `doc_orchestrator` | sonnet | medium | 3753 | | ✅ `e7b8e3f8` |
+| G-02 | `scripts/install_github_mcp.py` | modify — write to a temporary file and rename; `fix(` with test `tests/test_install_github_mcp.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `c869b1e6` |
+| G-03 | `scripts/install_github_mcp.py` | modify — detect an existing `github` registration and print the removal command; `fix(` with test | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `32964086` |
+| G-04 | `claude/mcp.json` | modify — remove the remote `github` server; test `tests/test_mcp_template.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `9c521e4b` |
+| G-05 | `scripts/merge_json.py` | modify — remove the remote `github` server from hosts by `url`; a changed entry stays; test `tests/test_merge_json.py` | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ✅ `eb087af8` |
 | G-06 | `docs/architecture/RELEASE_BLUEPRINT.md` | create — blueprint from the template, before the code | low | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 | G-07 | `docs/decisions/ADR-0040-release-in-actions.md` | create — D7 to D13; amends `ADR-0025` (also D2, local scope in the nucleus), removes the nucleus registration from `ADR-0038` D14, amends `ADR-0035`, `ADR-0037`, `ADR-0038` D6 and D7 and the listing command of `ADR-0036` | high | `doc_orchestrator` | sonnet | medium | 115354 | yes | ⏳ |
 | G-08 | `scripts/release_preflight.py` | create — D9 (2): first `## [X.Y.Z]` section of `CHANGELOG.md`, commit equal to the tip of `main`, tag absent; passes or fails, no outputs; `invoked_by: .github/workflows/release.yml`; test `tests/test_release_preflight.py` | medium | `implementer_agent` | sonnet | medium | 33574 | | ⏳ |
