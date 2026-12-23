@@ -1467,3 +1467,120 @@ def test_a_failing_state_mirror_does_not_block(tmp_path, monkeypatch):
     result = _pre_commit(repo)
     assert result.returncode == 0, result.stdout + result.stderr
     assert "state mirror failed" in result.stderr
+
+
+# --- git behind global options, and every refspec to main (KI-062-15) -------
+
+
+def _staged_violation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Builds a repository whose index the commit gates must refuse."""
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "server.pem").write_text("not a real key\n")
+    _git(repo, "add", "-f", "server.pem")
+    return repo
+
+
+@pytest.mark.parametrize("command", [
+    "git -c k=v commit",
+    "git --no-pager commit --amend --no-edit",
+    'git -c user.name="A B" commit -m "feat(x): y #062"',
+    "git -c 'user.name=A B' -p commit",
+    "git -c a=b -c c=d --no-optional-locks commit",
+    "cd x && git -c k=v commit",
+    "true; git --no-pager commit",
+    "ls | git -P commit -F -",
+    "ls\ngit -c k=v \\\n  commit",
+    'bash -c "git -c k=v commit"',
+    'git -c k=v commit -m "unbalanced',
+    "git commit",
+    "cd x && git commit",
+    "git add a&&git commit",
+])
+def test_a_recognised_commit_reaches_the_gates(tmp_path, monkeypatch, command):
+    repo = _staged_violation(tmp_path, monkeypatch)
+    result = _pre_commit(repo, _payload(command))
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "Forbidden file staged" in result.stdout
+
+
+@pytest.mark.parametrize("command", [
+    "git -C ../other commit",
+    "git --git-dir=../other/meta commit",
+    "git --git-dir ../other/meta commit",
+    "git --work-tree=../other commit",
+    "git -c k=v -C ../other commit",
+    "git -c k=v status",
+    "git -c k=v commit-graph write",
+    "git --no-pager log --grep commit",
+])
+def test_a_command_that_is_no_commit_here_passes(tmp_path, monkeypatch, command):
+    repo = _staged_violation(tmp_path, monkeypatch)
+    result = _pre_commit(repo, _payload(command))
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("command", [
+    "git --no-pager push origin main",
+    "git -c k=v push origin main",
+    'git -c user.name="A B" push origin main',
+    "git -C ../other push origin main",
+    "git --git-dir=../other/.git push origin main",
+    "git --git-dir ../other/.git --work-tree ../other push origin main",
+    "git push origin HEAD:main",
+    "git push origin topic:main",
+    "git push origin refs/heads/main",
+    "git push origin HEAD:refs/heads/main",
+    "git push origin +main",
+    "git push origin HEAD:master",
+    "git push -o x origin HEAD:main",
+    "git push --push-option x origin HEAD:main",
+    "git push --repo x origin HEAD:main",
+    "git push --receive-pack x origin +main",
+    "git push -o x origin main",
+    "git push origin topic HEAD:main",
+    "git push origin --delete main",
+    'git push origin "HEAD:main"',
+    "git push origin main;ls",
+    "git push origin main&&ls",
+    "git push origin HEAD:main 2>&1 | tail",
+    "git push origin \\\n  HEAD:main",
+    "cd x && git push origin HEAD:main",
+    "echo 'it' # don't\ngit push origin HEAD:main",
+    'git commit -m "$(cat <<\'EOF\'\nsay "x\nEOF\n)" && git push origin HEAD:main',
+    'git -c k=v push origin main "unbalanced',
+    'bash -c "git push origin main --tags"',
+])
+def test_every_push_to_a_protected_branch_exits_2(tmp_path, monkeypatch, command):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    result = _pre_commit(repo, _payload(command))
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "Push to main/master is PROHIBITED" in result.stderr
+
+
+@pytest.mark.parametrize("command", [
+    "git push origin feature/main-menu",
+    "git push origin main:other",
+    "git push -u origin HEAD:main-backup",
+    "git push origin refs/tags/main",
+    "git push main topic",
+    "git push -o ci.skip origin topic",
+    "git -c k=v push origin topic && git log main",
+    "git push origin topic # HEAD:main",
+    'git log --grep "git push origin HEAD:main"',
+    "echo 'git -c k=v push origin main'",
+    'git log -m "never git -c k=v push origin +main here"',
+    "cat <<'EOF'\ngit push origin HEAD:main\nsay \"x\" git -c k=v push origin +main\nEOF",
+    'cat <<-EOF > note\n\t"\n\tgit push origin HEAD:main\n\tEOF',
+])
+def test_a_push_elsewhere_or_a_mention_passes(tmp_path, monkeypatch, command):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    result = _pre_commit(repo, _payload(command))
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_the_deploy_marker_unlocks_a_refspec_push(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(on_commit, "is_nucleus", lambda: True)
+    (tmp_path / ".deploy_unlock").touch()
+
+    assert not on_commit.is_blocked_push("git -c k=v push origin HEAD:main")

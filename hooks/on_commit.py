@@ -945,15 +945,186 @@ def read_hook_command() -> str:
     return payload.get("tool_input", {}).get("command", "")
 
 
+# One shell word, quoted parts included, and the blank between two words.
+SHELL_WORD = r"""(?:"(?:\\.|[^"\\])*"|'[^']*'|\\.|[^\s"'\\;&|<>()`])+"""
+SHELL_GAP = r"(?:[ \t]|\\\r?\n)+"
+# git global options whose value is the next word.
+GIT_VALUED_OPTIONS = ("-c", "--namespace", "--config-env", "--super-prefix",
+                      "--attr-source")
+# Global options that point git at another repository.
+GIT_REPOSITORY_OPTIONS = ("-C", "--git-dir", "--work-tree")
+
+
+def _git_call(subcommand: str, other_repository: bool) -> re.Pattern[str]:
+    """Builds the recogniser of one git subcommand behind global options.
+
+    Args:
+        subcommand: The subcommand to find, such as `commit`.
+        other_repository: Whether a call with `-C`, `--git-dir` or
+            `--work-tree` still counts.
+
+    Returns:
+        The compiled pattern; a match ends right after the subcommand.
+    """
+    valued = GIT_VALUED_OPTIONS
+    barred = ""
+    if other_repository:
+        valued += GIT_REPOSITORY_OPTIONS
+    else:
+        barred = rf"(?!(?:{'|'.join(GIT_REPOSITORY_OPTIONS)})(?![\w-]))"
+    names = "|".join(valued)
+    option = (rf"(?:(?:{names}){SHELL_GAP}{SHELL_WORD}"
+              rf"|(?!(?:{names})(?![\w=-])){barred}-{SHELL_WORD})")
+    return re.compile(
+        rf"(?<![\w.-])git(?:{SHELL_GAP}{option})*{SHELL_GAP}{subcommand}(?![\w-])"
+    )
+
+
+GIT_COMMIT_CALL = _git_call("commit", other_repository=False)
+GIT_PUSH_CALL = _git_call("push", other_repository=True)
+
+# `git push <options> <remote> main` anywhere in the raw text, quoted or not.
+PLAIN_PUSH = re.compile(
+    r"git push\s+(?:-[^\s]+\s+)*\S+\s+(?:main|master)"
+    r"""(?=\s|$|:(?![^\s'";&|)])|:(?:(?:refs/)?heads/)?(?:main|master)(?![\w./-]))"""
+)
+PROTECTED_BRANCH = re.compile(r"(?:(?:refs/)?heads/)?(?:main|master)")
+HEREDOC_BODY = re.compile(
+    r"""((?<!<)<<(?!<)-?[ \t]*\\?(['"]?)([\w.-]+)\2[^\n]*\n)"""
+    r"""(?:.*?\n)??[ \t]*\3(?=[ \t]*(?:\)|$))""",
+    re.DOTALL | re.MULTILINE,
+)
+QUOTED_OR_COMMENT = re.compile(
+    r"""\\[\s\S]|"(?:\\[\s\S]|[^"\\])*(?:"|\Z)|'[^']*(?:'|\Z)|(?<![^\s;&|()])#[^\n]*"""
+)
+ARGUMENT_TOKEN = re.compile(
+    rf"(?P<gap>{SHELL_GAP}|\r)"
+    rf"|(?P<redirect>\d*(?:&>|[<>])[<>&|]*[ \t]*(?:{SHELL_WORD})?)"
+    rf"|(?P<word>{SHELL_WORD})"
+    r"|(?P<stop>[\s\S])"
+)
+PUSH_VALUED_OPTIONS = ("--push-option", "--repo", "--receive-pack", "--exec")
+
+
+def _blank(match: re.Match[str]) -> str:
+    """Hides the content of a quoted span or a comment, keeping its length."""
+    span = match.group()
+    if span.startswith("#"):
+        return "_" * len(span)
+    if span.startswith("\\") or len(span) < 2:
+        return span
+    return span[0] + "_" * (len(span) - 2) + span[-1]
+
+
+def _push_arguments(text: str, start: int) -> list[str]:
+    """Reads the words that follow `push`, up to the end of that command.
+
+    Args:
+        text: The command text.
+        start: Offset right after the `push` word.
+
+    Returns:
+        The words, without their quotes, backslashes and redirections.
+    """
+    words = []
+    for token in ARGUMENT_TOKEN.finditer(text, start):
+        word = token.group("word")
+        if token.group("stop") or (word and word.startswith("#")):
+            break
+        if word:
+            words.append(re.sub(r"""\$?['"]|\\""", "", word))
+    return words
+
+
+def _pushed_refspecs(arguments: list[str]) -> list[str]:
+    """Separates the refspecs of a push from its options and its remote.
+
+    Args:
+        arguments: The words after `push`.
+
+    Returns:
+        The refspecs. With `--repo`, every positional word, the first included.
+    """
+    positionals = []
+    has_repo = False
+    pending = iter(arguments)
+    for word in pending:
+        if word == "--":
+            positionals.extend(pending)
+            continue
+        if not word.startswith("-"):
+            positionals.append(word)
+            continue
+        has_repo = has_repo or word.split("=")[0] == "--repo"
+        if word in PUSH_VALUED_OPTIONS or re.fullmatch(r"-[a-np-zA-Z0-9]*o", word):
+            next(pending, None)
+    return positionals if has_repo else positionals[1:]
+
+
+def _targets_protected(refspec: str) -> bool:
+    """Tells whether the destination of one refspec is `main` or `master`."""
+    source, _, destination = refspec.lstrip("+").rpartition(":")
+    return bool(PROTECTED_BRANCH.fullmatch(destination or source))
+
+
+def _pushes_protected_branch(command: str) -> bool:
+    """Tells whether a command pushes to `main` or `master`.
+
+    Args:
+        command: The raw Bash command text.
+
+    Returns:
+        True for the plain form anywhere in the text, and for any recognised
+        push outside quotes, comments and heredoc bodies that names such a
+        destination.
+    """
+    if PLAIN_PUSH.search(command):
+        return True
+    text = HEREDOC_BODY.sub(r"\1", command)
+    masked = QUOTED_OR_COMMENT.sub(_blank, text)
+    return any(
+        _targets_protected(refspec)
+        for call in GIT_PUSH_CALL.finditer(masked)
+        for refspec in _pushed_refspecs(_push_arguments(text, call.end()))
+    )
+
+
 def is_blocked_push(command: str) -> bool:
     """RA-12 mechanical enforcement: pushes to main/master are blocked unless the
     deployment workflow has explicitly created the mode's deploy-unlock marker
-    (`deploy_unlock_path`)."""
-    if "git push" not in command:
-        return False
-    if not re.search(r"git push\s+(?:-[^\s]+\s+)*\S+\s+(main|master)(?=\s|$|:)", command):
-        return False
-    return not deploy_unlock_path().exists()
+    (`deploy_unlock_path`).
+
+    Global git options before `push` are recognised, `-C`, `--git-dir` and
+    `--work-tree` included. Not covered: git aliases; commands, remotes or
+    branches built with variables or substitutions; pushes that name no
+    destination (`git push` alone, `HEAD`, `:`, wildcard refspecs, `--all`,
+    `--mirror`); and, inside quoted text or a heredoc body, every form other
+    than `git push <options> <remote> main`.
+
+    Args:
+        command: The raw Bash command text.
+
+    Returns:
+        True when the push must be refused.
+    """
+    return _pushes_protected_branch(command) and not deploy_unlock_path().exists()
+
+
+def is_git_commit(command: str) -> bool:
+    """Tells whether a command holds a commit the commit gates must judge.
+
+    The raw text is searched, quoted text included, so a mention also counts.
+    Not covered: git aliases, commands built with variables, and calls with
+    `-C`, `--git-dir` or `--work-tree`, which name another repository whose
+    index this hook does not read.
+
+    Args:
+        command: The raw Bash command text.
+
+    Returns:
+        True when the gates must run.
+    """
+    return "git commit" in command or bool(GIT_COMMIT_CALL.search(command))
 
 
 HEREDOC_COMMIT_MSG_REGEX = re.compile(
@@ -1410,7 +1581,7 @@ def _run_gates() -> None:
               f"{deploy_unlock_path()} for its sanctioned fallback push.")
 
     # Everything below only applies to git commit invocations.
-    if command and "git commit" not in command:
+    if command and not is_git_commit(command):
         sys.exit(0)
 
     # Guard 1.5 (agents.md §3 jurisdiction): a host session's work never lands
