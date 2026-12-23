@@ -27,7 +27,7 @@ Abbreviations: plan = `docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md` (d
 
 | ID | Decision | Rejected alternative and why | Check |
 | :--- | :--- | :--- | :--- |
-| Property | The `creation` rule on `refs/tags/v*` moves into a new ruleset `version-tags-create` (`target: tag`, `include: refs/tags/v*`, only the rule `creation`). Its only bypass actor is the broker App (`actor_type: Integration`, `actor_id` = the `app_id` of the App, `bypass_mode: always`). The ruleset 27267601 loses `creation` and keeps `deletion`, `non_fast_forward` and `update` with no bypass actor. The human creates `version-tags-create` first and then removes `creation` from 27267601, so that no instant is without the rule | Options B to F: see section 5 | After the human steps of Z-29, a read shows 27267601 with `deletion`, `non_fast_forward`, `update` and `bypass_actors: []`, and `version-tags-create` with `creation` and one `Integration` actor |
+| Property | The `creation` rule on `refs/tags/v*` moves into a new ruleset `version-tags-create` (`target: tag`, `include: refs/tags/v*`, only the rule `creation`). Its only bypass actor is the broker App (`actor_type: Integration`, `actor_id` = the `app_id` of the App, `bypass_mode: always`). The ruleset 27267601 loses `creation` and keeps `deletion`, `non_fast_forward` and `update` with no bypass actor. The human creates `version-tags-create` first and then removes `creation` from 27267601, so that no instant is without the rule | Options B to F: see section 5 | After the human steps of Z-29, a read shows 27267601 with `deletion`, `non_fast_forward`, `update` and `bypass_actors: []`, and `version-tags-create` with `creation` and one `Integration` actor. Amended by ADR-0040 |
 
 ### 2.2 Limit of this decision
 

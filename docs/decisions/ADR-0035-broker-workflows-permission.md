@@ -29,7 +29,7 @@ Human decision of 2026-12-13 (`KI-060-49`).
 
 | ID | Decision | Rejected alternative and why | Check |
 | :--- | :--- | :--- | :--- |
-| Permission | The App repository permission `Workflows` = Read and write is added to the permissions of `ADR-0025` D4 (Contents RW, Pull requests RW, Metadata R) and `ADR-0031` (Dependabot alerts R). The human sets it on the App and accepts the permission request on the installation; the agent does not | Reverting the workflow changes, or the human pushing from a terminal: see section 5 | `grep -c 'Workflows' docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` → at least `3` (unit Z-10); `grep -c 'Workflows RW' docs/architecture/GITHUB_BROKER_BLUEPRINT.md` → `2` (unit Z-11) |
+| Permission | The App repository permission `Workflows` = Read and write is added to the permissions of `ADR-0025` D4 (Contents RW, Pull requests RW, Metadata R) and `ADR-0031` (Dependabot alerts R). The human sets it on the App and accepts the permission request on the installation; the agent does not | Reverting the workflow changes, or the human pushing from a terminal: see section 5 | `grep -c 'Workflows' docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` → at least `3` (unit Z-10); `grep -c 'Workflows RW' docs/architecture/GITHUB_BROKER_BLUEPRINT.md` → `2` (unit Z-11). Amended by ADR-0040 |
 
 ### 2.2 Limit of this decision
 
