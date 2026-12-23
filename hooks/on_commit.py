@@ -21,6 +21,8 @@ Exit codes:
 import itertools
 import json
 import logging
+import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -45,23 +47,21 @@ def get_staged_files(no_renames: bool = False) -> list[str]:
             under its old path as well as its new one.
 
     Returns:
-        The staged paths, or an empty list when git fails.
+        The staged paths, exactly as git stores them.
+
+    Raises:
+        SystemExit: With code 2 when git cannot list them, because an empty
+            list would pass every audit (`RA-11`).
     """
-    command = ["git", "diff", "--cached", "--name-only"]
+    command = ["git", "diff", "--cached", "--name-only", "-z"]
     if no_renames:
         command.append("--no-renames")
     try:
-        result = subprocess.run(
-            command,
-            capture_output=True,
-            text=True,
-            check=True
-        )
-        return result.stdout.splitlines()
-    except subprocess.CalledProcessError as e:
-        print(f"⚠️ [DEVOPS AGENT] Git error: {e}")
-
-        return []
+        result = subprocess.run(command, capture_output=True, check=True)
+    except (subprocess.CalledProcessError, OSError) as exc:
+        logger.exception("staged file list failed")
+        block(f"Cannot list the staged files, commit refused: {exc}")
+    return [path for path in os.fsdecode(result.stdout).split("\0") if path]
 
 def _identify_modified_skills(staged_files: list[str]) -> set[Path]:
     """Finds the skill roots that own at least one staged file.
@@ -110,39 +110,150 @@ def _has_indexed_files(skill_path: Path) -> bool:
     return bool(result.stdout.strip())
 
 
+SYMLINK_MODE = "120000"
+
+
+def _index_modes(path: str) -> dict[str, str]:
+    """Reads the git index entries at or under one path.
+
+    Args:
+        path: Repository-relative file or directory, matched literally.
+
+    Returns:
+        The index mode of every entry found, keyed by path.
+    """
+    result = subprocess.run(
+        ["git", "ls-files", "-s", "-z", "--", f":(literal){path}"],
+        capture_output=True,
+        check=True
+    )
+    modes = {}
+    for record in os.fsdecode(result.stdout).split("\0"):
+        meta, tab, name = record.partition("\t")
+        if tab:
+            modes[name] = meta.split()[0]
+    return modes
+
+
+def _staged_blob(path: str) -> bytes:
+    """Returns the staged content of one path; for a symlink, its target."""
+    return subprocess.run(
+        ["git", "show", f":{path}"], capture_output=True, check=True
+    ).stdout
+
+
+def _resolve_indexed(path: str) -> str:
+    """Follows symlinks inside the git index until a regular entry.
+
+    Args:
+        path: Repository-relative path to resolve.
+
+    Returns:
+        The path of the entry that holds the content.
+
+    Raises:
+        ValueError: A link target is not in the index, leaves the repository,
+            or the links form a loop.
+    """
+    seen = set()
+    while path not in seen:
+        seen.add(path)
+        mode = _index_modes(path).get(path)
+        if mode is None:
+            raise ValueError(f"symlink target {path} is not in the index")
+        if mode != SYMLINK_MODE:
+            return path
+        target = os.fsdecode(_staged_blob(path))
+        joined = posixpath.normpath(posixpath.join(posixpath.dirname(path), target))
+        if posixpath.isabs(joined) or joined.split("/")[0] == "..":
+            raise ValueError(f"{path} links outside the repository")
+        path = joined
+    raise ValueError(f"symlink loop at {path}")
+
+
+def _skill_md_violations(root: str, modes: dict[str, str]) -> list[str]:
+    """Checks the staged SKILL.md of one skill and its frontmatter.
+
+    Args:
+        root: The `skills/<name>` root.
+        modes: Index entries under that root.
+
+    Returns:
+        The violation messages, empty when SKILL.md complies.
+    """
+    skill_md = f"{root}/SKILL.md"
+    if skill_md not in modes:
+        return [f"{root}: Missing SKILL.md"]
+    try:
+        text = _staged_blob(_resolve_indexed(skill_md)).decode("utf-8")
+    except UnicodeDecodeError:
+        return [f"{root}: SKILL.md is not UTF-8"]
+    except ValueError as exc:
+        return [f"{root}: SKILL.md cannot be resolved: {exc}"]
+    head = text.replace("\r\n", "\n")[:500]
+    if not head.startswith("---") or "name:" not in head or "description:" not in head:
+        return [f"{root}: SKILL.md missing name/description frontmatter"]
+    return []
+
+
+def _is_indexed_file(path: str, modes: dict[str, str]) -> bool:
+    """Tells whether the index holds a file, or a link that resolves, at path."""
+    if path not in modes:
+        return False
+    try:
+        _resolve_indexed(path)
+    except ValueError:
+        logger.warning("unresolvable index entry %s", path, exc_info=True)
+        return False
+    return True
+
+
+def _companion_violations(root: str, modes: dict[str, str]) -> list[str]:
+    """Checks the files a skill with `scripts/` must also ship.
+
+    A knowledge skill (no `scripts/`) is complete with just SKILL.md. A
+    `scripts` symlink counts as `scripts/`.
+
+    Args:
+        root: The `skills/<name>` root.
+        modes: Index entries under that root.
+
+    Returns:
+        The violation messages, empty when nothing is missing.
+    """
+    scripts = f"{root}/scripts"
+    is_linked = modes.get(scripts) == SYMLINK_MODE
+    if not is_linked and not any(name.startswith(f"{scripts}/") for name in modes):
+        return []
+    required = (
+        (f"{root}/README.md", "Executable skill missing README.md"),
+        (f"{scripts}/__init__.py", "scripts/ missing __init__.py"),
+    )
+    return [f"{root}: {text}" for path, text in required
+            if not _is_indexed_file(path, modes)]
+
+
 def _audit_skill_structure(skill_path: Path) -> list[str]:
-    """Checks one skill root against the Three-File Standard.
+    """Checks one skill root, as staged, against the Three-File Standard.
+
+    Only the git index is read, never the working tree.
 
     Args:
         skill_path: The `skills/<name>` root to audit.
 
     Returns:
-        The violation messages for this skill, empty when it complies.
+        The violation messages for this skill, empty when it complies. A
+        failing git query is a violation.
     """
     print(f"🔍 [DEVOPS AGENT] Auditing {skill_path}...")
 
-    violations = []
-    skill_md = skill_path / "SKILL.md"
-    scripts = skill_path / "scripts"
-
-    # Every skill needs a SKILL.md with name/description frontmatter.
-    if not skill_md.exists():
-        violations.append(f"{skill_path}: Missing SKILL.md")
-    else:
-        head = skill_md.read_text(encoding="utf-8")[:500]
-        if not head.startswith("---") or "name:" not in head or "description:" not in head:
-            violations.append(f"{skill_path}: SKILL.md missing name/description frontmatter")
-
-    # Full standard only applies to executable skills (agents.md §3 three_file_standard):
-    # a skill that ships scripts/ must also ship README.md and scripts/__init__.py.
-    # Knowledge skills (no scripts/) are complete with just SKILL.md.
-    if scripts.is_dir():
-        if not (skill_path / "README.md").exists():
-            violations.append(f"{skill_path}: Executable skill missing README.md")
-        if not (scripts / "__init__.py").exists():
-            violations.append(f"{skill_path}: scripts/ missing __init__.py")
-
-    return violations
+    root = skill_path.as_posix()
+    try:
+        modes = _index_modes(root)
+        return _skill_md_violations(root, modes) + _companion_violations(root, modes)
+    except (subprocess.CalledProcessError, OSError) as exc:
+        logger.exception("index query failed for %s", root)
+        return [f"{root}: index query failed, skill not certified: {exc}"]
 
 
 def audit_three_file_standard() -> bool:

@@ -19,6 +19,8 @@ Usage:
 Exit codes:
     0 — message passes every gate
     1 — rejected (git aborts the commit; `commit-msg` has no special code)
+    2 — rejected because git cannot list the staged files
+        (`on_commit.get_staged_files`)
 """
 
 import sys

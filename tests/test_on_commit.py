@@ -146,6 +146,7 @@ def _make_skill(root, name, *, frontmatter=True, scripts=False, readme=False, in
     (d / "SKILL.md").write_text(head + "# Skill\n")
     if scripts:
         (d / "scripts").mkdir()
+        (d / "scripts" / "run.py").touch()
         if init:
             (d / "scripts" / "__init__.py").touch()
     if readme:
@@ -153,30 +154,44 @@ def _make_skill(root, name, *, frontmatter=True, scripts=False, readme=False, in
     return d
 
 
-def _audit_in(tmp_path, monkeypatch, staged):
+def _audit_in(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> bool:
+    """Stages everything under `tmp_path` in a real index and runs the audit.
+
+    Args:
+        tmp_path: Directory that becomes the repository root.
+        monkeypatch: Fixture used to isolate git and change directory.
+
+    Returns:
+        The verdict of `audit_three_file_standard`.
+    """
+    _isolate_git(monkeypatch)
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", "-A", "-f")
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(on_commit, "get_staged_files", lambda **_: staged)
     return on_commit.audit_three_file_standard()
 
 
 def test_knowledge_skill_needs_only_frontmatter(tmp_path, monkeypatch):
     _make_skill(tmp_path, "guide-skill")
-    assert _audit_in(tmp_path, monkeypatch, ["skills/guide-skill/SKILL.md"])
+    assert _audit_in(tmp_path, monkeypatch)
 
 
 def test_knowledge_skill_without_frontmatter_fails(tmp_path, monkeypatch):
     _make_skill(tmp_path, "bad-skill", frontmatter=False)
-    assert not _audit_in(tmp_path, monkeypatch, ["skills/bad-skill/SKILL.md"])
+    assert not _audit_in(tmp_path, monkeypatch)
 
 
-def test_executable_skill_requires_full_standard(tmp_path, monkeypatch):
+def test_executable_skill_requires_full_standard(tmp_path, monkeypatch, capsys):
     _make_skill(tmp_path, "tool-skill", scripts=True)  # no README, no __init__
-    assert not _audit_in(tmp_path, monkeypatch, ["skills/tool-skill/scripts/run.py"])
+    assert not _audit_in(tmp_path, monkeypatch)
+    out = capsys.readouterr().out
+    assert "Executable skill missing README.md" in out
+    assert "scripts/ missing __init__.py" in out
 
 
 def test_executable_skill_full_standard_passes(tmp_path, monkeypatch):
     _make_skill(tmp_path, "tool-skill", scripts=True, readme=True, init=True)
-    assert _audit_in(tmp_path, monkeypatch, ["skills/tool-skill/scripts/run.py"])
+    assert _audit_in(tmp_path, monkeypatch)
 
 
 @pytest.mark.parametrize(
@@ -205,6 +220,14 @@ def _git(repo: Path, *args: str) -> None:
     subprocess.run(["git", *args], cwd=repo, check=True)
 
 
+def _isolate_git(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Drops the machine's git environment and configuration for one test."""
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+
+
 def _committed_skill(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Builds a repository with `skills/old` committed, isolated from the machine.
 
@@ -215,10 +238,7 @@ def _committed_skill(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     Returns:
         The repository root, which is also the working directory.
     """
-    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
-        monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
-    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    _isolate_git(monkeypatch)
     _repo_with_staged(tmp_path, {
         "skills/old/SKILL.md": SKILL_BODY,
         "skills/old/notes.md": "notes\n",
@@ -275,7 +295,226 @@ def test_a_failing_index_query_still_audits_the_skill(tmp_path, monkeypatch, cap
 
     monkeypatch.setattr(on_commit.subprocess, "run", _run)
     assert not on_commit.audit_three_file_standard()
+    assert "skills/old: index query failed" in capsys.readouterr().out
+
+
+# --- The audit judges the index, not the disk (KI-062-07) -------------------
+
+BAD_BODY = "# Skill without frontmatter\n"
+
+
+def _stage_link(repo: Path, name: str, target: str) -> None:
+    """Creates a symlink at `name` pointing to `target` and stages it."""
+    link = repo / name
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.unlink(missing_ok=True)
+    link.symlink_to(target)
+    _git(repo, "add", "-f", name)
+
+
+def test_skill_md_removed_from_the_index_but_on_disk_is_refused(
+    tmp_path, monkeypatch, capsys
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "rm", "-q", "--cached", "skills/old/SKILL.md")
+    assert (repo / "skills/old/SKILL.md").exists()
+    assert not on_commit.audit_three_file_standard()
     assert "skills/old: Missing SKILL.md" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("staged", "on_disk", "passes"),
+    [
+        pytest.param(BAD_BODY, SKILL_BODY, False, id="invalid_staged_valid_disk"),
+        pytest.param(SKILL_BODY + "more\n", BAD_BODY, True, id="valid_staged_invalid_disk"),
+    ],
+)
+def test_frontmatter_is_read_from_the_index(tmp_path, monkeypatch, staged, on_disk, passes):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "skills/old/SKILL.md").write_text(staged)
+    _git(repo, "add", "skills/old/SKILL.md")
+    (repo / "skills/old/SKILL.md").write_text(on_disk)
+    assert on_commit.audit_three_file_standard() is passes
+
+
+@pytest.mark.parametrize(
+    ("unstaged", "message"),
+    [
+        pytest.param("README.md", "Executable skill missing README.md", id="readme"),
+        pytest.param("scripts/__init__.py", "scripts/ missing __init__.py", id="init"),
+    ],
+)
+def test_companion_file_on_disk_but_not_staged_is_refused(
+    tmp_path, monkeypatch, capsys, unstaged, message
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    for name in ("scripts/run.py", "README.md", "scripts/__init__.py"):
+        target = repo / "skills/old" / name
+        target.parent.mkdir(exist_ok=True)
+        target.write_text("x\n")
+        if name != unstaged:
+            _git(repo, "add", f"skills/old/{name}")
+    assert not on_commit.audit_three_file_standard()
+    assert message in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("target", "body", "passes"),
+    [
+        pytest.param("skills/SKILL.md", SKILL_BODY, True, id="valid"),
+        pytest.param("./skills/../skills/SKILL.md", SKILL_BODY, True, id="not_normalised"),
+        pytest.param("skills/SKILL.md", BAD_BODY, False, id="invalid_target"),
+    ],
+)
+def test_symlinked_skill_md_is_followed_in_the_index(
+    tmp_path, monkeypatch, target, body, passes
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    inner = repo / "skills/old/skills/SKILL.md"
+    inner.parent.mkdir()
+    inner.write_text(body)
+    _git(repo, "add", "skills/old/skills/SKILL.md")
+    _stage_link(repo, "skills/old/SKILL.md", target)
+    inner.write_text(BAD_BODY if passes else SKILL_BODY)  # disk says the opposite
+    assert on_commit.audit_three_file_standard() is passes
+
+
+@pytest.mark.parametrize(
+    ("target", "reason"),
+    [
+        pytest.param("untracked.md", "is not in the index", id="dangling_in_index"),
+        pytest.param("../../../outside.md", "outside the repository", id="leaves_repo"),
+        pytest.param("/etc/hosts", "outside the repository", id="absolute"),
+        pytest.param("SKILL.md", "symlink loop", id="loop"),
+    ],
+)
+def test_unresolvable_skill_md_symlink_is_refused(
+    tmp_path, monkeypatch, capsys, target, reason
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "skills/old/untracked.md").write_text(SKILL_BODY)
+    _stage_link(repo, "skills/old/SKILL.md", target)
+    assert not on_commit.audit_three_file_standard()
+    assert reason in capsys.readouterr().out
+
+
+def test_dangling_readme_symlink_is_refused(tmp_path, monkeypatch, capsys):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    for name in ("scripts/run.py", "scripts/__init__.py"):
+        target = repo / "skills/old" / name
+        target.parent.mkdir(exist_ok=True)
+        target.write_text("x\n")
+        _git(repo, "add", f"skills/old/{name}")
+    _stage_link(repo, "skills/old/README.md", "gone.md")
+    assert not on_commit.audit_three_file_standard()
+    assert "missing README.md" in capsys.readouterr().out
+
+
+def test_symlinked_scripts_directory_is_not_treated_as_a_knowledge_skill(
+    tmp_path, monkeypatch, capsys
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_link(repo, "skills/old/scripts", "../../elsewhere")
+    assert not on_commit.audit_three_file_standard()
+    assert "scripts/ missing __init__.py" in capsys.readouterr().out
+
+
+def test_skill_names_with_spaces_and_non_ascii_are_audited(tmp_path, monkeypatch, capsys):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    bad = repo / "skills" / "a \u00f1 skill"
+    bad.mkdir()
+    (bad / "SKILL.md").write_text(BAD_BODY)
+    _git(repo, "add", "skills")
+    assert not on_commit.audit_three_file_standard()
+    assert "a \u00f1 skill: SKILL.md missing name/description" in capsys.readouterr().out
+
+
+def test_a_non_ascii_staged_path_is_still_scanned_for_secrets(tmp_path, monkeypatch):
+    _isolate_git(monkeypatch)
+    _repo_with_staged(tmp_path, {"charts/valu\u00e9s.yaml": f"api_key: {LIVE}\n"})
+    monkeypatch.chdir(tmp_path)
+    assert not on_commit.audit_secret_shielding()
+
+
+def test_non_utf8_skill_md_is_a_violation(tmp_path, monkeypatch, capsys):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "skills/old/SKILL.md").write_bytes(SKILL_BODY.encode() + b"\xff\n")
+    _git(repo, "add", "skills/old/SKILL.md")
+    assert not on_commit.audit_three_file_standard()
+    assert "SKILL.md is not UTF-8" in capsys.readouterr().out
+
+
+def test_a_failing_blob_read_does_not_pass_the_skill(tmp_path, monkeypatch, capsys):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "skills/old/notes.md").write_text("changed\n")
+    _git(repo, "add", "skills/old/notes.md")
+    real_run = subprocess.run
+
+    def _run(args, **kwargs):
+        if args[:2] == ["git", "show"]:
+            raise subprocess.CalledProcessError(128, args)
+        return real_run(args, **kwargs)
+
+    monkeypatch.setattr(on_commit.subprocess, "run", _run)
+    assert not on_commit.audit_three_file_standard()
+    assert "skills/old: index query failed" in capsys.readouterr().out
+
+
+# --- A failing staged-file list refuses the commit (KI-062-08) --------------
+
+HOOKS_DIR = Path(__file__).resolve().parent.parent / "hooks"
+
+
+def _run_hook(
+    cwd: Path, args: list[str], payload: str, env: dict[str, str]
+) -> subprocess.CompletedProcess[str]:
+    """Runs one hook as a real process with extra environment variables."""
+    return subprocess.run(
+        [sys.executable, str(HOOKS_DIR / args[0]), *args[1:]],
+        cwd=cwd, input=payload, env={**os.environ, **env},
+        capture_output=True, text=True, check=False,
+    )
+
+
+def _payload(command: str) -> str:
+    """Builds the PreToolUse stdin payload for one Bash command."""
+    return json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
+
+
+BROKEN_GIT = [
+    pytest.param({"GIT_DIR": "/nonexistent"}, id="git_exits_non_zero"),
+    pytest.param({"PATH": "/nonexistent"}, id="git_not_runnable"),
+]
+
+
+@pytest.mark.parametrize("env", BROKEN_GIT)
+@pytest.mark.parametrize(
+    "payload",
+    [
+        pytest.param("", id="native_pre_commit"),
+        pytest.param(_payload('git commit -m "feat(x): y #062"'), id="agent_with_message"),
+        pytest.param(_payload("git commit --amend --no-edit"), id="agent_without_message"),
+    ],
+)
+def test_pre_commit_hook_exits_2_when_git_fails(tmp_path, env, payload):
+    result = _run_hook(tmp_path, ["on_commit.py"], payload, env)
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "Cannot list the staged files" in result.stderr
+
+
+@pytest.mark.parametrize("env", BROKEN_GIT)
+def test_commit_msg_hook_exits_non_zero_when_git_fails(tmp_path, env):
+    message = tmp_path / "MSG"
+    message.write_text("feat(x): y #062\n")
+    result = _run_hook(tmp_path, ["on_commit_msg.py", str(message)], "", env)
+    assert result.returncode != 0, result.stdout + result.stderr
+    assert "Cannot list the staged files" in result.stderr
+
+
+@pytest.mark.parametrize("env", BROKEN_GIT)
+def test_non_commit_command_passes_when_git_fails(tmp_path, env):
+    result = _run_hook(tmp_path, ["on_commit.py"], _payload("ls -la"), env)
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 # --- F-086-S2: the secret pattern reads three more forms --------------------
