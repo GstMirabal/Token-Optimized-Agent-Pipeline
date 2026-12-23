@@ -1,6 +1,6 @@
 # Task Scope — Sprint 062 (core-pipeline)
 
-Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-41, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 72 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `32afd2a2` (re-plan of session 148) with the fixes of audit round 21, base `a3afca1b`.
+Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-41, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 72 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `fa8718ab` (re-plan of session 148) with the fixes of audit round 22, base `a3afca1b`.
 Staffing authority: `agent_assignment.md` (Phase 4.1). `skill_assignment.md` (Phase 4.2) was read: it assigns no skill that adds a Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`. Enforced by `scripts/check_task_scope.py`.
 Mode: `claude-code`, `delegation_mode: native`. Sprint id 62 is at or above `MODEL_FROM_SPRINT` (28) and `COST_FROM_SPRINT` (60), so Model, Effort, `Est. cost` and `Suspend after` are all required.
@@ -832,3 +832,23 @@ Observed outside the diff: a Cursor install overwrites `.cursor/mcp.json` and a 
 **Not measured**: the test suite; S-39 itself; a real host, a sandbox or Cursor; whether a real host has a `commands/` directory; a host graph queried after S-41.
 
 **Round result**: opened RV-62-83 S1, RV-62-84 S2; highest S1; next round 22
+
+## Round 22 — audit of the round 21 fixes (clause a)
+
+Diff audited by a fresh `rule_validator`: `git show fa8718ab -- docs/sprints/062-core-pipeline`.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+RV-62-80, RV-62-83 and RV-62-84 are closed. `_bridge_triage` is the only boot path that installs `cursor`.
+
+| Id | Severity | File:line | Proof | Finding | Fix applied |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-85 | S2 (`escape`) | Plan `## Documentary impact`, row `CHANGELOG.md` | In a throwaway host, a rule written by hand is absent after `install.py --target cursor --profile-path prof` | The host note offered the command and warned only about omitting the profile; the fix of RV-62-84 did not reach it (`RA-14`) | The row warns of the deletion and of the overwritten `.cursor/mcp.json`; the advisory of S-39 names `mcp.json` too |
+| RV-62-86 | S3 | Plan row S-39 | In a host with a profile and its own `commands/`, `content_stale` stays `True` after the install with the profile | The advisory would repeat at every boot and the row did not say so | S-39 declares the limit |
+
+**Not measured**: the test suite; S-39 itself; a real host, a sandbox or Cursor; whether a real host has a `commands/` directory or hand-written `.cursor` files.
+
+**Round result**: opened RV-62-85 S2, RV-62-86 S3; highest S2; next round 23
