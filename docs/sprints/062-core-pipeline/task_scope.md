@@ -1,6 +1,6 @@
 # Task Scope — Sprint 062 (core-pipeline)
 
-Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-41, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 72 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `645cbd6b` (re-plan of session 148) with the fixes of audit round 18, base `a3afca1b`.
+Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-41, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 72 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `f9d868c1` (re-plan of session 148) with the fixes of audit round 19, base `a3afca1b`.
 Staffing authority: `agent_assignment.md` (Phase 4.1). `skill_assignment.md` (Phase 4.2) was read: it assigns no skill that adds a Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`. Enforced by `scripts/check_task_scope.py`.
 Mode: `claude-code`, `delegation_mode: native`. Sprint id 62 is at or above `MODEL_FROM_SPRINT` (28) and `COST_FROM_SPRINT` (60), so Model, Effort, `Est. cost` and `Suspend after` are all required.
@@ -106,7 +106,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | S-37 | `hooks/telemetry.py` | modify — `log_error` creates its file inside the `try`, which catches every `Exception`; `fix(` with test `tests/test_telemetry.py` (KI-062-14) | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | S-41 | `scripts/graph_query.py` | modify — without `--root`, a host reads the graph of its project and not the one of `.agents`; the nucleus does not change; `fix(` with test in `tests/test_graph_query.py` (RV-62-68) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-38 | `commands/graphify.md` | modify — quoted interpreter in the `Invocation form` table; section `Questions` sends code questions to `scripts/graph_query.py` (after S-41), no natural-language query; other corpora go to `GRAPH_REPORT.md` (KI-062-16, KI-062-17) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| S-39 | `scripts/session_start.py` | modify — in a host, `_bridge_triage` runs the installer when the bridge lock is stale, for both targets; a failed install over an intact mirror is an advisory and the boot exits 0; `fix(` with test in `tests/test_session_start.py` (KI-062-18) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-39 | `scripts/session_start.py` | modify — in a host, `_bridge_triage` runs the installer when the `claude` bridge lock is stale; `cursor` keeps the lock refresh (KI-062-20); a failed install over an intact mirror is an advisory and the boot exits 0; `fix(` with test in `tests/test_session_start.py` (KI-062-18) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-40 | `scripts/install.py` | modify — link only directories that hold `SKILL.md` and remove the installer link of one that does not; `fix(` with test in `tests/test_install.py` (KI-062-19) | low | `implementer_agent` | sonnet | medium | 4717 | yes | ⏳ |
 
 ### Block G — Signed release, broker and GitHub access
@@ -146,7 +146,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | C-06 | `scripts/check_role_artifact.py` | modify — same criterion; `fix(` with test `tests/test_check_role_artifact.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | C-07 | `workflows/pipeline_workflow.md` | modify — Phase 7 remediation id convention; row 4.2 states that the forge check refuses a claimed creation without the miss its sprint requires (KI-062-04) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | C-08 | `scripts/unit_cost.py` | modify — `UnitCostError` when no unit resolves; `fix(` with test `tests/test_unit_cost.py` | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — measured state of appendix 062, broker retirement recorded as decided against; appendices 063, 064, 065 | low | `orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — measured state of appendix 062, broker retirement recorded as decided against; appendices 063, 064 (KI-062-20), 065 (KI-062-21) | low | `orchestrator` | sonnet | medium | 2798 | | ⏳ |
 
 ## Jurisdiction, ordering and companions
 
@@ -721,7 +721,7 @@ Measured on 2026-12-23 in throwaway repositories, against HEAD `9dae2c3c`:
 | KI-062-15 | The hook exits 0 on `git -c a.b=c commit -m "bad"` and on `git -c a.b=c push origin main`; without `-c` it exits 2 on both |
 | KI-062-19 | A link to a directory that holds only `node_modules` is not broken |
 
-KI-062-16, KI-062-17 and KI-062-18 were read, not executed. Three points differ from the proposal shown in chat, and the approval request names them: S-35 also turns an unexpected exception of `main()` into exit 2; S-36 also covers `git push`; S-38 uses no natural-language query, because `rules/graphify.md` already prohibits it. S-39 covers `cursor` too: `commands_stale` reads `commands/` under the host root, which a host does not have, so it returns `False` there.
+KI-062-16, KI-062-17 and KI-062-18 were read, not executed. Three points differ from the proposal shown in chat, and the approval request names them: S-35 also turns an unexpected exception of `main()` into exit 2; S-36 also covers `git push`; S-38 uses no natural-language query, because `rules/graphify.md` already prohibits it. `commands_stale` reads `commands/` under the host root, which a host does not have, so it returns `False` there: KI-062-20, out of S-39 since audit round 19.
 
 **Human decision**: 2026-12-23; re-plan
 
@@ -752,3 +752,26 @@ The counts, sums and dispatch count were measured again and hold.
 **Not measured**: the test suite; S-39 under a real host sandbox; false positives of the non-UTF-8 scan in hosts; S-40 on a host with a leftover directory; platforms without symlinks.
 
 **Round result**: opened RV-62-65 S1, RV-62-66 S1, RV-62-67 S1, RV-62-68 S1, RV-62-69 S2, RV-62-70 S2, RV-62-71 S2, RV-62-72 S3, RV-62-73 S3, RV-62-74 S3; highest S1; next round 19
+
+## Round 19 — audit of the round 18 fixes (clause a)
+
+Diff audited by a fresh `rule_validator`: `git show f9d868c1 -- docs/sprints/062-core-pipeline`.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+RV-62-65 to RV-62-74 are closed. The counts, sums and dispatch count were measured again and hold.
+
+| Id | Severity | File:line | Proof | Finding | Fix applied |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-75 | S1 | Plan row S-39; `install_cursor_bridge` of `scripts/cursor_adapter.py` | In a throwaway host, an install with `profile_dir=None` removes the rule and the agent that an install with a profile wrote | S-39 would delete the profile rules and agents of a Cursor host on every pin change, with exit 0 | S-39 covers `claude` only; KI-062-20 records Cursor; the `CHANGELOG.md` row names `--profile-path` |
+| RV-62-76 | S2 | Plan row S-41; `scripts/install_broker.py`, `scripts/graph_battery.py` | Both take `agents_root()`, which in a host is `.agents` | After S-41 the command reads the project graph while the MCP server and the QA battery read the one of `.agents` | KI-062-21, appendix 065 |
+| RV-62-77 | S2 | Plan row S-38 | `grep -c 'cat graphify-out/.graphify_python)' commands/graphify.md` prints 1 on the unchanged file | The criterion passed before any work | The pattern is anchored to a table row and exits 1 today |
+| RV-62-78 | S3 | Plan row S-41 | Read: the installed copy has no `_mode.py` | The import could exit 1 instead of 2 | S-41 puts it inside the `try` |
+| RV-62-79 | S3 | Plan `## Documentary impact` | Read: `sync_agents_pin.py` prints the path of the file | It names the file and does not show it | Verb corrected |
+
+**Not measured**: the test suite; S-39 under a real host or sandbox; a host graph queried after S-41; false positives of the non-UTF-8 scan; a manifest marked `-diff` in `.gitattributes`; refspecs in chained commands.
+
+**Round result**: opened RV-62-75 S1, RV-62-76 S2, RV-62-77 S2, RV-62-78 S3, RV-62-79 S3; highest S1; next round 20
