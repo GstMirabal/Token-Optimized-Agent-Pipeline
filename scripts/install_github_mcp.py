@@ -307,16 +307,27 @@ def resolve_secret(
 def register(argv: list[str], run: Run, secret: str | None) -> None:
     """Run `claude mcp add`, reporting a failure without leaking the secret.
 
+    An existing local-scope registration is never removed here: the error names
+    the removal command for the user to run.
+
     Args:
         argv: Output of `registration_argv`.
         run: Subprocess runner (injected in tests).
         secret: Secret to scrub from any reported output.
 
     Raises:
-        InstallError: The child exits non-zero.
+        InstallError: The child exits non-zero. When its stderr or stdout says
+            the server already exists, the message is the removal command
+            instead of the child output.
     """
     result = run(argv)
     if result.returncode != 0:
+        if f"{SERVER_NAME} already exists" in f"{result.stderr}\n{result.stdout}":
+            raise InstallError(
+                f"a '{SERVER_NAME}' server is already registered for this project at local "
+                f"scope. Remove it with: claude mcp remove {SERVER_NAME} -s local\n"
+                "Then run this installer again."
+            )
         detail = (result.stderr or result.stdout or "").strip()
         if secret:
             detail = detail.replace(secret, "***")
