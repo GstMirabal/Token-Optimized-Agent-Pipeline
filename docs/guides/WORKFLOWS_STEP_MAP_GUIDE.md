@@ -107,7 +107,6 @@ the matrix portable across tools rather than tied to one runner's agent names.
 | 3. Remote Sync | `ci_cd_handover` | verify |
 | 3. Remote Sync | `history_host_rewrite` | write |
 | 4. Closure | `release_tagging` | write |
-| 4. Closure | `github_release` | write |
 | 4. Closure | `local_prune` | write |
 | 4. Closure | `baseline_refresh` | write |
 | 4. Closure | `topology_writeback` | write |

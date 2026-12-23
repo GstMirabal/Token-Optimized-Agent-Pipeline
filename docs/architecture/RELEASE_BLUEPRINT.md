@@ -23,7 +23,7 @@ The release module signs and publishes a nucleus version in GitHub Actions. The 
 | Aspect | Value |
 | :--- | :--- |
 | **Upstream dependencies** | GitHub Actions; the environment `release` (required reviewer: the human; deployment from `main` only; self-approval allowed); two secrets of that environment (the private part of the current tag-signing key, the private part of a deploy key with write access); the ruleset `version-tags-create`; `CHANGELOG.md`; `config/allowed_signers`; `actions/checkout`; `actions/setup-python` (preflight job only); `git`, `ssh-keygen` and `gh` on the runner |
-| **Downstream consumers** | `workflows/deployment_workflow.md` steps `release_tagging` and `github_release` (unit G-14 changes them); `scripts/sync_agents_pin.py` (tag-signature check against `config/allowed_signers`) |
+| **Downstream consumers** | `workflows/deployment_workflow.md` step `release_tagging`; `scripts/sync_agents_pin.py` (tag-signature check against `config/allowed_signers`) |
 
 State of the dependencies, as recorded in `docs/sprints/062-core-pipeline/RELEASE_MEASUREMENT.md` (reads of 2026-12-22):
 
