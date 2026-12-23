@@ -852,3 +852,23 @@ RV-62-80, RV-62-83 and RV-62-84 are closed. `_bridge_triage` is the only boot pa
 **Not measured**: the test suite; S-39 itself; a real host, a sandbox or Cursor; whether a real host has a `commands/` directory or hand-written `.cursor` files.
 
 **Round result**: opened RV-62-85 S2, RV-62-86 S3; highest S2; next round 23
+
+## Round 23 — audit of the round 22 fixes (clause a)
+
+Diff audited by a fresh `rule_validator`: `git show 71cdeaf9 -- docs/sprints/062-core-pipeline`.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+RV-62-85 and RV-62-86 are closed. The five artifacts agree on the changed text.
+
+| Id | Severity | File:line | Proof | Finding | Smallest fix |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-87 | S3 | Plan `## Documentary impact`, row `CHANGELOG.md`; the gloss of the guard in row S-39 | In a throwaway host the install deletes `rules/hand.mdc` and keeps `rules/notes.txt`, `rules/hand.md`, `commands/sub/x.md` and `agents/.DS_Store` | "todo archivo" is too wide: `_prune_dir` deletes only top-level `.md` files of `commands` and `agents` and `.mdc` files of `rules` | Name the suffixes in both rows |
+| RV-62-88 | S3 | Plan row S-39 | With its own `commands/` and a profile that has only `skills/`, `content_stale` is `True` and no name is outside the framework set | The advisory repeats only when the profile supplies rules or agents | Name that condition |
+
+**Not measured**: the test suite; S-39 itself; `_bridge_triage` and `install.py` end to end in this round; a real host, a sandbox or Cursor.
+
+**Round result**: opened RV-62-87 S3, RV-62-88 S3; highest S3; next human approval
