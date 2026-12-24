@@ -483,9 +483,9 @@ def release() -> int:
         state["current_sprint"] = {**sprint, "status": CLOSED}
     sha = head_sha()
     if sha:
-        # Sprint-branch tip for require-released. Squash-merge orphans this SHA
-        # from main; deployment_workflow baseline_refresh rewrites it to the
-        # integrated tip (Sprint 039). Without any baseline, drift is
+        # Sprint-branch tip for require-released. The RA-08 merge commit keeps it
+        # an ancestor of main; deployment_workflow baseline_refresh moves it to
+        # the integrated tip (Sprint 039). Without any baseline, drift is
         # undetectable — which is how five merged PRs reached main with no
         # ledger entry (Phase 018).
         state["last_close_commit"] = sha
@@ -498,10 +498,10 @@ def refresh_baseline(sha: str | None = None) -> int:
     """Rewrite ``last_close_commit`` to the post-deploy integration tip.
 
     ``release`` seals the sprint-branch tip so ``require-released`` can gate
-    deploy. After squash-merge onto ``main``, that SHA is no longer an ancestor
-    of HEAD — ADR-0002 substitutes merge-base and warns forever. This command
-    is the refresh ADR-0002 named: call it from ``deployment_workflow`` after
-    the squash tip is checked out, with default SHA = ``HEAD``.
+    deploy. The RA-08 merge commit keeps that SHA an ancestor of ``main``, so
+    without a refresh drift measures from it, not the integrated tip. This
+    command is the refresh ADR-0002 named: call it from ``deployment_workflow``
+    after the integrated tip is checked out, with default SHA = ``HEAD``.
 
     Does **not** change ``status`` (deploy may run while a later session has
     already claimed).
@@ -1131,7 +1131,7 @@ def _add_other_subparsers(sub: argparse._SubParsersAction) -> None:
     refresh_parser.add_argument(
         "--sha",
         default=None,
-        help="Commit to record (default: HEAD). Use after squash on main.",
+        help="Commit to record (default: HEAD). Use after merge to main.",
     )
     sub.add_parser(
         "set-topology",
