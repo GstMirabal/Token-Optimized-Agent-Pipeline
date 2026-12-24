@@ -139,13 +139,13 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | C-01 | `workflows/start_workflow.md` | modify — `drift_check` per the merge commit; `bridge_check` per S-39 | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `721d16e8` |
-| C-02 | `scripts/detect_drift.py` | modify — docstrings and message | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| C-03 | `scripts/session_state.py` | modify — comments, docstring and help | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| C-04 | `scripts/branch_sovereignty.py` | modify — docstring and help; squash-recognition code stays | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| C-05 | `scripts/check_gate_log.py` | modify — consecutive rounds per gate from 1; `fix(` with test `tests/test_check_gate_log.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| C-06 | `scripts/check_role_artifact.py` | modify — same criterion; `fix(` with test `tests/test_check_role_artifact.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| C-07 | `workflows/pipeline_workflow.md` | modify — Phase 7 remediation id convention; row 4.2 states that the forge check refuses a claimed creation without the miss its sprint requires (KI-062-04) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| C-08 | `scripts/unit_cost.py` | modify — `UnitCostError` when no unit resolves; `fix(` with test `tests/test_unit_cost.py` | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| C-02 | `scripts/detect_drift.py` | modify — docstrings and message | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `fa84cab2` |
+| C-03 | `scripts/session_state.py` | modify — comments, docstring and help | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `24daef9f` |
+| C-04 | `scripts/branch_sovereignty.py` | modify — docstring and help; squash-recognition code stays | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `4b47fb23` |
+| C-05 | `scripts/check_gate_log.py` | modify — consecutive rounds per gate from 1; `fix(` with test `tests/test_check_gate_log.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `7312567c` |
+| C-06 | `scripts/check_role_artifact.py` | modify — same criterion; `fix(` with test `tests/test_check_role_artifact.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `0ff4a3ea` |
+| C-07 | `workflows/pipeline_workflow.md` | modify — Phase 7 remediation id convention; row 4.2 states that the forge check refuses a claimed creation without the miss its sprint requires (KI-062-04) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `b5ff8df6` |
+| C-08 | `scripts/unit_cost.py` | modify — `UnitCostError` when no unit resolves; `fix(` with test `tests/test_unit_cost.py` | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `ea1505a4` |
 | C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — measured state of appendix 062, broker retirement recorded as decided against; appendices 063, 064 (KI-062-20, KI-062-22), 065 (KI-062-21, KI-062-23, KI-062-24) | low | `orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | C-10 | `workflows/start_workflow.md` | modify — Operator path rows 1 and 2 and row `lightweight_sync` per the code (KI-062-29) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 
