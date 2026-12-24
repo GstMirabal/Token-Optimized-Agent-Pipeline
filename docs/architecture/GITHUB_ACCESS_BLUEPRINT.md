@@ -95,7 +95,7 @@ Named bypass actors (Sprint 062, G-23 `49cf6b6f`; `ADR-0040`, amending `ADR-0038
 | Required rulesets, option given | An active creation-only tag ruleset exists, and another active tag ruleset holds a rule and is not creation-only |
 | Limit | The check does not read `conditions.ref_name`; the human reads the pattern (`workflows/repository_hardening_workflow.md`, Phase 10 step (9)) |
 
-Nucleus: this module's server is not part of the nucleus path (`ADR-0040`, amending `ADR-0038` D14). The broker (`docs/architecture/GITHUB_BROKER_BLUEPRINT.md`) runs push, PR, status, merge and the Dependabot alert read; the human merges on the web a pull request that changes `.github/workflows/`; the signed tag and the Release come from `.github/workflows/release.yml`. One gap: a registration made in the nucleus checkout under Sprint 061 stays until the human removes it with `claude mcp remove github -s local`, run from the nucleus checkout root; on 2026-12-24 a nucleus session still listed the server's tools.
+Nucleus: this module's server is not part of the nucleus path (`ADR-0040`, amending `ADR-0038` D14). The broker (`docs/architecture/GITHUB_BROKER_BLUEPRINT.md`) runs push, PR, status, merge and the Dependabot alert read; the human merges on the web a pull request that changes `.github/workflows/`; the signed tag and the Release come from `.github/workflows/release.yml`. The human removed the Sprint 061 registration of the nucleus checkout on 2026-12-24 (`claude mcp remove github -s local`).
 
 ## 5. Crosscutting Concepts
 | Concept | Statement |
