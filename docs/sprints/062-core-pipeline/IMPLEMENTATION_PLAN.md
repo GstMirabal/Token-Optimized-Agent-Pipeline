@@ -177,6 +177,7 @@ del criterio de su fila.
 | C-07 | `workflows/pipeline_workflow.md` | modify — fila 11: convención de ids de remediación en Phase 7; fila 4.2: el `Forge check` rechaza una creación declarada sin el fallo registrado que exige su sprint, el del peldaño 1 desde el 62 y el de `skills.sh` en los anteriores (`KI-062-04`); hecho cuando `rg -n "No skill was forged" workflows/pipeline_workflow.md` sale `1` | low | `doc_orchestrator` |
 | C-08 | `scripts/unit_cost.py` | modify — fila 12: `UnitCostError` cuando ninguna unidad se resuelve; `fix(` con test en `tests/test_unit_cost.py` | low | `implementer_agent` |
 | C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — estado medido del apéndice 062, con la retirada del broker de la fila 1 registrada como descartada (humano 2026-12-22); apéndices 063, 064 y 065 con el orden de D1, con `KI-062-20` y `KI-062-22` en el 064 y `KI-062-21`, `KI-062-23` y `KI-062-24` en el 065 (los dos últimos, humano 2026-12-23); la fila de `agents.md` recoge su tamaño medido (20155 bytes con `wc -c agents.md` el 2026-12-22, objetivo de 059: 20000) y las filas propias de una herramienta (`RA-09`, `RA-18`, `RA-19`) | low | `orchestrator` |
+| C-10 | `workflows/start_workflow.md` | modify — corrige los textos que no coinciden con el código (`KI-062-29`): la fila 1 de `Operator path` nombra las llamadas de red del boot en lugar de `No network`; la fila 2 manda a `/agents:reconcile` solo el exit `2` de drift y dice qué hacer con el de un claim rechazado, una parada del pin y un fallo del bridge; la fila `lightweight_sync` recoge la comprobación de firma antes del checkout (sin firma válida, exit `2` y el pin no se mueve), el tag que `origin` movió (conserva el pin y muestra el fetch forzado para el humano), que en el núcleo el script no hace nada y que remite a `.agents/CHANGELOG.md` sin imprimirlo; hecho cuando `rg -n "No network" workflows/start_workflow.md` sale `1` | low | `doc_orchestrator` |
 
 ---
 
@@ -203,8 +204,8 @@ del criterio de su fila.
 | Field | Value | Reproduce |
 | :--- | :--- | :--- |
 | Delegation | `native` | `docs/active_state.json` `delegation_mode` |
-| Work units | 72 | Filas de las tablas Work: P 2, S 41, G 20, C 9 |
-| Subagents dispatched | hasta 72 de ejecución, más Phases 2 a 4 y los dos gates de Phase 7 | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
+| Work units | 73 | Filas de las tablas Work: P 2, S 41, G 20, C 10 |
+| Subagents dispatched | hasta 73 de ejecución, más Phases 2 a 4 y los dos gates de Phase 7 | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
 | Prior session ratio | 7.5 y 1.8 en los dos ciclos de la sesión `9345ec08`; pico 366683 tokens | `python3 scripts/session_cost.py --from-anchor --json` |
 
 Una sesión por bloque: suspensión después de P y S, y después de G. S-33 y S-25 añaden suspensiones dentro de S; S-35 a S-41 cierran el bloque. Un ciclo de la sesión anterior

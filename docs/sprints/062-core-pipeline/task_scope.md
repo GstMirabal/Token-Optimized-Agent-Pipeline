@@ -1,6 +1,6 @@
 # Task Scope — Sprint 062 (core-pipeline)
 
-Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-41, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-09, 72 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `fa8718ab` (re-plan of session 148) with the fixes of audit round 22, base `a3afca1b`.
+Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-41, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-10, 73 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `fa8718ab` (re-plan of session 148) with the fixes of audit round 22, base `a3afca1b`.
 Staffing authority: `agent_assignment.md` (Phase 4.1). `skill_assignment.md` (Phase 4.2) was read: it assigns no skill that adds a Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`. Enforced by `scripts/check_task_scope.py`.
 Mode: `claude-code`, `delegation_mode: native`. Sprint id 62 is at or above `MODEL_FROM_SPRINT` (28) and `COST_FROM_SPRINT` (60), so Model, Effort, `Est. cost` and `Suspend after` are all required.
@@ -35,7 +35,7 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 | S-23, G-08 | `create/script/medium` | 33574 |
 | S-04, G-19 | `modify/rule/medium` | 7867 |
 | S-05, G-01, G-14, G-15, G-16, G-17 | `modify/doc` (no medium or high split) | 3753 |
-| S-06, S-09, S-10, S-24, S-29, S-30, S-31, S-38, G-12, G-18, G-24, C-01, C-07, C-09 | `modify/doc/low` | 2798 |
+| S-06, S-09, S-10, S-24, S-29, S-30, S-31, S-38, G-12, G-18, G-24, C-01, C-07, C-09, C-10 | `modify/doc/low` | 2798 |
 | S-34 | `modify/rule/low` | 4037 |
 
 | Segment closes at | Accumulated `Est. cost` | Reason |
@@ -48,9 +48,9 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 | G-05 | 38773 | G-01 to G-05; G-06 plus G-07 would reach 269481 |
 | G-07 | 230708 | G-06, G-07; G-08 would reach 264282 |
 | G-21 | 206050 | End of block G (plan `## Cost`): G-08 to G-21 in row order |
-| C-09 | 47464 | Block C; last unit, Phase 7 follows in fresh dispatches |
+| C-10 | 50262 | Block C; last unit, Phase 7 follows in fresh dispatches |
 
-Total estimate: 1125028 `fresh` tokens over the 72 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
+Total estimate: 1127826 `fresh` tokens over the 73 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
 
 ## Work
 
@@ -147,6 +147,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | C-07 | `workflows/pipeline_workflow.md` | modify — Phase 7 remediation id convention; row 4.2 states that the forge check refuses a claimed creation without the miss its sprint requires (KI-062-04) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | C-08 | `scripts/unit_cost.py` | modify — `UnitCostError` when no unit resolves; `fix(` with test `tests/test_unit_cost.py` | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — measured state of appendix 062, broker retirement recorded as decided against; appendices 063, 064 (KI-062-20, KI-062-22), 065 (KI-062-21, KI-062-23, KI-062-24) | low | `orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| C-10 | `workflows/start_workflow.md` | modify — Operator path rows 1 and 2 and row `lightweight_sync` per the code (KI-062-29) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 
 ## Jurisdiction, ordering and companions
 
@@ -876,3 +877,9 @@ RV-62-85 and RV-62-86 are closed. The five artifacts agree on the changed text.
 The human approved S-35 to S-41 and their execution in chat on 2026-12-23, after round 23 and after a message that listed the seven units, the declared limits and both open `S3`. The human chose to apply RV-62-87 and RV-62-88 without another round; the plan rows S-39 and `CHANGELOG.md` carry them.
 
 **Human decision**: 2026-12-23; approval
+
+## Re-plan of 2026-12-24, session 152
+
+Unit C-10 (`KI-062-29`) enters the plan. The human approved adding it in chat before any edit, after a message that named the three texts.
+
+**Human decision**: 2026-12-24; re-plan
