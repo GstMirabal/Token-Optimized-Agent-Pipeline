@@ -506,3 +506,131 @@ def test_owner_commit_head_at_and_after_seal(check_mod, monkeypatch, tmp_path: P
     _commit(repo, {"other.txt": "after the seal\n"})
     capsys.readouterr()
     assert check_mod.main(["--owner-commit", "HEAD"]) == 1
+
+
+# --- Sprint 062 C-06: from sprint 62 on a gate role also fails on the round
+# findings of check_gate_log (rows hidden in an HTML comment, gaps, repeats). ---
+
+_TEMPLATE_LOG = REPO / "docs" / "standards" / "templates" / "SPRINT_LOG_TEMPLATE.md"
+_REAL_HEADER = (
+    "| Gate | Round | Verdict | Class | Severity | Notes |\n"
+    "| :--- | :--- | :--- | :--- | :--- | :--- |\n"
+)
+
+
+def _row(gate: str, number: int | str) -> str:
+    """One gate row of the template's six-column table (helper)."""
+    return f"| {gate} | {number} | RECORD | testifying | S3 | ran {number}. |\n"
+
+
+def _qa(number: int | str) -> str:
+    return _row("QA Agent (Gate 1)", number)
+
+
+def _tester(number: int | str) -> str:
+    return _row("Tester Agent (Gate 2)", number)
+
+
+def _template_sprint(
+    root: Path, visible: str = "", hidden: str = "", name: str = "062-core-pipeline"
+) -> Path:
+    """Sprint dir whose log is the real template with extra gate rows.
+
+    Args:
+        root: Directory that receives the sprint directory.
+        visible: Rows added under the Quality Gate table header.
+        hidden: Rows added inside the template's own HTML comment above it.
+        name: Sprint directory name.
+    """
+    text = _TEMPLATE_LOG.read_text(encoding="utf-8")
+    marker = "-->\n\n" + _REAL_HEADER
+    assert text.count(marker) == 1
+    sprint = root / name
+    sprint.mkdir(parents=True, exist_ok=True)
+    (sprint / "SPRINT_LOG.md").write_text(
+        text.replace(marker, hidden + marker + visible), encoding="utf-8"
+    )
+    return sprint
+
+
+def _run(check_mod, role: str, sprint: Path) -> int:
+    return check_mod.main(["--role", role, "--sprint-dir", str(sprint)])
+
+
+def test_rounds_hidden_in_template_comment_fail_tester(
+    check_mod, tmp_path: Path, capsys
+) -> None:
+    """The Sprint 061 table: Tester rounds 1 and 2 visible, 3 and 4 commented."""
+    sprint = _template_sprint(
+        tmp_path, _qa(1) + _tester(1) + _tester(2), _tester(3) + _tester(4)
+    )
+    assert _run(check_mod, "Tester Agent", sprint) == 2
+    err = capsys.readouterr().err
+    assert "round 3: gate row inside an HTML comment" in err
+    assert "round 4: gate row inside an HTML comment" in err
+
+
+@pytest.mark.parametrize("role", ["QA Agent", "Tester Agent"])
+def test_round_gap_fails_only_its_own_gate(check_mod, tmp_path: Path, capsys, role) -> None:
+    for gap, rows in (("QA", _qa(1) + _qa(3) + _tester(1)), ("Tester", _qa(1) + _tester(2))):
+        sprint = _template_sprint(tmp_path / gap, rows)
+        fails = role.startswith(gap)
+        assert _run(check_mod, role, sprint) == (2 if fails else 0)
+        assert ("missing round" in capsys.readouterr().err) is fails
+
+
+@pytest.mark.parametrize("role", ["QA Agent", "Tester Agent"])
+def test_complete_rounds_pass(check_mod, tmp_path: Path, role) -> None:
+    sprint = _template_sprint(tmp_path, _qa(1) + _qa(2) + _tester(1) + _tester(2))
+    assert _run(check_mod, role, sprint) == 0
+
+
+def test_round_gap_before_sprint_62_passes(check_mod, tmp_path: Path) -> None:
+    sprint = _template_sprint(
+        tmp_path,
+        _qa(1) + _tester(2) + _tester("x"),
+        _tester(3),
+        name="061-core-pipeline",
+    )
+    assert _run(check_mod, "Tester Agent", sprint) == 0
+
+
+def test_non_integer_round_fails_only_its_own_gate(check_mod, tmp_path: Path, capsys) -> None:
+    sprint = _template_sprint(tmp_path, _qa(1) + _tester(1) + _tester("2b"))
+    assert _run(check_mod, "Tester Agent", sprint) == 2
+    assert "Round '2b' is not an integer" in capsys.readouterr().err
+    assert _run(check_mod, "QA Agent", sprint) == 0
+
+
+def test_token_without_a_round_prefix_fails(check_mod, tmp_path: Path, capsys) -> None:
+    registry = tmp_path / "config" / "artifact_registry.json"
+    data = json.loads(registry.read_text(encoding="utf-8"))
+    data["gate_evidence"]["roles"] = {"QA Agent": "QA (structural)"}
+    registry.write_text(json.dumps(data), encoding="utf-8")
+    sprint = _template_sprint(
+        tmp_path, "| QA (structural) | 1 | APPROVED | | none | ok. |\n"
+    )
+    assert _run(check_mod, "QA Agent", sprint) == 2
+    assert "'QA (structural)'" in capsys.readouterr().err
+
+
+def _hook(check_mod, monkeypatch, root: Path, agent: str) -> int:
+    """Run the SubagentStop path with ``root`` as the process directory (helper)."""
+    monkeypatch.chdir(root)
+    return check_mod.main_from_hook(json.dumps({"agent_type": agent}))
+
+
+def test_from_hook_round_rules_on_legitimate_and_broken_logs(
+    check_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Empty table with Tester not due and an untranscribed newest round pass;
+    a broken round already in the log blocks."""
+    _write_anchor(tmp_path, 62)
+    root = tmp_path / "docs" / "sprints"
+    _template_sprint(root)
+    assert _hook(check_mod, monkeypatch, tmp_path, "tester-agent") == 0
+    _template_sprint(root, _qa(1) + _tester(1))
+    assert _hook(check_mod, monkeypatch, tmp_path, "qa-agent") == 0
+    assert _hook(check_mod, monkeypatch, tmp_path, "tester-agent") == 0
+    _template_sprint(root, _qa(1), _tester(1))
+    assert _hook(check_mod, monkeypatch, tmp_path, "tester-agent") == 2
