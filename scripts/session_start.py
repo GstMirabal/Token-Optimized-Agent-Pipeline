@@ -1,8 +1,15 @@
 """Print a compact /start session briefing (≤80 lines), optionally boot.
 
 Orchestrates existing local tools into a short English briefing for
-`/agents:start`. No network. Does not read `.env`. Does not dump
+`/agents:start`. Does not read `.env`. Does not dump
 `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md`.
+
+Network: the boot runs ``git fetch --tags`` (host only; ``git submodule update
+--init`` first when ``.agents`` has no ``.git``) and the ``gh`` calls of the
+platform probe. The briefing, with or without ``--boot``, probes each template
+``allowedDomains`` entry, queries the dependency advisories and, when the
+installed Claude Code version is neither the measured one nor a recorded one,
+runs ``verify_sandbox_cli.py``.
 
 With ``--boot``: run drift → claim → probe → sync → bridge, then print the
 briefing. A final advisory step runs ``install_lock.py check`` and, when the
@@ -40,8 +47,12 @@ Exit codes:
         PermissionError advisory — Sprint 040 for `.cursor`, Sprint 044 for
         the `.claude` mirror too), or with an advisory for a host `claude`
         reinstall that failed or a host `cursor` install that was withheld
-    2 — drift requires reconcile, claim refused, or non-permission install
-        failure of a missing or diverged mirror (RA-11)
+    2 — drift requires reconcile, claim refused, pin sync stop (exit 2 of
+        ``sync_agents_pin.py``: dirty tree, signature, checkout, submodule
+        init), non-permission install failure of a missing or diverged mirror,
+        bridge lock refresh failure (``git rev-parse HEAD`` fails in
+        ``_refresh_bridge_lock``; a denied write does not stop the boot), or
+        the drift, claim or pin sync script is missing (RA-11)
 """
 
 from __future__ import annotations
@@ -1090,7 +1101,11 @@ def run_boot(
 
     sync_rc = _run_script(root, "scripts/sync_agents_pin.py")
     if sync_rc == 2:
-        print("boot: pin sync exit 2 — stop until clean.", file=sys.stderr)
+        print(
+            "boot: pin sync exit 2 — fix the cause printed above, then re-run "
+            "the boot with --takeover or with the same --session-id.",
+            file=sys.stderr,
+        )
         return 2
 
     target = _bridge_target(tool)

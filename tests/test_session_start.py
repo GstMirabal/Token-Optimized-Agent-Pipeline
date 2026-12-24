@@ -224,6 +224,32 @@ def test_boot_returns_2_on_drift_and_skips_claim(
     assert not claim_called
 
 
+def test_boot_pin_sync_stop_message_covers_every_cause(
+    session_start,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A pin stop is not only a dirty tree, so the message must not say so."""
+    root = _write_minimal_root(tmp_path / "repo")
+    monkeypatch.setattr(session_start, "repo_root", lambda: root)
+
+    def mock_run_script(
+        root_path: Path, relative: str, *args: str, **kwargs: object
+    ) -> int:
+        return 2 if relative == "scripts/sync_agents_pin.py" else 0
+
+    monkeypatch.setattr(session_start, "_run_script", mock_run_script)
+
+    assert session_start.main(["--boot", "--tool", "terminal"]) == 2
+    err = capsys.readouterr().err
+    assert (
+        "boot: pin sync exit 2 — fix the cause printed above, then re-run the "
+        "boot with --takeover or with the same --session-id."
+    ) in err
+    assert "until clean" not in err
+
+
 def test_boot_claims_when_drift_is_clean(
     session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
