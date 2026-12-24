@@ -181,6 +181,7 @@ the matrix portable across tools rather than tied to one runner's agent names.
 | 7 | `history_rewrite` | verify |
 | 8 | `branch_protection` | write |
 | 9 | `rulesets_posture` | write |
+| 10 | `release_environment` | write |
 
 ### `reverse_documentation_workflow.md`
 
