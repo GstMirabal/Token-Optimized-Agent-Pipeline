@@ -120,9 +120,11 @@ whether the directory is renamed or deleted.
 | C-08 | `scripts/unit_cost.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | sequential | `orchestrator` | N/A | `agents/orchestrator.md` |
 | C-10 | `workflows/start_workflow.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| C-11 | `commands/start.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| C-12 | `scripts/session_start.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 
-Unit count: 73 rows (P 2, S 41, G 20, C 10). Count by assignee over the tables above:
-`implementer_agent` 32, `doc_orchestrator` 25, `skill_architect` 15, `orchestrator` 1.
+Unit count: 75 rows (P 2, S 41, G 20, C 12). Count by assignee over the tables above:
+`implementer_agent` 33, `doc_orchestrator` 26, `skill_architect` 15, `orchestrator` 1.
 
 ## Dispatch conditions
 
@@ -138,7 +140,7 @@ Unit count: 73 rows (P 2, S 41, G 20, C 10). Count by assignee over the tables a
 ## Dispatch groups
 
 One group is one dispatch; each unit keeps its own commit and its own `task_scope.md`
-row. Every unit not listed is dispatched alone, so the 73 units take 49 dispatches.
+row. Every unit not listed is dispatched alone, so the 75 units take 51 dispatches.
 
 | Group | Units | Assignee | Commit handling |
 | :--- | :--- | :--- | :--- |
@@ -166,9 +168,9 @@ No A/B of `fresh` tokens was run for any candidate, so no candidate can be `forg
 
 | Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Python script and test author | S-03, S-07, S-23, S-25, S-26, S-27, S-32, S-35, S-36, S-37, S-39, S-40, S-41, G-02, G-03, G-05, G-08, G-11, G-21, G-23, C-02, C-03, C-04, C-05, C-06, C-08 | a | Count of plan Work rows whose File is under `scripts/`, `hooks/` or `tests/`: 26; `capability_usage.py`: `implementer_agent` 523 assignments | reuse | `agents/implementer_agent.md` cites `rules/code_craft.md` and `rules/qa_and_testing.md`; no A/B measured, so the 30 % threshold is not met |
+| Python script and test author | S-03, S-07, S-23, S-25, S-26, S-27, S-32, S-35, S-36, S-37, S-39, S-40, S-41, G-02, G-03, G-05, G-08, G-11, G-21, G-23, C-02, C-03, C-04, C-05, C-06, C-08, C-12 | a | Count of plan Work rows whose File is under `scripts/`, `hooks/` or `tests/`: 27; `capability_usage.py`: `implementer_agent` 523 assignments | reuse | `agents/implementer_agent.md` cites `rules/code_craft.md` and `rules/qa_and_testing.md`; no A/B measured, so the 30 % threshold is not met |
 | Settings, config and CI template editor | P-01, S-02, S-22, S-33, G-04, G-09 | a, b | Count of plan Work rows under `config/`, `claude/` or `.github/`: 6; `Grep` over `agents/implementer_agent.md` finds no `rules/project_topology.md` and no `rules/token_economy.md`; `capability_usage.py`: `implementer_agent` 523 assignments | reuse | Row `write_scope` of `agents/implementer_agent.md` names these three trees; no A/B measured |
-| Governance and documentation editor | P-02, S-01, S-04, S-05, S-06, S-09, S-24, S-30, S-31, S-34, S-38, G-01, G-06, G-07, G-12, G-14, G-15, G-16, G-17, G-18, G-19, G-24, C-01, C-07, C-10 | a | Count of plan Work rows that edit a document outside `config/`, `claude/`, the skill directories and the provenance record: 25; `capability_usage.py`: `doc_orchestrator` 368 assignments | reuse | `agents/doc_orchestrator.md` cites `rules/documentation_standard.md`; no A/B measured |
+| Governance and documentation editor | P-02, S-01, S-04, S-05, S-06, S-09, S-24, S-30, S-31, S-34, S-38, G-01, G-06, G-07, G-12, G-14, G-15, G-16, G-17, G-18, G-19, G-24, C-01, C-07, C-10, C-11 | a | Count of plan Work rows that edit a document outside `config/`, `claude/`, the skill directories and the provenance record: 26; `capability_usage.py`: `doc_orchestrator` 368 assignments | reuse | `agents/doc_orchestrator.md` cites `rules/documentation_standard.md`; no A/B measured |
 | External skill directory operator | S-08, S-10, S-11, S-12, S-13, S-14, S-15, S-16, S-17, S-18, S-19, S-20, S-21, S-28, S-29 | a, b | Count of plan Work rows whose subject is a skill or its provenance record: 15; `Grep` over `agents/skill_architect.md` finds no `rules/` citation, while `rules/skills_and_integrations.md` governs the subject; `capability_usage.py`: `skill_architect` 63 assignments | reuse | `agents/skill_architect.md` owns `skills/` through row `responsibility`; no A/B measured |
 | Roadmap document editor | C-09 | b | Count of plan Work rows under `docs/roadmaps/`: 1; `Grep` over `agents/orchestrator.md` finds only `rules/qa_and_testing.md`, not `rules/documentation_standard.md`; `capability_usage.py`: `orchestrator` 56 assignments | reuse | One unit does not justify a profile; no A/B measured |
 

@@ -1,6 +1,6 @@
 # Task Scope — Sprint 062 (core-pipeline)
 
-Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-41, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-10, 73 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `fa8718ab` (re-plan of session 148) with the fixes of audit round 22, base `a3afca1b`.
+Source: `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`: P-01, P-02, S-01 to S-41, G-01 to G-24 without G-10, G-13, G-20 and G-22, C-01 to C-12, 75 units; `## Design` D1-D15; `## Abort criterion` 1-3), HEAD `fa8718ab` (re-plan of session 148) with the fixes of audit round 22 and the re-plans of session 152 (`364dceb9` and the round 24 section), base `a3afca1b`.
 Staffing authority: `agent_assignment.md` (Phase 4.1). `skill_assignment.md` (Phase 4.2) was read: it assigns no skill that adds a Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`. Enforced by `scripts/check_task_scope.py`.
 Mode: `claude-code`, `delegation_mode: native`. Sprint id 62 is at or above `MODEL_FROM_SPRINT` (28) and `COST_FROM_SPRINT` (60), so Model, Effort, `Est. cost` and `Suspend after` are all required.
@@ -30,12 +30,12 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 | S-22, G-04 | `risk medium` | 10101 |
 | G-09 | `risk high` | 54797 |
 | S-03, S-07, S-25, S-27, S-32, S-35, S-36, S-39, S-41, G-02, G-05, G-21, G-23, C-05, C-06 | `modify/script/medium` | 10101 |
-| S-26, S-37, S-40, G-03, C-02, C-03, C-04, C-08 | `modify/script/low` | 4717 |
+| S-26, S-37, S-40, G-03, C-02, C-03, C-04, C-08, C-12 | `modify/script/low` | 4717 |
 | G-11 | `modify/script/high` | 66204 |
 | S-23, G-08 | `create/script/medium` | 33574 |
 | S-04, G-19 | `modify/rule/medium` | 7867 |
 | S-05, G-01, G-14, G-15, G-16, G-17 | `modify/doc` (no medium or high split) | 3753 |
-| S-06, S-09, S-10, S-24, S-29, S-30, S-31, S-38, G-12, G-18, G-24, C-01, C-07, C-09, C-10 | `modify/doc/low` | 2798 |
+| S-06, S-09, S-10, S-24, S-29, S-30, S-31, S-38, G-12, G-18, G-24, C-01, C-07, C-09, C-10, C-11 | `modify/doc/low` | 2798 |
 | S-34 | `modify/rule/low` | 4037 |
 
 | Segment closes at | Accumulated `Est. cost` | Reason |
@@ -48,9 +48,9 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 | G-05 | 38773 | G-01 to G-05; G-06 plus G-07 would reach 269481 |
 | G-07 | 230708 | G-06, G-07; G-08 would reach 264282 |
 | G-21 | 206050 | End of block G (plan `## Cost`): G-08 to G-21 in row order |
-| C-10 | 50262 | Block C; last unit, Phase 7 follows in fresh dispatches |
+| C-12 | 57777 | Block C; last unit, Phase 7 follows in fresh dispatches |
 
-Total estimate: 1127826 `fresh` tokens over the 73 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
+Total estimate: 1135341 `fresh` tokens over the 75 units. Phases 2-4, the two Phase 7 gates and Phase 8 are not in the figure.
 
 ## Work
 
@@ -148,6 +148,8 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | C-08 | `scripts/unit_cost.py` | modify — `UnitCostError` when no unit resolves; `fix(` with test `tests/test_unit_cost.py` | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `ea1505a4` |
 | C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — measured state of appendix 062, broker retirement recorded as decided against; appendices 063, 064 (KI-062-20, KI-062-22), 065 (KI-062-21, KI-062-23, KI-062-24) | low | `orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | C-10 | `workflows/start_workflow.md` | modify — Operator path rows 1 and 2 and row `lightweight_sync` per the code (KI-062-29) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| C-11 | `commands/start.md` | modify — step 1 limits `/agents:reconcile` to the drift exit `2` (KI-062-29) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| C-12 | `scripts/session_start.py` | modify — module docstring (network use, causes of exit `2`) and the pin stop message (KI-062-29) | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 
 ## Jurisdiction, ordering and companions
 
@@ -881,5 +883,32 @@ The human approved S-35 to S-41 and their execution in chat on 2026-12-23, after
 ## Re-plan of 2026-12-24, session 152
 
 Unit C-10 (`KI-062-29`) enters the plan. The human approved adding it in chat before any edit, after a message that named the three texts.
+
+**Human decision**: 2026-12-24; re-plan
+
+## Round 24 — audit of the re-plan of session 152 (clause a)
+
+Diff audited by a fresh `rule_validator`: `git show 364dceb9 -- docs/sprints/062-core-pipeline`.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+Measured and holding: 73 units with the same ids in the four artifacts, total 1127826, block C segment 50262, 49 dispatches, the candidate table counts, and the code statements of the C-10 row.
+
+| Id | Severity | File | Proof | Finding | Fix applied |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-89 | S2 | `IMPLEMENTATION_PLAN.md`, row C-10 | Removing only `No network.` from the workflow makes the criterion pass | The done-criterion proves one of the three corrections | Three more `rg` checks in the criterion |
+| RV-62-90 | S2 | `workflows/start_workflow.md`, row `lightweight_sync` | In `bump_if_behind` the dirty check returns before `verify_tag`, so a signature failure happens on a clean tree | `stop Phase 2 until clean` reads as lifted after a signature failure; `run_boot` prints the same text | C-10 replaces the sentence; C-12 changes the message |
+| RV-62-91 | S3 | `IMPLEMENTATION_PLAN.md`, row C-10 | `scripts/check_dependency_advisories.py` calls `urlopen` through `build_briefing` | The row did not name the network calls | Named in the row |
+| RV-62-92 | S3 | `task_scope.md`, `Source` line | The plan at `fa8718ab` has no C-10 | The line cited a revision without C-10 | The line cites the re-plans of session 152 |
+| RV-62-93 | S3 | `IMPLEMENTATION_PLAN.md`, shared files | C-01 and C-10 have the same subject | `workflows/start_workflow.md` missing from the list | Added |
+
+**Not measured**: the test suite and `make verify`; a real boot; a host checkout; a signature or moved-tag failure end to end.
+
+**Round result**: opened RV-62-89 S2, RV-62-90 S2, RV-62-91 S3, RV-62-92 S3, RV-62-93 S3; highest S2; next round 25
+
+Units C-11 and C-12 (`KI-062-29`) enter the plan with the fixes above. The human approved adding both in chat before any edit. The message change of C-12 comes from RV-62-90 and was not in that approval.
 
 **Human decision**: 2026-12-24; re-plan
