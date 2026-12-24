@@ -11,7 +11,7 @@ Rows keep the rule and a pointer; history and precedents: `docs/guides/RULE_PREC
 | **Traceability** | Every module MUST have a `[MODULE]_BLUEPRINT.md` in `architecture/` before coding (template: `docs/standards/templates/BLUEPRINT_TEMPLATE.md`). |
 | **Execution** | Every task must be recorded in the current Sprint folder. |
 | **Implementation Plan** | Sprint MUST leave `IMPLEMENTATION_PLAN.md` in its `§5 mandatory_topology` directory, committed before Phase 5 (`§2 triple_lock`). (precedents) |
-| **Master Ledger** | Host `CHANGELOG.md`: closeout appends under `[Unreleased]`, deploy seals `[vX.Y.Z]`; each entry names its commit by short SHA. (precedents) |
+| **Master Ledger** | Host `CHANGELOG.md`: closeout appends under `[Unreleased]`, deploy seals `[X.Y.Z]`; each entry names its commit by short SHA. (precedents) |
 | **Certification** | See `RA-05: SPRINT_CLOSEOUT` for the closeout artifact list. |
 | **Open upstream findings** | **Nucleus sessions only.** Read `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` before planning; the `--boot` intake queue is triaged in Phase 1. |
 | **Command paths** | Declares both forms of a framework command a document names. **Host:** `.agents/` is a git submodule; run from the host root as `python3 .agents/scripts/<name>.py` (likewise `.agents/hooks/`, `make -f .agents/Makefile <target>`). **Nucleus:** this repository is `.agents`; run `python3 scripts/<name>.py` and `make <target>` (`scripts/_mode.py` decides the mode; the nucleus `.git` is a real directory). In a host, a bare nucleus form means the host form. |
