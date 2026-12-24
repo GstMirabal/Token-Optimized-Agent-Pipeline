@@ -1001,3 +1001,13 @@ RV-62-102 is closed: row C-10 says that the `rg` checks cover part of the requir
 The human approved the execution of C-10, C-11 and C-12 before this round, in the message recorded after round 27, on the condition that it opened no `S0`-`S2`. The condition is met.
 
 **Human decision**: 2026-12-24; approval
+
+## Quality Gate remediation
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| QG1-1 | `workflows/deployment_workflow.md` | R1-1: `ledger_seal` asks for the `[X.Y.Z]` heading | main session | ⏳ |
+| QG1-2 | `agents.md` | R1-1: same form in the Master Ledger row | main session | ⏳ |
+| QG1-3 | `docs/guides/RULE_PRECEDENTS_GUIDE.md` | R1-1: same form in its Master Ledger entry | main session | ⏳ |
+| QG1-4 | `docs/standards/templates/CHANGELOG_TEMPLATE.md` | R1-1: same form; copy found by the `RA-14` grep, not named by the gate | main session | ⏳ |
+| QG1-5 | `docs/architecture/RELEASE_BLUEPRINT.md` | R1-4: states the module as built on the sprint branch | main session | ⏳ |
