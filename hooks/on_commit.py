@@ -56,7 +56,9 @@ def get_staged_files(no_renames: bool = False) -> list[str]:
         SystemExit: With code 2 when git cannot list them, because an empty
             list would pass every audit (`RA-11`).
     """
-    command = ["git", "diff", "--cached", "--name-only", "-z"]
+    # `diff.relative` would list only the files under the current directory.
+    command = ["git", "-c", "diff.relative=false",
+               "diff", "--cached", "--name-only", "-z"]
     if no_renames:
         command.append("--no-renames")
     try:
@@ -102,7 +104,7 @@ def _has_indexed_files(skill_path: Path) -> bool:
     """
     try:
         result = subprocess.run(
-            ["git", "ls-files", "--", str(skill_path)],
+            ["git", "ls-files", "--", f":(top,literal){skill_path.as_posix()}"],
             capture_output=True,
             text=True,
             check=True
@@ -127,7 +129,8 @@ def _index_modes(path: str) -> dict[str, str]:
         The index mode of every entry found, keyed by path.
     """
     result = subprocess.run(
-        ["git", "ls-files", "-s", "-z", "--", f":(literal){path}"],
+        ["git", "ls-files", "-s", "-z", "--full-name", "--",
+         f":(top,literal){path}"],
         capture_output=True,
         check=True
     )
@@ -163,7 +166,8 @@ def _has_staged_blob(path: str) -> bool:
         OSError: git cannot be run.
     """
     result = subprocess.run(
-        ["git", "ls-files", "-s", "-z", "--", f":(literal){path}"],
+        ["git", "ls-files", "-s", "-z", "--full-name", "--",
+         f":(top,literal){path}"],
         capture_output=True,
         check=True
     )
@@ -1285,6 +1289,107 @@ def _is_manifest(path: str) -> bool:
             and not any(v in path for v in VENDORED))
 
 
+# A file under a `requirements` path with one of these suffixes is read with
+# requirements syntax; every other manifest with `PACKAGE_NAME`.
+REQUIREMENT_SUFFIXES = (".txt", ".in", ".pip")
+REQUIREMENT_COMMENT = re.compile(r"(^|\s)#.*$")
+# A whole requirement: a name, its extras, then nothing or a marker, a URL or
+# a version specifier. Anything else after the name is prose or a path.
+REQUIREMENT = re.compile(
+    r"^([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)\s*(?:\[[^\]]*\])?\s*"
+    r"(?:$|[;(@<>]|===|[=~!]=)"
+)
+EDITABLE_OPTION = re.compile(r"^(?:-e|--editable)[\s=]*")
+# A requirement given by address alone; `file:` addresses are local paths.
+REMOTE_URL = re.compile(r"^(?!(?:git\+)?file:)(?:[A-Za-z][A-Za-z0-9+.-]*://|git\+git@)")
+EGG_NAME = re.compile(r"[#&]egg=([A-Za-z0-9._-]+)")
+
+
+def _normalised(name: str) -> str:
+    """Returns the form under which two spellings of a package name are equal."""
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def _requirement_name(line: str) -> str | None:
+    """Names the package one logical line of a requirements file declares.
+
+    A pip option is never a package: a line that starts with `-`, and whatever
+    follows the requirement from its first ` -`. `-e` is the exception, since
+    what follows it is a requirement. A requirement given by URL is named by
+    `name @`, else by `#egg=`, else by the URL without its ref, query and
+    fragment, so a ref bump adds nothing and a URL whose path carries the
+    version reads as new on a bump.
+
+    Silent passes: a local path, a local archive included, is taken as code of
+    this project; the file behind `-r` or `-c` is read only when it is staged
+    and its path is a manifest; a name built from an environment variable is
+    not seen.
+
+    Args:
+        line: One line, comments removed and continuations joined.
+
+    Returns:
+        The normalised name or the URL, or None when nothing is declared.
+    """
+    line = EDITABLE_OPTION.sub("", line.strip())
+    if line.startswith("-"):
+        return None
+    requirement = re.split(r"\s+-", line, maxsplit=1)[0]
+    if match := REQUIREMENT.match(requirement):
+        return _normalised(match.group(1))
+    if not REMOTE_URL.match(requirement):
+        return None
+    if egg := EGG_NAME.search(requirement):
+        return _normalised(egg.group(1))
+    address = re.split(r"[?#]", requirement)[0]
+    return re.sub(r"^([^:]+://[^/]*/[^@]*)@.*", r"\1", address)
+
+
+def _declared_names(path: str, text: str) -> Counter[tuple[bool, str]]:
+    """Counts the lines of a manifest that declare each name.
+
+    A requirements file is one under a `requirements` path with a suffix of
+    `REQUIREMENT_SUFFIXES`. In it a bare word is a package, so a prose file of
+    that shape with a one-word line is refused.
+
+    Silent passes: every other manifest, a requirements file with another
+    suffix or none included, is read by `PACKAGE_NAME`, which misses a name
+    that no operator or separator follows.
+
+    Args:
+        path: Manifest path.
+        text: Its content.
+
+    Returns:
+        Counts keyed by whether the file is a requirements file, and the name.
+    """
+    if "requirements" in path and Path(path).suffix.lower() in REQUIREMENT_SUFFIXES:
+        # A comment goes first: one that ends in a backslash continues nothing.
+        lines = (REQUIREMENT_COMMENT.sub("", line) for line in text.splitlines())
+        joined = "\n".join(lines).replace("\\\n", "")
+        names = map(_requirement_name, joined.split("\n"))
+        return Counter((True, name) for name in names if name)
+    matches = map(PACKAGE_NAME.match, text.splitlines())
+    return Counter((False, match.group(1)) for match in matches if match)
+
+
+def _introduced_names(
+    before: Counter[tuple[bool, str]], after: Counter[tuple[bool, str]]
+) -> set[str]:
+    """Names declared on more lines after the change than before it.
+
+    A line that moves between a requirements file and another manifest is not
+    an addition, whatever the spelling on each side.
+    """
+    moved: Counter[tuple[bool, str]] = Counter()
+    for (in_requirements, name), count in (before - after).items():
+        moved[in_requirements, _normalised(name)] += count
+    return {
+        name for (in_requirements, name), count in (after - before).items()
+        if count > moved[not in_requirements, _normalised(name)]
+    }
+
+
 def _git_bytes(*args: str) -> bytes:
     """Returns the output of one git query about the staged manifests.
 
@@ -1313,7 +1418,7 @@ def _staged_manifest_sides(manifests: list[str]) -> list[tuple[str, str, str]]:
         that side holds no file.
     """
     fields = os.fsdecode(_git_bytes(
-        "diff", "--cached", "--raw", "-z", "--no-renames", "--no-abbrev"
+        "-c", "diff.relative=false", "diff", "--cached", "--raw", "-z", "--no-renames", "--no-abbrev"
     )).split("\0")
     sides = []
     for meta, path in zip(fields[::2], fields[1::2]):
@@ -1353,12 +1458,6 @@ def _manifest_text(blob_id: str) -> str | None:
     return None if "\0" in text else text
 
 
-def _package_names(text: str) -> Counter[str]:
-    """Counts the lines of a manifest that declare each name."""
-    matches = (PACKAGE_NAME.match(line) for line in text.splitlines())
-    return Counter(match.group(1) for match in matches if match)
-
-
 def _staged_manifest_text(path: str, blob_id: str) -> str | None:
     """Decodes the staged side of one manifest, or refuses the commit.
 
@@ -1388,6 +1487,7 @@ def newly_added_dependencies(manifests: list[str]) -> set[str]:
     signal is a name declared on more lines after the change than before it,
     counted across all the manifests together; anything else is maintenance of
     something already admitted, a reorder, a move or a rename included.
+    `_declared_names` says what declares a name and what passes unseen.
 
     The base and staged contents are compared, not the diff text. A base that
     cannot be decoded counts as empty, so it can be replaced by a readable one.
@@ -1396,21 +1496,21 @@ def newly_added_dependencies(manifests: list[str]) -> set[str]:
         manifests: Staged manifest paths.
 
     Returns:
-        The new names.
+        The new names; those of a requirements file in normalised form.
 
     Raises:
         SystemExit: With code 2 when git fails, or when a staged manifest with
             a suffix of `TEXT_MANIFEST_SUFFIXES` cannot be decoded (`RA-11`).
     """
-    before: Counter[str] = Counter()
-    after: Counter[str] = Counter()
+    before: Counter[tuple[bool, str]] = Counter()
+    after: Counter[tuple[bool, str]] = Counter()
     for path, old_id, new_id in _staged_manifest_sides(manifests):
         staged_text = _staged_manifest_text(path, new_id)
         if staged_text is None:
             continue
-        after += _package_names(staged_text)
-        before += _package_names(_manifest_text(old_id) or "")
-    return set(after - before)
+        after += _declared_names(path, staged_text)
+        before += _declared_names(path, _manifest_text(old_id) or "")
+    return _introduced_names(before, after)
 
 
 def audit_dependency_justification(message: str, staged: list[str]) -> str | None:

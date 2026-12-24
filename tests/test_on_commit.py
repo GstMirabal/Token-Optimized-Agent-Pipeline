@@ -1,6 +1,7 @@
 """Tests for hooks/on_commit.py — the PreToolUse gate that can block real
 commits/pushes. Covers the RA-12 push guard, commit message validation, the
 Three-File Skill Standard audit, and the hardcoded-secret scan (F-086-S2)."""
+import codecs
 import json
 import os
 import subprocess
@@ -1717,3 +1718,178 @@ def test_a_glob_character_in_a_skill_name_reads_only_that_skill(tmp_path, monkey
     for name in ("skills/o*/SKILL.md", "skills/other/SKILL.md"):
         _stage_bytes(repo, name, SKILL_BODY.encode())
     assert set(on_commit._index_modes("skills/o*")) == {"skills/o*/SKILL.md"}
+
+
+# --- A requirements file is judged by requirements syntax (R3-1, KI-062-32) -
+
+PINNED = "flask==1 \\\n    --hash=sha256:aa \\\n    --hash=sha256:bb\n"
+
+
+def _new_after(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, before: str, after: str
+) -> set[str]:
+    """Commits `before` as `name`, stages `after` and returns the new names."""
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _commit_bytes(repo, name, before.encode())
+    _stage_bytes(repo, name, after.encode())
+    return on_commit.newly_added_dependencies([name])
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        pytest.param("flask==2 \\\n    --hash=sha256:cc \\\n    --hash=sha256:dd "
+                     "\\\n    --hash=sha256:ee\n", id="more_hashes"),
+        pytest.param(PINNED + "--index-url=https://example.invalid/simple\n"
+                     "--extra-index-url https://example.invalid/more\n", id="indexes"),
+        pytest.param(PINNED + "-r=other.txt\n-c constraints.txt\n--no-binary=:all:\n"
+                     "--prefer-binary\n", id="includes_and_flags"),
+        pytest.param(PINNED + "-e .\n-e ./lib[dev]\n--editable=../other\n./wheels\n",
+                     id="local_paths"),
+    ],
+)
+def test_pip_options_and_local_paths_are_not_dependencies(tmp_path, monkeypatch, after):
+    assert _new_after(tmp_path, monkeypatch, "requirements.txt", PINNED, after) == set()
+
+
+@pytest.mark.parametrize(
+    "line,name",
+    [
+        pytest.param("requests", "requests", id="bare"),
+        pytest.param("requests[socks]>=2", "requests", id="extras"),
+        pytest.param('requests ; python_version<"3.9"', "requests", id="marker"),
+        pytest.param("requests @ https://example.invalid/r.tar.gz", "requests", id="at_url"),
+        pytest.param("requests  # a note", "requests", id="comment"),
+        pytest.param("requests \\\n    >=2", "requests", id="continuation"),
+        pytest.param("# a note \\\nrequests", "requests", id="after_comment_backslash"),
+        pytest.param("Zope.Interface==5 --hash=sha256:aa", "zope-interface", id="spelling"),
+        pytest.param("-e git+https://example.invalid/o/r.git@v1#egg=My_Pkg", "my-pkg",
+                     id="editable_egg"),
+        pytest.param("git+https://example.invalid/o/r.git@v1",
+                     "git+https://example.invalid/o/r.git", id="url_without_name"),
+    ],
+)
+def test_every_requirement_form_is_a_dependency(tmp_path, monkeypatch, line, name):
+    after = f"flask==1\n{line}\n"
+    assert _new_after(
+        tmp_path, monkeypatch, "requirements.txt", "flask==1\n", after
+    ) == {name}
+
+
+@pytest.mark.parametrize(
+    "before,after",
+    [
+        pytest.param("Flask_Login==1\n", "flask-login==2\n", id="respelled"),
+        pytest.param("-e git+https://example.invalid/o/r.git@v1\n",
+                     "-e git+https://example.invalid/o/r.git@v2\n", id="ref_bump"),
+        pytest.param("git+ssh://git@example.invalid/o/r@v1\n",
+                     "git+ssh://git@example.invalid/o/r@v2\n", id="ssh_ref_bump"),
+    ],
+)
+def test_maintenance_of_a_requirement_adds_nothing(tmp_path, monkeypatch, before, after):
+    assert _new_after(tmp_path, monkeypatch, "requirements.txt", before, after) == set()
+
+
+@pytest.mark.parametrize(
+    "name,added",
+    [
+        pytest.param("docs/requirements.md", "Overview\nPython\n", id="markdown"),
+        pytest.param("docs/requirements_notes.txt",
+                     "Python: 3.9\nUsers = many\nThe system shall log in.\n", id="text"),
+    ],
+)
+def test_prose_under_a_requirements_path_adds_nothing(tmp_path, monkeypatch, name, added):
+    assert _new_after(tmp_path, monkeypatch, name, "# title\n", added) == set()
+
+
+@pytest.mark.parametrize("source", ["pyproject", "requirements"])
+def test_a_move_between_formats_adds_no_dependency(tmp_path, monkeypatch, source):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    declared = {
+        "pyproject": ("pyproject.toml", b'"Flask_Login>=1",\n'),
+        "requirements": ("requirements.txt", b"Flask_Login>=1\n"),
+    }
+    old_name, old_data = declared.pop(source)
+    new_name, new_data = declared.popitem()[1]
+    _commit_bytes(repo, old_name, old_data)
+    _stage_bytes(repo, old_name, b"")
+    _stage_bytes(repo, new_name, new_data)
+    assert on_commit.newly_added_dependencies([old_name, new_name]) == set()
+
+
+# --- diff.relative and a subdirectory hide nothing (KI-062-32) --------------
+
+
+def _in_subdirectory(repo: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Turns `diff.relative` on and moves into a subdirectory."""
+    _git(repo, "config", "diff.relative", "true")
+    sub = repo / "sub"
+    sub.mkdir()
+    monkeypatch.chdir(sub)
+    return sub
+
+
+def test_diff_relative_does_not_hide_a_secret_or_a_manifest(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_bytes(repo, "settings.py", f"API_KEY = '{LIVE}'\n".encode())
+    _stage_bytes(repo, "requirements.txt", b"flask==1\n")
+    _in_subdirectory(repo, monkeypatch)
+    staged = on_commit.get_staged_files()
+    assert sorted(staged) == ["requirements.txt", "settings.py"]
+    assert not on_commit.audit_secret_shielding()
+    assert on_commit.newly_added_dependencies(["requirements.txt"]) == {"flask"}
+
+
+def test_an_unreadable_blob_is_refused_from_a_subdirectory(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_bytes(repo, "settings.py", b"x = 1\n")
+    _drop_staged_blob(repo, "settings.py")
+    result = _pre_commit(_in_subdirectory(repo, monkeypatch))
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "Cannot read the staged content of settings.py" in result.stderr
+
+
+def test_a_broken_skill_is_refused_from_a_subdirectory(tmp_path, monkeypatch, capsys):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "rm", "-q", "skills/old/SKILL.md")
+    _in_subdirectory(repo, monkeypatch)
+    assert not on_commit.audit_three_file_standard()
+    assert "skills/old: Missing SKILL.md" in capsys.readouterr().out
+
+
+# --- Behaviours of QG1-6 that no test pinned (R3-3) -------------------------
+
+
+def test_an_unmerged_manifest_does_not_excuse_an_addition(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _commit_bytes(repo, "requirements.txt", b"flask==1\n")
+    _git(repo, "checkout", "-q", "-b", "other")
+    _commit_bytes(repo, "requirements.txt", b"flask==2\n")
+    _git(repo, "checkout", "-q", "-")
+    _commit_bytes(repo, "requirements.txt", b"flask==3\n")
+    subprocess.run(["git", "merge", "other"], cwd=repo, capture_output=True, check=False)
+    _stage_bytes(repo, "requirements-dev.txt", b"flask==3\n")
+    staged = on_commit.get_staged_files()
+    assert on_commit.newly_added_dependencies(staged) == {"flask"}
+
+
+def test_a_gitlink_at_a_manifest_path_is_admitted(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "update-index", "--add", "--cacheinfo",
+         f"160000,{'1' * 40},requirements")
+    assert on_commit.newly_added_dependencies(["requirements"]) == set()
+
+
+def test_an_upper_case_manifest_suffix_still_has_to_decode(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_bytes(repo, "requirements.TXT", "flask==1\n".encode("utf-16-le"))
+    with pytest.raises(SystemExit) as refusal:
+        on_commit.newly_added_dependencies(["requirements.TXT"])
+    assert refusal.value.code == 2
+
+
+def test_a_utf_32_little_endian_manifest_is_read(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_bytes(repo, "requirements.txt",
+                 codecs.BOM_UTF32_LE + "flask==1\n".encode("utf-32-le"))
+    assert on_commit.newly_added_dependencies(["requirements.txt"]) == {"flask"}
