@@ -138,9 +138,9 @@ def sealing_tags() -> list[str]:
 def resolve_baseline(recorded: str) -> tuple[str | None, str | None]:
     """Map the recorded baseline onto a commit reachable from HEAD.
 
-    `close_workflow.md` Phase 4 records HEAD while Phase 5 has pushed
-    `ai-sprint/[ID]` and never `main`; `deployment_workflow.md` then squash-
-    merges, so the recorded commit stops being an ancestor of the base branch.
+    `close_workflow.md` Phase 4 records HEAD of `ai-sprint/[ID]`, which stays
+    an ancestor of `main` under the RA-08 merge commit. It does not after
+    rewritten history, or a squash merge that predates that requirement.
     `git cat-file -e` cannot see this — the orphaned object still exists — and
     `recorded..HEAD` would then list the entire history since the fork point.
 
@@ -158,8 +158,8 @@ def resolve_baseline(recorded: str) -> tuple[str | None, str | None]:
     if not substitute:
         return None, None
     return substitute, (
-        f"Recorded baseline {recorded[:7]} is not an ancestor of HEAD — the "
-        f"branch it named was squash-merged or rewritten. Comparing from their "
+        f"Recorded baseline {recorded[:7]} is not an ancestor of HEAD — history "
+        f"was rewritten, or its branch was squash-merged. Comparing from their "
         f"merge-base {substitute[:7]} instead."
     )
 
