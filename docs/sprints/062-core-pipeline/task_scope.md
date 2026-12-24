@@ -132,7 +132,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | G-18 | `agents/devops_agent.md` | modify — nucleus operations per D10 | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `cde7e81e` |
 | G-19 | `rules/project_topology.md` | modify — `gh` row: broker operations per D10, the D11 refusal and the G-14 prohibition; "until Sprint 062" removed | medium | `doc_orchestrator` | sonnet | medium | 7867 | | ✅ `70f42138` |
 | G-24 | `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | modify — remove "until Sprint 062", describe the nucleus path per D10 and D11, and state the G-23 option in the two rows about non-empty `bypass_actors` | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `8afff54c` |
-| G-21 | `scripts/sync_agents_pin.py` | modify — own message for a rewritten tag, with the host step; `fix(` with test `tests/test_sync_agents_pin.py` | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
+| G-21 | `scripts/sync_agents_pin.py` | modify — own message for a rewritten tag, with the host step; `fix(` with test `tests/test_sync_agents_pin.py` | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ✅ `3a814fdb` |
 
 ### Block C — Texts and checks
 
