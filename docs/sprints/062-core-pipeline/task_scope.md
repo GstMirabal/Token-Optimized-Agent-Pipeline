@@ -146,10 +146,10 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 | C-06 | `scripts/check_role_artifact.py` | modify — same criterion; `fix(` with test `tests/test_check_role_artifact.py` | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `0ff4a3ea` |
 | C-07 | `workflows/pipeline_workflow.md` | modify — Phase 7 remediation id convention; row 4.2 states that the forge check refuses a claimed creation without the miss its sprint requires (KI-062-04) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `b5ff8df6` |
 | C-08 | `scripts/unit_cost.py` | modify — `UnitCostError` when no unit resolves; `fix(` with test `tests/test_unit_cost.py` | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `ea1505a4` |
-| C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — measured state of appendix 062, broker retirement recorded as decided against; appendices 063, 064 (KI-062-20, KI-062-22), 065 (KI-062-21, KI-062-23, KI-062-24) | low | `orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| C-10 | `workflows/start_workflow.md` | modify — Operator path rows 1 and 2 and row `lightweight_sync` per the code (KI-062-29) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| C-11 | `commands/start.md` | modify — step 1 limits `/agents:reconcile` to the drift exit `2` (KI-062-29) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| C-12 | `scripts/session_start.py` | modify — module docstring (network use, causes of exit `2`) and the pin stop message (KI-062-29) | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| C-09 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — measured state of appendix 062, broker retirement recorded as decided against; appendices 063, 064 (KI-062-20, KI-062-22), 065 (KI-062-21, KI-062-23, KI-062-24) | low | `orchestrator` | sonnet | medium | 2798 | | ✅ `334cbab8` |
+| C-10 | `workflows/start_workflow.md` | modify — Operator path rows 1 and 2 and row `lightweight_sync` per the code (KI-062-29) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `c1c6379d` |
+| C-11 | `commands/start.md` | modify — step 1 limits `/agents:reconcile` to the drift exit `2` (KI-062-29) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `42cb3704` |
+| C-12 | `scripts/session_start.py` | modify — module docstring (network use, causes of exit `2`) and the pin stop message (KI-062-29) | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `503db1eb` |
 
 ## Jurisdiction, ordering and companions
 
