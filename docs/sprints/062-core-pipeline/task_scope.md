@@ -977,4 +977,8 @@ RV-62-100 is closed for the edit it named: all 14 checks of row C-10 fail today.
 
 **Round result**: opened RV-62-102 S2; highest S2; next re-plan with human
 
-Third consecutive round that opens an `S0`-`S2` (rounds 25, 26 and 27): clause (c) stops the loop. The fix of RV-62-102 is not applied; it waits for the human decision.
+Third consecutive round that opens an `S0`-`S2` (rounds 25, 26 and 27): clause (c) stops the loop. The fix of RV-62-102 waited for the human decision.
+
+The human approved in chat, after a message that named the cause and the three steps: narrow the claim of row C-10 with no new `rg`; run round 28; execute C-10, C-11 and C-12 if round 28 opens no `S0`-`S2`. The approval includes the message change of C-12.
+
+**Human decision**: 2026-12-24; re-plan
