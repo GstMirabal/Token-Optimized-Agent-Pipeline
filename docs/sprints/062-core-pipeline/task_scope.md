@@ -1011,7 +1011,8 @@ The human approved the execution of C-10, C-11 and C-12 before this round, in th
 | QG1-3 | `docs/guides/RULE_PRECEDENTS_GUIDE.md` | R1-1: same form in its Master Ledger entry | main session | ✅ `82e9591e` |
 | QG1-4 | `docs/standards/templates/CHANGELOG_TEMPLATE.md` | R1-1: same form; copy found by the `RA-14` grep, not named by the gate | main session | ✅ `b55cf334` |
 | QG1-5 | `docs/architecture/RELEASE_BLUEPRINT.md` | R1-4: states the module as built on the sprint branch | main session | ✅ `2f6e1ef2` |
-| QG1-6 | `hooks/on_commit.py` | T1-1 to T1-4 of Tester round 1, with tests in `tests/test_on_commit.py` | main session | ⏳ |
+| QG1-6 | `hooks/on_commit.py` | T1-1 to T1-4 of Tester round 1, with tests in `tests/test_on_commit.py` | main session | ✅ `b67a584f` |
+| QG1-7 | `hooks/on_commit_msg.py` | Docstring: the undecodable manifest of QG1-6 is a cause of exit `2` | main session | ✅ `ae69c3ea` |
 
 ### A-1 stop of QA round 1
 
@@ -1020,3 +1021,5 @@ The human approved the execution of C-10, C-11 and C-12 before this round, in th
 The human accepted the three chains as they are in chat on 2026-12-24, after a message that named each chain, its units and the alternative of a new plan for `hooks/on_commit.py`. No block is redone. The check keeps exiting 2, because it counts commits that exist. A new link in any of the three chains needs a new decision.
 
 After Tester round 1 the human decided in chat on 2026-12-24 to fix T1-1 to T1-4 before the deployment, after a message that said that `hooks/on_commit.py` carries an accepted chain and that the fix needs a new decision. This decision covers the link that QG1-6 adds to that chain.
+
+QG1-6 also joins S-36 (`73edb6fd`) to that chain: `check_remediation_chain.py` still prints `chains: 3`.
