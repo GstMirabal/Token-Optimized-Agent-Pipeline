@@ -138,7 +138,7 @@ Status values: ⏳ pending, ✅ committed (short SHA). Risk is transcribed from 
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| C-01 | `workflows/start_workflow.md` | modify — `drift_check` per the merge commit; `bridge_check` per S-39 | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| C-01 | `workflows/start_workflow.md` | modify — `drift_check` per the merge commit; `bridge_check` per S-39 | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `721d16e8` |
 | C-02 | `scripts/detect_drift.py` | modify — docstrings and message | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | C-03 | `scripts/session_state.py` | modify — comments, docstring and help | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | C-04 | `scripts/branch_sovereignty.py` | modify — docstring and help; squash-recognition code stays | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
