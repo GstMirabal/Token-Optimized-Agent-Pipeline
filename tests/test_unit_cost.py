@@ -306,6 +306,21 @@ def test_unresolved_sha_is_an_error(
     assert "unresolved SHA deadbee of unit U1" in err and err.count("\n") == 1
 
 
+def test_measure_without_a_resolved_unit_raises_unit_cost_error(tmp_path: Path) -> None:
+    with pytest.raises(uc.UnitCostError, match="no commit SHA"):
+        uc.measure([], tmp_path, "main", tmp_path)
+
+
+def test_committed_units_without_a_sha_are_an_error(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    repo, _ = make_repo(tmp_path, [("a", 100)])
+    write_scope(tmp_path / "sprint", [("U1", "-", "✅ done")])
+    write_transcripts(tmp_path / "projects", repo, "main", [record(70, "t", input_tokens=3)])
+    code, out, err = run(repo, tmp_path, monkeypatch=monkeypatch, capsys=capsys)
+    assert (code, out) == (2, "")
+    assert err.startswith("unit_cost: error: no commit SHA") and err.count("\n") == 1
+
+
 def test_non_commit_hex_in_status_is_ignored(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     repo, shas = make_repo(tmp_path, [("s", 50), ("a", 100)])
