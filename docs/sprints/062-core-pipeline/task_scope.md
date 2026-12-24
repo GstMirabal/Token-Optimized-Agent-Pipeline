@@ -982,3 +982,22 @@ Third consecutive round that opens an `S0`-`S2` (rounds 25, 26 and 27): clause (
 The human approved in chat, after a message that named the cause and the three steps: narrow the claim of row C-10 with no new `rg`; run round 28; execute C-10, C-11 and C-12 if round 28 opens no `S0`-`S2`. The approval includes the message change of C-12.
 
 **Human decision**: 2026-12-24; re-plan
+
+## Round 28 — audit of the round 27 fix to unit C-10 (clause a)
+
+Diff audited by a fresh `rule_validator`: `git show 257fc7a8 -- docs/sprints/062-core-pipeline`.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+RV-62-102 is closed: row C-10 says that the `rg` checks cover part of the required texts and names the rest. All 14 checks fail on the current workflow. The stated causes match `main`, `bump_if_behind` and `init_submodule` of `scripts/sync_agents_pin.py`.
+
+**Not measured**: the test suite and `make verify`; `verify_commands.py`; a real boot; a host checkout; the unit and token totals.
+
+**Round result**: opened none; highest none; next human approval
+
+The human approved the execution of C-10, C-11 and C-12 before this round, in the message recorded after round 27, on the condition that it opened no `S0`-`S2`. The condition is met.
+
+**Human decision**: 2026-12-24; approval
