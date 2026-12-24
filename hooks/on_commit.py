@@ -19,6 +19,7 @@ Exit codes:
         ``2``; a failure to import this module is outside that guard.
 """
 
+import codecs
 import itertools
 import json
 import logging
@@ -27,6 +28,7 @@ import posixpath
 import re
 import subprocess
 import sys
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
@@ -819,13 +821,26 @@ def _blob_unless_absent(path: str) -> bytes | None:
         raise
 
 
+# UTF-32 first: its little-endian mark starts with the UTF-16 one.
+BYTE_ORDER_MARKS = (
+    (codecs.BOM_UTF32_LE, "utf-32"),
+    (codecs.BOM_UTF32_BE, "utf-32"),
+    (codecs.BOM_UTF16_LE, "utf-16"),
+    (codecs.BOM_UTF16_BE, "utf-16"),
+    (codecs.BOM_UTF8, "utf-8-sig"),
+)
+
+
 def _staged_text(file_path: str) -> str | None:
     """Reads the staged content of one path as text, for the secret scan.
 
     Bytes that are not UTF-8 become replacement characters, so the ASCII text
-    around them is still scanned. UTF-16 content stays outside: its interleaved
-    NUL bytes keep every secret pattern from matching. Line endings are
-    normalised to `\\n`, which the patterns anchored at end of line need.
+    around them is still scanned. A leading byte order mark and every NUL byte
+    are removed before decoding, which recovers the ASCII text of UTF-16 and
+    UTF-32 with or without a mark; a mark further down the file is removed too.
+    The patterns are anchored at the start of a line, where either would hide
+    a secret. Line endings are normalised to `\\n`, which the patterns anchored
+    at end of line need.
 
     Args:
         file_path: Path of the staged file, as written by git.
@@ -845,15 +860,18 @@ def _staged_text(file_path: str) -> str | None:
         block(f"Cannot read the staged content of {file_path}, commit refused: {exc}")
     if raw is None:
         return None
-    text = raw.decode("utf-8", errors="replace")
-    return text.replace("\r\n", "\n").replace("\r", "\n")
+    for mark, _ in BYTE_ORDER_MARKS:
+        if raw.startswith(mark):
+            raw = raw.removeprefix(mark)
+            break
+    text = raw.replace(b"\0", b"").decode("utf-8", errors="replace")
+    return text.replace("\ufeff", "").replace("\r\n", "\n").replace("\r", "\n")
 
 
 def _scan_file_for_secrets(file_path: str) -> str | None:
     """Scans one staged file and returns its violation message, if any.
 
-    A file that is not UTF-8 is scanned with replacement characters; UTF-16
-    content is not covered.
+    The content is read by `_staged_text`, whatever its encoding.
 
     Args:
         file_path: Path of the staged file, as written by git.
@@ -1098,8 +1116,9 @@ def is_blocked_push(command: str) -> bool:
     `--work-tree` included. Not covered: git aliases; commands, remotes or
     branches built with variables or substitutions; pushes that name no
     destination (`git push` alone, `HEAD`, `:`, wildcard refspecs, `--all`,
-    `--mirror`); and, inside quoted text or a heredoc body, every form other
-    than `git push <options> <remote> main`.
+    `--mirror`); quoted command words (`"git" push`, `git 'push'`); brace
+    expansion (`git push origin {HEAD:main,x}`); and, inside quoted text or a
+    heredoc body, every form other than `git push <options> <remote> main`.
 
     Args:
         command: The raw Bash command text.
@@ -1250,41 +1269,148 @@ def audit_regression_test(message: str, staged: list[str]) -> str | None:
             "`scripts/check_fix_reproduces.py --range <base>..HEAD` verifies it at QA Gate 1.")
 
 
-PACKAGE_NAME = re.compile(r'^[+-]\s*"?([A-Za-z0-9_.@/-]+)"?\s*[:=><~^"]')
+PACKAGE_NAME = re.compile(r'^\s*"?([A-Za-z0-9_.@/-]+)"?\s*[:=><~^"]')
+# A file with one of these suffixes must decode as a manifest. Any other file
+# that only has `requirements` in its path, an image for one, may be binary.
+TEXT_MANIFEST_SUFFIXES = (
+    "", ".txt", ".in", ".pip", ".json", ".toml", ".cfg", ".yml", ".yaml",
+)
+# Index modes of a side of a diff that holds no file content.
+NO_BLOB_MODES = ("000000", GITLINK_MODE)
 
 
-def newly_added_dependencies(manifests: list[str], ref: str = "--cached") -> set[str]:
-    """Package names this diff introduces, ignoring bumps, removals and reorders.
+def _is_manifest(path: str) -> bool:
+    """Tells whether a path declares dependencies of this project."""
+    return (any(m in path for m in MANIFESTS)
+            and not any(v in path for v in VENDORED))
+
+
+def _git_bytes(*args: str) -> bytes:
+    """Returns the output of one git query about the staged manifests.
+
+    Raises:
+        SystemExit: With code 2 when git fails, because an empty answer would
+            pass the audit (`RA-11`).
+    """
+    result = subprocess.run(["git", *args], capture_output=True, check=False)
+    if result.returncode != 0:
+        error = result.stderr.decode("utf-8", errors="replace").strip()
+        block(f"Cannot diff the staged manifests, commit refused: {error}")
+    return result.stdout
+
+
+def _staged_manifest_sides(manifests: list[str]) -> list[tuple[str, str, str]]:
+    """Lists the blobs on each side of the staged manifest changes.
+
+    A deleted manifest is included even when `manifests` omits it, so the
+    names of a renamed one are not read as new. An unmerged path is left out.
+
+    Args:
+        manifests: Staged manifest paths.
+
+    Returns:
+        Tuples of path, base blob id and staged blob id; an id is empty when
+        that side holds no file.
+    """
+    fields = os.fsdecode(_git_bytes(
+        "diff", "--cached", "--raw", "-z", "--no-renames", "--no-abbrev"
+    )).split("\0")
+    sides = []
+    for meta, path in zip(fields[::2], fields[1::2]):
+        old_mode, new_mode, old_id, new_id, status = meta.lstrip(":").split()
+        deleted = status == "D" and _is_manifest(path)
+        if status == "U" or not (deleted or path in manifests):
+            continue
+        sides.append((path,
+                      "" if old_mode in NO_BLOB_MODES else old_id,
+                      "" if new_mode in NO_BLOB_MODES else new_id))
+    return sides
+
+
+def _manifest_text(blob_id: str) -> str | None:
+    """Decodes one manifest blob by its byte order mark, else as UTF-8.
+
+    The blob is read as stored, so no attribute, filter or diff setting can
+    hide it.
+
+    Args:
+        blob_id: Object id of the blob, or empty for a side with no file.
+
+    Returns:
+        The text, or None when the result still holds a NUL character: binary
+        content, or UTF-16 without a byte order mark.
+
+    Raises:
+        SystemExit: With code 2 when git cannot give the blob.
+    """
+    if not blob_id:
+        return ""
+    raw = _git_bytes("cat-file", "blob", blob_id)
+    encoding = next(
+        (codec for mark, codec in BYTE_ORDER_MARKS if raw.startswith(mark)), "utf-8"
+    )
+    text = raw.decode(encoding, errors="replace")
+    return None if "\0" in text else text
+
+
+def _package_names(text: str) -> Counter[str]:
+    """Counts the lines of a manifest that declare each name."""
+    matches = (PACKAGE_NAME.match(line) for line in text.splitlines())
+    return Counter(match.group(1) for match in matches if match)
+
+
+def _staged_manifest_text(path: str, blob_id: str) -> str | None:
+    """Decodes the staged side of one manifest, or refuses the commit.
+
+    Args:
+        path: Staged manifest path.
+        blob_id: Object id of the staged blob, or empty for a deleted path.
+
+    Returns:
+        The text, or None for a binary file that is no declared text manifest.
+
+    Raises:
+        SystemExit: With code 2 when git cannot give the blob, or when a path
+            with a suffix of `TEXT_MANIFEST_SUFFIXES` cannot be decoded.
+    """
+    text = _manifest_text(blob_id)
+    if text is None and Path(path).suffix.lower() in TEXT_MANIFEST_SUFFIXES:
+        block(f"Cannot decode the manifest {path}, commit refused: save it as UTF-8.")
+    return text
+
+
+def newly_added_dependencies(manifests: list[str]) -> set[str]:
+    """Package names the staged change introduces, ignoring bumps and removals.
 
     Firing on any touch of a manifest was the first version of this check, and
     the retroactive run over 156 commits rejected 3 of 3 — including version
     bumps and removals, where demanding a justification line is nonsense. The
-    signal is a name that appears on the added side and nowhere on the removed
-    side; anything else is maintenance of something already admitted.
+    signal is a name declared on more lines after the change than before it,
+    counted across all the manifests together; anything else is maintenance of
+    something already admitted, a reorder, a move or a rename included.
+
+    The base and staged contents are compared, not the diff text. A base that
+    cannot be decoded counts as empty, so it can be replaced by a readable one.
+
+    Args:
+        manifests: Staged manifest paths.
+
+    Returns:
+        The new names.
 
     Raises:
-        SystemExit: With code 2 when `git diff` fails, because an empty set
-            would pass the audit (`RA-11`).
+        SystemExit: With code 2 when git fails, or when a staged manifest with
+            a suffix of `TEXT_MANIFEST_SUFFIXES` cannot be decoded (`RA-11`).
     """
-    # The three `--no-*` flags keep the user's git configuration from colouring
-    # or replacing the diff text parsed below.
-    diff = subprocess.run(
-        ["git", "diff", "--no-color", "--no-ext-diff", "--no-textconv",
-         ref, "-U0", "--"] + manifests,
-        capture_output=True, encoding="utf-8", errors="replace", check=False,
-    )
-    if diff.returncode != 0:
-        block(f"Cannot diff the staged manifests, commit refused: {diff.stderr.strip()}")
-
-    added, removed = set(), set()
-    for line in diff.stdout.splitlines():
-        if line.startswith(("+++", "---")):
+    before: Counter[str] = Counter()
+    after: Counter[str] = Counter()
+    for path, old_id, new_id in _staged_manifest_sides(manifests):
+        staged_text = _staged_manifest_text(path, new_id)
+        if staged_text is None:
             continue
-        match = PACKAGE_NAME.match(line)
-        if not match:
-            continue
-        (added if line.startswith("+") else removed).add(match.group(1))
-    return added - removed
+        after += _package_names(staged_text)
+        before += _package_names(_manifest_text(old_id) or "")
+    return set(after - before)
 
 
 def audit_dependency_justification(message: str, staged: list[str]) -> str | None:
@@ -1306,9 +1432,7 @@ def audit_dependency_justification(message: str, staged: list[str]) -> str | Non
     """
     if message.startswith("chore(deps"):
         return None
-    manifests = [path for path in staged
-                 if any(m in path for m in MANIFESTS)
-                 and not any(v in path for v in VENDORED)]
+    manifests = [path for path in staged if _is_manifest(path)]
     if not manifests or not newly_added_dependencies(manifests):
         return None
     if DEPENDENCY_LINE.search(message):

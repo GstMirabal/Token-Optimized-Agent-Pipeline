@@ -1584,3 +1584,136 @@ def test_the_deploy_marker_unlocks_a_refspec_push(monkeypatch, tmp_path):
     (tmp_path / ".deploy_unlock").touch()
 
     assert not on_commit.is_blocked_push("git -c k=v push origin HEAD:main")
+
+
+# --- What the gates cannot read as UTF-8 text (T1-1, T1-2) ------------------
+
+
+def _stage_bytes(repo: Path, name: str, data: bytes) -> None:
+    """Writes `data` to `name` in the throwaway repository and stages it."""
+    target = repo / name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+    _git(repo, "add", "-f", name)
+
+
+def _commit_bytes(repo: Path, name: str, data: bytes) -> None:
+    """Commits `data` as `name` in the throwaway repository."""
+    _stage_bytes(repo, name, data)
+    _git(repo, "commit", "-q", "-m", name)
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param(f"API_KEY = '{LIVE}'\n".encode("utf-8-sig"), id="utf_8_bom"),
+        pytest.param(f"x = 1\n\ufeffAPI_KEY = '{LIVE}'\n".encode(), id="bom_mid_file"),
+        pytest.param(f"API_KEY = '{LIVE}'\n".encode("utf-16"), id="utf_16_bom"),
+        pytest.param(f"x = 1\nAPI_KEY = '{LIVE}'\n".encode("utf-16-le"), id="utf_16_le"),
+        pytest.param(f"x = 1\nAPI_KEY = '{LIVE}'\n".encode("utf-16-be"), id="utf_16_be"),
+    ],
+)
+def test_an_encoding_does_not_hide_a_secret(tmp_path, monkeypatch, data):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_bytes(repo, "settings.py", data)
+    assert not on_commit.audit_secret_shielding()
+
+
+@pytest.mark.parametrize(
+    "name,data,attributes",
+    [
+        pytest.param("requirements.txt", b"flask==1\n",
+                     "requirements.txt -diff\n", id="no_diff_attribute"),
+        pytest.param("package.json", b'{\n"flask": "1"\n}\n',
+                     "package.json binary\n", id="binary_attribute"),
+        pytest.param("requirements.txt", "flask==1\n".encode("utf-16"), "",
+                     id="utf_16"),
+        pytest.param("requirements.txt", "flask==1\n".encode("utf-8-sig"), "",
+                     id="utf_8_bom"),
+    ],
+)
+def test_a_manifest_git_or_an_encoding_hides_is_still_read(
+    tmp_path, monkeypatch, name, data, attributes
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / ".git" / "info" / "attributes").write_text(attributes)
+    _stage_bytes(repo, name, data)
+    assert on_commit.newly_added_dependencies([name]) == {"flask"}
+
+
+@pytest.mark.parametrize("name", ["requirements.txt", "requirements.yml"])
+def test_a_manifest_that_cannot_be_decoded_is_refused(tmp_path, monkeypatch, name):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_bytes(repo, name, "flask==1\n".encode("utf-16-le"))
+    with pytest.raises(SystemExit) as refusal:
+        on_commit.newly_added_dependencies([name])
+    assert refusal.value.code == 2
+
+
+def test_an_unreadable_base_manifest_can_be_replaced(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _commit_bytes(repo, "requirements.txt", "flask==1\n".encode("utf-16-le"))
+    _stage_bytes(repo, "requirements.txt", b"flask==1\n")
+    assert on_commit.newly_added_dependencies(["requirements.txt"]) == {"flask"}
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param(b"flask==2\n# a note\nclick==1\n", id="bump_and_reorder"),
+        pytest.param("click==1\nflask==2\n".encode("utf-16"), id="now_utf_16"),
+        pytest.param(b"click==1\n", id="removal"),
+    ],
+)
+def test_maintenance_of_a_manifest_adds_no_dependency(tmp_path, monkeypatch, data):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _commit_bytes(repo, "requirements.txt", b"click==1\nflask==1\n")
+    _stage_bytes(repo, "requirements.txt", data)
+    assert on_commit.newly_added_dependencies(["requirements.txt"]) == set()
+
+
+def test_a_name_declared_a_second_time_is_an_addition(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _commit_bytes(repo, "package.json", b'{\n"test": "run"\n}\n')
+    _stage_bytes(repo, "package.json", b'{\n"test": "run",\n"test": "^1"\n}\n')
+    assert on_commit.newly_added_dependencies(["package.json"]) == {"test"}
+
+
+@pytest.mark.parametrize("action", ["rename", "delete"])
+def test_a_renamed_or_deleted_manifest_adds_no_dependency(
+    tmp_path, monkeypatch, action
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _commit_bytes(repo, "requirements.txt", b"click==1\nflask==1\n")
+    if action == "rename":
+        _git(repo, "mv", "requirements.txt", "requirements-web.txt")
+    else:
+        _git(repo, "rm", "-q", "requirements.txt")
+    staged = on_commit.get_staged_files()
+    assert on_commit.audit_dependency_justification("feat(x): y #062", staged) is None
+
+
+def test_binary_files_under_a_requirements_path_are_admitted(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_bytes(repo, "docs/requirements/logo.png",
+                 b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\nx=\x00\xff\xfe")
+    staged = on_commit.get_staged_files()
+    assert on_commit.audit_dependency_justification("feat(x): y #062", staged) is None
+    assert on_commit.audit_secret_shielding()
+
+
+# --- Two correct behaviours that had no test (T1-4) -------------------------
+
+
+def test_a_push_naming_the_remote_in_an_option_is_refused(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    result = _pre_commit(repo, _payload("git push --repo origin HEAD:main"))
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "Push to main/master is PROHIBITED" in result.stderr
+
+
+def test_a_glob_character_in_a_skill_name_reads_only_that_skill(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    for name in ("skills/o*/SKILL.md", "skills/other/SKILL.md"):
+        _stage_bytes(repo, name, SKILL_BODY.encode())
+    assert set(on_commit._index_modes("skills/o*")) == {"skills/o*/SKILL.md"}
