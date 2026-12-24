@@ -167,6 +167,7 @@ One structural subject per unit. Units that share a subject never run together.
 | G-06 before G-08; G-07 before G-08 to G-11 | Plan G-06, G-07 |
 | G-11 before G-12 | Plan G-11 |
 | G-23 before G-16; G-14 before G-15 | Plan G-23; shared files |
+| C-10 before C-11 | Plan C-11 |
 
 | Companion | Units | Rule |
 | :--- | :--- | :--- |
@@ -179,7 +180,7 @@ One structural subject per unit. Units that share a subject never run together.
 | `hooks/on_commit_msg.py` (docstring) | S-35 | Plan row S-35 |
 | `tests/test_telemetry.py` (new) | S-37 | Plan row S-37 |
 | `tests/test_graph_query.py` | S-41 | Plan row S-41 |
-| `tests/test_session_start.py` | S-39 | Plan row S-39 |
+| `tests/test_session_start.py` | S-39, C-12 | Plan rows S-39, C-12 |
 | `tests/test_install.py` | S-40 | Plan row S-40 |
 | `tests/test_merge_json.py` `test_retired_values_are_exactly_the_reviewed_four_lists` | S-03 | The test pins the list of paths; the unit changes it in its commit |
 
@@ -912,3 +913,27 @@ Measured and holding: 73 units with the same ids in the four artifacts, total 11
 Units C-11 and C-12 (`KI-062-29`) enter the plan with the fixes above. The human approved adding both in chat before any edit. The message change of C-12 comes from RV-62-90 and was not in that approval.
 
 **Human decision**: 2026-12-24; re-plan
+
+## Round 25 — audit of the round 24 fixes and of units C-11 and C-12 (clause a)
+
+Diff audited by a fresh `rule_validator`: `git show 03e99d30 -- docs/sprints/062-core-pipeline`.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+Measured and holding: 75 units in the plan and in this file, total 1135341, block C segment 57777, assignees 33, 26, 15 and 1, candidate counts 27 and 30. RV-62-89 to RV-62-93 are closed for the texts they named.
+
+| Id | Severity | File | Proof | Finding | Fix applied |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-94 | S2 | `IMPLEMENTATION_PLAN.md`, row C-12 | Deleting `No network.` alone meets the criterion | The criterion proves one of three corrections | Checks of the message and of both exit `2` causes |
+| RV-62-95 | S2 | `IMPLEMENTATION_PLAN.md`, row C-11 | Deleting the sentence meets the criterion | Neither the drift limit nor the pointer is proven | Checks of `drift exit` and `Operator path` |
+| RV-62-96 | S3 | `IMPLEMENTATION_PLAN.md`, `task_scope.md` | S-39 and C-12 share `scripts/session_start.py`; no Tests row, companion or impact row for the new units | Incomplete records | The four records added |
+| RV-62-97 | S3 | Both ordering tables | No row for C-10 before C-11 | Order stated in the plan only | Row added in both |
+| RV-62-98 | S3 | `IMPLEMENTATION_PLAN.md`, row C-12 | `_refresh_bridge_lock` returns 0 on `PermissionError` and 2 when `git rev-parse HEAD` fails | The row would produce a false docstring | The row names the `git rev-parse HEAD` failure |
+| RV-62-99 | S3 | `IMPLEMENTATION_PLAN.md`, row C-10 | A row that keeps `Prints .agents/CHANGELOG.md` passes | Part of the `lightweight_sync` correction is unproven | Two more checks |
+
+**Not measured**: the test suite and `make verify`; `verify_commands.py`; a real boot; a host checkout.
+
+**Round result**: opened RV-62-94 S2, RV-62-95 S2, RV-62-96 S3, RV-62-97 S3, RV-62-98 S3, RV-62-99 S3; highest S2; next round 26
