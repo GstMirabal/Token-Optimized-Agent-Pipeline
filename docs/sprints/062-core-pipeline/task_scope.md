@@ -957,3 +957,24 @@ RV-62-94 to RV-62-99 are closed, each measured with `rg`, `git show` or the cite
 **Not measured**: the test suite and `make verify`; a real boot; a host checkout; the unit and token totals, which this diff does not change.
 
 **Round result**: opened RV-62-100 S2, RV-62-101 S3; highest S2; next round 27
+
+## Round 27 — audit of the round 26 fixes to units C-10 and C-12 (clause a)
+
+Diff audited by a fresh `rule_validator`: `git show 13c30608 -- docs/sprints/062-core-pipeline`.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+RV-62-100 is closed for the edit it named: all 14 checks of row C-10 fail today. RV-62-101 is closed: line 963 at `a3afca1b`.
+
+| Id | Severity | File | Proof | Finding | Smallest fix |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-102 | S2 | `IMPLEMENTATION_PLAN.md`, row C-10 | An in-memory `sed` passes the 14 checks while row 1 omits `git fetch --tags` and the `gh` calls, row 2 loses the drift limit, and the nucleus, `CHANGELOG.md`, dirty-tree and checkout texts are missing | The row says that the `rg` checks prove each text is present; they prove a subset (`agents.md` §1 `fail_closed_claims`). Same family as RV-62-89, -94, -95, -99 and -100 | Narrow the claim, add no `rg`: the row states the subset and lists what the main session checks when it reads the diff |
+
+**Not measured**: the test suite and `make verify`; `verify_commands.py`; a real boot; a host checkout; the unit and token totals.
+
+**Round result**: opened RV-62-102 S2; highest S2; next re-plan with human
+
+Third consecutive round that opens an `S0`-`S2` (rounds 25, 26 and 27): clause (c) stops the loop. The fix of RV-62-102 is not applied; it waits for the human decision.
