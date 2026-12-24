@@ -4,12 +4,9 @@
 `RA-12` reserves merging for `deployment_workflow.md`. When deployment is not
 run, the branch survives — by design, and invisibly. Nothing ever checked.
 
-**Why `git branch --merged` is the wrong instrument here.** `deployment` merges
-with `gh pr merge --squash`. A squash merge creates one new commit whose SHA is
-not a descendant of the branch, so the branch never appears in
-`git branch --merged`, however completely its work landed. Verified on this
-repository: `git log --all --merges` after v4.3.0 shows zero merge commits, yet
-five pull requests were integrated.
+**Why `git branch --merged` is still not sufficient.** `deployment` merges with
+a merge commit (`RA-08`), which it sees. It does not list a branch integrated by
+an old squash, a rebase or a cherry-pick, however completely its work landed.
 
 `git cherry` is better but not sufficient either: it compares per-commit
 patch-ids, so it recognises a fast-forward, a rebase or a cherry-pick, and
@@ -23,7 +20,7 @@ weakening the check.
 lookup returned a plain bool and mapped any non-zero exit to `False`, so
 "I could not find out" became "no merged PR exists". Measured against the live
 API: **2 of 12 calls returned `rc=1`, `HTTP 503`**. Since `content_is_integrated`
-already returns `False` for every squash-merged branch, one 503 was enough to
+returns `False` for a multi-commit squashed branch, one 503 was enough to
 flip an *integrated* branch to unintegrated. Two triple-runs of `audit` on an
 unchanged tree exited `0,2,0` and `0,0,2`, **accusing a different branch each
 time** — the signature of a per-call failure rather than a property of any
@@ -55,7 +52,7 @@ honest.
 invoked_by: close_workflow.md#branch_audit (audit), close_workflow.md#local_prune
 (prune), deployment_workflow.md#local_prune (prune after merge). Close runs
 prune *before* the branch is integrated, so it cannot delete the branch just
-published; deployment re-invokes prune after `gh pr merge --squash`.
+published; deployment re-invokes prune after the merge.
 
 Usage:
     python3 scripts/branch_sovereignty.py audit
@@ -217,7 +214,7 @@ def _one_pr_lookup(branch: str) -> tuple[str | None, str, bool]:
 def merged_pr_exists(branch: str) -> tuple[str, str, bool]:
     """Whether a merged pull request exists for `branch` — or that it is unknown.
 
-    Authoritative for a squash workflow.
+    The last signal asked, for a branch no local signal proves.
     Returns a **three-valued** answer rather than a bool, because the two things
     this used to conflate are not the same fact: "no merged PR exists" is a
     finding about the repository, while "the lookup failed" is a finding about
@@ -450,7 +447,7 @@ def origin_has_head(branch: str) -> bool:
     head is already gone. GitHub `delete_branch_on_merge` is an independent
     remote-side setting and is `false` on this nucleus (measured 2026-08-25
     with `gh api repos/:owner/:repo --jq .delete_branch_on_merge`), so a
-    squash-merged origin head survives unless something deletes it.
+    merged origin head survives unless something deletes it.
     """
     remotes = git("remote")
     if remotes.returncode != 0 or "origin" not in remotes.stdout.split():
