@@ -937,3 +937,23 @@ Measured and holding: 75 units in the plan and in this file, total 1135341, bloc
 **Not measured**: the test suite and `make verify`; `verify_commands.py`; a real boot; a host checkout.
 
 **Round result**: opened RV-62-94 S2, RV-62-95 S2, RV-62-96 S3, RV-62-97 S3, RV-62-98 S3, RV-62-99 S3; highest S2; next round 26
+
+## Round 26 — audit of the round 25 fixes to units C-10, C-11 and C-12 (clause a)
+
+Diff audited by a fresh `rule_validator`: `git show 82c9f197 -- docs/sprints/062-core-pipeline`.
+
+| Command of clause (e) | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+RV-62-94 to RV-62-99 are closed, each measured with `rg`, `git show` or the cited code.
+
+| Id | Severity | File | Proof | Finding | Fix applied |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-62-100 | S2 | `IMPLEMENTATION_PLAN.md`, row C-10 | An in-memory `sed` that writes none of the network calls, nothing for a refused claim, a pin stop or a bridge failure, and keeps the nucleus sentence passes the six checks | The criterion does not prove the whole unit | One check per required text; the row states that the checks prove presence and that the main session reads the diff against the code |
+| RV-62-101 | S3 | `IMPLEMENTATION_PLAN.md`, Tests row of C-12 | At `a3afca1b` the message is on line 963, not 1093 | The line is not the line at base | Line corrected |
+
+**Not measured**: the test suite and `make verify`; a real boot; a host checkout; the unit and token totals, which this diff does not change.
+
+**Round result**: opened RV-62-100 S2, RV-62-101 S3; highest S2; next round 27
