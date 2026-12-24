@@ -1937,6 +1937,8 @@ Items routed to this sprint by two decisions: D1 of Sprint 061 (with the `## Out
 | 2 | Executed cleanup of `agents.md`, with a size check in `make verify`. Measured size: 20155 bytes with `wc -c agents.md` on 2026-12-22 and again on 2026-12-24; target of Sprint 059: 20000. The cleanup covers the rows specific to one tool (`RA-09`, `RA-18`, `RA-19`) | 062 D1; 062 Out of scope row "Limpieza de `agents.md`" | Not started; after row 1 (U7) |
 | 3 | Analysis of Claude Code, Codex and Cursor, and the plugin decision: portability analysis; plugin packaging; registration of the MCP server in Cursor and Codex (H11); the GitHub server in Cursor and Codex (G-04 `9c521e4b` leaves Cursor without it). `F-055-N1` (the MCP server runs outside the sandbox) stays open and plugin packaging is its candidate | 061 D1, Out of scope rows 4 and "F-055-N1"; 062 D1, Out of scope rows "Servidor de GitHub en Cursor y Codex" and "`F-055-N1`" | Not started |
 | 4 | Rotation of the signing key: possible from the version after `v4.45.0`, once hosts run `v4.45.0` | 062 Out of scope row "Rotación de la clave de firma" | Not started |
+| 5 | `KI-062-01`: `context_limits.haiku` in `config/model_tiers.json` does not match the Models overview page read on 2026-12-22; measure the alias, then correct the row | Human decision 2026-12-24; `docs/sprints/062-core-pipeline/SPRINT_LOG.md` KI table | Not started; with row 1 |
+| 6 | `KI-062-30`: the `session_lock_check` row of `workflows/start_workflow.md` says to abort when another session holds the lock, while `claim` of `scripts/session_state.py` takes it over when the holder's transcript is 30 minutes old or more | Human decision 2026-12-24; `docs/sprints/062-core-pipeline/SPRINT_LOG.md` KI table | Not started; with row 2 |
 
 ---
 
@@ -1950,6 +1952,7 @@ Items routed by D1 and the `## Out of scope` table of `docs/sprints/062-core-pip
 | 2 | Implementation of the Sprint 063 decisions for Cursor | 062 D1 | Not started; after row 1 |
 | 3 | `KI-062-20`: after a pin change, the Cursor copies of a host can stay old; detecting and refreshing them needs the host profile | 062 Out of scope; `docs/sprints/062-core-pipeline/SPRINT_LOG.md` KI table | Not started |
 | 4 | `KI-062-22`: `_write_mcp` of `scripts/cursor_adapter.py` overwrites `.cursor/mcp.json`, so a server that the host added there is lost at every Cursor install; it needs a merge like the one of `.mcp.json` | 062 Out of scope; `SPRINT_LOG.md` KI table | Not started |
+| 5 | `KI-062-31`: `commands/start.md` says that the Cursor copy omits `--session-id`, but `_rewrite_command_body` of `scripts/cursor_adapter.py` does not remove the sentence | Human decision 2026-12-24; `docs/sprints/062-core-pipeline/SPRINT_LOG.md` KI table | Not started; with row 2 |
 
 ---
 
