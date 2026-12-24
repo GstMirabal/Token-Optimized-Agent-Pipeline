@@ -3,14 +3,14 @@
 **Status**: `DRAFT`
 **Sprint of origin**: #062
 **Last Audit Sprint**: #062
-**Last Audit Date**: 2026-12-23
-**Last Audit Commit SHA**: 2c9e2905
+**Last Audit Date**: 2026-12-24
+**Last Audit Commit SHA**: 909dbfe4
 
 ---
 
 arc42-lite (`rules/documentation_standard.md §5`) — Reference only. This document states current facts, verifiably; it never argues for them. Any decision behind this module's shape lives in a linked ADR, not here.
 
-Implementation status: none of the four module files exists at the audit commit. Unit G-08 of the Sprint 062 `IMPLEMENTATION_PLAN.md` creates `scripts/release_preflight.py` and `tests/test_release_preflight.py`. Unit G-09 creates `.github/workflows/release.yml` and `tests/test_release_workflow.py`. Sections 1 to 6 state the design; no flow and no test below has been run.
+Implementation status: the four module files exist at the audit commit (units G-08 `d2c3be43` and G-09 `b718aab8`). `release.yml` has not run: it can be launched only from `main`. No test runs the `Sign`, `Push` or `Release` steps.
 
 ## 1. Introduction & Goals
 The release module signs and publishes a nucleus version in GitHub Actions. The human launches `.github/workflows/release.yml` and approves its deployment to the environment `release`. The workflow creates the signed annotated tag `vX.Y.Z`, pushes it, and publishes the GitHub Release of that tag.
@@ -25,14 +25,14 @@ The release module signs and publishes a nucleus version in GitHub Actions. The 
 | **Upstream dependencies** | GitHub Actions; the environment `release` (required reviewer: the human; deployment from `main` only; self-approval allowed); two secrets of that environment (the private part of the current tag-signing key, the private part of a deploy key with write access); the ruleset `version-tags-create`; `CHANGELOG.md`; `config/allowed_signers`; `actions/checkout`; `actions/setup-python` (preflight job only); `git`, `ssh-keygen` and `gh` on the runner |
 | **Downstream consumers** | `workflows/deployment_workflow.md` step `release_tagging`; `scripts/sync_agents_pin.py` (tag-signature check against `config/allowed_signers`) |
 
-State of the dependencies, as recorded in `docs/sprints/062-core-pipeline/RELEASE_MEASUREMENT.md` (reads of 2026-12-22):
+State of the dependencies (`docs/sprints/062-core-pipeline/RELEASE_MEASUREMENT.md`, reads of 2026-12-22, unless a row gives another date):
 
 | Item | State |
 | :--- | :--- |
 | Environment `release` | Exists, with the required reviewer, the `main` branch policy and `prevent_self_review: false`; holds no secret (A2, configuration only) |
-| `can_admins_bypass` of the environment | `true`: an administrator can skip the approval. The plan does not state a value for this setting |
+| `can_admins_bypass` of the environment | `true` (public API read of 2026-12-24): an administrator can skip the approval. The human decided `false` (`KI-062-26`); the web change is pending |
 | Deploy key | No deploy key exists; the ruleset page offers "Deploy keys" as a bypass actor (A1). A tag push with a deploy key is not measured |
-| Environment secrets, deploy key, bypass actor | Human steps that unit G-16 writes into `workflows/repository_hardening_workflow.md` |
+| Environment secrets, deploy key, bypass actor, administrator bypass | Human steps of Phase 10 of `workflows/repository_hardening_workflow.md` |
 
 Out of scope: push, pull request, pull request status and merge of the nucleus, which stay in the broker (`docs/architecture/GITHUB_BROKER_BLUEPRINT.md`); releases of host projects.
 
@@ -42,7 +42,7 @@ Out of scope: push, pull request, pull request status and merge of the nucleus, 
 | **Owns** | `.github/workflows/release.yml`; `scripts/release_preflight.py`; `tests/test_release_preflight.py`; `tests/test_release_workflow.py` |
 | **Must not touch** | `CHANGELOG.md` and `config/allowed_signers` (the workflow reads both as data files); `main` and every branch (the workflow pushes one tag); `.env` (`RA-09`); the local key files under `~/.config/agents-broker/keys/` |
 
-Components (all to be created):
+Components:
 
 | Component | Path | Unit | Responsibility |
 | :--- | :--- | :--- | :--- |
@@ -55,9 +55,9 @@ Contracts (formal interfaces this module exposes). No `docs/contracts/RELEASE_CO
 
 | Interface | Type | Defined in |
 | :--- | :--- | :--- |
-| `release.yml` launch: `gh workflow run release.yml --ref main`, or the run button of the Actions page | `workflow_dispatch` event, human only | `.github/workflows/release.yml` (G-09, not created) |
+| `release.yml` launch: `gh workflow run release.yml --ref main`, or the run button of the Actions page | `workflow_dispatch` event, human only | `.github/workflows/release.yml` |
 | Signed annotated tag `vX.Y.Z`, signer principal `agents-broker` | Git tag | `config/allowed_signers` |
-| GitHub Release `vX.Y.Z`, not a prerelease, body = the text of the `## [X.Y.Z]` section of `CHANGELOG.md` | GitHub Release | `.github/workflows/release.yml` (G-09, not created) |
+| GitHub Release `vX.Y.Z`, not a prerelease, body = the text of the `## [X.Y.Z]` section of `CHANGELOG.md` | GitHub Release | `.github/workflows/release.yml` |
 
 Data model (summary only):
 - Version: `X.Y.Z` of the first `## [X.Y.Z]` section of `CHANGELOG.md`; `## [Unreleased]` is not a version.
@@ -68,16 +68,14 @@ Data model (summary only):
 Flow 1 — Release:
 
 1. The human launches `release.yml` from `main`.
-2. The preflight job, with no environment and no secrets, runs `scripts/release_preflight.py`. The job fails when `CHANGELOG.md` has no `## [X.Y.Z]` section to read, when the commit is not the tip of `main`, or when the tag exists. It passes no value to the signing job.
+2. The preflight job, with no environment and no secrets, runs `scripts/release_preflight.py`. The job fails when the first version heading of `CHANGELOG.md` is not `## [X.Y.Z]` or its section is empty, when the commit is not the checked-out `HEAD` and the tip of `main`, or when the tag exists. It passes no value to the signing job.
 3. The signing job targets the environment `release`; the human approves the deployment on the GitHub web page.
 4. The signing job runs `actions/checkout`, pinned by SHA with `persist-credentials: false`.
-5. The job reads the version from the first `## [X.Y.Z]` section of `CHANGELOG.md` and requires the complete form `X.Y.Z`. A heading that does not match, a multi-line value, no version or an empty section ends the step with a non-zero exit.
-6. The job writes the two keys to temporary files with mode `600`, and deletes both files whatever the result of the job.
-7. The job creates the annotated tag `vX.Y.Z` on `github.sha`, signed with the signing key.
-8. The job runs `git verify-tag` against `config/allowed_signers`.
-9. The job pushes the tag without force, with the deploy key and a pinned GitHub host key.
-10. In a later step, the job creates the Release from the tag that exists on the remote, with name `vX.Y.Z`.
-11. The agent runs `git fetch --tags origin` and verifies the tag (unit G-14).
+5. Step `Version` reads the first version heading of `CHANGELOG.md`; step `Body` writes the text of that section to a file. A heading that is not `## [X.Y.Z]`, no heading or an empty section ends the job with a non-zero exit.
+6. Step `Sign` writes the signing key to a temporary file with mode `600`, creates the signed annotated tag `vX.Y.Z` on `github.sha`, runs `git verify-tag` against `config/allowed_signers` and deletes the file.
+7. Step `Push` writes the deploy key the same way, pushes the tag without force with a pinned GitHub host key and deletes the file. A later step removes both key files whatever the result of the job.
+8. Step `Release` creates the Release from the tag that exists on the remote, with name `vX.Y.Z`.
+9. The agent runs `git fetch --tags origin` and verifies the tag (`release_tagging` in `workflows/deployment_workflow.md`).
 
 Flow 2 — The tag was pushed and the Release failed:
 
@@ -101,18 +99,16 @@ Flow 3 — `release.yml` produces no tag that `verify-tag` accepts at deployment
 | Transition | The broker App stays a bypass actor of `version-tags-create` until `v4.45.0` verifies; the human then removes it, deletes the local signing key and reinstalls the broker |
 
 ## 6. Non-negotiable Constraints
-Every test named below is to be created or extended; none has been run for this module.
-
 | Constraint | Enforced by | Verification |
 | :--- | :--- | :--- |
 | `release.yml` declares no inputs and no job outputs; no `${{ }}` inside `run:`; `actions/checkout`, pinned by SHA with `persist-credentials: false`, is the only action of the signing job | File content, merged by the human | `venv_skillopt/bin/python -m pytest -q tests/test_release_workflow.py` → exit `0` (G-09; whole-file comparison, which warns of a change and does not block a merge) |
-| The preflight job has no environment and no secrets, and only passes or fails | File content, merged by the human | `tests/test_release_workflow.py` (G-09) and `tests/test_release_preflight.py` (G-08) → exit `0` |
-| The version and the Release body come from the first `## [X.Y.Z]` section only | File content | `tests/test_release_workflow.py` (G-09): the two extraction steps run on temporary `CHANGELOG.md` files. The other steps do not run before the deployment |
+| The preflight job has no environment and no secrets, and only passes or fails | File content, merged by the human | `venv_skillopt/bin/python -m pytest -q tests/test_release_workflow.py tests/test_release_preflight.py` → exit `0` |
+| The version and the Release body come from the first `## [X.Y.Z]` section only | File content | `tests/test_release_workflow.py`: the two extraction steps run on temporary `CHANGELOG.md` files |
 | The tag is annotated, signed, placed on `github.sha` and pushed without force | File content | At deployment: `verify-tag` of section 1 → exit `0`; `git rev-parse v4.45.0^{commit}` equals the commit of the workflow run |
 | The signing job runs only from `main` and after approval by the required reviewer | GitHub environment `release`; an administrator can skip the approval while `can_admins_bypass` is `true` | Human: `gh api repos/{owner}/{repo}/environments/release` and `gh api repos/{owner}/{repo}/environments/release/deployment-branch-policies` |
-| After `v4.45.0` verifies, the deploy key is the only bypass actor that creates a `v*` tag | GitHub ruleset `version-tags-create`. The actor type `DeployKey` admits any deploy key of the repository | Human: `gh api repos/{owner}/{repo}/rulesets/29565367` and `gh api repos/{owner}/{repo}/keys` (one write deploy key); `scripts/check_github_posture.py` with the option unit G-23 adds |
+| After `v4.45.0` verifies, the deploy key is the only bypass actor that creates a `v*` tag | GitHub ruleset `version-tags-create`. The actor type `DeployKey` admits any deploy key of the repository | Human: `gh api repos/{owner}/{repo}/rulesets/29565367` and `gh api repos/{owner}/{repo}/keys` (one write deploy key); `scripts/check_github_posture.py --creation-bypass-actor DeployKey` |
 | The human merges every pull request that changes `.github/workflows/` | Installed broker code in `merge_pr`, not a GitHub permission: the App holds `Workflows` (`ADR-0035`). The barrier starts when the human reinstalls the broker; for the Sprint 062 pull request it is procedure only. Other human credentials on the machine are not enumerated | `venv_skillopt/bin/python -m pytest -q tests/test_github_broker.py` → exit `0`, with a rejected workflow pull request (G-11) |
-| The agent does not merge a workflow pull request, launch `release.yml` or approve its deployment | Procedure only (units G-14 and G-19) | `rg -n "release.yml" workflows/deployment_workflow.md rules/project_topology.md` shows the prohibition after G-14 and G-19; no instrument observes the conduct |
+| The agent does not merge a workflow pull request, launch `release.yml` or approve its deployment | Procedure only (units G-14 and G-19) | `rg -n "release.yml" workflows/deployment_workflow.md rules/project_topology.md` shows the prohibition; no instrument observes the conduct |
 
 ## 7. Decisions
 This module's ADR log — link, don't restate:
