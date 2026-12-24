@@ -1011,3 +1011,9 @@ The human approved the execution of C-10, C-11 and C-12 before this round, in th
 | QG1-3 | `docs/guides/RULE_PRECEDENTS_GUIDE.md` | R1-1: same form in its Master Ledger entry | main session | ✅ `82e9591e` |
 | QG1-4 | `docs/standards/templates/CHANGELOG_TEMPLATE.md` | R1-1: same form; copy found by the `RA-14` grep, not named by the gate | main session | ✅ `b55cf334` |
 | QG1-5 | `docs/architecture/RELEASE_BLUEPRINT.md` | R1-4: states the module as built on the sprint branch | main session | ✅ `2f6e1ef2` |
+
+### A-1 stop of QA round 1
+
+`python3 scripts/check_remediation_chain.py --range a3afca1b..HEAD` exits 2 with `chains: 3`: hotfix H-011 (`8f8dbcd4` to `319a6e35`), already on `main`; S-27, S-32 and S-35 in `hooks/on_commit.py`; S-39 and C-12 in `scripts/session_start.py`. The second chain exists since S-32 (`78e7546f`) and was not reported in Phase 6 (R1-3).
+
+The human accepted the three chains as they are in chat on 2026-12-24, after a message that named each chain, its units and the alternative of a new plan for `hooks/on_commit.py`. No block is redone. The check keeps exiting 2, because it counts commits that exist. A new link in any of the three chains needs a new decision.
