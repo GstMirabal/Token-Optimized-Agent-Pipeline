@@ -20,7 +20,7 @@ Exit codes:
     0 — message passes every gate
     1 — rejected (git aborts the commit; `commit-msg` has no special code)
     2 — rejected because git cannot list the staged files
-        (`on_commit.get_staged_files`) or cannot diff the staged manifests
+        (`on_commit.get_staged_files`) or cannot diff or decode the staged manifests
         (`on_commit.newly_added_dependencies`)
 """
 
