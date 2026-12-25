@@ -1893,3 +1893,164 @@ def test_a_utf_32_little_endian_manifest_is_read(tmp_path, monkeypatch):
     _stage_bytes(repo, "requirements.txt",
                  codecs.BOM_UTF32_LE + "flask==1\n".encode("utf-32-le"))
     assert on_commit.newly_added_dependencies(["requirements.txt"]) == {"flask"}
+
+
+# The expected names are what pip 26.0.1 declares for each text, except that a
+# local path or file declares nothing, a requirement given by address alone is
+# named by its address, and conda's `name=version`, which pip rejects, counts.
+_SHA = "--hash=sha256:aa"
+_REPO = "git+https://h.invalid/o/r.git"
+
+
+def _row(row_id: str, text: str, *names: str, file: str = "requirements.txt"):
+    """Builds one row of the table below."""
+    return pytest.param(file, text, set(names), id=row_id)
+
+
+@pytest.mark.parametrize(
+    "path,text,names",
+    [
+        _row("bare", "requests", "requests"),
+        _row("pinned", "requests==2.31.0", "requests"),
+        _row("lower_bound", "requests>=2", "requests"),
+        _row("upper_bound", "requests < 3", "requests"),
+        _row("compatible", "requests~=2.0", "requests"),
+        _row("not_equal", "requests!=2.0", "requests"),
+        _row("arbitrary", "requests===2.0", "requests"),
+        _row("two_clauses", "requests>=2,<3", "requests"),
+        _row("parenthesised", "requests (>=2.0)", "requests"),
+        _row("empty_parentheses", "requests ()", "requests"),
+        _row("parentheses_spaced", "requests ( >=2.0 )", "requests"),
+        _row("marker_double_quoted", 'requests; "3" < python_version', "requests"),
+        _row("short_option", "requests -C key=value", "requests"),
+        _row("extras", "requests[socks]", "requests"),
+        _row("extras_spaced", "requests [ socks , security ] >= 2", "requests"),
+        _row("spelling", "Zope.Interface", "zope-interface"),
+        _row("marker_quoted", "requests ; python_version<'3.9'", "requests"),
+        _row("marker_reversed", "requests; '3' < python_version", "requests"),
+        _row("marker_group", "requests ; (os_name=='posix')", "requests"),
+        _row("marker_in", "requests ; sys_platform in 'linux'", "requests"),
+        _row("marker_not_in", "requests ; sys_platform not in 'win32'", "requests"),
+        _row("marker_dotted", "requests ; os.name == 'posix'", "requests"),
+        _row("marker_empty", "requests;", "requests"),
+        _row("at_url", "requests @ https://h.invalid/r.tar.gz", "requests"),
+        _row("at_url_tight", "requests@https://h.invalid/r.whl", "requests"),
+        _row("at_url_extras", "requests[socks] @ https://h.invalid/r.zip", "requests"),
+        _row("at_file", "requests @ file:///src/requests", "requests"),
+        _row("at_vcs", f"requests @ {_REPO}@v1", "requests"),
+        _row("hash_option", f"requests==2 {_SHA}", "requests"),
+        _row("hash_continued", f"requests==2 \\\n    {_SHA} \\\n    {_SHA}", "requests"),
+        _row("comment", "requests  # a note", "requests"),
+        _row("comment_line", "# requests"),
+        _row("comment_indented", "    # requests"),
+        _row("hash_inside_word", "requests#egg"),
+        _row("comment_continues", "# a note \\\nrequests", "requests"),
+        _row("comment_ends_join", "requests\\\n# a note", "requests"),
+        _row("trailing_comment_joins", "flask # note \\\nrequests", "flask"),
+        _row("join_before_comment", "flask \\\n# note \\\nrequests", "flask", "requests"),
+        _row("indented_comment_continues", "   # c \\\nrequests", "requests"),
+        _row("backslash_both_ends", "\\requests \\\n>=2", "requests"),
+        _row("comment_continued_last", "requests # c \\", "requests"),
+        _row("continued_name", "requ\\\nests", "requests"),
+        _row("continued_last", "requests \\", "requests"),
+        _row("leading_backslash", "\\\nrequests \\\n>=2", "requests"),
+        _row("crlf", "requests\r\nflask\r\n", "requests", "flask"),
+        _row("indented", "   requests   ", "requests"),
+        _row("index", "--index-url https://h.invalid/simple"),
+        _row("include", "-r other.txt\n-c constraints.txt\n--no-binary=:all:"),
+        _row("find_links", "--find-links https://h.invalid/w"),
+        _row("lone_hash", _SHA),
+        _row("editable_dot", "-e ."),
+        _row("editable_name", "-e common"),
+        _row("editable_name_extras", "-e common[dev]"),
+        _row("editable_long", "--editable=common"),
+        _row("editable_glued", "-ecommon"),
+        _row("editable_path", "-e ./lib[dev]"),
+        _row("editable_file", "-e file:///src/lib#egg=lib"),
+        _row("editable_vcs_file", "-e git+file:///src/lib#egg=lib"),
+        _row("editable_vcs", f"-e {_REPO}@v1", _REPO),
+        _row("editable_egg", f"--editable={_REPO}@v1#egg=My_Pkg", "my-pkg"),
+        _row("editable_at", f"-e pkg @ {_REPO}", "pkg"),
+        _row("editable_quoted_at", f'-e "pkg @ {_REPO}"', "pkg"),
+        _row("editable_quoted_url", f"-e '{_REPO}@v1'", _REPO),
+        _row("editable_quoted_split", f'-e " \\\n{_REPO}#egg=pkg"', "pkg"),
+        _row("editable_abbreviated", f"--ed={_REPO}#egg=pkg", "pkg"),
+        _row("editable_scp", "-e git+git@h.invalid:o/r.git#egg=pkg", "pkg"),
+        _row("editable_scp_ref", "-e git+git@h.invalid:o/r.git@v1", "git+git@h.invalid:o/r.git"),
+        _row("scp_without_ref", "git+git@h.invalid:o/r.git", "git+git@h.invalid:o/r.git"),
+        _row("path_dot", "./wheels"),
+        _row("path_parent", "../lib"),
+        _row("path_nested", "libs/common"),
+        _row("file_url", "file:///src/lib"),
+        _row("vcs_file_url", "git+file:///src/lib"),
+        _row("hg_file_url", "hg+file:///src/lib"),
+        *[_row(f"archive_{suffix}", f"foo-1.0{suffix}") for suffix in (
+            ".whl", ".zip", ".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz",
+            ".tar.xz", ".txz", ".tlz", ".tar.lz", ".tar.lzma")],
+        _row("wheel_tagged", "foo-1.0-py3-none-any.whl"),
+        _row("archive_uppercase", "Foo-1.0.TAR.GZ"),
+        _row("archive_extras", "foo-1.0.tar.gz [dev]"),
+        _row("archive_marker", "foo-1.0.zip ; os_name=='posix'"),
+        _row("archive_hash", f"foo-1.0.whl {_SHA}"),
+        _row("archive_empty_extras", "a.zip[]", "a-zip"),
+        _row("gz_is_no_archive", "foo.gz", "foo-gz"),
+        _row("url_archive", "https://h.invalid/p/r.tar.gz", "https://h.invalid/p/r.tar.gz"),
+        _row("url_egg", f"{_REPO}@v1#egg=My_Pkg", "my-pkg"),
+        _row("url_ref", f"{_REPO}@v1", _REPO),
+        _row("url_branch_ref", f"{_REPO}@feature/x", _REPO),
+        _row("url_query", "https://h.invalid/r.zip?token=1", "https://h.invalid/r.zip"),
+        _row("url_fragment", f"{_REPO}#subdirectory=a", _REPO),
+        _row("url_egg_second", f"{_REPO}#subdirectory=a&egg=pkg", "pkg"),
+        _row("url_vcs_no_ref_quoted", f'-e "{_REPO}"', _REPO),
+        _row("url_login", "git+ssh://git@h.invalid/o/r", "git+ssh://git@h.invalid/o/r"),
+        _row("url_login_ref", "git+ssh://git@h.invalid/o/r@v1", "git+ssh://git@h.invalid/o/r"),
+        _row("url_scope", "https://h.invalid/@scope/r", "https://h.invalid/@scope/r"),
+        _row("url_scope_ref", "git+https://h.invalid/@scope/r@v1",
+             "git+https://h.invalid/@scope/r"),
+        _row("url_at_no_vcs", "https://h.invalid/r@2.zip", "https://h.invalid/r@2.zip"),
+        _row("hg_ref", "hg+http://h.invalid/r@v1", "hg+http://h.invalid/r"),
+        _row("svn_ref", "svn://h.invalid/r@12", "svn://h.invalid/r"),
+        _row("bzr_ref", "bzr+https://h.invalid/r@7", "bzr+https://h.invalid/r"),
+        _row("static_http_ref", "hg+static-http://h.invalid/r@v1",
+             "hg+static-http://h.invalid/r"),
+        _row("conda", "numpy=1.26", "numpy"),
+        _row("conda_build", "numpy=1.26=py39_0", "numpy"),
+        _row("conda_star", "numpy=1.*", "numpy"),
+        _row("assignment", "timeout = 30"),
+        _row("assignment_word", "mode=fast"),
+        _row("assignment_tail", "retries=3 times"),
+        _row("prose", "Security is mandatory"),
+        _row("prose_parentheses", "Security (mandatory)"),
+        _row("prose_semicolon", "Users; many of them"),
+        _row("prose_colon", "Note: read this"),
+        _row("lock_file", f"requests==2 \\\n    {_SHA}", "requests", file="requirements.lock"),
+        _row("no_suffix", f"requests \\\n    {_SHA}", "requests", file="requirements"),
+        _row("in_file", "requests", "requests", file="requirements.in"),
+        _row("pip_file", "requests", "requests", file="requirements.pip"),
+        _row("upper_suffix", "requests", "requests", file="requirements.TXT"),
+        _row("manifest_like_suffix", "requests", file="pyproject.toml.lock"),
+        _row("other_manifest", "requests", file="package.json"),
+    ],
+)
+def test_a_requirements_file_declares_what_pip_reads_in_it(path, text, names):
+    assert {name for _, name in on_commit._declared_names(path, text)} == names
+
+
+@pytest.mark.parametrize(
+    "added",
+    [
+        pytest.param("-e common\n-e common[dev]\n", id="editable_directory"),
+        pytest.param("foo-1.0-py3-none-any.whl\nfoo-1.0.tar.gz\n", id="local_archive"),
+    ],
+)
+def test_a_local_project_or_archive_is_committed(tmp_path, monkeypatch, added):
+    assert _new_after(
+        tmp_path, monkeypatch, "requirements.txt", "flask==1\n", f"flask==1\n{added}"
+    ) == set()
+
+
+@pytest.mark.parametrize("line", ["numpy=1.26", "numpy=1.26=py39_0"])
+def test_a_conda_pin_is_a_dependency(tmp_path, monkeypatch, line):
+    assert _new_after(
+        tmp_path, monkeypatch, "requirements.txt", "flask==1\n", f"flask==1\n{line}\n"
+    ) == {"numpy"}

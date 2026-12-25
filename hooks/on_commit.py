@@ -29,7 +29,7 @@ import re
 import subprocess
 import sys
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 # Add parent directory to path so 'hooks' module can be found if run directly
@@ -1291,18 +1291,34 @@ def _is_manifest(path: str) -> bool:
 
 # A file under a `requirements` path with one of these suffixes is read with
 # requirements syntax; every other manifest with `PACKAGE_NAME`.
-REQUIREMENT_SUFFIXES = (".txt", ".in", ".pip")
-REQUIREMENT_COMMENT = re.compile(r"(^|\s)#.*$")
-# A whole requirement: a name, its extras, then nothing or a marker, a URL or
-# a version specifier. Anything else after the name is prose or a path.
+REQUIREMENT_SUFFIXES = ("", ".txt", ".in", ".pip", ".lock")
+# pip's own comment pattern: `#` at the start of a line or after white space.
+REQUIREMENT_COMMENT = re.compile(r"(^|\s+)#.*$")
+# A whole requirement: a name, its extras, then nothing, a URL, a version
+# specifier or a marker. The last alternative is conda's `name=version`.
 REQUIREMENT = re.compile(
-    r"^([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)\s*(?:\[[^\]]*\])?\s*"
-    r"(?:$|[;(@<>]|===|[=~!]=)"
+    r"^([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)(?:\s*(?:\[[^\]]*\])?\s*"
+    r"(?:$|[@<>]|[=~!]=|\(\s*[<>=!~)]"
+    r"|;\s*(?:$|[(\"']|[a-z_.]+\s*(?:[<>=!~]|(?:not\s+)?in\b)))"
+    r"|=\d[\w.*+!]*(?:=[\w.*]+)?$)"
 )
-EDITABLE_OPTION = re.compile(r"^(?:-e|--editable)[\s=]*")
+# `--ed` is the shortest spelling pip takes for `--editable`; quotes and
+# spaces around the start of the value are dropped with it.
+EDITABLE_OPTION = re.compile(r"""^(?:-e|--ed[a-z]*)[\s="']*""")
+# What `-e` takes besides a local directory: an address.
+ADDRESS = re.compile(r"://|git\+git@")
 # A requirement given by address alone; `file:` addresses are local paths.
-REMOTE_URL = re.compile(r"^(?!(?:git\+)?file:)(?:[A-Za-z][A-Za-z0-9+.-]*://|git\+git@)")
+REMOTE_URL = re.compile(r"^(?!(?:\w+\+)?file:)(?:[A-Za-z][A-Za-z0-9+.-]*://|git\+git@)")
+# The ref of a version control address is the last `@` after its host.
+VCS_REF = re.compile(
+    r"^((?:(?:git|hg|svn|bzr)(?:\+[\w-]+)?://[^/]*/|git\+git@).*)@[^@]*$"
+)
 EGG_NAME = re.compile(r"[#&]egg=([A-Za-z0-9._-]+)")
+# The suffixes pip reads as a local archive file rather than a package name.
+ARCHIVE_SUFFIXES = (
+    ".whl", ".zip", ".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz",
+    ".tar.xz", ".txz", ".tlz", ".tar.lz", ".tar.lzma",
+)
 
 
 def _normalised(name: str) -> str:
@@ -1310,51 +1326,80 @@ def _normalised(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
+def _is_local_archive(requirement: str) -> bool:
+    """Tells whether pip reads a requirement as an archive file on disk."""
+    path = re.sub(r"\s*\[[^\]]+\]$", "", requirement.split(";")[0].rstrip())
+    return "@" not in path and path.lower().endswith(ARCHIVE_SUFFIXES)
+
+
 def _requirement_name(line: str) -> str | None:
     """Names the package one logical line of a requirements file declares.
 
-    A pip option is never a package: a line that starts with `-`, and whatever
-    follows the requirement from its first ` -`. `-e` is the exception, since
-    what follows it is a requirement. A requirement given by URL is named by
-    `name @`, else by `#egg=`, else by the URL without its ref, query and
-    fragment, so a ref bump adds nothing and a URL whose path carries the
-    version reads as new on a bump.
+    A pip option is never a package: nothing that starts with `-` is read as a
+    name or an address, nor is what follows the first ` -` of a line. `-e`
+    takes a local directory or an address, so without an address it declares
+    nothing. A requirement given by address alone is named by `#egg=`, else by
+    the address without query, fragment and, under version control, ref.
+    conda's `name=version` counts although pip rejects it.
 
-    Silent passes: a local path, a local archive included, is taken as code of
-    this project; the file behind `-r` or `-c` is read only when it is staged
-    and its path is a manifest; a name built from an environment variable is
-    not seen.
+    Silent passes: a local path or archive is taken as code of this project;
+    the file behind `-r` or `-c` is read only when it is staged and its path is
+    a manifest; not seen are a name built from an environment variable, an
+    `-e` that follows another option on its line and a spaced `name = 1.0`.
+
+    False refusals: a lone word, and prose or configuration that starts like a
+    requirement, such as `Users > admins`, `Note [1]` or `retries=3`;
+    `name @ file:...`, which names a local file; an address without a name
+    whose path carries the version, on each bump.
 
     Args:
         line: One line, comments removed and continuations joined.
 
     Returns:
-        The normalised name or the URL, or None when nothing is declared.
+        The normalised name or the address, or None when nothing is declared.
     """
-    line = EDITABLE_OPTION.sub("", line.strip())
-    if line.startswith("-"):
+    line, editable = EDITABLE_OPTION.subn("", line.strip())
+    requirement = re.split(r"\s+-", line, maxsplit=1)[0].rstrip("\"'")
+    if editable and not ADDRESS.search(requirement):
         return None
-    requirement = re.split(r"\s+-", line, maxsplit=1)[0]
     if match := REQUIREMENT.match(requirement):
-        return _normalised(match.group(1))
+        return None if _is_local_archive(requirement) else _normalised(match.group(1))
     if not REMOTE_URL.match(requirement):
         return None
     if egg := EGG_NAME.search(requirement):
         return _normalised(egg.group(1))
-    address = re.split(r"[?#]", requirement)[0]
-    return re.sub(r"^([^:]+://[^/]*/[^@]*)@.*", r"\1", address)
+    return VCS_REF.sub(r"\1", re.split(r"[?#]", requirement)[0])
+
+
+def _logical_lines(text: str) -> Iterator[str]:
+    """Joins continued lines, then removes comments, as pip does.
+
+    A line that is only a comment continues nothing and ends a continuation;
+    a comment after a requirement does neither.
+    """
+    pending = ""
+    for line in text.splitlines():
+        comment = REQUIREMENT_COMMENT.match(line)
+        if line.endswith("\\") and not comment:
+            pending += line.strip("\\")
+            continue
+        # The space keeps the `#` of a comment line a comment after the join.
+        yield REQUIREMENT_COMMENT.sub("", pending + (" " if comment else "") + line)
+        pending = ""
+    yield REQUIREMENT_COMMENT.sub("", pending)
 
 
 def _declared_names(path: str, text: str) -> Counter[tuple[bool, str]]:
     """Counts the lines of a manifest that declare each name.
 
     A requirements file is one under a `requirements` path with a suffix of
-    `REQUIREMENT_SUFFIXES`. In it a bare word is a package, so a prose file of
-    that shape with a one-word line is refused.
+    `REQUIREMENT_SUFFIXES`, none included. In it a bare word is a package, so
+    a prose or lock file of another format there with a one-word line is
+    refused.
 
     Silent passes: every other manifest, a requirements file with another
-    suffix or none included, is read by `PACKAGE_NAME`, which misses a name
-    that no operator or separator follows.
+    suffix included, is read by `PACKAGE_NAME`, which misses a name that no
+    operator or separator follows.
 
     Args:
         path: Manifest path.
@@ -1364,10 +1409,7 @@ def _declared_names(path: str, text: str) -> Counter[tuple[bool, str]]:
         Counts keyed by whether the file is a requirements file, and the name.
     """
     if "requirements" in path and Path(path).suffix.lower() in REQUIREMENT_SUFFIXES:
-        # A comment goes first: one that ends in a backslash continues nothing.
-        lines = (REQUIREMENT_COMMENT.sub("", line) for line in text.splitlines())
-        joined = "\n".join(lines).replace("\\\n", "")
-        names = map(_requirement_name, joined.split("\n"))
+        names = map(_requirement_name, _logical_lines(text))
         return Counter((True, name) for name in names if name)
     matches = map(PACKAGE_NAME.match, text.splitlines())
     return Counter((False, match.group(1)) for match in matches if match)
