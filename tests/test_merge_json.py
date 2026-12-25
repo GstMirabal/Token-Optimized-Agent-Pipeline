@@ -240,8 +240,9 @@ class TestSubtreeDenyRetirement:
 class TestShippedHooksReplaced:
     """The merge itself (the install path) replaces shipped hook commands once."""
 
-    ON_COMMIT = "if [ -f .agents/hooks/on_commit.py ]; then python3 .agents/hooks/on_commit.py; fi"
-    GUARD = "if [ -f .agents/scripts/graph_first_guard.py ]; then python3 -I .agents/scripts/graph_first_guard.py; fi"
+    ON_COMMIT, GUARD = (
+        entry["hooks"][0]["command"]
+        for entry in _real_settings_template()["hooks"]["PreToolUse"])
 
     def _commands(self, settings: dict, event: str) -> list[str]:
         return [h["command"] for m in settings["hooks"][event] for h in m["hooks"]]
@@ -274,6 +275,98 @@ class TestShippedHooksReplaced:
         dest = {"hooks": {"HostEvent": [{"hooks": [{"type": "command", "command": "x"}]}]}}
         merged = merge(copy.deepcopy(dest), _real_settings_template())
         assert merged["hooks"]["HostEvent"] == dest["hooks"]["HostEvent"]
+
+
+# The hooks block the template shipped with cwd-relative paths (KI-062-34),
+# as a host bridged before QG7-1 holds it.
+RELATIVE_PATH_HOOKS = {
+    "SessionStart": [{"hooks": [{"type": "command", "command": (
+        "if [ -f .agents/hooks/on_init.py ]; then python3 .agents/hooks/on_init.py; else echo "
+        "'\u26a0\ufe0f [.agents] hooks unavailable \u2014 initialize the submodule: "
+        "git submodule update --init .agents && python3 .agents/scripts/install.py'; fi")}]}],
+    "PreToolUse": [
+        {"matcher": "Bash", "hooks": [{"type": "command", "command": (
+            "if [ -f .agents/hooks/on_commit.py ]; then python3 .agents/hooks/on_commit.py; fi")}]},
+        {"matcher": "Grep|Bash", "hooks": [{"type": "command", "command": (
+            "if [ -f .agents/scripts/graph_first_guard.py ]; then "
+            "python3 -I .agents/scripts/graph_first_guard.py; fi")}]},
+    ],
+    "Stop": [{"hooks": [{"type": "command", "command": (
+        "if [ -f .agents/hooks/state_mirror.py ]; then python3 .agents/hooks/state_mirror.py; fi")}]}],
+    "PreCompact": [{"hooks": [{"type": "command", "command": (
+        "if [ -f .agents/scripts/persist_session_context.py ]; then "
+        "python3 .agents/scripts/persist_session_context.py; fi")}]}],
+    "PostCompact": [{"hooks": [{"type": "command", "command": (
+        "if [ -f docs/active_state.json ]; then echo '[.agents] PostCompact: re-read "
+        "docs/active_state.json and the current sprint task_scope.md (anti_amnesia)'; fi")}]}],
+    "SessionEnd": [{"hooks": [{"type": "command", "command": (
+        "if [ -f .agents/scripts/session_end_hook.py ]; then "
+        "python3 .agents/scripts/session_end_hook.py; fi")}]}],
+}
+
+
+def _commands_by_event(settings: dict) -> dict[str, list[str]]:
+    """Return the hook commands of a settings dict, sorted, per event.
+
+    Args:
+        settings: A settings dict with a `hooks` block.
+
+    Returns:
+        Event name to its sorted `command` strings.
+    """
+    return {
+        event: sorted(h["command"] for m in matchers for h in m["hooks"])
+        for event, matchers in settings["hooks"].items()
+    }
+
+
+def _rewritten_template() -> dict:
+    """Return a template whose every hook command differs from the relative-path one.
+
+    Returns:
+        A settings dict shaped like RELATIVE_PATH_HOOKS with new command text.
+    """
+    hooks = copy.deepcopy(RELATIVE_PATH_HOOKS)
+    entries = [h for matchers in hooks.values() for m in matchers for h in m["hooks"]]
+    for hook in entries:
+        hook["command"] = f"cd /project && {hook['command']}"
+    return {"hooks": hooks}
+
+
+class TestRelativePathHooksReplaced:
+    """A re-install replaces the relative-path hook commands in every event."""
+
+    HOST_HOOK: ClassVar[dict] = {"type": "command", "command": "python3 my_own_hook.py"}
+
+    def _host(self) -> dict:
+        hooks = copy.deepcopy(RELATIVE_PATH_HOOKS)
+        for matchers in hooks.values():
+            matchers.append({"hooks": [dict(self.HOST_HOOK)]})
+        return {"hooks": hooks}
+
+    def _expected(self, template: dict) -> dict[str, list[str]]:
+        return {
+            event: sorted([*commands, self.HOST_HOOK["command"]])
+            for event, commands in _commands_by_event(template).items()
+        }
+
+    @pytest.mark.parametrize("load", [_rewritten_template, _real_settings_template])
+    def test_each_hook_once_and_host_hooks_kept(self, load):
+        template = load()
+        merged = merge(self._host(), template)
+        assert _commands_by_event(merged) == self._expected(template)
+
+    @pytest.mark.parametrize("load", [_rewritten_template, _real_settings_template])
+    def test_second_merge_changes_nothing(self, load):
+        once = merge(self._host(), load())
+        assert merge(copy.deepcopy(once), load()) == once
+
+    def test_every_replaced_command_is_listed(self):
+        listed = merge_json.DEPRECATED_HOOK_COMMANDS
+        assert _commands_by_event({"hooks": RELATIVE_PATH_HOOKS}).keys() == {
+            "SessionStart", "PreToolUse", "Stop", "PreCompact", "PostCompact", "SessionEnd"}
+        for commands in _commands_by_event({"hooks": RELATIVE_PATH_HOOKS}).values():
+            assert set(commands) <= listed
 
 
 class TestShippedRetiredValues:

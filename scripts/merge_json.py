@@ -40,6 +40,15 @@ DEPRECATED_HOOK_COMMANDS = {
     # Sprint 058 C-06 (KI-057-4): the SubagentStop entry for check_role_artifact.py
     # left the template; F-107-N1 had already moved the script to pipeline Phase 7.
     "if [ -f .agents/scripts/check_role_artifact.py ]; then python3 .agents/scripts/check_role_artifact.py --from-hook; fi",
+    # Sprint 062 QG7-2 (KI-062-34): the commands that tested cwd-relative paths,
+    # so a session in a subdirectory skipped every hook. QG7-1 replaces them.
+    "if [ -f .agents/hooks/on_init.py ]; then python3 .agents/hooks/on_init.py; else echo '\u26a0\ufe0f [.agents] hooks unavailable \u2014 initialize the submodule: git submodule update --init .agents && python3 .agents/scripts/install.py'; fi",
+    "if [ -f .agents/hooks/on_commit.py ]; then python3 .agents/hooks/on_commit.py; fi",
+    "if [ -f .agents/scripts/graph_first_guard.py ]; then python3 -I .agents/scripts/graph_first_guard.py; fi",
+    "if [ -f .agents/hooks/state_mirror.py ]; then python3 .agents/hooks/state_mirror.py; fi",
+    "if [ -f .agents/scripts/persist_session_context.py ]; then python3 .agents/scripts/persist_session_context.py; fi",
+    "if [ -f docs/active_state.json ]; then echo '[.agents] PostCompact: re-read docs/active_state.json and the current sprint task_scope.md (anti_amnesia)'; fi",
+    "if [ -f .agents/scripts/session_end_hook.py ]; then python3 .agents/scripts/session_end_hook.py; fi",
 }
 
 # String values shipped by PREVIOUS template versions and since retired, keyed
