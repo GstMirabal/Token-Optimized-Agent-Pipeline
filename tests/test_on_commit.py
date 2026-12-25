@@ -1673,13 +1673,6 @@ def test_maintenance_of_a_manifest_adds_no_dependency(tmp_path, monkeypatch, dat
     assert on_commit.newly_added_dependencies(["requirements.txt"]) == set()
 
 
-def test_a_name_declared_a_second_time_is_an_addition(tmp_path, monkeypatch):
-    repo = _committed_skill(tmp_path, monkeypatch)
-    _commit_bytes(repo, "package.json", b'{\n"test": "run"\n}\n')
-    _stage_bytes(repo, "package.json", b'{\n"test": "run",\n"test": "^1"\n}\n')
-    assert on_commit.newly_added_dependencies(["package.json"]) == {"test"}
-
-
 @pytest.mark.parametrize("action", ["rename", "delete"])
 def test_a_renamed_or_deleted_manifest_adds_no_dependency(
     tmp_path, monkeypatch, action
@@ -1720,7 +1713,7 @@ def test_a_glob_character_in_a_skill_name_reads_only_that_skill(tmp_path, monkey
     assert set(on_commit._index_modes("skills/o*")) == {"skills/o*/SKILL.md"}
 
 
-# --- A requirements file is judged by requirements syntax (R3-1, KI-062-32) -
+# --- Manifest lines are judged by one name pattern (R3-1, QG5-1) -----------
 
 PINNED = "flask==1 \\\n    --hash=sha256:aa \\\n    --hash=sha256:bb\n"
 
@@ -1740,46 +1733,16 @@ def _new_after(
     [
         pytest.param("flask==2 \\\n    --hash=sha256:cc \\\n    --hash=sha256:dd "
                      "\\\n    --hash=sha256:ee\n", id="more_hashes"),
-        pytest.param(PINNED + "--index-url=https://example.invalid/simple\n"
-                     "--extra-index-url https://example.invalid/more\n", id="indexes"),
-        pytest.param(PINNED + "-r=other.txt\n-c constraints.txt\n--no-binary=:all:\n"
-                     "--prefer-binary\n", id="includes_and_flags"),
-        pytest.param(PINNED + "-e .\n-e ./lib[dev]\n--editable=../other\n./wheels\n",
-                     id="local_paths"),
+        pytest.param(PINNED + "-e .\n-e ./lib[dev]\n./wheels\n", id="local_paths"),
     ],
 )
-def test_pip_options_and_local_paths_are_not_dependencies(tmp_path, monkeypatch, after):
+def test_new_hashes_and_local_paths_are_not_dependencies(tmp_path, monkeypatch, after):
     assert _new_after(tmp_path, monkeypatch, "requirements.txt", PINNED, after) == set()
-
-
-@pytest.mark.parametrize(
-    "line,name",
-    [
-        pytest.param("requests", "requests", id="bare"),
-        pytest.param("requests[socks]>=2", "requests", id="extras"),
-        pytest.param('requests ; python_version<"3.9"', "requests", id="marker"),
-        pytest.param("requests @ https://example.invalid/r.tar.gz", "requests", id="at_url"),
-        pytest.param("requests  # a note", "requests", id="comment"),
-        pytest.param("requests \\\n    >=2", "requests", id="continuation"),
-        pytest.param("# a note \\\nrequests", "requests", id="after_comment_backslash"),
-        pytest.param("Zope.Interface==5 --hash=sha256:aa", "zope-interface", id="spelling"),
-        pytest.param("-e git+https://example.invalid/o/r.git@v1#egg=My_Pkg", "my-pkg",
-                     id="editable_egg"),
-        pytest.param("git+https://example.invalid/o/r.git@v1",
-                     "git+https://example.invalid/o/r.git", id="url_without_name"),
-    ],
-)
-def test_every_requirement_form_is_a_dependency(tmp_path, monkeypatch, line, name):
-    after = f"flask==1\n{line}\n"
-    assert _new_after(
-        tmp_path, monkeypatch, "requirements.txt", "flask==1\n", after
-    ) == {name}
 
 
 @pytest.mark.parametrize(
     "before,after",
     [
-        pytest.param("Flask_Login==1\n", "flask-login==2\n", id="respelled"),
         pytest.param("-e git+https://example.invalid/o/r.git@v1\n",
                      "-e git+https://example.invalid/o/r.git@v2\n", id="ref_bump"),
         pytest.param("git+ssh://git@example.invalid/o/r@v1\n",
@@ -1790,16 +1753,11 @@ def test_maintenance_of_a_requirement_adds_nothing(tmp_path, monkeypatch, before
     assert _new_after(tmp_path, monkeypatch, "requirements.txt", before, after) == set()
 
 
-@pytest.mark.parametrize(
-    "name,added",
-    [
-        pytest.param("docs/requirements.md", "Overview\nPython\n", id="markdown"),
-        pytest.param("docs/requirements_notes.txt",
-                     "Python: 3.9\nUsers = many\nThe system shall log in.\n", id="text"),
-    ],
-)
-def test_prose_under_a_requirements_path_adds_nothing(tmp_path, monkeypatch, name, added):
-    assert _new_after(tmp_path, monkeypatch, name, "# title\n", added) == set()
+def test_prose_under_a_requirements_path_adds_nothing(tmp_path, monkeypatch):
+    assert _new_after(
+        tmp_path, monkeypatch, "docs/requirements.md", "# title\n",
+        "Overview\n========\nPython\n",
+    ) == set()
 
 
 @pytest.mark.parametrize("source", ["pyproject", "requirements"])
@@ -1895,147 +1853,6 @@ def test_a_utf_32_little_endian_manifest_is_read(tmp_path, monkeypatch):
     assert on_commit.newly_added_dependencies(["requirements.txt"]) == {"flask"}
 
 
-# The expected names are what pip 26.0.1 declares for each text, except that a
-# local path or file declares nothing, a requirement given by address alone is
-# named by its address, and conda's `name=version`, which pip rejects, counts.
-_SHA = "--hash=sha256:aa"
-_REPO = "git+https://h.invalid/o/r.git"
-
-
-def _row(row_id: str, text: str, *names: str, file: str = "requirements.txt"):
-    """Builds one row of the table below."""
-    return pytest.param(file, text, set(names), id=row_id)
-
-
-@pytest.mark.parametrize(
-    "path,text,names",
-    [
-        _row("bare", "requests", "requests"),
-        _row("pinned", "requests==2.31.0", "requests"),
-        _row("lower_bound", "requests>=2", "requests"),
-        _row("upper_bound", "requests < 3", "requests"),
-        _row("compatible", "requests~=2.0", "requests"),
-        _row("not_equal", "requests!=2.0", "requests"),
-        _row("arbitrary", "requests===2.0", "requests"),
-        _row("two_clauses", "requests>=2,<3", "requests"),
-        _row("parenthesised", "requests (>=2.0)", "requests"),
-        _row("empty_parentheses", "requests ()", "requests"),
-        _row("parentheses_spaced", "requests ( >=2.0 )", "requests"),
-        _row("marker_double_quoted", 'requests; "3" < python_version', "requests"),
-        _row("short_option", "requests -C key=value", "requests"),
-        _row("extras", "requests[socks]", "requests"),
-        _row("extras_spaced", "requests [ socks , security ] >= 2", "requests"),
-        _row("spelling", "Zope.Interface", "zope-interface"),
-        _row("marker_quoted", "requests ; python_version<'3.9'", "requests"),
-        _row("marker_reversed", "requests; '3' < python_version", "requests"),
-        _row("marker_group", "requests ; (os_name=='posix')", "requests"),
-        _row("marker_in", "requests ; sys_platform in 'linux'", "requests"),
-        _row("marker_not_in", "requests ; sys_platform not in 'win32'", "requests"),
-        _row("marker_dotted", "requests ; os.name == 'posix'", "requests"),
-        _row("marker_empty", "requests;", "requests"),
-        _row("at_url", "requests @ https://h.invalid/r.tar.gz", "requests"),
-        _row("at_url_tight", "requests@https://h.invalid/r.whl", "requests"),
-        _row("at_url_extras", "requests[socks] @ https://h.invalid/r.zip", "requests"),
-        _row("at_file", "requests @ file:///src/requests", "requests"),
-        _row("at_vcs", f"requests @ {_REPO}@v1", "requests"),
-        _row("hash_option", f"requests==2 {_SHA}", "requests"),
-        _row("hash_continued", f"requests==2 \\\n    {_SHA} \\\n    {_SHA}", "requests"),
-        _row("comment", "requests  # a note", "requests"),
-        _row("comment_line", "# requests"),
-        _row("comment_indented", "    # requests"),
-        _row("hash_inside_word", "requests#egg"),
-        _row("comment_continues", "# a note \\\nrequests", "requests"),
-        _row("comment_ends_join", "requests\\\n# a note", "requests"),
-        _row("trailing_comment_joins", "flask # note \\\nrequests", "flask"),
-        _row("join_before_comment", "flask \\\n# note \\\nrequests", "flask", "requests"),
-        _row("indented_comment_continues", "   # c \\\nrequests", "requests"),
-        _row("backslash_both_ends", "\\requests \\\n>=2", "requests"),
-        _row("comment_continued_last", "requests # c \\", "requests"),
-        _row("continued_name", "requ\\\nests", "requests"),
-        _row("continued_last", "requests \\", "requests"),
-        _row("leading_backslash", "\\\nrequests \\\n>=2", "requests"),
-        _row("crlf", "requests\r\nflask\r\n", "requests", "flask"),
-        _row("indented", "   requests   ", "requests"),
-        _row("index", "--index-url https://h.invalid/simple"),
-        _row("include", "-r other.txt\n-c constraints.txt\n--no-binary=:all:"),
-        _row("find_links", "--find-links https://h.invalid/w"),
-        _row("lone_hash", _SHA),
-        _row("editable_dot", "-e ."),
-        _row("editable_name", "-e common"),
-        _row("editable_name_extras", "-e common[dev]"),
-        _row("editable_long", "--editable=common"),
-        _row("editable_glued", "-ecommon"),
-        _row("editable_path", "-e ./lib[dev]"),
-        _row("editable_file", "-e file:///src/lib#egg=lib"),
-        _row("editable_vcs_file", "-e git+file:///src/lib#egg=lib"),
-        _row("editable_vcs", f"-e {_REPO}@v1", _REPO),
-        _row("editable_egg", f"--editable={_REPO}@v1#egg=My_Pkg", "my-pkg"),
-        _row("editable_at", f"-e pkg @ {_REPO}", "pkg"),
-        _row("editable_quoted_at", f'-e "pkg @ {_REPO}"', "pkg"),
-        _row("editable_quoted_url", f"-e '{_REPO}@v1'", _REPO),
-        _row("editable_quoted_split", f'-e " \\\n{_REPO}#egg=pkg"', "pkg"),
-        _row("editable_abbreviated", f"--ed={_REPO}#egg=pkg", "pkg"),
-        _row("editable_scp", "-e git+git@h.invalid:o/r.git#egg=pkg", "pkg"),
-        _row("editable_scp_ref", "-e git+git@h.invalid:o/r.git@v1", "git+git@h.invalid:o/r.git"),
-        _row("scp_without_ref", "git+git@h.invalid:o/r.git", "git+git@h.invalid:o/r.git"),
-        _row("path_dot", "./wheels"),
-        _row("path_parent", "../lib"),
-        _row("path_nested", "libs/common"),
-        _row("file_url", "file:///src/lib"),
-        _row("vcs_file_url", "git+file:///src/lib"),
-        _row("hg_file_url", "hg+file:///src/lib"),
-        *[_row(f"archive_{suffix}", f"foo-1.0{suffix}") for suffix in (
-            ".whl", ".zip", ".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz",
-            ".tar.xz", ".txz", ".tlz", ".tar.lz", ".tar.lzma")],
-        _row("wheel_tagged", "foo-1.0-py3-none-any.whl"),
-        _row("archive_uppercase", "Foo-1.0.TAR.GZ"),
-        _row("archive_extras", "foo-1.0.tar.gz [dev]"),
-        _row("archive_marker", "foo-1.0.zip ; os_name=='posix'"),
-        _row("archive_hash", f"foo-1.0.whl {_SHA}"),
-        _row("archive_empty_extras", "a.zip[]", "a-zip"),
-        _row("gz_is_no_archive", "foo.gz", "foo-gz"),
-        _row("url_archive", "https://h.invalid/p/r.tar.gz", "https://h.invalid/p/r.tar.gz"),
-        _row("url_egg", f"{_REPO}@v1#egg=My_Pkg", "my-pkg"),
-        _row("url_ref", f"{_REPO}@v1", _REPO),
-        _row("url_branch_ref", f"{_REPO}@feature/x", _REPO),
-        _row("url_query", "https://h.invalid/r.zip?token=1", "https://h.invalid/r.zip"),
-        _row("url_fragment", f"{_REPO}#subdirectory=a", _REPO),
-        _row("url_egg_second", f"{_REPO}#subdirectory=a&egg=pkg", "pkg"),
-        _row("url_vcs_no_ref_quoted", f'-e "{_REPO}"', _REPO),
-        _row("url_login", "git+ssh://git@h.invalid/o/r", "git+ssh://git@h.invalid/o/r"),
-        _row("url_login_ref", "git+ssh://git@h.invalid/o/r@v1", "git+ssh://git@h.invalid/o/r"),
-        _row("url_scope", "https://h.invalid/@scope/r", "https://h.invalid/@scope/r"),
-        _row("url_scope_ref", "git+https://h.invalid/@scope/r@v1",
-             "git+https://h.invalid/@scope/r"),
-        _row("url_at_no_vcs", "https://h.invalid/r@2.zip", "https://h.invalid/r@2.zip"),
-        _row("hg_ref", "hg+http://h.invalid/r@v1", "hg+http://h.invalid/r"),
-        _row("svn_ref", "svn://h.invalid/r@12", "svn://h.invalid/r"),
-        _row("bzr_ref", "bzr+https://h.invalid/r@7", "bzr+https://h.invalid/r"),
-        _row("static_http_ref", "hg+static-http://h.invalid/r@v1",
-             "hg+static-http://h.invalid/r"),
-        _row("conda", "numpy=1.26", "numpy"),
-        _row("conda_build", "numpy=1.26=py39_0", "numpy"),
-        _row("conda_star", "numpy=1.*", "numpy"),
-        _row("assignment", "timeout = 30"),
-        _row("assignment_word", "mode=fast"),
-        _row("assignment_tail", "retries=3 times"),
-        _row("prose", "Security is mandatory"),
-        _row("prose_parentheses", "Security (mandatory)"),
-        _row("prose_semicolon", "Users; many of them"),
-        _row("prose_colon", "Note: read this"),
-        _row("lock_file", f"requests==2 \\\n    {_SHA}", "requests", file="requirements.lock"),
-        _row("no_suffix", f"requests \\\n    {_SHA}", "requests", file="requirements"),
-        _row("in_file", "requests", "requests", file="requirements.in"),
-        _row("pip_file", "requests", "requests", file="requirements.pip"),
-        _row("upper_suffix", "requests", "requests", file="requirements.TXT"),
-        _row("manifest_like_suffix", "requests", file="pyproject.toml.lock"),
-        _row("other_manifest", "requests", file="package.json"),
-    ],
-)
-def test_a_requirements_file_declares_what_pip_reads_in_it(path, text, names):
-    assert {name for _, name in on_commit._declared_names(path, text)} == names
-
-
 @pytest.mark.parametrize(
     "added",
     [
@@ -2054,3 +1871,109 @@ def test_a_conda_pin_is_a_dependency(tmp_path, monkeypatch, line):
     assert _new_after(
         tmp_path, monkeypatch, "requirements.txt", "flask==1\n", f"flask==1\n{line}\n"
     ) == {"numpy"}
+
+
+# --- The dependency name rule reads every manifest format alike (QG5-1) -----
+
+
+@pytest.mark.parametrize(
+    "name,before,added",
+    [
+        pytest.param("bin/install-requirements", "x\n", "if true; then\nfi\n",
+                     id="shell_script"),
+        pytest.param("requirements/.gitignore", "x\n", "venv\n", id="gitignore"),
+    ],
+)
+def test_a_lone_word_in_a_file_on_a_requirements_path_adds_nothing(
+    tmp_path, monkeypatch, name, before, added
+):
+    assert _new_after(tmp_path, monkeypatch, name, before, before + added) == set()
+
+
+@pytest.mark.parametrize(
+    "name,before,after,names",
+    [
+        pytest.param("requirements/uv.lock", "x\n",
+                     'x\n[[package]]\nname = "flask"\n', {"name"}, id="uv_lock"),
+        pytest.param("requirements/Pipfile.lock", "{\n}\n", '{\n"flask": {}\n}\n',
+                     {"flask"}, id="pipfile_lock"),
+    ],
+)
+def test_a_package_added_to_a_lock_file_is_refused(
+    tmp_path, monkeypatch, name, before, after, names
+):
+    assert _new_after(tmp_path, monkeypatch, name, before, after) == names
+
+
+@pytest.mark.parametrize(
+    "line,name",
+    [
+        pytest.param("conda-forge::numpy=1.26", "conda-forge", id="channel"),
+        pytest.param("_libgcc_mutex=0.1=main", "_libgcc_mutex", id="underscore"),
+        pytest.param("blas=*=openblas", "blas", id="star"),
+        pytest.param("requests >= 2", "requests", id="spaced_operator"),
+        pytest.param("--hash=sha256:aa", "--hash", id="first_hash"),
+        pytest.param("--index-url=https://h.invalid/s", "--index-url", id="option"),
+        pytest.param("Note: read this", "Note", id="prose"),
+        pytest.param("Flask==1", "Flask", id="change_of_case"),
+    ],
+)
+def test_a_line_with_a_name_and_operator_is_refused(tmp_path, monkeypatch, line, name):
+    assert _new_after(
+        tmp_path, monkeypatch, "requirements.txt", "flask==1\n", f"flask==1\n{line}\n"
+    ) == {name}
+
+
+# A change of one of these results changes the docstring of
+# `newly_added_dependencies`; appendix 063 of Sprint 062 owns requirement syntax.
+@pytest.mark.parametrize(
+    "line",
+    [
+        "requests",
+        "requests @ https://h.invalid/r.tar.gz",
+        "requests!=2",
+        "requests[socks]>=2",
+        'requests; python_version<"3"',
+        "requests (>=2)",
+        "git+https://h.invalid/o/r.git@v1",
+    ],
+)
+def test_a_requirement_the_name_rule_does_not_see_passes(tmp_path, monkeypatch, line):
+    assert _new_after(
+        tmp_path, monkeypatch, "requirements.txt", "flask==1\n", f"flask==1\n{line}\n"
+    ) == set()
+
+
+def test_a_new_value_under_a_removed_key_passes(tmp_path, monkeypatch):
+    assert _new_after(
+        tmp_path, monkeypatch, "pyproject.toml",
+        'name = "flask"\n', 'name = "requests"\n',
+    ) == set()
+
+
+def test_an_indented_line_is_named(tmp_path, monkeypatch):
+    assert _new_after(
+        tmp_path, monkeypatch, "package.json", "{\n}\n", '{\n    "flask": "1"\n}\n'
+    ) == {"flask"}
+
+
+@pytest.mark.parametrize(
+    "added",
+    [
+        pytest.param("flask==1\n", id="same_line_again"),
+        pytest.param('flask>=0; os_name=="x"\n', id="same_name_again"),
+    ],
+)
+def test_a_further_line_of_a_declared_name_is_an_addition(tmp_path, monkeypatch, added):
+    assert _new_after(
+        tmp_path, monkeypatch, "requirements.txt", "flask==1\n", "flask==1\n" + added
+    ) == {"flask"}
+
+
+def test_every_manifest_of_a_change_is_read(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_bytes(repo, "docs/requirements/logo.png", b"\x89PNG\x00\xff")
+    _stage_bytes(repo, "requirements-a.txt", b"flask==1\n")
+    _stage_bytes(repo, "requirements-b.txt", b"click==1\n")
+    staged = on_commit.get_staged_files()
+    assert on_commit.newly_added_dependencies(staged) == {"click", "flask"}

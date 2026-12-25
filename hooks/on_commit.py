@@ -29,7 +29,7 @@ import re
 import subprocess
 import sys
 from collections import Counter
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from pathlib import Path
 
 # Add parent directory to path so 'hooks' module can be found if run directly
@@ -1289,149 +1289,6 @@ def _is_manifest(path: str) -> bool:
             and not any(v in path for v in VENDORED))
 
 
-# A file under a `requirements` path with one of these suffixes is read with
-# requirements syntax; every other manifest with `PACKAGE_NAME`.
-REQUIREMENT_SUFFIXES = ("", ".txt", ".in", ".pip", ".lock")
-# pip's own comment pattern: `#` at the start of a line or after white space.
-REQUIREMENT_COMMENT = re.compile(r"(^|\s+)#.*$")
-# A whole requirement: a name, its extras, then nothing, a URL, a version
-# specifier or a marker. The last alternative is conda's `name=version`.
-REQUIREMENT = re.compile(
-    r"^([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)(?:\s*(?:\[[^\]]*\])?\s*"
-    r"(?:$|[@<>]|[=~!]=|\(\s*[<>=!~)]"
-    r"|;\s*(?:$|[(\"']|[a-z_.]+\s*(?:[<>=!~]|(?:not\s+)?in\b)))"
-    r"|=\d[\w.*+!]*(?:=[\w.*]+)?$)"
-)
-# `--ed` is the shortest spelling pip takes for `--editable`; quotes and
-# spaces around the start of the value are dropped with it.
-EDITABLE_OPTION = re.compile(r"""^(?:-e|--ed[a-z]*)[\s="']*""")
-# What `-e` takes besides a local directory: an address.
-ADDRESS = re.compile(r"://|git\+git@")
-# A requirement given by address alone; `file:` addresses are local paths.
-REMOTE_URL = re.compile(r"^(?!(?:\w+\+)?file:)(?:[A-Za-z][A-Za-z0-9+.-]*://|git\+git@)")
-# The ref of a version control address is the last `@` after its host.
-VCS_REF = re.compile(
-    r"^((?:(?:git|hg|svn|bzr)(?:\+[\w-]+)?://[^/]*/|git\+git@).*)@[^@]*$"
-)
-EGG_NAME = re.compile(r"[#&]egg=([A-Za-z0-9._-]+)")
-# The suffixes pip reads as a local archive file rather than a package name.
-ARCHIVE_SUFFIXES = (
-    ".whl", ".zip", ".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz",
-    ".tar.xz", ".txz", ".tlz", ".tar.lz", ".tar.lzma",
-)
-
-
-def _normalised(name: str) -> str:
-    """Returns the form under which two spellings of a package name are equal."""
-    return re.sub(r"[-_.]+", "-", name).lower()
-
-
-def _is_local_archive(requirement: str) -> bool:
-    """Tells whether pip reads a requirement as an archive file on disk."""
-    path = re.sub(r"\s*\[[^\]]+\]$", "", requirement.split(";")[0].rstrip())
-    return "@" not in path and path.lower().endswith(ARCHIVE_SUFFIXES)
-
-
-def _requirement_name(line: str) -> str | None:
-    """Names the package one logical line of a requirements file declares.
-
-    A pip option is never a package: nothing that starts with `-` is read as a
-    name or an address, nor is what follows the first ` -` of a line. `-e`
-    takes a local directory or an address, so without an address it declares
-    nothing. A requirement given by address alone is named by `#egg=`, else by
-    the address without query, fragment and, under version control, ref.
-    conda's `name=version` counts although pip rejects it.
-
-    Silent passes: a local path or archive is taken as code of this project;
-    the file behind `-r` or `-c` is read only when it is staged and its path is
-    a manifest; not seen are a name built from an environment variable, an
-    `-e` that follows another option on its line and a spaced `name = 1.0`.
-
-    False refusals: a lone word, and prose or configuration that starts like a
-    requirement, such as `Users > admins`, `Note [1]` or `retries=3`;
-    `name @ file:...`, which names a local file; an address without a name
-    whose path carries the version, on each bump.
-
-    Args:
-        line: One line, comments removed and continuations joined.
-
-    Returns:
-        The normalised name or the address, or None when nothing is declared.
-    """
-    line, editable = EDITABLE_OPTION.subn("", line.strip())
-    requirement = re.split(r"\s+-", line, maxsplit=1)[0].rstrip("\"'")
-    if editable and not ADDRESS.search(requirement):
-        return None
-    if match := REQUIREMENT.match(requirement):
-        return None if _is_local_archive(requirement) else _normalised(match.group(1))
-    if not REMOTE_URL.match(requirement):
-        return None
-    if egg := EGG_NAME.search(requirement):
-        return _normalised(egg.group(1))
-    return VCS_REF.sub(r"\1", re.split(r"[?#]", requirement)[0])
-
-
-def _logical_lines(text: str) -> Iterator[str]:
-    """Joins continued lines, then removes comments, as pip does.
-
-    A line that is only a comment continues nothing and ends a continuation;
-    a comment after a requirement does neither.
-    """
-    pending = ""
-    for line in text.splitlines():
-        comment = REQUIREMENT_COMMENT.match(line)
-        if line.endswith("\\") and not comment:
-            pending += line.strip("\\")
-            continue
-        # The space keeps the `#` of a comment line a comment after the join.
-        yield REQUIREMENT_COMMENT.sub("", pending + (" " if comment else "") + line)
-        pending = ""
-    yield REQUIREMENT_COMMENT.sub("", pending)
-
-
-def _declared_names(path: str, text: str) -> Counter[tuple[bool, str]]:
-    """Counts the lines of a manifest that declare each name.
-
-    A requirements file is one under a `requirements` path with a suffix of
-    `REQUIREMENT_SUFFIXES`, none included. In it a bare word is a package, so
-    a prose or lock file of another format there with a one-word line is
-    refused.
-
-    Silent passes: every other manifest, a requirements file with another
-    suffix included, is read by `PACKAGE_NAME`, which misses a name that no
-    operator or separator follows.
-
-    Args:
-        path: Manifest path.
-        text: Its content.
-
-    Returns:
-        Counts keyed by whether the file is a requirements file, and the name.
-    """
-    if "requirements" in path and Path(path).suffix.lower() in REQUIREMENT_SUFFIXES:
-        names = map(_requirement_name, _logical_lines(text))
-        return Counter((True, name) for name in names if name)
-    matches = map(PACKAGE_NAME.match, text.splitlines())
-    return Counter((False, match.group(1)) for match in matches if match)
-
-
-def _introduced_names(
-    before: Counter[tuple[bool, str]], after: Counter[tuple[bool, str]]
-) -> set[str]:
-    """Names declared on more lines after the change than before it.
-
-    A line that moves between a requirements file and another manifest is not
-    an addition, whatever the spelling on each side.
-    """
-    moved: Counter[tuple[bool, str]] = Counter()
-    for (in_requirements, name), count in (before - after).items():
-        moved[in_requirements, _normalised(name)] += count
-    return {
-        name for (in_requirements, name), count in (after - before).items()
-        if count > moved[not in_requirements, _normalised(name)]
-    }
-
-
 def _git_bytes(*args: str) -> bytes:
     """Returns the output of one git query about the staged manifests.
 
@@ -1520,39 +1377,56 @@ def _staged_manifest_text(path: str, blob_id: str) -> str | None:
     return text
 
 
+def _package_names(lines: Counter[str]) -> set[str]:
+    """Names declared by the given manifest lines."""
+    return {match.group(1) for match in map(PACKAGE_NAME.match, lines) if match}
+
+
 def newly_added_dependencies(manifests: list[str]) -> set[str]:
     """Package names the staged change introduces, ignoring bumps and removals.
 
     Firing on any touch of a manifest was the first version of this check, and
     the retroactive run over 156 commits rejected 3 of 3 — including version
-    bumps and removals, where demanding a justification line is nonsense. The
-    signal is a name declared on more lines after the change than before it,
-    counted across all the manifests together; anything else is maintenance of
-    something already admitted, a reorder, a move or a rename included.
-    `_declared_names` says what declares a name and what passes unseen.
+    bumps and removals, where demanding a justification line is nonsense.
 
-    The base and staged contents are compared, not the diff text. A base that
-    cannot be decoded counts as empty, so it can be replaced by a readable one.
+    A line that the manifests, taken together, hold more often after the
+    change than before it is added; the opposite is removed. `PACKAGE_NAME`
+    names a line, and the result is the names of the added lines minus the
+    names of the removed lines. The base and staged contents are compared, not
+    the diff text. A base that cannot be decoded counts as empty.
+
+    A line is named only when its leading word (letters, digits, `_.@/-`),
+    alone or in double quotes, is followed, after optional white space, by
+    one of `: = > < ~ ^ "`.
+
+    Silent passes: a requirements line that is a bare name, is `name @ URL`,
+    uses `!=`, or has extras, a marker or a parenthesis right after the name;
+    a `git+...` address; a line whose name a removed line also has, so in a
+    `key = value` or lock format a new value under a removed key is not seen.
+
+    False refusals: any line so shaped counts, a dependency or not. Examples:
+    a `--hash=` line when the change removes none, a new `--index-url=...`
+    line, a change of the case of a name, prose such as `Note: read this`.
 
     Args:
         manifests: Staged manifest paths.
 
     Returns:
-        The new names; those of a requirements file in normalised form.
+        The new names, spelled as in the manifest.
 
     Raises:
         SystemExit: With code 2 when git fails, or when a staged manifest with
             a suffix of `TEXT_MANIFEST_SUFFIXES` cannot be decoded (`RA-11`).
     """
-    before: Counter[tuple[bool, str]] = Counter()
-    after: Counter[tuple[bool, str]] = Counter()
+    before: Counter[str] = Counter()
+    after: Counter[str] = Counter()
     for path, old_id, new_id in _staged_manifest_sides(manifests):
         staged_text = _staged_manifest_text(path, new_id)
         if staged_text is None:
             continue
-        after += _declared_names(path, staged_text)
-        before += _declared_names(path, _manifest_text(old_id) or "")
-    return _introduced_names(before, after)
+        after.update(staged_text.splitlines())
+        before.update((_manifest_text(old_id) or "").splitlines())
+    return _package_names(after - before) - _package_names(before - after)
 
 
 def audit_dependency_justification(message: str, staged: list[str]) -> str | None:
@@ -1564,6 +1438,8 @@ def audit_dependency_justification(message: str, staged: list[str]) -> str | Non
 
     Exempt: `chore(deps)`, which is the conventional prefix for version
     maintenance rather than admission of something new.
+
+    What is seen as new, and what passes unseen: `newly_added_dependencies`.
 
     Args:
         message: The commit message.
