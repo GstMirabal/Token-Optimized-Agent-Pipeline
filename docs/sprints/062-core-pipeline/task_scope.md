@@ -1015,7 +1015,8 @@ The human approved the execution of C-10, C-11 and C-12 before this round, in th
 | QG1-7 | `hooks/on_commit_msg.py` | Docstring: the undecodable manifest of QG1-6 is a cause of exit `2` | main session | ✅ `ae69c3ea` |
 | QG3-1 | `hooks/on_commit.py` | R3-1 and KI-062-32, with tests in `tests/test_on_commit.py`, the four cases of R3-3 included | main session | ✅ `a0805c47` |
 | QG4-1 | `hooks/on_commit.py` | R4-1 to R4-4, with a table test in `tests/test_on_commit.py` that compares requirement lines with the result of pip | main session | ✅ `642da04c` |
-| QG5-1 | `hooks/on_commit.py` | R5-1 to R5-4: withdraw the requirements parser of QG3-1 and QG4-1 and return to the name rule of `a3afca1b`, applied to the blobs that QG1-6 reads | main session | ⏳ |
+| QG5-1 | `hooks/on_commit.py` | R5-1 to R5-4: withdraw the requirements parser of QG3-1 and QG4-1 and return to the name rule of `a3afca1b`, applied to the blobs that QG1-6 reads | main session | ✅ `676cbdd0` |
+| QG5-2 | `rules/code_craft.md` | Section 7: the dependency duty is wider than what the hook sees | main session | ✅ `51f61ba5` |
 
 ### A-1 stop of QA round 1
 
