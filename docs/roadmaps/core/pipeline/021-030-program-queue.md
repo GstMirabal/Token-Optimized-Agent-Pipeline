@@ -1940,6 +1940,7 @@ Items routed to this sprint by two decisions: D1 of Sprint 061 (with the `## Out
 | 5 | `KI-062-01`: `context_limits.haiku` in `config/model_tiers.json` does not match the Models overview page read on 2026-12-22; measure the alias, then correct the row | Human decision 2026-12-24; `docs/sprints/062-core-pipeline/SPRINT_LOG.md` KI table | Not started; with row 1 |
 | 6 | `KI-062-30`: the `session_lock_check` row of `workflows/start_workflow.md` says to abort when another session holds the lock, while `claim` of `scripts/session_state.py` takes it over when the holder's transcript is 30 minutes old or more | Human decision 2026-12-24; `docs/sprints/062-core-pipeline/SPRINT_LOG.md` KI table | Not started; with row 2 |
 | 7 | `KI-062-33`: the dependency gate of `hooks/on_commit.py` misses some additions in a `pyproject.toml`: a name with extras, a URL or a marker in an array, and a one-line `dependencies = [...]` | Human decision 2026-12-25; `docs/sprints/062-core-pipeline/SPRINT_LOG.md` KI table | Not started |
+| 8 | `KI-062-32`, first part: the dependency gate of `hooks/on_commit.py` does not see a name without a version operator right after it in a requirements file (`requests`, `requests[socks]>=2`). Starting point: the parser of `642da04c` and its table of lines compared with pip, withdrawn by QG5-1; findings R4-1 to R5-4 are its known defects | Human decision 2026-12-25; `docs/sprints/062-core-pipeline/SPRINT_LOG.md` KI table | Not started; with row 7 |
 
 ---
 

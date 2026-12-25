@@ -1015,6 +1015,7 @@ The human approved the execution of C-10, C-11 and C-12 before this round, in th
 | QG1-7 | `hooks/on_commit_msg.py` | Docstring: the undecodable manifest of QG1-6 is a cause of exit `2` | main session | ✅ `ae69c3ea` |
 | QG3-1 | `hooks/on_commit.py` | R3-1 and KI-062-32, with tests in `tests/test_on_commit.py`, the four cases of R3-3 included | main session | ✅ `a0805c47` |
 | QG4-1 | `hooks/on_commit.py` | R4-1 to R4-4, with a table test in `tests/test_on_commit.py` that compares requirement lines with the result of pip | main session | ✅ `642da04c` |
+| QG5-1 | `hooks/on_commit.py` | R5-1 to R5-4: withdraw the requirements parser of QG3-1 and QG4-1 and return to the name rule of `a3afca1b`, applied to the blobs that QG1-6 reads | main session | ⏳ |
 
 ### A-1 stop of QA round 1
 
@@ -1029,3 +1030,5 @@ QG1-6 also joins S-36 (`73edb6fd`) to that chain: `check_remediation_chain.py` s
 After QA round 3 the human decided in chat on 2026-12-24 to fix R3-1 and both parts of KI-062-32 before the deployment. This decision covers the link that QG3-1 adds to the same chain.
 
 After QA round 4 the human decided in chat on 2026-12-25 to fix R4-1 to R4-4 before the deployment. This decision covers the link that QG4-1 adds to the same chain.
+
+After QA round 5 the human decided in chat on 2026-12-25 to return to the name rule of `a3afca1b` instead of a third patch of the parser. This decision covers the link that QG5-1 adds to the same chain.
