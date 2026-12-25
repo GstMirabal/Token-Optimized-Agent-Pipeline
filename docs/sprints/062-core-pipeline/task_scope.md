@@ -1014,6 +1014,7 @@ The human approved the execution of C-10, C-11 and C-12 before this round, in th
 | QG1-6 | `hooks/on_commit.py` | T1-1 to T1-4 of Tester round 1, with tests in `tests/test_on_commit.py` | main session | ✅ `b67a584f` |
 | QG1-7 | `hooks/on_commit_msg.py` | Docstring: the undecodable manifest of QG1-6 is a cause of exit `2` | main session | ✅ `ae69c3ea` |
 | QG3-1 | `hooks/on_commit.py` | R3-1 and KI-062-32, with tests in `tests/test_on_commit.py`, the four cases of R3-3 included | main session | ✅ `a0805c47` |
+| QG4-1 | `hooks/on_commit.py` | R4-1 to R4-4, with a table test in `tests/test_on_commit.py` that compares requirement lines with the result of pip | main session | ⏳ |
 
 ### A-1 stop of QA round 1
 
@@ -1026,3 +1027,5 @@ After Tester round 1 the human decided in chat on 2026-12-24 to fix T1-1 to T1-4
 QG1-6 also joins S-36 (`73edb6fd`) to that chain: `check_remediation_chain.py` still prints `chains: 3`.
 
 After QA round 3 the human decided in chat on 2026-12-24 to fix R3-1 and both parts of KI-062-32 before the deployment. This decision covers the link that QG3-1 adds to the same chain.
+
+After QA round 4 the human decided in chat on 2026-12-25 to fix R4-1 to R4-4 before the deployment. This decision covers the link that QG4-1 adds to the same chain.

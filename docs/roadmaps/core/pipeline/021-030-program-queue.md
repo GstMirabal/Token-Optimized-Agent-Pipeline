@@ -1939,6 +1939,7 @@ Items routed to this sprint by two decisions: D1 of Sprint 061 (with the `## Out
 | 4 | Rotation of the signing key: possible from the version after `v4.45.0`, once hosts run `v4.45.0` | 062 Out of scope row "Rotación de la clave de firma" | Not started |
 | 5 | `KI-062-01`: `context_limits.haiku` in `config/model_tiers.json` does not match the Models overview page read on 2026-12-22; measure the alias, then correct the row | Human decision 2026-12-24; `docs/sprints/062-core-pipeline/SPRINT_LOG.md` KI table | Not started; with row 1 |
 | 6 | `KI-062-30`: the `session_lock_check` row of `workflows/start_workflow.md` says to abort when another session holds the lock, while `claim` of `scripts/session_state.py` takes it over when the holder's transcript is 30 minutes old or more | Human decision 2026-12-24; `docs/sprints/062-core-pipeline/SPRINT_LOG.md` KI table | Not started; with row 2 |
+| 7 | `KI-062-33`: the dependency gate of `hooks/on_commit.py` misses some additions in a `pyproject.toml`: a name with extras, a URL or a marker in an array, and a one-line `dependencies = [...]` | Human decision 2026-12-25; `docs/sprints/062-core-pipeline/SPRINT_LOG.md` KI table | Not started |
 
 ---
 
