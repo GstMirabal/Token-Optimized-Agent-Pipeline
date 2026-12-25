@@ -1017,6 +1017,7 @@ The human approved the execution of C-10, C-11 and C-12 before this round, in th
 | QG4-1 | `hooks/on_commit.py` | R4-1 to R4-4, with a table test in `tests/test_on_commit.py` that compares requirement lines with the result of pip | main session | ✅ `642da04c` |
 | QG5-1 | `hooks/on_commit.py` | R5-1 to R5-4: withdraw the requirements parser of QG3-1 and QG4-1 and return to the name rule of `a3afca1b`, applied to the blobs that QG1-6 reads | main session | ✅ `676cbdd0` |
 | QG5-2 | `rules/code_craft.md` | Section 7: the dependency duty is wider than what the hook sees | main session | ✅ `51f61ba5` |
+| QG6-1 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | R6-1: appendix 063, row 8 cites the open defects only | main session | ✅ `1c866369` |
 
 ### A-1 stop of QA round 1
 
