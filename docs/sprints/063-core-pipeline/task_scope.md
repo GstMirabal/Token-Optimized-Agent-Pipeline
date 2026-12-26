@@ -626,3 +626,46 @@ None. No new defect of a framework file was found that meets D14.
 This is the first round that opens an `S0`-`S2` since the `re-plan` decision that followed round 9.
 
 **Round result**: opened RV-63-64 (S2), RV-63-65 (S3); highest S2; next round 11
+
+## Audit round 11
+
+Scope: clause (a) of the "Phase 4.3 round loop": `git diff 161ffd91 HEAD -- docs/sprints/063-core-pipeline/` (`HEAD` is `caf27825`; two files change: the S-08 row and the `KI-063-7` "Out of scope" row of the plan, and the `KI-063-7` row of `SPRINT_LOG.md`). `git diff --stat 6889f52f HEAD -- scripts hooks claude` is empty. Fixtures ran under `$TMPDIR` with inherited `GIT_*` variables unset, `GIT_CONFIG_GLOBAL=/dev/null` and a throwaway `HOME`. Three throwaway forms of S-08 were built from `scripts/install.py`: "stop" (reads through `safe_write.read_bytes` with no `exists()` in front of them, every `Refused` exits 4), "guard" (the same, keeping each `dest.exists()` in front of the read) and "continue" (as "stop", but a refused `.mcp.json` is skipped and the install goes on). S-03 was not needed. Not measured: a live sandboxed session (whether an agent can create a `.mcp.json` link in one), Linux, Windows, `make verify`, the census of `tests/test_hook_writes.py`, a `--profile` install, a hard-linked settings file, and the nucleus with the "continue" form.
+
+### Round 10 dispositions
+
+| Id | State | Evidence |
+| :--- | :--- | :--- |
+| RV-63-64 | closed | The row says that a `Refused` on a read or a write names the file, exits with `HOST_FILE_REFUSED` and writes nothing more, and it adds the linked `.claude/settings.local.json` case. The "stop" form: that case exits 4 (base 2), so the print-and-continue form that round 10 measured at exit 0 no longer satisfies the row. Residue: RV-63-66, RV-63-67, RV-63-68 |
+| RV-63-65 | closed | The plan row and the `SPRINT_LOG.md` row state the same text: S-08 closes the linked `.claude`, and `.claude/skills` and the deletion go to appendix 066. The "stop" form with `.claude` linked to an empty outside directory: exit 4, 0 entries outside (base exit 0, 62). C-01 writes `KI-063-7` through "una por cada otro KI que derive D14". Residue: RV-63-68 |
+
+### New findings
+
+| Id | Severity | Place | Evidence | Consequence | Proposed change |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-63-66 | S0 (`escape`: round 10 proposed this wording and measured only the outside writes, not the steps that a stop skips) | S-08 row ("un `Refused` ... termina el instalador con `HOST_FILE_REFUSED`, sin escribir nada más") | Fresh host, `.mcp.json` linked outside, `.claude/settings.local.json` with `python3 -I .agents/scripts/with_env.py gh` in `sandbox.excludedCommands`. Base: exit 0, the exclusion pruned, `commit-msg`, `pre-commit` and `pre-push` installed. "stop": exit 4, **the exclusion stays**, **no git hook**, no `.gitignore` entries, no `CLAUDE.md` import. The `.mcp.json` merge runs before `prune_rendered_exclusions` and `install_host_git_hooks` in `install_host_claude_bridge` | A link at `.mcp.json` keeps an excluded command (execution outside the sandbox, `N1`) and leaves the host without the secret scan and the force-push guard, on each boot until a human removes the link. S-08 as written brings this in | S-08: "un `Refused` en la comprobación de exclusiones, anterior a toda escritura, o en la lectura de ajustes del núcleo, termina el instalador con `HOST_FILE_REFUSED` sin escribir nada; cualquier otro `Refused` no escribe ese archivo, lo nombra y el instalador sigue con los demás pasos y devuelve `HOST_FILE_REFUSED` sin locks". Test: with `.mcp.json` linked, the rendered exclusion is pruned and the three git hooks exist. Measured with "continue": exit 4, 0 exclusions, three hooks, outside file unchanged; `.claude` linked, exit 4, 0 entries. In the nucleus the stop must stay on the first read, which precedes the links under `.claude` |
+| RV-63-67 | S2 | S-08 row ("nombra el archivo ... termina el instalador"); `scripts/session_start.py` `_install_broken_mirror` and `_install_failure_cause` | With "stop" and `.mcp.json` linked, `_install_broken_mirror` returns 0 and the note "`claude` installed except a host file that is a link or not a regular file; the `Not written:` line above names it", with no git hook installed. No unit changes that text. The row does not require the `Not written:` line that both messages cite | The boot reports an install that did not happen. It stays false for a refusal that stops before any write, also with the change of RV-63-66 | S-08: the file is named with `_refuse_host_file` (the `Not written:` line on stdout). S-05: the two `HOST_FILE_REFUSED` messages say that a host file was not written and that the install can be incomplete; `tests/test_session_start.py` asserts it and keeps the "Not written" assertions |
+| RV-63-68 | S2 | S-08 row (the four link tests, "los cuatro con exit distinto de 0") | "guard" satisfies "las lecturas no siguen enlaces" for each file that it reads, and exits 4 in the `.claude`, `.mcp.json` and `settings.local.json` cases. With `.claude` linked to an empty outside directory, `exists()` follows the link, the reads are skipped and **61 entries are written outside** before the refused write ("stop": 0) | The planned tests pass while the linked `.claude` route stays open, against the `KI-063-7` text of the plan and of `SPRINT_LOG.md` | S-08 tests: "los cuatro: exit `HOST_FILE_REFUSED` y ningún archivo creado ni cambiado en el destino del enlace; el caso `.claude` enlaza una carpeta vacía" |
+
+### Routed to appendix 066
+
+None. No new defect of a framework file that meets D14 was found.
+
+### Claims reproduced
+
+Base through the installer: `.claude` linked, 62 entries outside; `.claude/settings.local.json` linked to a file with an exclusion, exit 2. Five test files (`test_install.py`, `test_install_permission.py`, `test_install_with_env_render.py`, `test_install_nucleus_sandbox.py`, `test_session_start.py`) on a clone: base, "stop" and "continue" each 175 passed, 2 skipped; "stop" and "continue" need an explicit write-permission check, because `safe_write.replace_bytes` replaces a read-only file, which the row already requires ("conserva la negativa"). The tests do not tell "stop" from "continue".
+
+### Round record
+
+| Command | Exit |
+| :--- | :--- |
+| `git diff 161ffd91 HEAD -- docs/sprints/063-core-pipeline/` | 0 |
+| `git diff --stat 6889f52f HEAD -- scripts hooks claude` | 0 |
+| `bash $TMPDIR/r11/fx.sh` (base, "stop", "guard" link fixtures) | 0 |
+| `bash $TMPDIR/r11/c.sh` ("continue" fixtures and the boot note) | 0 |
+| `bash $TMPDIR/r11/t.sh` (five test files, three forms) | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+This is the second consecutive round that opens an `S0`-`S2` since the `re-plan` decision that followed round 9.
+
+**Round result**: opened RV-63-66 (S0), RV-63-67 (S2), RV-63-68 (S2); highest S0; next round 12
