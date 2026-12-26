@@ -517,3 +517,51 @@ This is the second consecutive round that opens an `S0`-`S2` since the `re-plan`
 **Round result**: opened RV-63-56 (S0), RV-63-57 (S2), RV-63-58 (S3), RV-63-59 (S3), RV-63-60 (S3); highest S0; next round 9
 
 Human answer to RV-63-56 (2026-12-26): it goes to appendix 066 as KI-063-6, and the limit of D14 covers every file of the framework. This answer does not restart the round count.
+
+## Audit round 9
+
+Scope: clause (a) of the "Phase 4.3 round loop": `git diff bbd1743a HEAD -- docs/sprints/063-core-pipeline/` (`git diff --stat`: three files, 58 insertions, 6 deletions; `HEAD` is `b65f69ea`; the "Audit round 8" section in it is the record). `git diff --stat 6889f52f HEAD -- scripts hooks claude` is empty. Fixtures ran under `$TMPDIR` with inherited `GIT_*` variables unset and `GIT_CONFIG_GLOBAL=/dev/null`, on a submodule host with `.agents` at `6889f52f`. Not measured: a live sandboxed session, Linux, Windows, `make verify`, a `--profile` install through a linked directory, and the nucleus bridge through a linked directory.
+
+### Round 8 dispositions
+
+| Id | State | Evidence |
+| :--- | :--- | :--- |
+| RV-63-56 | closed (routed) | KI-063-6 agrees in the `SPRINT_LOG.md` KI row, the "Out of scope" row, the C-01 cell and D14. Reproduced: `.claude/agents` linked, `install.py --target claude` exit 0 and 14 entries outside; `.claude/commands/agents` linked, exit 0 and 13; dangling `.git/hooks/pre-commit`, `commit-msg` or `pre-push` link, exit 0 and the outside file created, with `--target claude` and with `--target cursor`; a link to an existing file leaves its content unchanged; `python3 .agents/hooks/on_init.py` with `.claude/agents` linked, exit 0 and 14. Two link places that the KI text does not name: routed below |
+| RV-63-57 | closed | The sentence now reads "las escrituras a través de un enlace que nombran S-03 a S-06 y S-08 no se reproducen". Residue: RV-63-62 |
+| RV-63-58 | closed | Context item 1 reads "los demás que halló la auditoría" |
+| RV-63-59 | closed | D14 names merge and deploy, and says the exception is asked with the approval. Residue: RV-63-63 |
+| RV-63-60 | closed | D2: "Orden propuesto: 063, 066, 064; el humano lo confirma al aprobar el plan". The C-01 cell states the same order. `SPRINT_LOG.md` and the draft name appendix 066 and state no order |
+
+A script compared the four unit tables: 36 ids in each; ids, file, risk and assignee agree between the plan and the Work table above, file and assignee also with `agent_assignment.md`, and `skill_assignment.md` holds the same ids. Total `Est. cost` stays 1009441 (this diff adds no unit). Context item 1 counts five `S0` and lists five. "Las rondas 5 a 8 abrieron al menos uno cada una" holds: RV-63-40, RV-63-45, RV-63-51, RV-63-56. KI ids and destinations agree between the plan, `SPRINT_LOG.md` and this file. C-01 can write everything sent to appendix 066: all of it lands in its one file, and "una por cada otro KI que derive D14" covers KI-063-7.
+
+### New findings
+
+| Id | Severity | Place | Evidence | Consequence | Proposed change |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-63-61 | S2 | S-08 row; D3 ("las escrituras de JSON de `install.py` (`.mcp.json` y los ajustes)"); "Out of scope" row KI-063-6 ("S-08 cubre solo sus escrituras de JSON", added by this diff) | The row does not fix the `root` of `safe_write` and tests only a linked `.mcp.json`. `safe_write` trusts `root` and follows it. Host with `.claude` linked outside: `replace_bytes("settings.json", root=<host>/.claude)` writes outside; `replace_bytes(".claude/settings.json", root=<host>)` raises `Refused`. `_append_to_host_file` of the same script uses `root=dest.parent`. At base, with `.claude` linked, `install.py --target claude` exit 0 and `settings.json` is created outside | An implementation that follows the script's own pattern passes the S-08 row and still writes `settings.json` through a linked `.claude`, while the plan says S-08 covers the JSON writes. `S0` in that implementation | S-08: "`root` es la raíz del proyecto, así un `.claude` enlazado se rechaza; test con `.claude` enlazado en `tests/test_install.py`". Or narrow D3 and the "Out of scope" row to "un archivo JSON enlazado" and add the linked `.claude` to KI-063-7 |
+| RV-63-62 | S3 | Tests row "La instalación de Cursor no escribe ni borra por un enlace (S-03, S-04)" | A dangling `.git/hooks/pre-commit` link: `install.py --target cursor` exit 0 and the outside file is created. That route is KI-063-6, which S-03 and S-04 do not change | The row title is wider than its units; its `Observed at base` cell names `.cursor/rules` only | "...por un enlace en `.cursor/`" |
+| RV-63-63 | S3 | D14, last sentence | `rules/qa_and_testing.md` section 4, row `S0`, says "Blocks merge and deploy. Never `RECORD`" and holds no exception; D14 words the exception as part of that rule. The "Out of scope" rows and the `SPRINT_LOG.md` KI rows of KI-063-3 to KI-063-6 state no severity | The human grants an exception that the rule does not provide, and the plan alone does not say for which KI ids. D14 otherwise states its own exception to clause (b) and I found no other conflict with a rule | "Es una excepción humana a la sección 4, que se pide con la aprobación para KI-062-39 y KI-063-3 a KI-063-7, todos `S0`" |
+
+### Routed to appendix 066
+
+| KI | Severity | Measurement on `6889f52f` | Why it meets D14 |
+| :--- | :--- | :--- | :--- |
+| KI-063-7 | S0 | `scripts/install.py` also writes through a linked `.claude/skills` (exit 0, 30 entries outside) and a linked `.claude` (exit 0, 62 entries outside), and `remove_retired_skills` deletes an outside link with the installer's link text through a linked `.claude/skills` (called directly: the link is removed) | A file of the framework, present at base; no plan row introduces it or claims to close these link places (the `settings.json` write through a linked `.claude` is counted in RV-63-61). It can be a new row of `SPRINT_LOG.md` or an addition to the text of KI-063-6 |
+
+### Round record
+
+| Command | Exit |
+| :--- | :--- |
+| `bash $TMPDIR/r9/fx.sh` (KI-063-6 and KI-063-7 routes) | 0 |
+| `bash $TMPDIR/r9/sw.sh` (`safe_write` root, retired link deletion) | 0 |
+| `python3` comparison of the four unit tables | 0 |
+| `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` | 0 |
+| `python3 scripts/check_forge_ladder.py --sprint-dir docs/sprints/063-core-pipeline` | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 2 |
+
+`check_sprint_refs.py` exits 2 with one line, `KI-063-7 is cited but not in the SPRINT_LOG.md KI table`: this round edits no other file, so the main session adds that row, or folds the two link places into the KI-063-6 row and replaces the KI-063-7 citations of this section.
+
+This is the third consecutive round that opens an `S0`-`S2` since the `re-plan` decision of 2026-12-26 that followed round 6, so clause (c) stops the loop.
+
+**Round result**: opened RV-63-61 (S2), RV-63-62 (S3), RV-63-63 (S3); highest S2; next re-plan with human
