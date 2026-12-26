@@ -80,6 +80,18 @@ Tracking of atomic goals achieved during the session.
     - `[x]` `memory_wipe`: `memory/telemetry/raw_errors.json` and `proposals.md` deleted after that confirmation, `memory/` removed.
     - `[x]` `platform_recheck`: `session_probe.py --force-platform` exit 0.
     - `[x]` `branch_audit`, first run: exit 2 on `deploy-notes/061` only, because the sandbox denies the `gh` configuration; `git cherry -v ai-sprint/062 deploy-notes/061` marks its four commits `-`, so the deployment merge integrates it.
+- [x] **Deployment `v4.45.0`** (`workflows/deployment_workflow.md`, session 152, 2026-12-26)
+    - `[x]` `sprint_seal_gate` and `ledger_seal`: `[4.45.0] - 2026-12-26` sealed in `8afbac7`; `check_role_artifact.py --owner-commit HEAD`, `release` and `require-released --branch ai-sprint/062` exit 0, in separate invocations.
+    - `[x]` `branch_push` and `pr_flow`: broker `push_branch` ok; PR `#107`. CodeQL failed with two alerts in `hooks/on_commit.py`: line 940 (prints the name of the variable; 12 invented secrets, no value printed, same message in `v4.44.0`) and line 1288 (`PACKAGE_NAME`, which filters no HTML). The human dismissed both as false positives; every required check `success`.
+    - `[x]` Human merge of `#107` (it changes `.github/workflows/`): it landed as a squash, `19d050c`, against `RA-08`; 106 of the 118 commits cited by `[4.45.0]` were not on `main`. The content was equal to `8afbac7`.
+    - `[x]` Repair approved by the human, without rewriting `main`: `d23e120` joins `8afbac7` to `19d050c` with no file change; PR `#108`, merged by the human as merge commit `6889f52` because the broker does not merge `deploy-notes/*`. All 118 cited commits are ancestors of `main`.
+    - `[x]` `release_environment`, steps (1) to (11), by the human: `can_admins_bypass` `false`; both secrets stored; one write deploy key, `release-tags`, its local files deleted; `DeployKey` added to `version-tags-create`; `check_github_posture.py` with both actors exits 0.
+    - `[x]` `history_host_rewrite`: not run: clean (0 findings in 712 commits).
+    - `[x]` `release_tagging`: first run of `release.yml`, `https://github.com/GstMirabal/Token-Optimized-Agent-Pipeline/actions/runs/51941043000`, launched and approved by the human, every step `success`; `verify-tag v4.45.0` exits 0; the tag points at `6889f52`; Release id 498341105, `https://github.com/GstMirabal/Token-Optimized-Agent-Pipeline/releases/tag/v4.45.0`, neither draft nor prerelease. Abort criterion 2 is not met.
+    - `[x]` `local_prune`: `ai-sprint/062`, `deploy-notes/061`, `deploy-notes/062` and `hotfix/H-011` deleted as integrated; `origin/deploy-notes/061` remains, because the sandbox holds no credential to delete it.
+    - `[x]` `baseline_refresh`: `last_close_commit` `6889f52` equals `HEAD`; `topology_writeback`: `4.45.0-062-closed_successfully`; `bridge_lock_refresh`: Cursor bridge reinstalled, both targets not stale, both locks at `6889f52`.
+    - `[ ]` Human steps left: section 3.8 of `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` (reinstall the broker, delete the local signing key) and step (12) of Phase 10 of `workflows/repository_hardening_workflow.md`.
+    - Finding, not routed: the ruleset `main` allows `merge`, `squash` and `rebase`, so nothing on GitHub enforces `RA-08`.
 
 **Base condition**: `make verify` exits 2 at base in `detect_new_models.py --check` (installed CLI `2.1.352`, recorded snapshot `2.1.345`). Plan unit P-01 fixes it.
 
@@ -418,8 +430,9 @@ Result: non-empty; the observed outcome.
 ## ⚓ Documentation Entry Point Seal
 Closing the session state and certifying traceability.
 
-**Strategic Lock**: LOCKED
-**Next Phase**: `workflows/close_workflow.md` Phase 2.5 to 6, then `workflows/deployment_workflow.md` for `v4.45.0`.
+**Strategic Lock**: CLOSED (`CLOSED_SUCCESSFULLY`, baseline `6889f52`)
+**Next Phase**: Sprint 063 Phase 1 (the 063 appendix of `docs/roadmaps/core/pipeline/021-030-program-queue.md`).
+Superseded: close and deployment of `v4.45.0`, by the Deployment item of Sprint Progression.
 Superseded: Phase 7 and the decision on KI-062-35 and KI-062-43 to KI-062-45, by the Phase 7 and 8 entries of Sprint Progression.
 
 <!-- A superseded Next Phase stays, reduced to one line naming what superseded it. -->
