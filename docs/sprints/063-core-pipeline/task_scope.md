@@ -569,3 +569,60 @@ This is the third consecutive round that opens an `S0`-`S2` since the `re-plan` 
 **Human decision**: 2026-12-26; re-plan
 
 The human kept S-08 in this sprint with the correction of RV-63-61 (`root` is the project root) and asked for round 10.
+
+## Audit round 10
+
+Scope: clause (a) of the "Phase 4.3 round loop": `git diff b65f69ea HEAD -- docs/sprints/063-core-pipeline/` (`git diff --stat`: three files, 62 insertions, 8 deletions; `HEAD` is `b80cb491`; the "Audit round 9" section in it is the record). `git diff --stat 6889f52f HEAD -- scripts hooks claude` is empty. Fixtures ran under `$TMPDIR` with inherited `GIT_*` variables unset and `GIT_CONFIG_GLOBAL=/dev/null`, on a throwaway clone. S-08 was implemented there as the row describes it (`_write_json` through `safe_write` with the project root, reads of `.mcp.json` and the settings through `safe_write.read_bytes`, census edited); S-03 was not needed for it. Not measured: a live sandboxed session, Linux, Windows, `make verify`, the test files outside the five named, a `--profile` install, and a hard-linked settings file.
+
+### Round 9 dispositions
+
+| Id | State | Evidence |
+| :--- | :--- | :--- |
+| RV-63-61 | closed | The row fixes `root` to the project root and tests a linked `.claude`. Measured with the implementation that exits on a refused read or write: `.mcp.json` and `settings.json` as links, existing (content unchanged) and dangling, and `.claude` as a link, existing and dangling: installer exit 4 and no entry written outside (base: exit 0 and the file created or changed, 62 entries for an existing `.claude` link, exit 1 with a traceback and no write for a dangling one). Nucleus with `.claude` linked: exit 4, 0 entries (base: exit 0, 31). Plain installs (`claude` twice, `both`, `cursor`), a project reached through a link and a read-only `settings.json` (exit 3) behave as at base. Residue: RV-63-64 |
+| RV-63-62 | closed | The row title reads "por un enlace en `.cursor/`". Reproduced at base: `.cursor/rules` linked outside, `--target cursor` exit 0, the outside `.mdc` deleted and 13 files written outside |
+| RV-63-63 | closed | D14 says that the rule provides no exception and names `KI-062-39` and `KI-063-3` to `KI-063-7` as `S0`; the `SPRINT_LOG.md` rows of `KI-063-3` to `KI-063-7` state `S0`, and the 062 log row of `KI-062-39` records it as an `S0` |
+
+### S-08 as amended: callers and tests
+
+`_write_json` has four callers, all in `scripts/install.py`: `merge_into` (root: the project root; its current default `dest.parent.parent` is the folder above the project for `.mcp.json`, so `install_host_claude_bridge` passes `HOST_DIR`), `merge_platform_env` (`dest.parent.parent`), `prune_rendered_exclusions` (`host_dir`) and `merge_nucleus_sandbox` (`root`). Each one can pass the project root.
+
+| Test file | Unmodified clone | Literal S-08 | S-08 that creates a missing root |
+| :--- | :--- | :--- | :--- |
+| `tests/test_install.py` | exit 0, 50 passed, 2 skipped | exit 1, 2 failed | exit 0 |
+| `tests/test_install_permission.py` | exit 0 | exit 0 | exit 0 |
+| `tests/test_install_with_env_render.py` | exit 0 | exit 0 | exit 0 |
+| `tests/test_install_nucleus_sandbox.py` | exit 0 | exit 1, 3 failed | exit 0 |
+| `tests/test_hook_writes.py` | exit 0 | exit 0 (two census entries removed) | exit 1 until the census keeps `_write_json` `.mkdir` |
+
+The five failures of the literal form are `FileNotFoundError` on a project root that the test never creates. All five are in files that the row or its companion list above names, and creating the root inside `_write_json` passes them without editing them. The census is a companion that the row names.
+
+### New findings
+
+| Id | Severity | Place | Evidence | Consequence | Proposed change |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-63-64 | S2 | S-08 row ("las lecturas de `.mcp.json` y de los ajustes no siguen enlaces"; "convierte un `Refused` en un mensaje con el archivo") | The row does not say what a refused read or write does to the install: stop, or print and continue. Three implementations measured. With `.claude/settings.local.json` linked to a file that holds `sandbox.excludedCommands`: base exit 2 (refused, entry named); stop on refusal, exit 4; print a message and treat the file as absent, **exit 0** with the exclusion check silently passed. That third form passes the five test files (census aside) | An implementation that satisfies the row and its three link tests removes a refusal of the exclusion gate (`surviving_exclusions`, `RA-09`, `RA-19`): `S0` in that implementation | S-08: "un `Refused` en una lectura o en una escritura termina el instalador con `HOST_FILE_REFUSED`, sin escribir nada más"; add to `tests/test_install.py` the case `.claude/settings.local.json` linked, exit different from 0 |
+| RV-63-65 | S3 | "Out of scope" row `KI-063-7` ("S-08 cierra solo la escritura de `settings.json`") | With stop on refusal, the first read (`surviving_exclusions`) refuses a linked `.claude` before any write: 0 entries outside (base 62; nucleus base 31). With print and continue: 61. A linked `.claude/skills` keeps 30 entries and the deletion in every form (base and both forms measured) | The sentence holds for one implementation only, and is false with the change that RV-63-64 proposes | With RV-63-64 applied: "S-08 cierra la vía del `.claude` enlazado (se niega antes de escribir); quedan `.claude/skills` enlazado y el borrado", and the same in the `SPRINT_LOG.md` row and the C-01 text of `KI-063-7` |
+
+### Routed to appendix 066
+
+None. No new defect of a framework file was found that meets D14.
+
+### Claims reproduced
+
+`KI-063-7` at base through the installer: linked `.claude`, 62 entries outside; linked `.claude/skills`, 30 entries outside and an outside `graphify` link with the installer's link text deleted. Tests row of `.mcp.json`: dangling link, exit 0 and the outside file created. D14: it states its own exception to clause (b) and asks a human exception to `rules/qa_and_testing.md` section 4 instead of claiming one; I raise no conflict finding. KI ids, severities and destinations agree between the plan, `SPRINT_LOG.md` and this file. C-01 covers `KI-063-7` through "una por cada otro KI que derive D14".
+
+### Round record
+
+| Command | Exit |
+| :--- | :--- |
+| `git diff --stat b65f69ea HEAD -- docs/sprints/063-core-pipeline/` | 0 |
+| `bash $TMPDIR/r10/fx.sh base` and `fx.sh s08` (link and ordinary installs) | 0 |
+| `bash $TMPDIR/r10/tests.sh` (five test files, parallel; per-file exits in the table above) | 0 |
+| `bash $TMPDIR/r10/ex.sh` (refusal variants) | 0 |
+| `bash $TMPDIR/r10/kc.sh` (`KI-063-7` deletion, Cursor row) | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+This is the first round that opens an `S0`-`S2` since the `re-plan` decision that followed round 9.
+
+**Round result**: opened RV-63-64 (S2), RV-63-65 (S3); highest S2; next round 11
