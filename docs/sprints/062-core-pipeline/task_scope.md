@@ -1031,10 +1031,10 @@ The human approved the execution of C-10, C-11 and C-12 before this round, in th
 | QG9-4 | `scripts/install.py` | `V2`: do not write through a link at `CLAUDE.md`, `.gitignore` or `identity.config.json`. Companion: `scripts/session_start.py` | main session | ✅ `9c182111` |
 | QG9-5 | `docs/sprints/062-core-pipeline/SANDBOX_ENUMERATION.md` | State of `V1` to `V5` after QG9-1 to QG9-4 | main session | ✅ `03d878a6` |
 | QG9-6 | `workflows/start_workflow.md` | `bridge_check`: a refused host file (installer exit `4`) is an advisory, not exit `2` | main session | ✅ `bdbe609a` |
-| QG10-1 | `hooks/on_commit.py` | R8-1: use `last_close_commit` only when it is a commit id; skip with the existing warning otherwise | main session | ⏳ |
-| QG10-2 | `scripts/check_remediation_chain.py` | R8-1: git never reads the range as an option | main session | ⏳ |
-| QG10-3 | `hooks/safe_write.py` | R8-3: refuse a directory at the path | main session | ⏳ |
-| QG10-4 | `docs/sprints/062-core-pipeline/SANDBOX_ENUMERATION.md` | R8-1, R8-5: agent-writable values that reach a program as an argument, and `loop_guard.py` in section 5 | main session | ⏳ |
+| QG10-1 | `hooks/on_commit.py` | R8-1: use `last_close_commit` only when it is a commit id; skip with the existing warning otherwise | main session | ✅ `16e4cb9b` |
+| QG10-2 | `scripts/check_remediation_chain.py` | R8-1: git never reads the range as an option | main session | ✅ `2f6756e7` |
+| QG10-3 | `hooks/safe_write.py` | R8-3: refuse a directory at the path | main session | ✅ `8e084522` |
+| QG10-4 | `docs/sprints/062-core-pipeline/SANDBOX_ENUMERATION.md` | R8-1, R8-5: agent-writable values that reach a program as an argument, and `loop_guard.py` in section 5 | main session | ✅ `e52a261b` |
 
 ### A-1 stop of QA round 1
 
