@@ -268,3 +268,7 @@ Verified as stated: 37 unit rows, assignee counts 20, 11, 2, 2, 2 (`git diff ebe
 This is the third consecutive round that opens an `S0`-`S2`: clause (c) of the round loop stops it until a `**Human decision**:` line with `re-plan` exists.
 
 **Round result**: opened RV-63-30 (S0), RV-63-31 (S0), RV-63-32 (S1), RV-63-33 (S1), RV-63-34 (S2), RV-63-35 (S2), RV-63-36 (S3); highest S0; next re-plan with human
+
+**Human decision**: 2026-12-26; re-plan
+
+The human chose to correct RV-63-30 to RV-63-36 in the plan and to run round 4. If round 4 opens an `S0`-`S2` in D2, S-02 or S-09, those two units leave this sprint for one of their own.
