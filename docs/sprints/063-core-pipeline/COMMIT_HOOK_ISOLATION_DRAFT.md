@@ -1,10 +1,17 @@
 # Commit hook isolation — design draft for `KI-062-39`
 
-Status: draft, not implemented. Sprint 063 audited this design in rounds 1 to 4 (`task_scope.md`), and the human's decision of 2026-12-26 moved it to a sprint of its own (appendix 066 of the program queue). The defect stays open.
+Status: draft, not implemented. Rounds 3 and 4 of Sprint 063 audited this design (`task_scope.md`); rounds 1 and 2 audited an earlier one that judged the layout of `.git`. After round 4, the human's decision of 2026-12-26 moved it to a sprint of its own (appendix 066 of the program queue). The defect stays open.
 
 ## Defect
 
-In a host whose root is below the top of its repository, a planted git directory makes `hooks/on_commit.py` run a program that the repository configuration names. Findings RV-63-1, RV-63-2 and RV-63-19 to RV-63-21 record six routes.
+Planted git files make `hooks/on_commit.py` run a program that the repository configuration names. Two reaches were measured:
+
+| Host | Planted | Record |
+| :--- | :--- | :--- |
+| Nested: its root is below the top of its repository | A `.git` file, a `.git` directory, a bare layout at the root, or a `gitdir:` value with a trailing space | `KI-062-39`, RV-63-1, RV-63-2, RV-63-19 |
+| Ordinary | A `.git/commondir`, or a bare layout at the root with `.git/HEAD` removed | RV-63-20, RV-63-21, RV-63-41 |
+
+Refusing the nested layout in `scripts/install.py` does not close the second row.
 
 ## Design
 
@@ -26,7 +33,7 @@ Abort criterion proposed in RV-63-37: the design is withdrawn when the hook list
 
 | File | Operation |
 | :--- | :--- |
-| `hooks/git_data.py` (new) | The isolated environment, with a new paired test that carries the cases of the prototype and a relative global `core.hooksPath` |
+| `hooks/git_data.py` (new) | The isolated environment, with a new paired test that carries the cases of the prototype and a blob absent from a partial clone (refused) |
 | `hooks/on_commit.py` | Every git query uses it. Adapt the tests that the isolation breaks without removing an assertion, and add its writes to the census of `tests/test_hook_writes.py` (RV-63-33, RV-63-39) |
 
 ## Measured
@@ -37,7 +44,7 @@ Not measured: a live sandboxed session (whether the agent can write the files ea
 
 ## Prototype
 
-Save it in an empty directory and run it with `python3 -I`. It writes only beside itself.
+Save it in an empty directory and run it with `python3 -I`. It writes its repositories beside itself and each isolated git directory in the system temporary directory.
 
 ```python
 """Prototype: read a repository as data, through a private git dir with no repository config."""
