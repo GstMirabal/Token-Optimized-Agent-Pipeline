@@ -89,7 +89,7 @@ Read at `8e084522` in the modules that the commands of `claude/settings.hooks.js
 | Anchor that is not an object, or nested too deep | `on_commit.py`, `persist_session_context.py`, `session_state.py`, `state_mirror.py` | None | Measured: traceback; the commit hook refuses with exit 2, the others exit 0 or 1 |
 | `session_id` of the payload | `session_state.py --hook-session-id=<value>` | Joined with `=`, one argument | None found |
 | `cwd` of the payload | `graph_first_guard.py`, place of the graph file | None | KI-062-35 |
-| Command text and staged content | Regular expressions of `on_commit.py` | No length limit | Measured: time grows with the square of the length of one line. KI-062-42 |
+| Command text and staged content | Regular expressions of `on_commit.py` | No length limit; since `8545c11d` the hook refuses with exit 2 after 120 s, except on Windows | Measured: time grows with the square of the length of one line. KI-062-42, closed by QG11-1 |
 | `.git/config` (`diff.external`, `diff.<name>.textconv`) | `git diff` in `on_commit.py` and `check_remediation_chain.py` | None in the code; the sandbox is relied on to refuse the write, not re-measured | Measured in a fixture: the program runs |
 | `.deploy_unlock` (nucleus root), `.agents/.deploy_unlock` (host) | Push guard of `on_commit.py` | None in the nucleus; in a host the sandbox denies writes in `.agents` | Measured: with the marker present the guard lets a push to `main` pass. The marker is the documented fallback of the deployment |
 
