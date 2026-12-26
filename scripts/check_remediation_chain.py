@@ -35,7 +35,7 @@ import sys
 
 FIX_RE = re.compile(r"^fix(\([^)]*\))?!?:|^fix\(", re.IGNORECASE)
 HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+")
-BLAME_RE = re.compile(r"^([0-9a-f]{40}) \d+ \d+")
+BLAME_RE = re.compile(r"^([0-9a-f]{40}|[0-9a-f]{64}) \d+ \d+")
 OLD_PATH_RE = re.compile(r"^--- a/(.+)$")
 # A full object name: SHA-1 has 40 digits, SHA-256 has 64.
 COMMIT_ID_RE = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")

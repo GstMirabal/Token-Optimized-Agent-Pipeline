@@ -222,3 +222,18 @@ def test_uppercase_fix_subject_is_a_link(repo: Path) -> None:
     r = _run(repo, f"{base}..HEAD")
     assert r.returncode == 0
     assert "chains: 1" in r.stdout
+
+
+def test_a_sha256_repository_gets_its_chains(tmp_path: Path) -> None:
+    """R9-1: a blamed commit id has 64 digits there."""
+    _git(tmp_path, "init", "-q", "--object-format=sha256")
+    _git(tmp_path, "config", "user.email", "t@example.com")
+    _git(tmp_path, "config", "user.name", "t")
+    _commit(tmp_path, "a.txt", "0\n", "chore: base")
+    _commit(tmp_path, "a.txt", "1\n", "fix(a): first")
+    _commit(tmp_path, "a.txt", "2\n", "fix(a): second")
+
+    r = _run(tmp_path, "HEAD~2..HEAD")
+
+    assert r.returncode == 0, r.stderr
+    assert "chains: 1" in r.stdout
