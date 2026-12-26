@@ -1627,6 +1627,8 @@ MESSAGE_AUDITS: tuple[tuple[Callable[[str, list[str]], str | None], str], ...] =
 
 
 FIX_SUBJECT_RE = re.compile(r"^fix(\([^)]*\))?!?:|^fix\(", re.IGNORECASE)
+# An object name, abbreviated or full: SHA-1 has 40 digits, SHA-256 has 64.
+COMMIT_ID_RE = re.compile(r"[0-9a-f]{7,64}")
 
 
 def warn_remediation_chain(message: str) -> None:
@@ -1637,8 +1639,11 @@ def warn_remediation_chain(message: str) -> None:
     `last_close_commit` stored in `docs/active_state.json` (the commit where
     the last sprint close sealed), as `<last_close_commit>..HEAD`. The hook
     runs before the new commit exists, so the range covers the sprint's
-    commits so far, not the commit being made. When the field is missing or
-    unreadable the check is skipped with a one-line warning. The chain script
+    commits so far, not the commit being made. The anchor is agent-writable, so
+    the field is used only when the whole value is a commit id
+    (`COMMIT_ID_RE`); any other value would reach git as an argument. When the
+    field is missing, unreadable or not a commit id, the check is skipped with a
+    one-line warning that does not show the value. The chain script
     is resolved from this file's location, which holds in nucleus and host
     (`.agents/`) layouts alike.
 
@@ -1653,8 +1658,8 @@ def warn_remediation_chain(message: str) -> None:
             raise ValueError("docs/active_state.json absent")
         state = json.loads(content)
         base = state.get("last_close_commit")
-        if not isinstance(base, str) or not base:
-            raise ValueError("last_close_commit absent")
+        if not isinstance(base, str) or not COMMIT_ID_RE.fullmatch(base):
+            raise ValueError("last_close_commit absent or not a commit id")
         script = Path(__file__).resolve().parent.parent / "scripts" / "check_remediation_chain.py"
         proc = subprocess.run(
             [sys.executable, str(script), "--range", f"{base}..HEAD"],

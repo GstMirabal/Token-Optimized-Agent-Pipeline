@@ -1213,7 +1213,7 @@ def test_non_fix_subjects_are_unaffected(subject):
 # --- warn_remediation_chain (A-1 warning, B-06) ---------------------------
 
 
-def _chain_env(tmp_path, monkeypatch, *, base="abc123", result=None, exc=None):
+def _chain_env(tmp_path, monkeypatch, *, base="abc1234", result=None, exc=None):
     """Point the hook at a tmp anchor and stub the chain subprocess."""
     (tmp_path / "docs").mkdir()
     state = {"last_close_commit": base} if base else {}
@@ -1239,7 +1239,7 @@ def test_fix_commit_calls_chain_script_with_range(tmp_path, monkeypatch, capsys)
     calls = _chain_env(tmp_path, monkeypatch, result=_proc(0, "1 chain"))
     on_commit.warn_remediation_chain("fix(x): y #058")
     assert len(calls) == 1
-    assert calls[0][-2:] == ["--range", "abc123..HEAD"]
+    assert calls[0][-2:] == ["--range", "abc1234..HEAD"]
     assert "1 chain" in capsys.readouterr().err
 
 
@@ -1278,6 +1278,50 @@ def test_chain_exit_2_is_only_a_warning(tmp_path, monkeypatch, capsys):
     _chain_env(tmp_path, monkeypatch, result=_proc(2, "2 chains"))
     on_commit.warn_remediation_chain("fix(x): y #058")  # must not raise SystemExit
     assert "2 chains" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("base", [
+    "--output=planted", "-n1234567", "--all", "HEAD", "main", "abc123",
+    "abc1234\n", "abc1234 ", "abc1234..main", "ABC1234", "a" * 65,
+])
+def test_a_base_that_is_no_commit_id_is_not_passed_on_or_shown(
+    tmp_path, monkeypatch, capsys, caplog, base
+):
+    """QG10-1 (R8-1): the anchor value never reaches the chain script."""
+    calls = _chain_env(tmp_path, monkeypatch, base=base, result=_proc(0))
+    on_commit.warn_remediation_chain("fix(x): y #058")
+    err = capsys.readouterr().err
+    assert calls == []
+    assert "remediation chain check skipped" in err
+    assert base not in err + caplog.text
+
+
+@pytest.mark.parametrize("base", ["0123abc", "0123456789abcdef" * 2 + "01234567", "f" * 64])
+def test_a_commit_id_of_either_hash_is_passed_on(tmp_path, monkeypatch, base):
+    calls = _chain_env(tmp_path, monkeypatch, base=base, result=_proc(0))
+    on_commit.warn_remediation_chain("fix(x): y #058")
+    assert [c[-1] for c in calls] == [f"{base}..HEAD"]
+
+
+def test_an_anchor_naming_an_output_option_leaves_the_file_alone(tmp_path, monkeypatch):
+    """QG10-1 (R8-1): real git, with a file the option form would empty.
+
+    The space matters: argparse takes a dashed value only when it holds one.
+    """
+    repo = tmp_path / "repo"
+    (repo / "docs").mkdir(parents=True)
+    outside = tmp_path / "out side"
+    outside.mkdir()
+    victim = outside / "x..HEAD"
+    victim.write_text("PRECIOUS")
+    (repo / "docs" / "active_state.json").write_text(
+        json.dumps({"last_close_commit": f"--output={outside}/x"}))
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    monkeypatch.chdir(repo)
+
+    on_commit.warn_remediation_chain("fix(x): y #058")
+
+    assert victim.read_text() == "PRECIOUS"
 
 
 def test_guards_invoke_the_warning_for_a_fix_message(monkeypatch):
