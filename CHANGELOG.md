@@ -4,8 +4,44 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 
 ## [Unreleased]
 
+## [4.45.0] - 2026-12-26
+
 ### Security
+- **Hooks that run outside the sandbox (Sprint 062, Phase 7)**: Claude Code runs the wired hooks outside the sandbox, and `v4.44.0` and earlier let a file, link or commit that a sandboxed agent writes direct them. Hosts must update, run `python3 .agents/scripts/install.py` and restart the session. Vectors, conditions and limits: `docs/sprints/062-core-pipeline/SANDBOX_ENUMERATION.md`. #062
+  - A subject or an anchor value reached `git` as `--output=<file>` in the remediation chain check, so a commit could overwrite a file outside the project (`16e4cb9b`, `2f6756e7`).
+  - `hooks/state_mirror.py`, `hooks/telemetry.py`, `scripts/session_state.py`, `scripts/persist_session_context.py`, `scripts/install.py` and `hooks/on_commit.py` followed a symbolic link at a project file; they now use the new `hooks/safe_write.py` (`c4b2bf13`, `91de1bbd`, `300b69e7`, `9261a995`, `eef54ae3`, `dc6ad017`, `9c182111`, `8e084522`).
+  - The hook commands looked for their script under the current directory: in a subdirectory they were skipped, or ran a planted script. They now start at the project root (`a65b607e`, `b7ed4d83`, `c8ae9ade`).
+  - A very long line made the commit hook slower than the time Claude Code waits, after which the command runs; the hook now refuses after 120 s (`8545c11d`). Native Windows has no such limit.
+  - The commit hook read the disk instead of the index, passed when `git` failed, and missed `git -c ... commit`, `HEAD:main` refspecs, UTF-16 files and files behind a byte order mark (`0614090a`, `78e7546f`, `9c107067`, `73edb6fd`, `a7c48a4f`, `b67a584f`, `ae69c3ea`).
+  - Known and open, by human decision, in appendix 063 of the program queue: `KI-062-39` (a host root below the top of its repository, a layout the `README.md` does not support) and `KI-062-40` (three commands that no hook runs, among them `install.py --target cursor`, follow a link).
 - **Hotfix `H-011`** (`docs/hotfixes/H-011-broker.md`, `d1727175`; fixes `8f8dbcdc`, `e0487a43`, `9f4d86b1` and `319a6e35`): the broker runs outside the sandbox, and its `git` children ran in the working directory's repository, so they executed its hooks (`pre-push` runs `hooks/on_push.py` from the working tree) and the programs its configuration names, which a sandboxed process can plant. `push_branch` and `push_tag` now read the `origin` URL and the branch tip as data, and sign and push from a private repository under the broker home that borrows only the object store. A tag pushed by `push_tag` reaches the local repository through `git fetch --tags`. An installed broker keeps the defect until the human reinstalls it from a `main` commit that contains the fix.
+  - Documentation commits: the ledger entry (`5bbf5f02`); the private repository in the hotfix record, this file, the broker blueprint and `workflows/deployment_workflow.md` (`275dbc9e`); the installation from a fresh clone outside the sandbox in `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` (`ac5f7d2d`); that `git push` receives the token, in the blueprint, the setup guide, `ADR-0025` and `rules/project_topology.md` (`fc4b59cf`); the correction of where the token goes, with its wording pinned in `tests/test_github_broker.py` (`11e1d7d4`); pull request `#106` and its four review rounds in the hotfix record (`e4f0a3d7`). Merge commit `996723df`. Citations reconstructed by `workflows/reconciliation_workflow.md` from the commit subjects and diffs of `a3afca1b..996723df` (session 145). #H011
+
+### Added
+- **Sprint 062 `core-pipeline`**: external skills enter only by a reviewed intake, and the nucleus signs and publishes its releases in GitHub Actions. #062
+  - **External skill intake, block S** (`docs/decisions/ADR-0039-external-skill-intake.md`, `0dbaa360`): `config/external_skills.json` (`adf1e3ed`) with `scripts/check_external_skills.py` (`ccabf640`) in `make verify`; the rung 1 miss in `scripts/check_forge_ladder.py` (`b84ebbc7`); `docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md` (`702e8a4a`); licences and copyright lines in `NOTICE.md` (`2595be75`); `config/quality_audit_exclusions.json` cites the matching upstream commit (`ca725e28`). Rules, profiles and templates: `0b9cd43a`, `831b4bd8`, `56eaef49`, `9f84260f`, `208d94d1`, `0ce46e6a`, `2f95b481`, `23971d56`.
+  - **Signed release, block G** (`docs/decisions/ADR-0040-release-in-actions.md`, `83ac27cc`): `.github/workflows/release.yml` (`b718aab8`) and `scripts/release_preflight.py` (`d2c3be43`), launched and approved by a person; `docs/architecture/RELEASE_BLUEPRINT.md` (`5af6c80a`, `2f6e1ef2`). Documents that follow: `6eeaf9fe`, `a3164b51`, `8d307cc1`, `ae42e459`, `d932b71e`, `cde7e81e`, `70f42138`, `149f84e9`, `3631ade2`, `8afff54c`, `43c64309`.
+  - **Known issues, block C**: `workflows/start_workflow.md` (`721d16e8`, `c1c6379d`, `bdbe609a`), `commands/start.md` (`42cb3704`), the merge-commit baseline in script docstrings (`fa84cab2`, `24daef9f`, `4b47fb23`), `workflows/pipeline_workflow.md` (`b5ff8df6`), the sealed heading `[X.Y.Z]` (`0ecd4bea`, `0ed6358a`, `82e9591e`, `b55cf334`), `rules/code_craft.md` section 7 (`51f61ba5`) and `config/model_tiers.json` (`c773d6bd`). Appendices 063 to 065 of the program queue: `334cbab8`, `510163fa`, `1c866369`, `9c0ac7ec`, `37062c94`.
+
+### Changed
+- **Hosts after the update**:
+  - `scripts/install.py` does not write a `CLAUDE.md`, `.gitignore` or `identity.config.json` that is a link; it names the file, installs the rest and exits `4`. A `CLAUDE.md` linked to `AGENTS.md` needs the import line added by hand once.
+  - `scripts/session_state.py` exits `2` when `docs/` or `docs/active_state.json` is a link.
+  - Claude Code no longer judges commits made in a nested repository or a linked worktree with the commit hook of the project; native git hooks still do where they are installed.
+  - A host first installed at `v4.40.0` can keep the retired `SubagentStop` entry of `check_role_artifact.py --from-hook` in `.claude/settings.json`; remove it by hand until `KI-062-45` is fixed.
+- **Broker** `scripts/github_broker.py` loses `push_tag` and `create_release`, and `merge_pr` refuses a pull request that changes `.github/workflows/` (`94977e29`).
+- **Skills**: nine external skills carry the suffix `-3rd` (`5f7b161f`, `695a09a3`, `48c09a55`, `0450c395`, `3425aab6`, `00a8cf79`, `374b2bf9`, `d803a011`, `fa2e360e`).
+
+### Removed
+- **Skills** `autoskills-3rd` (`e7279ea1`), `nodejs-best-practices` (`9ec2bbc2`) and `skills-samples-3rd` (`609549f0`); `skills/graphify` is no longer linked into hosts and broken skill links are removed (`9a3fc304`, `9b28e918`).
+- **Template**: `skills.sh` leaves the allowed domains (`36db3d27`, `073ddad3`) and the remote `github` server leaves `claude/mcp.json` (`9c521e4b`, `eb087af8`).
+
+### Fixed
+- **GitHub MCP installer**: a reinstall writes a new file, so macOS does not kill it (`c869b1e6`), and an existing registration prints the removal command (`32964086`); `docs/guides/GITHUB_ACCESS_GUIDE.md` warns that `claude mcp get` prints the secret (`e7b8e3f8`).
+- **Boot and hosts**: a stale bridge lock reinstalls the bridge (`596953f0`), the pin sync messages are true for every cause (`503db1eb`, `3a814fdb`) and `scripts/graph_query.py` reads the graph of the host (`2e907e3e`).
+- **Gate instruments**: missing, repeated or commented rounds are refused (`7312567c`, `0ff4a3ea`), `scripts/unit_cost.py` exits `2` when nothing resolves (`ea1505a4`), `scripts/check_github_posture.py` accepts the named creation actor (`49cf6b6f`) and `scripts/check_remediation_chain.py` works in SHA-256 repositories (`53493761`).
+- **Dependency gate** of `hooks/on_commit.py`: a requirements parser (`a0805c47`, `642da04c`) was withdrawn (`676cbdd0`); the name rule of `v4.44.0` stays, over the staged content.
+- **Tests**: `tests/test_install.py` does not read the home directory (`158c694a`).
 
 ## [4.44.0] - 2026-12-21
 

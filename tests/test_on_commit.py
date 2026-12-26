@@ -1,7 +1,10 @@
 """Tests for hooks/on_commit.py — the PreToolUse gate that can block real
 commits/pushes. Covers the RA-12 push guard, commit message validation, the
 Three-File Skill Standard audit, and the hardcoded-secret scan (F-086-S2)."""
+import codecs
 import json
+import os
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -145,6 +148,7 @@ def _make_skill(root, name, *, frontmatter=True, scripts=False, readme=False, in
     (d / "SKILL.md").write_text(head + "# Skill\n")
     if scripts:
         (d / "scripts").mkdir()
+        (d / "scripts" / "run.py").touch()
         if init:
             (d / "scripts" / "__init__.py").touch()
     if readme:
@@ -152,30 +156,44 @@ def _make_skill(root, name, *, frontmatter=True, scripts=False, readme=False, in
     return d
 
 
-def _audit_in(tmp_path, monkeypatch, staged):
+def _audit_in(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> bool:
+    """Stages everything under `tmp_path` in a real index and runs the audit.
+
+    Args:
+        tmp_path: Directory that becomes the repository root.
+        monkeypatch: Fixture used to isolate git and change directory.
+
+    Returns:
+        The verdict of `audit_three_file_standard`.
+    """
+    _isolate_git(monkeypatch)
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", "-A", "-f")
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(on_commit, "get_staged_files", lambda: staged)
     return on_commit.audit_three_file_standard()
 
 
 def test_knowledge_skill_needs_only_frontmatter(tmp_path, monkeypatch):
     _make_skill(tmp_path, "guide-skill")
-    assert _audit_in(tmp_path, monkeypatch, ["skills/guide-skill/SKILL.md"])
+    assert _audit_in(tmp_path, monkeypatch)
 
 
 def test_knowledge_skill_without_frontmatter_fails(tmp_path, monkeypatch):
     _make_skill(tmp_path, "bad-skill", frontmatter=False)
-    assert not _audit_in(tmp_path, monkeypatch, ["skills/bad-skill/SKILL.md"])
+    assert not _audit_in(tmp_path, monkeypatch)
 
 
-def test_executable_skill_requires_full_standard(tmp_path, monkeypatch):
+def test_executable_skill_requires_full_standard(tmp_path, monkeypatch, capsys):
     _make_skill(tmp_path, "tool-skill", scripts=True)  # no README, no __init__
-    assert not _audit_in(tmp_path, monkeypatch, ["skills/tool-skill/scripts/run.py"])
+    assert not _audit_in(tmp_path, monkeypatch)
+    out = capsys.readouterr().out
+    assert "Executable skill missing README.md" in out
+    assert "scripts/ missing __init__.py" in out
 
 
 def test_executable_skill_full_standard_passes(tmp_path, monkeypatch):
     _make_skill(tmp_path, "tool-skill", scripts=True, readme=True, init=True)
-    assert _audit_in(tmp_path, monkeypatch, ["skills/tool-skill/scripts/run.py"])
+    assert _audit_in(tmp_path, monkeypatch)
 
 
 @pytest.mark.parametrize(
@@ -192,6 +210,313 @@ def test_executable_skill_full_standard_passes(tmp_path, monkeypatch):
 )
 def test_identify_modified_skills_ignores_files_directly_under_skills(staged, expected):
     assert on_commit._identify_modified_skills(staged) == expected
+
+
+# --- Three-File audit against a real index (KI-062-05) ----------------------
+
+SKILL_BODY = "---\nname: x\ndescription: y\n---\n# Skill\n"
+
+
+def _git(repo: Path, *args: str) -> None:
+    """Runs one git command in the throwaway repository."""
+    subprocess.run(["git", *args], cwd=repo, check=True)
+
+
+def _isolate_git(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Drops the machine's git environment and configuration for one test."""
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+
+
+def _committed_skill(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Builds a repository with `skills/old` committed, isolated from the machine.
+
+    Args:
+        tmp_path: Directory that becomes the repository root.
+        monkeypatch: Fixture used to drop the machine's git configuration.
+
+    Returns:
+        The repository root, which is also the working directory.
+    """
+    _isolate_git(monkeypatch)
+    _repo_with_staged(tmp_path, {
+        "skills/old/SKILL.md": SKILL_BODY,
+        "skills/old/notes.md": "notes\n",
+    })
+    _git(tmp_path, "config", "user.name", "Test")
+    _git(tmp_path, "config", "user.email", "test@example.invalid")
+    _git(tmp_path, "config", "core.hooksPath", os.devnull)
+    _git(tmp_path, "commit", "-q", "-m", "base")
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
+
+
+def test_deleting_a_whole_skill_passes(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "rm", "-q", "-r", "skills/old")
+    assert on_commit.audit_three_file_standard()
+
+
+def test_renaming_a_whole_skill_audits_only_the_new_directory(
+    tmp_path, monkeypatch, capsys
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "mv", "skills/old", "skills/new")
+    assert on_commit.audit_three_file_standard()
+    out = capsys.readouterr().out
+    assert "Auditing skills/new" in out
+    assert "Auditing skills/old" not in out
+
+
+def test_removing_only_skill_md_is_refused(tmp_path, monkeypatch, capsys):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "rm", "-q", "skills/old/SKILL.md")
+    assert not on_commit.audit_three_file_standard()
+    assert "skills/old: Missing SKILL.md" in capsys.readouterr().out
+
+
+def test_moving_skill_md_out_of_the_skill_is_refused(tmp_path, monkeypatch, capsys):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "docs").mkdir()
+    _git(repo, "mv", "skills/old/SKILL.md", "docs/moved.md")
+    assert not on_commit.audit_three_file_standard()
+    assert "skills/old: Missing SKILL.md" in capsys.readouterr().out
+
+
+def test_a_failing_index_query_still_audits_the_skill(tmp_path, monkeypatch, capsys):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "rm", "-q", "-r", "skills/old")
+    real_run = subprocess.run
+
+    def _run(args, **kwargs):
+        if args[:2] == ["git", "ls-files"]:
+            raise subprocess.CalledProcessError(128, args)
+        return real_run(args, **kwargs)
+
+    monkeypatch.setattr(on_commit.subprocess, "run", _run)
+    assert not on_commit.audit_three_file_standard()
+    assert "skills/old: index query failed" in capsys.readouterr().out
+
+
+# --- The audit judges the index, not the disk (KI-062-07) -------------------
+
+BAD_BODY = "# Skill without frontmatter\n"
+
+
+def _stage_link(repo: Path, name: str, target: str) -> None:
+    """Creates a symlink at `name` pointing to `target` and stages it."""
+    link = repo / name
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.unlink(missing_ok=True)
+    link.symlink_to(target)
+    _git(repo, "add", "-f", name)
+
+
+def test_skill_md_removed_from_the_index_but_on_disk_is_refused(
+    tmp_path, monkeypatch, capsys
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "rm", "-q", "--cached", "skills/old/SKILL.md")
+    assert (repo / "skills/old/SKILL.md").exists()
+    assert not on_commit.audit_three_file_standard()
+    assert "skills/old: Missing SKILL.md" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("staged", "on_disk", "passes"),
+    [
+        pytest.param(BAD_BODY, SKILL_BODY, False, id="invalid_staged_valid_disk"),
+        pytest.param(SKILL_BODY + "more\n", BAD_BODY, True, id="valid_staged_invalid_disk"),
+    ],
+)
+def test_frontmatter_is_read_from_the_index(tmp_path, monkeypatch, staged, on_disk, passes):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "skills/old/SKILL.md").write_text(staged)
+    _git(repo, "add", "skills/old/SKILL.md")
+    (repo / "skills/old/SKILL.md").write_text(on_disk)
+    assert on_commit.audit_three_file_standard() is passes
+
+
+@pytest.mark.parametrize(
+    ("unstaged", "message"),
+    [
+        pytest.param("README.md", "Executable skill missing README.md", id="readme"),
+        pytest.param("scripts/__init__.py", "scripts/ missing __init__.py", id="init"),
+    ],
+)
+def test_companion_file_on_disk_but_not_staged_is_refused(
+    tmp_path, monkeypatch, capsys, unstaged, message
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    for name in ("scripts/run.py", "README.md", "scripts/__init__.py"):
+        target = repo / "skills/old" / name
+        target.parent.mkdir(exist_ok=True)
+        target.write_text("x\n")
+        if name != unstaged:
+            _git(repo, "add", f"skills/old/{name}")
+    assert not on_commit.audit_three_file_standard()
+    assert message in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("target", "body", "passes"),
+    [
+        pytest.param("skills/SKILL.md", SKILL_BODY, True, id="valid"),
+        pytest.param("./skills/../skills/SKILL.md", SKILL_BODY, True, id="not_normalised"),
+        pytest.param("skills/SKILL.md", BAD_BODY, False, id="invalid_target"),
+    ],
+)
+def test_symlinked_skill_md_is_followed_in_the_index(
+    tmp_path, monkeypatch, target, body, passes
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    inner = repo / "skills/old/skills/SKILL.md"
+    inner.parent.mkdir()
+    inner.write_text(body)
+    _git(repo, "add", "skills/old/skills/SKILL.md")
+    _stage_link(repo, "skills/old/SKILL.md", target)
+    inner.write_text(BAD_BODY if passes else SKILL_BODY)  # disk says the opposite
+    assert on_commit.audit_three_file_standard() is passes
+
+
+@pytest.mark.parametrize(
+    ("target", "reason"),
+    [
+        pytest.param("untracked.md", "is not in the index", id="dangling_in_index"),
+        pytest.param("../../../outside.md", "outside the repository", id="leaves_repo"),
+        pytest.param("/etc/hosts", "outside the repository", id="absolute"),
+        pytest.param("SKILL.md", "symlink loop", id="loop"),
+    ],
+)
+def test_unresolvable_skill_md_symlink_is_refused(
+    tmp_path, monkeypatch, capsys, target, reason
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "skills/old/untracked.md").write_text(SKILL_BODY)
+    _stage_link(repo, "skills/old/SKILL.md", target)
+    assert not on_commit.audit_three_file_standard()
+    assert reason in capsys.readouterr().out
+
+
+def test_dangling_readme_symlink_is_refused(tmp_path, monkeypatch, capsys):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    for name in ("scripts/run.py", "scripts/__init__.py"):
+        target = repo / "skills/old" / name
+        target.parent.mkdir(exist_ok=True)
+        target.write_text("x\n")
+        _git(repo, "add", f"skills/old/{name}")
+    _stage_link(repo, "skills/old/README.md", "gone.md")
+    assert not on_commit.audit_three_file_standard()
+    assert "missing README.md" in capsys.readouterr().out
+
+
+def test_symlinked_scripts_directory_is_not_treated_as_a_knowledge_skill(
+    tmp_path, monkeypatch, capsys
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_link(repo, "skills/old/scripts", "../../elsewhere")
+    assert not on_commit.audit_three_file_standard()
+    assert "scripts/ missing __init__.py" in capsys.readouterr().out
+
+
+def test_skill_names_with_spaces_and_non_ascii_are_audited(tmp_path, monkeypatch, capsys):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    bad = repo / "skills" / "a \u00f1 skill"
+    bad.mkdir()
+    (bad / "SKILL.md").write_text(BAD_BODY)
+    _git(repo, "add", "skills")
+    assert not on_commit.audit_three_file_standard()
+    assert "a \u00f1 skill: SKILL.md missing name/description" in capsys.readouterr().out
+
+
+def test_a_non_ascii_staged_path_is_still_scanned_for_secrets(tmp_path, monkeypatch):
+    _isolate_git(monkeypatch)
+    _repo_with_staged(tmp_path, {"charts/valu\u00e9s.yaml": f"api_key: {LIVE}\n"})
+    monkeypatch.chdir(tmp_path)
+    assert not on_commit.audit_secret_shielding()
+
+
+def test_non_utf8_skill_md_is_a_violation(tmp_path, monkeypatch, capsys):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "skills/old/SKILL.md").write_bytes(SKILL_BODY.encode() + b"\xff\n")
+    _git(repo, "add", "skills/old/SKILL.md")
+    assert not on_commit.audit_three_file_standard()
+    assert "SKILL.md is not UTF-8" in capsys.readouterr().out
+
+
+def test_a_failing_blob_read_does_not_pass_the_skill(tmp_path, monkeypatch, capsys):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "skills/old/notes.md").write_text("changed\n")
+    _git(repo, "add", "skills/old/notes.md")
+    real_run = subprocess.run
+
+    def _run(args, **kwargs):
+        if args[:2] == ["git", "show"]:
+            raise subprocess.CalledProcessError(128, args)
+        return real_run(args, **kwargs)
+
+    monkeypatch.setattr(on_commit.subprocess, "run", _run)
+    assert not on_commit.audit_three_file_standard()
+    assert "skills/old: index query failed" in capsys.readouterr().out
+
+
+# --- A failing staged-file list refuses the commit (KI-062-08) --------------
+
+HOOKS_DIR = Path(__file__).resolve().parent.parent / "hooks"
+
+
+def _run_hook(
+    cwd: Path, args: list[str], payload: str, env: dict[str, str]
+) -> subprocess.CompletedProcess[str]:
+    """Runs one hook as a real process with extra environment variables."""
+    return subprocess.run(
+        [sys.executable, str(HOOKS_DIR / args[0]), *args[1:]],
+        cwd=cwd, input=payload, env={**os.environ, **env},
+        capture_output=True, text=True, check=False,
+    )
+
+
+def _payload(command: str) -> str:
+    """Builds the PreToolUse stdin payload for one Bash command."""
+    return json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
+
+
+BROKEN_GIT = [
+    pytest.param({"GIT_DIR": "/nonexistent"}, id="git_exits_non_zero"),
+    pytest.param({"PATH": "/nonexistent"}, id="git_not_runnable"),
+]
+
+
+@pytest.mark.parametrize("env", BROKEN_GIT)
+@pytest.mark.parametrize(
+    "payload",
+    [
+        pytest.param("", id="native_pre_commit"),
+        pytest.param(_payload('git commit -m "feat(x): y #062"'), id="agent_with_message"),
+        pytest.param(_payload("git commit --amend --no-edit"), id="agent_without_message"),
+    ],
+)
+def test_pre_commit_hook_exits_2_when_git_fails(tmp_path, env, payload):
+    result = _run_hook(tmp_path, ["on_commit.py"], payload, env)
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "Cannot list the staged files" in result.stderr
+
+
+@pytest.mark.parametrize("env", BROKEN_GIT)
+def test_commit_msg_hook_exits_non_zero_when_git_fails(tmp_path, env):
+    message = tmp_path / "MSG"
+    message.write_text("feat(x): y #062\n")
+    result = _run_hook(tmp_path, ["on_commit_msg.py", str(message)], "", env)
+    assert result.returncode != 0, result.stdout + result.stderr
+    assert "Cannot list the staged files" in result.stderr
+
+
+@pytest.mark.parametrize("env", BROKEN_GIT)
+def test_non_commit_command_passes_when_git_fails(tmp_path, env):
+    result = _run_hook(tmp_path, ["on_commit.py"], _payload("ls -la"), env)
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 # --- F-086-S2: the secret pattern reads three more forms --------------------
@@ -889,7 +1214,7 @@ def test_non_fix_subjects_are_unaffected(subject):
 # --- warn_remediation_chain (A-1 warning, B-06) ---------------------------
 
 
-def _chain_env(tmp_path, monkeypatch, *, base="abc123", result=None, exc=None):
+def _chain_env(tmp_path, monkeypatch, *, base="abc1234", result=None, exc=None):
     """Point the hook at a tmp anchor and stub the chain subprocess."""
     (tmp_path / "docs").mkdir()
     state = {"last_close_commit": base} if base else {}
@@ -915,7 +1240,7 @@ def test_fix_commit_calls_chain_script_with_range(tmp_path, monkeypatch, capsys)
     calls = _chain_env(tmp_path, monkeypatch, result=_proc(0, "1 chain"))
     on_commit.warn_remediation_chain("fix(x): y #058")
     assert len(calls) == 1
-    assert calls[0][-2:] == ["--range", "abc123..HEAD"]
+    assert calls[0][-2:] == ["--range", "abc1234..HEAD"]
     assert "1 chain" in capsys.readouterr().err
 
 
@@ -956,6 +1281,50 @@ def test_chain_exit_2_is_only_a_warning(tmp_path, monkeypatch, capsys):
     assert "2 chains" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("base", [
+    "--output=planted", "-n1234567", "--all", "HEAD", "main", "abc123",
+    "abc1234\n", "abc1234 ", "abc1234..main", "ABC1234", "a" * 65,
+])
+def test_a_base_that_is_no_commit_id_is_not_passed_on_or_shown(
+    tmp_path, monkeypatch, capsys, caplog, base
+):
+    """QG10-1 (R8-1): the anchor value never reaches the chain script."""
+    calls = _chain_env(tmp_path, monkeypatch, base=base, result=_proc(0))
+    on_commit.warn_remediation_chain("fix(x): y #058")
+    err = capsys.readouterr().err
+    assert calls == []
+    assert "remediation chain check skipped" in err
+    assert base not in err + caplog.text
+
+
+@pytest.mark.parametrize("base", ["0123abc", "0123456789abcdef" * 2 + "01234567", "f" * 64])
+def test_a_commit_id_of_either_hash_is_passed_on(tmp_path, monkeypatch, base):
+    calls = _chain_env(tmp_path, monkeypatch, base=base, result=_proc(0))
+    on_commit.warn_remediation_chain("fix(x): y #058")
+    assert [c[-1] for c in calls] == [f"{base}..HEAD"]
+
+
+def test_an_anchor_naming_an_output_option_leaves_the_file_alone(tmp_path, monkeypatch):
+    """QG10-1 (R8-1): real git, with a file the option form would empty.
+
+    The space matters: argparse takes a dashed value only when it holds one.
+    """
+    repo = tmp_path / "repo"
+    (repo / "docs").mkdir(parents=True)
+    outside = tmp_path / "out side"
+    outside.mkdir()
+    victim = outside / "x..HEAD"
+    victim.write_text("PRECIOUS")
+    (repo / "docs" / "active_state.json").write_text(
+        json.dumps({"last_close_commit": f"--output={outside}/x"}))
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    monkeypatch.chdir(repo)
+
+    on_commit.warn_remediation_chain("fix(x): y #058")
+
+    assert victim.read_text() == "PRECIOUS"
+
+
 def test_guards_invoke_the_warning_for_a_fix_message(monkeypatch):
     seen = []
     monkeypatch.setattr(on_commit, "warn_remediation_chain", seen.append)
@@ -963,3 +1332,803 @@ def test_guards_invoke_the_warning_for_a_fix_message(monkeypatch):
     monkeypatch.setattr(on_commit, "MESSAGE_AUDITS", ())
     on_commit._run_commit_message_guards('git commit -m "fix(x): y #058"')
     assert seen == ["fix(x): y #058"]
+
+
+# --- What the hook cannot read, it refuses (KI-062-12, KI-062-13) -----------
+
+
+def _drop_staged_blob(repo: Path, name: str) -> None:
+    """Deletes the loose object behind one index entry, so git cannot read it."""
+    sha = subprocess.run(
+        ["git", "rev-parse", f":{name}"], cwd=repo,
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    (repo / ".git" / "objects" / sha[:2] / sha[2:]).unlink()
+
+
+def _pre_commit(repo: Path, payload: str = "") -> subprocess.CompletedProcess[str]:
+    """Runs `on_commit.py` as a process in `repo`; no payload is the native hook."""
+    return _run_hook(repo, ["on_commit.py"], payload, {})
+
+
+def test_a_staged_blob_git_cannot_read_is_refused(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "config.py").write_text("x = 1\n")
+    _git(repo, "add", "config.py")
+    _drop_staged_blob(repo, "config.py")
+    result = _pre_commit(repo)
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "config.py" in result.stderr
+
+
+def test_a_failing_index_entry_query_is_refused(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "config.py").write_text("x = 1\n")
+    _git(repo, "add", "config.py")
+    _drop_staged_blob(repo, "config.py")
+    real_run = subprocess.run
+
+    def _run(args, **kwargs):
+        if args[:2] == ["git", "ls-files"]:
+            raise subprocess.CalledProcessError(128, args)
+        return real_run(args, **kwargs)
+
+    monkeypatch.setattr(on_commit.subprocess, "run", _run)
+    with pytest.raises(SystemExit) as refusal:
+        on_commit.audit_secret_shielding()
+    assert refusal.value.code == 2
+
+
+@pytest.mark.parametrize(
+    "prefix",
+    [
+        pytest.param(b"# caf\xe9\n", id="latin_1"),
+        pytest.param(b"\x00\xff\xfe\n", id="binary_bytes"),
+    ],
+)
+def test_a_secret_in_a_file_that_is_not_utf_8_is_refused(tmp_path, monkeypatch, prefix):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "settings.py").write_bytes(prefix + f"SECRET_KEY = '{LIVE}'\n".encode())
+    _git(repo, "add", "settings.py")
+    result = _pre_commit(repo)
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "Hardcoded secret" in result.stdout
+
+
+def test_a_secret_on_a_crlf_line_is_still_refused(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "app.cfg").write_bytes(f"API_KEY={LIVE}\r\nx=1\r\n".encode())
+    _git(repo, "add", "app.cfg")
+    assert not on_commit.audit_secret_shielding()
+
+
+def test_a_staged_deletion_is_admitted(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "rm", "-q", "skills/old/notes.md")
+    result = _pre_commit(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_a_staged_gitlink_is_admitted(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},vendor/sub")
+    result = _pre_commit(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_an_unmerged_path_is_admitted(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "checkout", "-q", "-b", "other")
+    (repo / "skills/old/notes.md").write_text("theirs\n")
+    _git(repo, "commit", "-q", "-a", "-m", "theirs")
+    _git(repo, "checkout", "-q", "-")
+    (repo / "skills/old/notes.md").write_text("ours\n")
+    _git(repo, "commit", "-q", "-a", "-m", "ours")
+    merge = subprocess.run(["git", "merge", "other"], cwd=repo,
+                           capture_output=True, check=False)
+    assert merge.returncode == 1
+    result = _pre_commit(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_a_failing_dependency_diff_is_refused(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "requirements.txt").write_text("requests==2.0\n")
+    _git(repo, "add", "requirements.txt")
+    _drop_staged_blob(repo, "requirements.txt")
+    # An unchanged file on disk would let git rebuild the diff without the blob.
+    (repo / "requirements.txt").write_text("changed on disk\n")
+    message = tmp_path / "MSG"
+    message.write_text("feat(x): y #062\n")
+    result = _run_hook(repo, ["on_commit_msg.py", str(message)], "", {})
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "Cannot diff the staged manifests" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "settings",
+    [
+        pytest.param([("color.ui", "always")], id="color_always"),
+        pytest.param([("diff.external", "true")], id="external_diff"),
+        pytest.param([("diff.blank.textconv", "true")], id="textconv"),
+    ],
+)
+def test_git_diff_settings_do_not_hide_a_new_dependency(tmp_path, monkeypatch, settings):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / ".git" / "info" / "attributes").write_text("*.txt diff=blank\n")
+    for key, value in settings:
+        _git(repo, "config", key, value)
+    (repo / "requirements.txt").write_text("requests==2.0\n")
+    _git(repo, "add", "requirements.txt")
+    assert on_commit.newly_added_dependencies(["requirements.txt"]) == {"requests"}
+
+
+def test_a_manifest_that_is_not_utf_8_is_still_read(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "requirements.txt").write_bytes(b"# caf\xe9\nrequests==2.0\n")
+    _git(repo, "add", "requirements.txt")
+    assert on_commit.newly_added_dependencies(["requirements.txt"]) == {"requests"}
+
+
+# --- A crash refuses, a failing mirror does not (RA-11) ---------------------
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        pytest.param("[]", id="payload_is_a_list"),
+        pytest.param('{"tool_input": null}', id="tool_input_is_null"),
+    ],
+)
+def test_a_crash_in_the_hook_process_exits_2(tmp_path, monkeypatch, payload):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    result = _pre_commit(repo, payload)
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "Unexpected error" in result.stderr
+
+
+def test_an_unforeseen_exception_type_in_main_exits_2(monkeypatch):
+    class Unforeseen(Exception):
+        """A type the hook cannot have enumerated."""
+
+    def _raise() -> str:
+        raise Unforeseen("boom")
+
+    monkeypatch.setattr(on_commit, "read_hook_command", _raise)
+    code = None
+    try:
+        on_commit.main()
+    except SystemExit as exc:
+        code = exc.code
+    except Unforeseen:
+        code = 1  # What the interpreter would exit with, uncaught.
+    assert code == 2
+
+
+@pytest.mark.parametrize(("anchor", "blocker", "logged"), [
+    # The mirror refuses the destination and says so itself.
+    ("{}", True, "mirror skipped"),
+    # JSON too deep to parse raises out of the mirror; the hook logs it.
+    ("[" * 200_000, False, "state mirror failed"),
+])
+def test_a_failing_state_mirror_does_not_block(
+        anchor, blocker, logged, tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "docs").mkdir()
+    (repo / "docs" / "active_state.json").write_text(anchor)
+    if blocker:
+        (repo / ".agent_state").write_text("a file where the mirror wants a directory\n")
+    result = _pre_commit(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert logged in result.stderr
+
+
+# --- git behind global options, and every refspec to main (KI-062-15) -------
+
+
+def _staged_violation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Builds a repository whose index the commit gates must refuse."""
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "server.pem").write_text("not a real key\n")
+    _git(repo, "add", "-f", "server.pem")
+    return repo
+
+
+@pytest.mark.parametrize("command", [
+    "git -c k=v commit",
+    "git --no-pager commit --amend --no-edit",
+    'git -c user.name="A B" commit -m "feat(x): y #062"',
+    "git -c 'user.name=A B' -p commit",
+    "git -c a=b -c c=d --no-optional-locks commit",
+    "cd x && git -c k=v commit",
+    "true; git --no-pager commit",
+    "ls | git -P commit -F -",
+    "ls\ngit -c k=v \\\n  commit",
+    'bash -c "git -c k=v commit"',
+    'git -c k=v commit -m "unbalanced',
+    "git commit",
+    "cd x && git commit",
+    "git add a&&git commit",
+])
+def test_a_recognised_commit_reaches_the_gates(tmp_path, monkeypatch, command):
+    repo = _staged_violation(tmp_path, monkeypatch)
+    result = _pre_commit(repo, _payload(command))
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "Forbidden file staged" in result.stdout
+
+
+@pytest.mark.parametrize("command", [
+    "git -C ../other commit",
+    "git --git-dir=../other/meta commit",
+    "git --git-dir ../other/meta commit",
+    "git --work-tree=../other commit",
+    "git -c k=v -C ../other commit",
+    "git -c k=v status",
+    "git -c k=v commit-graph write",
+    "git --no-pager log --grep commit",
+])
+def test_a_command_that_is_no_commit_here_passes(tmp_path, monkeypatch, command):
+    repo = _staged_violation(tmp_path, monkeypatch)
+    result = _pre_commit(repo, _payload(command))
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("command", [
+    "git --no-pager push origin main",
+    "git -c k=v push origin main",
+    'git -c user.name="A B" push origin main',
+    "git -C ../other push origin main",
+    "git --git-dir=../other/.git push origin main",
+    "git --git-dir ../other/.git --work-tree ../other push origin main",
+    "git push origin HEAD:main",
+    "git push origin topic:main",
+    "git push origin refs/heads/main",
+    "git push origin HEAD:refs/heads/main",
+    "git push origin +main",
+    "git push origin HEAD:master",
+    "git push -o x origin HEAD:main",
+    "git push --push-option x origin HEAD:main",
+    "git push --repo x origin HEAD:main",
+    "git push --receive-pack x origin +main",
+    "git push -o x origin main",
+    "git push origin topic HEAD:main",
+    "git push origin --delete main",
+    'git push origin "HEAD:main"',
+    "git push origin main;ls",
+    "git push origin main&&ls",
+    "git push origin HEAD:main 2>&1 | tail",
+    "git push origin \\\n  HEAD:main",
+    "cd x && git push origin HEAD:main",
+    "echo 'it' # don't\ngit push origin HEAD:main",
+    'git commit -m "$(cat <<\'EOF\'\nsay "x\nEOF\n)" && git push origin HEAD:main',
+    'git -c k=v push origin main "unbalanced',
+    'bash -c "git push origin main --tags"',
+])
+def test_every_push_to_a_protected_branch_exits_2(tmp_path, monkeypatch, command):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    result = _pre_commit(repo, _payload(command))
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "Push to main/master is PROHIBITED" in result.stderr
+
+
+@pytest.mark.parametrize("command", [
+    "git push origin feature/main-menu",
+    "git push origin main:other",
+    "git push -u origin HEAD:main-backup",
+    "git push origin refs/tags/main",
+    "git push main topic",
+    "git push -o ci.skip origin topic",
+    "git -c k=v push origin topic && git log main",
+    "git push origin topic # HEAD:main",
+    'git log --grep "git push origin HEAD:main"',
+    "echo 'git -c k=v push origin main'",
+    'git log -m "never git -c k=v push origin +main here"',
+    "cat <<'EOF'\ngit push origin HEAD:main\nsay \"x\" git -c k=v push origin +main\nEOF",
+    'cat <<-EOF > note\n\t"\n\tgit push origin HEAD:main\n\tEOF',
+])
+def test_a_push_elsewhere_or_a_mention_passes(tmp_path, monkeypatch, command):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    result = _pre_commit(repo, _payload(command))
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_the_deploy_marker_unlocks_a_refspec_push(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(on_commit, "is_nucleus", lambda: True)
+    (tmp_path / ".deploy_unlock").touch()
+
+    assert not on_commit.is_blocked_push("git -c k=v push origin HEAD:main")
+
+
+# --- What the gates cannot read as UTF-8 text (T1-1, T1-2) ------------------
+
+
+def _stage_bytes(repo: Path, name: str, data: bytes) -> None:
+    """Writes `data` to `name` in the throwaway repository and stages it."""
+    target = repo / name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+    _git(repo, "add", "-f", name)
+
+
+def _commit_bytes(repo: Path, name: str, data: bytes) -> None:
+    """Commits `data` as `name` in the throwaway repository."""
+    _stage_bytes(repo, name, data)
+    _git(repo, "commit", "-q", "-m", name)
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param(f"API_KEY = '{LIVE}'\n".encode("utf-8-sig"), id="utf_8_bom"),
+        pytest.param(f"x = 1\n\ufeffAPI_KEY = '{LIVE}'\n".encode(), id="bom_mid_file"),
+        pytest.param(f"API_KEY = '{LIVE}'\n".encode("utf-16"), id="utf_16_bom"),
+        pytest.param(f"x = 1\nAPI_KEY = '{LIVE}'\n".encode("utf-16-le"), id="utf_16_le"),
+        pytest.param(f"x = 1\nAPI_KEY = '{LIVE}'\n".encode("utf-16-be"), id="utf_16_be"),
+    ],
+)
+def test_an_encoding_does_not_hide_a_secret(tmp_path, monkeypatch, data):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_bytes(repo, "settings.py", data)
+    assert not on_commit.audit_secret_shielding()
+
+
+@pytest.mark.parametrize(
+    "name,data,attributes",
+    [
+        pytest.param("requirements.txt", b"flask==1\n",
+                     "requirements.txt -diff\n", id="no_diff_attribute"),
+        pytest.param("package.json", b'{\n"flask": "1"\n}\n',
+                     "package.json binary\n", id="binary_attribute"),
+        pytest.param("requirements.txt", "flask==1\n".encode("utf-16"), "",
+                     id="utf_16"),
+        pytest.param("requirements.txt", "flask==1\n".encode("utf-8-sig"), "",
+                     id="utf_8_bom"),
+    ],
+)
+def test_a_manifest_git_or_an_encoding_hides_is_still_read(
+    tmp_path, monkeypatch, name, data, attributes
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / ".git" / "info" / "attributes").write_text(attributes)
+    _stage_bytes(repo, name, data)
+    assert on_commit.newly_added_dependencies([name]) == {"flask"}
+
+
+@pytest.mark.parametrize("name", ["requirements.txt", "requirements.yml"])
+def test_a_manifest_that_cannot_be_decoded_is_refused(tmp_path, monkeypatch, name):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_bytes(repo, name, "flask==1\n".encode("utf-16-le"))
+    with pytest.raises(SystemExit) as refusal:
+        on_commit.newly_added_dependencies([name])
+    assert refusal.value.code == 2
+
+
+def test_an_unreadable_base_manifest_can_be_replaced(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _commit_bytes(repo, "requirements.txt", "flask==1\n".encode("utf-16-le"))
+    _stage_bytes(repo, "requirements.txt", b"flask==1\n")
+    assert on_commit.newly_added_dependencies(["requirements.txt"]) == {"flask"}
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param(b"flask==2\n# a note\nclick==1\n", id="bump_and_reorder"),
+        pytest.param("click==1\nflask==2\n".encode("utf-16"), id="now_utf_16"),
+        pytest.param(b"click==1\n", id="removal"),
+    ],
+)
+def test_maintenance_of_a_manifest_adds_no_dependency(tmp_path, monkeypatch, data):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _commit_bytes(repo, "requirements.txt", b"click==1\nflask==1\n")
+    _stage_bytes(repo, "requirements.txt", data)
+    assert on_commit.newly_added_dependencies(["requirements.txt"]) == set()
+
+
+@pytest.mark.parametrize("action", ["rename", "delete"])
+def test_a_renamed_or_deleted_manifest_adds_no_dependency(
+    tmp_path, monkeypatch, action
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _commit_bytes(repo, "requirements.txt", b"click==1\nflask==1\n")
+    if action == "rename":
+        _git(repo, "mv", "requirements.txt", "requirements-web.txt")
+    else:
+        _git(repo, "rm", "-q", "requirements.txt")
+    staged = on_commit.get_staged_files()
+    assert on_commit.audit_dependency_justification("feat(x): y #062", staged) is None
+
+
+def test_binary_files_under_a_requirements_path_are_admitted(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_bytes(repo, "docs/requirements/logo.png",
+                 b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\nx=\x00\xff\xfe")
+    staged = on_commit.get_staged_files()
+    assert on_commit.audit_dependency_justification("feat(x): y #062", staged) is None
+    assert on_commit.audit_secret_shielding()
+
+
+# --- Two correct behaviours that had no test (T1-4) -------------------------
+
+
+def test_a_push_naming_the_remote_in_an_option_is_refused(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    result = _pre_commit(repo, _payload("git push --repo origin HEAD:main"))
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "Push to main/master is PROHIBITED" in result.stderr
+
+
+def test_a_glob_character_in_a_skill_name_reads_only_that_skill(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    for name in ("skills/o*/SKILL.md", "skills/other/SKILL.md"):
+        _stage_bytes(repo, name, SKILL_BODY.encode())
+    assert set(on_commit._index_modes("skills/o*")) == {"skills/o*/SKILL.md"}
+
+
+# --- Manifest lines are judged by one name pattern (R3-1, QG5-1) -----------
+
+PINNED = "flask==1 \\\n    --hash=sha256:aa \\\n    --hash=sha256:bb\n"
+
+
+def _new_after(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, before: str, after: str
+) -> set[str]:
+    """Commits `before` as `name`, stages `after` and returns the new names."""
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _commit_bytes(repo, name, before.encode())
+    _stage_bytes(repo, name, after.encode())
+    return on_commit.newly_added_dependencies([name])
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        pytest.param("flask==2 \\\n    --hash=sha256:cc \\\n    --hash=sha256:dd "
+                     "\\\n    --hash=sha256:ee\n", id="more_hashes"),
+        pytest.param(PINNED + "-e .\n-e ./lib[dev]\n./wheels\n", id="local_paths"),
+    ],
+)
+def test_new_hashes_and_local_paths_are_not_dependencies(tmp_path, monkeypatch, after):
+    assert _new_after(tmp_path, monkeypatch, "requirements.txt", PINNED, after) == set()
+
+
+@pytest.mark.parametrize(
+    "before,after",
+    [
+        pytest.param("-e git+https://example.invalid/o/r.git@v1\n",
+                     "-e git+https://example.invalid/o/r.git@v2\n", id="ref_bump"),
+        pytest.param("git+ssh://git@example.invalid/o/r@v1\n",
+                     "git+ssh://git@example.invalid/o/r@v2\n", id="ssh_ref_bump"),
+    ],
+)
+def test_maintenance_of_a_requirement_adds_nothing(tmp_path, monkeypatch, before, after):
+    assert _new_after(tmp_path, monkeypatch, "requirements.txt", before, after) == set()
+
+
+def test_prose_under_a_requirements_path_adds_nothing(tmp_path, monkeypatch):
+    assert _new_after(
+        tmp_path, monkeypatch, "docs/requirements.md", "# title\n",
+        "Overview\n========\nPython\n",
+    ) == set()
+
+
+@pytest.mark.parametrize("source", ["pyproject", "requirements"])
+def test_a_move_between_formats_adds_no_dependency(tmp_path, monkeypatch, source):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    declared = {
+        "pyproject": ("pyproject.toml", b'"Flask_Login>=1",\n'),
+        "requirements": ("requirements.txt", b"Flask_Login>=1\n"),
+    }
+    old_name, old_data = declared.pop(source)
+    new_name, new_data = declared.popitem()[1]
+    _commit_bytes(repo, old_name, old_data)
+    _stage_bytes(repo, old_name, b"")
+    _stage_bytes(repo, new_name, new_data)
+    assert on_commit.newly_added_dependencies([old_name, new_name]) == set()
+
+
+# --- diff.relative and a subdirectory hide nothing (KI-062-32) --------------
+
+
+def _in_subdirectory(repo: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Turns `diff.relative` on and moves into a subdirectory."""
+    _git(repo, "config", "diff.relative", "true")
+    sub = repo / "sub"
+    sub.mkdir()
+    monkeypatch.chdir(sub)
+    return sub
+
+
+def test_diff_relative_does_not_hide_a_secret_or_a_manifest(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_bytes(repo, "settings.py", f"API_KEY = '{LIVE}'\n".encode())
+    _stage_bytes(repo, "requirements.txt", b"flask==1\n")
+    _in_subdirectory(repo, monkeypatch)
+    staged = on_commit.get_staged_files()
+    assert sorted(staged) == ["requirements.txt", "settings.py"]
+    assert not on_commit.audit_secret_shielding()
+    assert on_commit.newly_added_dependencies(["requirements.txt"]) == {"flask"}
+
+
+def test_an_unreadable_blob_is_refused_from_a_subdirectory(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_bytes(repo, "settings.py", b"x = 1\n")
+    _drop_staged_blob(repo, "settings.py")
+    result = _pre_commit(_in_subdirectory(repo, monkeypatch))
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "Cannot read the staged content of settings.py" in result.stderr
+
+
+def test_a_broken_skill_is_refused_from_a_subdirectory(tmp_path, monkeypatch, capsys):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "rm", "-q", "skills/old/SKILL.md")
+    _in_subdirectory(repo, monkeypatch)
+    assert not on_commit.audit_three_file_standard()
+    assert "skills/old: Missing SKILL.md" in capsys.readouterr().out
+
+
+# --- Behaviours of QG1-6 that no test pinned (R3-3) -------------------------
+
+
+def test_an_unmerged_manifest_does_not_excuse_an_addition(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _commit_bytes(repo, "requirements.txt", b"flask==1\n")
+    _git(repo, "checkout", "-q", "-b", "other")
+    _commit_bytes(repo, "requirements.txt", b"flask==2\n")
+    _git(repo, "checkout", "-q", "-")
+    _commit_bytes(repo, "requirements.txt", b"flask==3\n")
+    subprocess.run(["git", "merge", "other"], cwd=repo, capture_output=True, check=False)
+    _stage_bytes(repo, "requirements-dev.txt", b"flask==3\n")
+    staged = on_commit.get_staged_files()
+    assert on_commit.newly_added_dependencies(staged) == {"flask"}
+
+
+def test_a_gitlink_at_a_manifest_path_is_admitted(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "update-index", "--add", "--cacheinfo",
+         f"160000,{'1' * 40},requirements")
+    assert on_commit.newly_added_dependencies(["requirements"]) == set()
+
+
+def test_an_upper_case_manifest_suffix_still_has_to_decode(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_bytes(repo, "requirements.TXT", "flask==1\n".encode("utf-16-le"))
+    with pytest.raises(SystemExit) as refusal:
+        on_commit.newly_added_dependencies(["requirements.TXT"])
+    assert refusal.value.code == 2
+
+
+def test_a_utf_32_little_endian_manifest_is_read(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_bytes(repo, "requirements.txt",
+                 codecs.BOM_UTF32_LE + "flask==1\n".encode("utf-32-le"))
+    assert on_commit.newly_added_dependencies(["requirements.txt"]) == {"flask"}
+
+
+@pytest.mark.parametrize(
+    "added",
+    [
+        pytest.param("-e common\n-e common[dev]\n", id="editable_directory"),
+        pytest.param("foo-1.0-py3-none-any.whl\nfoo-1.0.tar.gz\n", id="local_archive"),
+    ],
+)
+def test_a_local_project_or_archive_is_committed(tmp_path, monkeypatch, added):
+    assert _new_after(
+        tmp_path, monkeypatch, "requirements.txt", "flask==1\n", f"flask==1\n{added}"
+    ) == set()
+
+
+@pytest.mark.parametrize("line", ["numpy=1.26", "numpy=1.26=py39_0"])
+def test_a_conda_pin_is_a_dependency(tmp_path, monkeypatch, line):
+    assert _new_after(
+        tmp_path, monkeypatch, "requirements.txt", "flask==1\n", f"flask==1\n{line}\n"
+    ) == {"numpy"}
+
+
+# --- The dependency name rule reads every manifest format alike (QG5-1) -----
+
+
+@pytest.mark.parametrize(
+    "name,before,added",
+    [
+        pytest.param("bin/install-requirements", "x\n", "if true; then\nfi\n",
+                     id="shell_script"),
+        pytest.param("requirements/.gitignore", "x\n", "venv\n", id="gitignore"),
+    ],
+)
+def test_a_lone_word_in_a_file_on_a_requirements_path_adds_nothing(
+    tmp_path, monkeypatch, name, before, added
+):
+    assert _new_after(tmp_path, monkeypatch, name, before, before + added) == set()
+
+
+@pytest.mark.parametrize(
+    "name,before,after,names",
+    [
+        pytest.param("requirements/uv.lock", "x\n",
+                     'x\n[[package]]\nname = "flask"\n', {"name"}, id="uv_lock"),
+        pytest.param("requirements/Pipfile.lock", "{\n}\n", '{\n"flask": {}\n}\n',
+                     {"flask"}, id="pipfile_lock"),
+    ],
+)
+def test_a_package_added_to_a_lock_file_is_refused(
+    tmp_path, monkeypatch, name, before, after, names
+):
+    assert _new_after(tmp_path, monkeypatch, name, before, after) == names
+
+
+@pytest.mark.parametrize(
+    "line,name",
+    [
+        pytest.param("conda-forge::numpy=1.26", "conda-forge", id="channel"),
+        pytest.param("_libgcc_mutex=0.1=main", "_libgcc_mutex", id="underscore"),
+        pytest.param("blas=*=openblas", "blas", id="star"),
+        pytest.param("requests >= 2", "requests", id="spaced_operator"),
+        pytest.param("--hash=sha256:aa", "--hash", id="first_hash"),
+        pytest.param("--index-url=https://h.invalid/s", "--index-url", id="option"),
+        pytest.param("Note: read this", "Note", id="prose"),
+        pytest.param("Flask==1", "Flask", id="change_of_case"),
+    ],
+)
+def test_a_line_with_a_name_and_operator_is_refused(tmp_path, monkeypatch, line, name):
+    assert _new_after(
+        tmp_path, monkeypatch, "requirements.txt", "flask==1\n", f"flask==1\n{line}\n"
+    ) == {name}
+
+
+# A change of one of these results changes the docstring of
+# `newly_added_dependencies`; appendix 063 of Sprint 062 owns requirement syntax.
+@pytest.mark.parametrize(
+    "line",
+    [
+        "requests",
+        "requests @ https://h.invalid/r.tar.gz",
+        "requests!=2",
+        "requests[socks]>=2",
+        'requests; python_version<"3"',
+        "requests (>=2)",
+        "git+https://h.invalid/o/r.git@v1",
+    ],
+)
+def test_a_requirement_the_name_rule_does_not_see_passes(tmp_path, monkeypatch, line):
+    assert _new_after(
+        tmp_path, monkeypatch, "requirements.txt", "flask==1\n", f"flask==1\n{line}\n"
+    ) == set()
+
+
+def test_a_new_value_under_a_removed_key_passes(tmp_path, monkeypatch):
+    assert _new_after(
+        tmp_path, monkeypatch, "pyproject.toml",
+        'name = "flask"\n', 'name = "requests"\n',
+    ) == set()
+
+
+def test_an_indented_line_is_named(tmp_path, monkeypatch):
+    assert _new_after(
+        tmp_path, monkeypatch, "package.json", "{\n}\n", '{\n    "flask": "1"\n}\n'
+    ) == {"flask"}
+
+
+@pytest.mark.parametrize(
+    "added",
+    [
+        pytest.param("flask==1\n", id="same_line_again"),
+        pytest.param('flask>=0; os_name=="x"\n', id="same_name_again"),
+    ],
+)
+def test_a_further_line_of_a_declared_name_is_an_addition(tmp_path, monkeypatch, added):
+    assert _new_after(
+        tmp_path, monkeypatch, "requirements.txt", "flask==1\n", "flask==1\n" + added
+    ) == {"flask"}
+
+
+def test_every_manifest_of_a_change_is_read(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_bytes(repo, "docs/requirements/logo.png", b"\x89PNG\x00\xff")
+    _stage_bytes(repo, "requirements-a.txt", b"flask==1\n")
+    _stage_bytes(repo, "requirements-b.txt", b"click==1\n")
+    staged = on_commit.get_staged_files()
+    assert on_commit.newly_added_dependencies(staged) == {"click", "flask"}
+
+
+@pytest.mark.parametrize("shape", ["link", "hardlink", "fifo"])
+def test_a_refused_anchor_skips_the_chain_check_without_showing_it(tmp_path, shape):
+    """QG9-3 (V5): the anchor of a fix( commit is never followed."""
+    (tmp_path / "docs").mkdir()
+    anchor = tmp_path / "docs" / "active_state.json"
+    hidden = tmp_path / "hidden.json"
+    hidden.write_text('{"last_close_commit": "planted-commit-value"}')
+    if shape == "link":
+        anchor.symlink_to(hidden)
+    elif shape == "hardlink":
+        anchor.hardlink_to(hidden)
+    else:
+        os.mkfifo(anchor)
+    code = (f"import sys; sys.path.insert(0, {str(Path(on_commit.__file__).parent.parent)!r}); "
+            "from hooks import on_commit; "
+            "on_commit.warn_remediation_chain('fix(x): y #058')")
+
+    result = subprocess.run([sys.executable, "-B", "-c", code], cwd=tmp_path,
+                            capture_output=True, text=True, check=False, timeout=10)
+
+    assert result.returncode == 0, result.stderr
+    assert "remediation chain check skipped" in result.stderr
+    assert "planted-commit-value" not in result.stdout + result.stderr
+
+
+# --- KI-062-42: a gate that runs too long refuses ---------------------------
+#
+# Claude Code lets a command run when its hook exceeds the hook timeout, so the
+# hook ends itself first. The driver shortens that limit for the test.
+
+SHORT_LIMIT_DRIVER = (
+    "import sys; sys.path.insert(0, sys.argv[1]); from hooks import on_commit; "
+    "on_commit.TIME_LIMIT_SECONDS = 0.5; on_commit.main()"
+)
+
+
+def _run_with_short_limit(
+    cwd: Path, payload: str, env: dict[str, str]
+) -> subprocess.CompletedProcess[str]:
+    """Runs the hook as a real process whose time limit is half a second."""
+    return subprocess.run(
+        [sys.executable, "-B", "-c", SHORT_LIMIT_DRIVER, str(HOOKS_DIR.parent)],
+        cwd=cwd, input=payload, env={**os.environ, **env},
+        capture_output=True, text=True, check=False, timeout=30,
+    )
+
+
+def test_a_match_past_the_time_limit_exits_2(tmp_path):
+    result = _run_with_short_limit(tmp_path, _payload("<<x\n" * 12_000), {})
+    assert result.returncode == 2, result.stdout + result.stderr
+    refusal = [line for line in result.stderr.splitlines() if "time limit" in line]
+    assert len(refusal) == 1, result.stderr
+
+
+def test_a_child_process_past_the_time_limit_is_killed(tmp_path):
+    fake = tmp_path / "git"
+    pid_file = tmp_path / "git.pid"
+    fake.write_text(f'#!/bin/sh\necho $$ > "{pid_file}"\nexec /bin/sleep 20\n')
+    fake.chmod(0o755)
+    path = f"{tmp_path}{os.pathsep}{os.environ['PATH']}"
+
+    result = _run_with_short_limit(tmp_path, "", {"PATH": path})
+
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "time limit" in result.stderr
+    with pytest.raises(ProcessLookupError):
+        os.kill(int(pid_file.read_text()), 0)
+
+
+def test_importing_the_hook_starts_no_timer(tmp_path):
+    code = (
+        "import signal, sys; sys.path.insert(0, sys.argv[1]); from hooks import on_commit; "
+        "assert signal.getsignal(signal.SIGALRM) == signal.SIG_DFL; "
+        "assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0)"
+    )
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", code, str(HOOKS_DIR.parent)],
+        cwd=tmp_path, capture_output=True, text=True, check=False, timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_main_stops_its_timer_and_restores_the_handler(monkeypatch):
+    monkeypatch.setattr(on_commit, "_run_gates", lambda: None)
+    previous = signal.getsignal(signal.SIGALRM)
+
+    on_commit.main()
+
+    assert signal.getsignal(signal.SIGALRM) == previous
+    assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0)
+
+
+def test_a_platform_without_sigalrm_runs_the_gates(monkeypatch):
+    ran = []
+    monkeypatch.setattr(on_commit, "_run_gates", lambda: ran.append(True))
+    monkeypatch.delattr(signal, "SIGALRM")
+
+    on_commit.main()
+
+    assert ran == [True]

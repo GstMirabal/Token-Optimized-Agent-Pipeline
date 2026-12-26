@@ -32,6 +32,20 @@ the same Round, and every finding id of the form ``R12-3`` or ``T3-1`` that its
 Notes cell cites needs a row with that ID, unless the id is followed by
 ``(S3)``. Earlier sprint logs predate the check and are not examined by it.
 
+Round sequence (``round_findings``). When the sprint id is >= 62
+(`ROUNDS_FROM`), the Round cells of the visible gate rows that carry a verdict
+are exactly 1..n for each gate, each value once, in any order: a missing round,
+a round 0 and a repeated round are findings. The gate is the prefix of the Gate
+cell, "QA" or "Tester" (case-sensitive); a verdict row whose Gate cell starts
+with neither is a finding, and a table with no Gate column is not read by this
+part. A table line inside an HTML comment, closed or unterminated, is a finding
+when its first cell starts with "QA" or "Tester", its second is an integer and
+its third is a known verdict. Exempt are the lines whose cells equal those of a
+row inside a comment of
+`docs/standards/templates/SPRINT_LOG_TEMPLATE.md`; an unreadable template
+exempts none. A non-integer Round is left to the remediation-notes check.
+Earlier sprint logs are not examined by it.
+
 invoked_by: workflows/close_workflow.md Phase 2.6, workflows/pipeline_workflow.md
 Phase 7, Makefile `verify`.
 
@@ -54,16 +68,20 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _current_sprint import CurrentSprintError, current_sprint_dir, project_root
 from _md_table import split_cells
+from _root import agents_root
 from check_task_scope import sprint_id_from_dir
 
 SKIP_BEFORE = 31
 NOTES_FROM = 58
 FINDINGS_FROM = 60
+ROUNDS_FROM = 62
+GATE_PREFIXES = ("QA", "Tester")
 SEVERE = frozenset({"S0", "S1", "S2"})
 _FINDING_ID = re.compile(r"\b[A-Z]\d+-\d+\b(?!\s*\(S3\))")
 VERDICTS = frozenset({"APPROVED", "REJECTED", "RECORD"})
@@ -71,6 +89,7 @@ REJECTED_CLASSES = frozenset({"charter", "instructing"})
 RECORD_CLASS = "testifying"
 _HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 _ESCAPE = re.compile(r"\bescape\b")
+_TEMPLATE = Path("docs", "standards", "templates", "SPRINT_LOG_TEMPLATE.md")
 
 
 def _strip_html_comments(text: str) -> str:
@@ -195,6 +214,8 @@ def collect_findings(text: str, sprint_id: int | None) -> list[str]:
         findings.extend(remediation_findings(text))
     if sprint_id is not None and sprint_id >= FINDINGS_FROM:
         findings.extend(finding_row_findings(text))
+    if sprint_id is not None and sprint_id >= ROUNDS_FROM:
+        findings.extend(round_findings(text))
     return findings
 
 
@@ -379,6 +400,148 @@ def finding_row_findings(text: str) -> list[str]:
         for row in rows
         for item in _missing_row_finding(header, row, rounds, ids)
     ]
+
+
+def _gate_of(cell: str) -> str | None:
+    """Map a Gate cell to its prefix, "QA" or "Tester"; None for any other."""
+    return next((p for p in GATE_PREFIXES if cell.startswith(p)), None)
+
+
+def _commented_rows(text: str) -> list[tuple[str, ...]]:
+    """Normalised cells of every commented line that reads as a gate row.
+
+    Args:
+        text: The full SPRINT_LOG.md content.
+
+    Returns:
+        list[tuple[str, ...]]: One tuple per table line inside a closed or
+        unterminated comment whose cells are a QA/Tester gate, an integer
+        round and a known verdict.
+    """
+    regions = _HTML_COMMENT.findall(text)
+    _, opener, tail = _HTML_COMMENT.sub("", text).partition("<!--")
+    regions.append(opener + tail)
+    lines = (
+        line.strip().removeprefix("<!--").removesuffix("-->").strip()
+        for region in regions
+        for line in region.splitlines()
+    )
+    rows = (
+        tuple(_plain(cell) for cell in split_cells(line))
+        for line in lines
+        if line.startswith("|")
+    )
+    return [cells for cells in rows if _is_gate_row(cells)]
+
+
+def _is_gate_row(cells: tuple[str, ...]) -> bool:
+    """True when the first three cells are a gate, an integer round and a verdict."""
+    if len(cells) < 3 or _gate_of(cells[0]) is None:
+        return False
+    return cells[1].isdecimal() and cells[2].upper() in VERDICTS
+
+
+def _template_examples() -> set[tuple[str, ...]]:
+    """Gate rows commented in the sprint log template; none if it is unreadable."""
+    path = agents_root() / _TEMPLATE
+    try:
+        if not path.is_file():
+            raise OSError("not a regular file")
+        return set(_commented_rows(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError) as exc:
+        print(f"check_gate_log: cannot read {path}, no row is exempt: {exc}", file=sys.stderr)
+        return set()
+
+
+def _hidden_row_findings(text: str, gate: str | None) -> list[str]:
+    """Findings for commented gate rows that are not template examples."""
+    rows = _commented_rows(text)
+    if not rows:
+        return []
+    examples = _template_examples()
+    return [
+        f"gate {_gate_of(cells[0])!r} round {cells[1]}: gate row inside an HTML comment"
+        for cells in rows
+        if cells not in examples and gate in (None, _gate_of(cells[0]))
+    ]
+
+
+def _verdict_rows(text: str) -> list[tuple[str, str]]:
+    """(Gate cell, Round cell) of every visible verdict row under a Gate column."""
+    return [
+        (_plain(_col(header, row, "Gate")), _plain(_col(header, row, "Round")))
+        for header, rows in gate_tables(text)
+        if "Gate" in header
+        for row in rows
+        if _plain(_col(header, row, "Verdict"))
+    ]
+
+
+def _visible_rounds(text: str) -> tuple[dict[str, Counter[int]], list[str]]:
+    """Count the rounds of the visible verdict rows of each gate.
+
+    Args:
+        text: The full SPRINT_LOG.md content.
+
+    Returns:
+        tuple: (round counts per gate prefix, findings for Gate cells with
+        neither prefix).
+    """
+    rounds: dict[str, Counter[int]] = {prefix: Counter() for prefix in GATE_PREFIXES}
+    unknown: list[str] = []
+    for cell, number in _verdict_rows(text):
+        prefix = _gate_of(cell)
+        if prefix is None:
+            unknown.append(f"gate cell {cell!r} starts with neither 'QA' nor 'Tester'")
+            continue
+        if number.isdecimal():
+            rounds[prefix][int(number)] += 1
+    return rounds, unknown
+
+
+def _sequence_findings(gate: str, counts: Counter[int]) -> list[str]:
+    """Findings for one gate whose rounds are not exactly 1..n, each once."""
+    findings = [f"gate {gate!r}: round 0, rounds start at 1"] if 0 in counts else []
+    previous = 0
+    for number in sorted(counts.keys() - {0}):
+        if number - previous > 1:
+            first, last = previous + 1, number - 1
+            span = str(first) if first == last else f"{first}-{last}"
+            findings.append(f"gate {gate!r}: missing round {span}")
+        previous = number
+    findings.extend(
+        f"gate {gate!r}: round {number} appears {count} times"
+        for number, count in sorted(counts.items())
+        if count > 1
+    )
+    return findings
+
+
+def round_findings(text: str, gate: str | None = None) -> list[str]:
+    """Findings for missing, repeated or commented-out Quality Gate rounds.
+
+    No sprint id is consulted here: a caller applies ``ROUNDS_FROM`` itself.
+
+    Args:
+        text: The full SPRINT_LOG.md content.
+        gate: "QA" or "Tester" to report that gate only; None reports both.
+            A Gate cell with neither prefix is reported in every case.
+
+    Returns:
+        list[str]: Non-empty finding messages; empty means the rule holds.
+
+    Raises:
+        ValueError: If ``gate`` is another value, which would filter out every
+            finding and pass.
+    """
+    if gate is not None and gate not in GATE_PREFIXES:
+        raise ValueError(f"gate must be 'QA', 'Tester' or None, got {gate!r}")
+    rounds, findings = _visible_rounds(text)
+    for prefix, counts in rounds.items():
+        if gate in (None, prefix):
+            findings.extend(_sequence_findings(prefix, counts))
+    findings.extend(_hidden_row_findings(text, gate))
+    return findings
 
 
 def count_escape_rows(text: str) -> int:

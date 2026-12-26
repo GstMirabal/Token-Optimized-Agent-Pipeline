@@ -13,6 +13,15 @@ whose `enforcement` is `active`; a disabled ruleset is ignored by them):
   - a tag ruleset with at least one rule;
   - `bypass_actors` present and empty in every ruleset (`null` or absent means
     the list was not readable and fails closed).
+
+`--creation-bypass-actor` (repeatable; `DeployKey` or `Integration:<actor_id>`)
+names the actors admitted on a creation ruleset: a tag ruleset whose every rule
+is `creation`. With it:
+  - each creation ruleset must list exactly the named actors, each with
+    `bypass_mode` `always`; `DeployKey` matches any deploy key of the repository;
+  - every other ruleset still needs an empty `bypass_actors`;
+  - at least one active creation ruleset must exist;
+  - the tag ruleset check above must be met by a ruleset that is not one.
 `delete_branch_on_merge` is not checked: no tool exposes it (human web step).
 
 `--rulesets-error` takes the literal error saved from the same tool. A `403`
@@ -24,18 +33,20 @@ Any other error exits `2` with its cause.
 invoked_by: workflows/repository_hardening_workflow.md
 
 Usage:
-    python3 scripts/check_github_posture.py --rulesets-json <file>
+    python3 scripts/check_github_posture.py --rulesets-json <file> [--creation-bypass-actor <actor>]...
     python3 scripts/check_github_posture.py --rulesets-error <file> [--accepted-risk-adr <path>]
 
 Exit codes:
     0 - posture complete, or the plan limit is covered by an accepted-risk ADR
-    2 - any missing rule, non-empty `bypass_actors`, bad input or fault
+    2 - any missing rule, `bypass_actors` other than admitted above, missing
+        creation ruleset for a named actor, bad usage or input, or fault
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -105,6 +116,102 @@ def _targets_main(ruleset: dict) -> bool:
     return isinstance(include, list) and any(ref in MAIN_REFS for ref in include)
 
 
+def _actor_spec(value: str) -> str:
+    """Validate one `--creation-bypass-actor` value.
+
+    Args:
+        value: Option value as typed.
+
+    Returns:
+        The same value.
+
+    Raises:
+        argparse.ArgumentTypeError: If it is neither `DeployKey` nor
+            `Integration:<positive integer without leading zero>`.
+    """
+    if not re.fullmatch(r"DeployKey|Integration:[1-9][0-9]*", value):
+        raise argparse.ArgumentTypeError(f"expected DeployKey or Integration:<actor_id>, got {value!r}")
+    return value
+
+
+def _actor_key(actor: object) -> str | None:
+    """Express one `bypass_actors` entry in the form the option uses.
+
+    Args:
+        actor: One entry of `bypass_actors`.
+
+    Returns:
+        The option form, or None for an entry that no option value can admit.
+    """
+    if not isinstance(actor, dict) or actor.get("bypass_mode") != "always":
+        return None
+    # `DeployKey` admits any deploy key of the repository, whatever `actor_id` holds.
+    if actor.get("actor_type") == "DeployKey":
+        return "DeployKey"
+    actor_id = actor.get("actor_id")
+    if actor.get("actor_type") == "Integration" and type(actor_id) is int:
+        return f"Integration:{actor_id}"
+    return None
+
+
+def _is_creation(ruleset: dict) -> bool:
+    """Tell whether a ruleset is a tag ruleset that only restricts creation.
+
+    Args:
+        ruleset: One ruleset object.
+
+    Returns:
+        True when `target` is `tag` and every item of a non-empty `rules` list
+        is an object of type `creation`.
+    """
+    rules = ruleset.get("rules")
+    if ruleset.get("target") != "tag" or not isinstance(rules, list) or not rules:
+        return False
+    return all(isinstance(rule, dict) and rule.get("type") == "creation" for rule in rules)
+
+
+def _bypass_problem(ruleset: dict, named: set[str]) -> str | None:
+    """Check the `bypass_actors` of one ruleset.
+
+    Args:
+        ruleset: One ruleset object.
+        named: Actors admitted on a creation ruleset; empty when none was given.
+
+    Returns:
+        A problem string, or None when the list is the admitted one.
+    """
+    actors = ruleset.get("bypass_actors")
+    found = f"ruleset {ruleset.get('name', '?')} has bypass_actors {actors!r}"
+    if not named or not _is_creation(ruleset):
+        return None if actors == [] else f"{found}, expected []"
+    # The length test rejects duplicate entries, which the set would merge.
+    if isinstance(actors, list) and len(actors) == len(named) and {_actor_key(a) for a in actors} == named:
+        return None
+    return f"{found}, expected exactly {', '.join(sorted(named))}, each with bypass_mode always"
+
+
+def _tag_problems(rulesets: list[dict], named: set[str]) -> list[str]:
+    """List the missing tag rulesets.
+
+    Args:
+        rulesets: Active ruleset objects.
+        named: Actors admitted on a creation ruleset; empty when none was given.
+
+    Returns:
+        Problem strings; empty when the required tag rulesets are active.
+    """
+    tags = [r for r in rulesets if r.get("target") == "tag" and _rule_types(r)]
+    if not named:
+        return [] if tags else ["no active tag ruleset with a rule"]
+    problems = []
+    if not any(_is_creation(r) for r in tags):
+        actors = ", ".join(sorted(named))
+        problems.append(f"no active tag creation ruleset for the named bypass actors {actors}")
+    if all(_is_creation(r) for r in tags):
+        problems.append("no active tag ruleset with a rule besides creation")
+    return problems
+
+
 def _main_problems(rulesets: list[dict]) -> list[str]:
     """List the missing `main` rules.
 
@@ -124,32 +231,27 @@ def _main_problems(rulesets: list[dict]) -> list[str]:
     return [f"main ruleset lacks rule {rule}" for rule in missing]
 
 
-def _problems(rulesets: list[dict]) -> list[str]:
+def _problems(rulesets: list[dict], named: set[str]) -> list[str]:
     """Evaluate every posture check over the saved rulesets.
 
     Args:
         rulesets: Ruleset objects as read.
+        named: Actors admitted on a creation ruleset; empty when none was given.
 
     Returns:
         Problem strings; empty when the posture is complete.
     """
-    problems = [
-        f"ruleset {r.get('name', '?')} has bypass_actors {r.get('bypass_actors')!r}, expected []"
-        for r in rulesets
-        if r.get("bypass_actors") != []
-    ]
+    problems = [problem for r in rulesets if (problem := _bypass_problem(r, named))]
     active = [r for r in rulesets if r.get("enforcement") == "active"]
-    problems += _main_problems(active)
-    if not any(r.get("target") == "tag" and _rule_types(r) for r in active):
-        problems.append("no active tag ruleset with a rule")
-    return problems
+    return problems + _main_problems(active) + _tag_problems(active, named)
 
 
-def _check_json(path: str) -> int:
+def _check_json(path: str, named: set[str]) -> int:
     """Validate a saved `repository_ruleset_read` response.
 
     Args:
         path: Saved JSON file.
+        named: Actors admitted on a creation ruleset; empty when none was given.
 
     Returns:
         Exit code 0 or 2.
@@ -159,7 +261,7 @@ def _check_json(path: str) -> int:
     except (ValueError, OSError) as exc:
         print(f"check_github_posture: unreadable --rulesets-json: {exc}", file=sys.stderr)
         return 2
-    problems = _problems(rulesets)
+    problems = _problems(rulesets, named)
     for problem in problems:
         print(f"check_github_posture: {problem}", file=sys.stderr)
     return 2 if problems else 0
@@ -222,13 +324,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--rulesets-json")
     parser.add_argument("--rulesets-error")
     parser.add_argument("--accepted-risk-adr")
+    parser.add_argument(
+        "--creation-bypass-actor",
+        action="append",
+        type=_actor_spec,
+        help="DeployKey or Integration:<actor_id>; repeatable; an actor the tag creation ruleset must list",
+    )
     try:
         args = parser.parse_args(argv)
         if (args.rulesets_json is None) == (args.rulesets_error is None):
             print("check_github_posture: pass exactly one of --rulesets-json or --rulesets-error", file=sys.stderr)
             return 2
+        named = set(args.creation_bypass_actor or [])
         if args.rulesets_json is not None:
-            return _check_json(args.rulesets_json)
+            return _check_json(args.rulesets_json, named)
+        if named:
+            print("check_github_posture: --creation-bypass-actor needs --rulesets-json", file=sys.stderr)
+            return 2
         return _check_error(args.rulesets_error, args.accepted_risk_adr)
     except SystemExit as exc:
         return 2 if exc.code else 0

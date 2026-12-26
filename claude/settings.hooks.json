@@ -96,8 +96,7 @@
         "github.com",
         "pypi.org",
         "files.pythonhosted.org",
-        "api.osv.dev",
-        "skills.sh"
+        "api.osv.dev"
       ]
     },
     "filesystem": {
@@ -146,7 +145,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if [ -f .agents/hooks/on_init.py ]; then python3 .agents/hooks/on_init.py; else echo '\u26a0\ufe0f [.agents] hooks unavailable \u2014 initialize the submodule: git submodule update --init .agents && python3 .agents/scripts/install.py'; fi"
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && if [ -f .agents/hooks/on_init.py ]; then python3 .agents/hooks/on_init.py; else echo '\u26a0\ufe0f [.agents] hooks unavailable \u2014 initialize the submodule: git submodule update --init .agents && python3 .agents/scripts/install.py'; fi"
           }
         ]
       }
@@ -157,7 +156,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if [ -f .agents/hooks/on_commit.py ]; then python3 .agents/hooks/on_commit.py; fi"
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && if [ -f .agents/hooks/on_commit.py ]; then python3 .agents/hooks/on_commit.py; fi"
           }
         ]
       },
@@ -166,7 +165,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if [ -f .agents/scripts/graph_first_guard.py ]; then python3 -I .agents/scripts/graph_first_guard.py; fi"
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && if [ -f .agents/scripts/graph_first_guard.py ]; then python3 -I .agents/scripts/graph_first_guard.py; fi"
           }
         ]
       }
@@ -176,7 +175,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if [ -f .agents/hooks/state_mirror.py ]; then python3 .agents/hooks/state_mirror.py; fi"
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && if [ -f .agents/hooks/state_mirror.py ]; then python3 .agents/hooks/state_mirror.py; fi"
           }
         ]
       }
@@ -186,7 +185,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if [ -f .agents/scripts/persist_session_context.py ]; then python3 .agents/scripts/persist_session_context.py; fi"
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && if [ -f .agents/scripts/persist_session_context.py ]; then python3 .agents/scripts/persist_session_context.py; fi"
           }
         ]
       }
@@ -196,7 +195,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if [ -f docs/active_state.json ]; then echo '[.agents] PostCompact: re-read docs/active_state.json and the current sprint task_scope.md (anti_amnesia)'; fi"
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && if [ -f docs/active_state.json ]; then echo '[.agents] PostCompact: re-read docs/active_state.json and the current sprint task_scope.md (anti_amnesia)'; fi"
           }
         ]
       }
@@ -206,7 +205,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if [ -f .agents/scripts/session_end_hook.py ]; then python3 .agents/scripts/session_end_hook.py; fi"
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && if [ -f .agents/scripts/session_end_hook.py ]; then python3 .agents/scripts/session_end_hook.py; fi"
           }
         ]
       }

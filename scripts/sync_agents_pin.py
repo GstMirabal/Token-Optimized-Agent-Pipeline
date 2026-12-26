@@ -11,6 +11,10 @@ checked out only after ``git verify-tag`` accepts its SSH signature against the
 the file of the tag being installed is never the trust anchor. Nucleus mode is
 a no-op: this checkout *is* the framework.
 
+A tag that origin moved (rewritten history, or an altered tag) makes git refuse
+to overwrite the local copy and fail the fetch. The script names the tags, keeps
+the pin and prints the forced fetch for the human; it never runs that fetch.
+
 invoked_by: workflows/start_workflow.md#lightweight_sync
 
 Usage:
@@ -18,7 +22,8 @@ Usage:
     python3 scripts/sync_agents_pin.py   # nucleus (no-op)
 
 Exit codes:
-    0 — nucleus; already current; bumped; or ping failed (degraded)
+    0 — nucleus; already current; bumped; ping failed (degraded); or the fetch
+        was refused because origin moved a tag (the pin is kept)
     2 — dirty tree blocked a required bump, or the newer tag has no valid
         signature (unsigned, signed by a key outside ``allowed_signers``,
         ``config/allowed_signers`` missing, or ``ssh-keygen`` missing); the
@@ -41,6 +46,12 @@ from _root import agents_root
 FETCH_TIMEOUT_S = 20
 GIT_TIMEOUT_S = 15
 ALLOWED_SIGNERS = Path("config") / "allowed_signers"
+CLOBBERED_TAG = re.compile(
+    r"^[ \t]*![ \t]+\[rejected\][ \t]+(\S+)[ \t]+->[ \t]+\S+"
+    r"[ \t]+\(would clobber existing tag\)[ \t]*$",
+    re.MULTILINE,
+)
+MAX_TAGS_LISTED = 5
 
 
 def git(
@@ -60,6 +71,7 @@ def git(
     """
     env = os.environ.copy()
     env["GIT_TERMINAL_PROMPT"] = "0"
+    env["LC_ALL"] = "C"  # git output is parsed; translations would hide it
     return subprocess.run(
         ["git", *args],
         cwd=cwd,
@@ -134,15 +146,51 @@ def remote_name(root: Path) -> str | None:
     return names[0] if names else None
 
 
+def report_clobbered_tags(remote: str, tags: list[str]) -> None:
+    """Say which tags ``remote`` moved and what the human does next.
+
+    Args:
+        remote: Remote name that was fetched.
+        tags: Tags whose local copy differs; must not be empty.
+    """
+    listed = ", ".join(tags[:MAX_TAGS_LISTED])
+    if len(tags) > MAX_TAGS_LISTED:
+        listed += f" and {len(tags) - MAX_TAGS_LISTED} more"
+    lines = (
+        f"`{remote}` changed published tags; the local copies differ: {listed}",
+        "Keeping current pin.",
+        (
+            "Either the nucleus rewrote its history or someone altered a published "
+            "tag. Before going on, a person must confirm which with the nucleus "
+            "maintainer or its Releases page."
+        ),
+        (
+            "Then, in your own terminal, from the host root (an agent does not run "
+            "the forced fetch):"
+        ),
+        f"    git -C .agents fetch --tags --force {remote}",
+        "    python3 .agents/scripts/sync_agents_pin.py",
+        (
+            "The second command checks the signature of the newest tag before it "
+            "moves the pin."
+        ),
+    )
+    for line in lines:
+        print(f"[sync_agents_pin] {line}")
+
+
 def ping_fetch_tags(root: Path, remote: str) -> bool:
     """Fetch tags from ``remote``. False on timeout or non-zero git.
+
+    A refusal to overwrite moved tags gets its own report
+    (``report_clobbered_tags``) instead of the ``ping failed`` line.
 
     Args:
         root: Framework checkout.
         remote: Remote name.
 
     Returns:
-        bool: True when origin answered.
+        bool: True when the fetch succeeded.
     """
     try:
         result = git(
@@ -157,7 +205,12 @@ def ping_fetch_tags(root: Path, remote: str) -> bool:
         )
         return False
     if result.returncode != 0:
-        err = (result.stderr or result.stdout).strip().replace("\n", " ")[:200]
+        output = result.stderr or result.stdout
+        moved = list(dict.fromkeys(CLOBBERED_TAG.findall(output)))
+        if moved:
+            report_clobbered_tags(remote, moved)
+            return False
+        err = output.strip().replace("\n", " ")[:200]
         print(f"[sync_agents_pin] ping failed ({err}) — keeping current pin")
         return False
     return True

@@ -36,8 +36,9 @@ Limits, as recorded in section 6.7 of the study:
 
 Advisory: exit 0 whenever something was measured, whatever the differences with
 `Est. cost`. Exit 2, with one `unit_cost: error:` line on stderr, when it cannot
-measure: no `task_scope.md`, no work units, no committed unit, a git failure, an
-unresolved SHA, no transcript directory, or no unit attributable.
+measure: no `task_scope.md`, no work units, no committed unit, no commit SHA in any
+committed unit, a git failure, an unresolved SHA, no transcript directory, or no
+unit attributable.
 
 invoked_by: workflows/close_workflow.md.
 
@@ -315,9 +316,12 @@ def measure(
     """The report for `units`: per-unit rows, unattributed ids and totals.
 
     Raises:
-        UnitCostError: unresolved SHA, git failure, no transcripts, nothing attributable.
+        UnitCostError: no commit SHA in any unit, unresolved SHA, git failure, no
+            transcripts, nothing attributable.
     """
     resolved = resolve(project, units)
+    if not resolved:
+        raise UnitCostError("no commit SHA in the Status cell of any committed unit")
     tip = max((ct, full) for full, ct in resolved.values())[1]
     commits = sprint_commits(project, tip, base)
     in_chain = {full for full, _ in commits}

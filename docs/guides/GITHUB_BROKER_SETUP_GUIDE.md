@@ -5,7 +5,9 @@
 ---
 
 ## 1. Goal
-The human creates the GitHub App, places two keys, writes `config.json`, installs the broker with `scripts/install_broker.py` and registers it at user scope, so that unit A-10 can measure it. Why the broker has this shape: `docs/decisions/ADR-0025-github-app-broker.md`; module facts: `docs/architecture/GITHUB_BROKER_BLUEPRINT.md`.
+The human creates the GitHub App, places the App private key (and, until `v4.45.0` verifies, the signing key of section 3.3), writes `config.json`, installs the broker with `scripts/install_broker.py` and registers it at local scope for the nucleus checkout. Why the broker has this shape: `docs/decisions/ADR-0025-github-app-broker.md` and `docs/decisions/ADR-0040-release-in-actions.md`; module facts: `docs/architecture/GITHUB_BROKER_BLUEPRINT.md`.
+
+The broker has five operations: `push_branch`, `open_pr`, `pr_status`, `merge_pr` and `dependabot_alert`. Signing and publishing a version belong to `.github/workflows/release.yml` (ADR-0040). An installed copy older than the reinstallation of section 3.8 still has `push_tag` and `create_release`. An existing installation goes to section 3.8.
 
 Every step below is run by the human in a terminal outside the sandbox. The agent runs none of them (ADR-0025 section 3, last row). Record exit codes and fingerprints only; never paste key material, a token or a `config.json` value into a chat, a commit or a log (`RA-09`).
 
@@ -43,6 +45,8 @@ A path that does not exist on the machine is never passed in `SSL_CERT_FILE`. Me
 | 4 | Install the App on the nucleus repository only (installation target "Only select repositories", one repository) | Nucleus repository | The installation page lists one repository, the nucleus |
 | 5 | Copy the **App ID** from the App's settings page and the **installation ID** from the installation page URL | `app_id`, `installation_id` for step 3.4 | Both are numbers held by the human, not pasted into chat |
 
+The **Workflows** permission stays for `push_branch`; `merge_pr` refuses a pull request that changes `.github/workflows/` (ADR-0040 sections 2.5 and 2.8).
+
 For an App that already exists (created before ADR-0031), the human adds the new permission instead of creating the App:
 
 | # | Operation | Target | Done-criterion |
@@ -69,9 +73,11 @@ For an App that already exists (created before ADR-0035), the human adds the Wor
 
 ### 3.3 Generate the tag-signing key (ADR-0025 D6-detail; the human generates it, never the agent, RV-15)
 
+This section holds only until `v4.45.0` verifies. After that, no step of this guide generates or keeps this key, so skip the section: the key lives only as the secret `RELEASE_SIGNING_KEY` of the environment `release` (`workflows/repository_hardening_workflow.md`, Phase 10 step (4)), and the human deletes the local copy in section 3.8.
+
 | # | Operation | Target | Done-criterion |
 | :--- | :--- | :--- | :--- |
-| 1 | Run `ssh-keygen -t ed25519 -N "" -C agents-broker -f ~/.config/agents-broker/keys/tag_signing`. The passphrase is empty because the broker passes none to `git tag -s` (`scripts/github_broker.py`, `Broker.push_tag`) | `keys/tag_signing` and `keys/tag_signing.pub` | `test -f ~/.config/agents-broker/keys/tag_signing && test -f ~/.config/agents-broker/keys/tag_signing.pub; echo $?` prints `0` |
+| 1 | Run `ssh-keygen -t ed25519 -N "" -C agents-broker -f ~/.config/agents-broker/keys/tag_signing`. The passphrase is empty because neither the installed broker nor the job of `release.yml` can type one | `keys/tag_signing` and `keys/tag_signing.pub` | `test -f ~/.config/agents-broker/keys/tag_signing && test -f ~/.config/agents-broker/keys/tag_signing.pub; echo $?` prints `0` |
 | 2 | Run `chmod 600 ~/.config/agents-broker/keys/tag_signing` | Private key mode | `stat -f '%Lp' ~/.config/agents-broker/keys/tag_signing` prints `600` (Linux: `stat -c '%a' ~/.config/agents-broker/keys/tag_signing`) |
 | 3 | Print the public key fingerprint: `ssh-keygen -lf ~/.config/agents-broker/keys/tag_signing.pub` | Fingerprint A | One line `256 SHA256:... agents-broker (ED25519)`; the human notes the `SHA256:` value |
 | 4 | Print the fingerprint of the key in the signer list: `cut -d' ' -f3- config/allowed_signers \| ssh-keygen -lf -` | Fingerprint B (line `agents-broker namespaces="git" <public key>`, landed by unit A-06) | One line; the `SHA256:` value equals fingerprint A |
@@ -122,11 +128,13 @@ Why `root_commits` exists: `push_branch` refuses a push whose history shares no 
 | 3 | Negative control: run `python3 scripts/install_broker.py --tag v0.0.0; echo $?` (a tag that does not exist and carries no valid signature) | Installer refusal | Prints `2` |
 | 4 | Run `cd ~`, then `rm -r -f ~/agents-broker-install`. Restart Claude Code, because a running session keeps the broker process it started | The clone of step 1 | `test -e ~/agents-broker-install; echo $?` prints `1` |
 
-### 3.6 Register the broker at user scope (ADR-0025 D2)
+### 3.6 Register the broker at local scope in the nucleus (ADR-0040 section 2.4, amending ADR-0025 D2)
+
+Run every step of this section from the root of the nucleus checkout, never from the temporary clone of section 3.5: local scope belongs to the directory where the command runs, and the clone is deleted. A session opened in another project does not see the broker, which is the purpose. An existing user-scope registration is removed first, in section 3.8.
 
 | # | Operation | Target | Done-criterion |
 | :--- | :--- | :--- | :--- |
-| 1 | Run `claude mcp add --scope user agents-broker --env AGENTS_BROKER_HOME="$HOME/.config/agents-broker" -- python3 "$HOME/.config/agents-broker/github_broker.py"` | User-scope registration `agents-broker` (stdio server; `python3`; the variable `AGENTS_BROKER_HOME`, read by `broker_home` in `scripts/github_broker.py`). Only when the TLS row of section 2 needed the variable, the command carries `--env SSL_CERT_FILE=<bundle>` after `--env AGENTS_BROKER_HOME=...` and before `--`, and the server name stays before the first `--env`. Without the variable the command does not change. A command with two `--env` has not been run (not measured) | Exit `0`; when the variable was needed, `claude mcp get agents-broker` lists `AGENTS_BROKER_HOME` and `SSL_CERT_FILE` under `Environment` |
+| 1 | Run `claude mcp add --scope local agents-broker --env AGENTS_BROKER_HOME="$HOME/.config/agents-broker" -- python3 "$HOME/.config/agents-broker/github_broker.py"` | Local-scope registration `agents-broker` (stdio server; `python3`; the variable `AGENTS_BROKER_HOME`, read by `broker_home` in `scripts/github_broker.py`). Only when the TLS row of section 2 needed the variable, the command carries `--env SSL_CERT_FILE=<bundle>` after `--env AGENTS_BROKER_HOME=...` and before `--`, and the server name stays before the first `--env`. Without the variable the command does not change. Neither form at local scope has been run (not measured) | Exit `0`, and `claude mcp get agents-broker` shows the local scope; when the variable was needed, it also lists `AGENTS_BROKER_HOME` and `SSL_CERT_FILE` under `Environment` |
 | 2 | Run `claude mcp list` | Registered servers | The output contains a line for `agents-broker` |
 | 3 | Run `grep -c agents-broker claude/mcp.json` | Project template stays free of the broker (ADR-0025 D2; never in the project `.mcp.json`) | Prints `0` |
 | 4 | Run `AGENTS_BROKER_HOME="$HOME/.config/agents-broker" python3 "$HOME/.config/agents-broker/github_broker.py" </dev/null; echo $?` | Broker starts, reads `config.json`, exits when stdin closes | Prints `0` (`2` means `config.json` is missing or invalid, or `app_id` or `installation_id` is not digits only after Q-15; `main` in `scripts/github_broker.py` returns `2` when `load_config` refuses) |
@@ -145,21 +153,56 @@ This section runs in Sprint 061, after installing from the signed 060 tag (secti
 
 Arguments and environment of this server are fixed by `scripts/graph_mcp.py` (unit M-04).
 
+### 3.8 Reinstall the broker and delete the local signing key, after `v4.45.0` verifies (ADR-0040 sections 2.2 and 2.6; plan D8, D12)
+
+Human only. Until then the installed broker is the fallback for publishing. After it, the new copy has no tag operation and refuses to merge a pull request that changes `.github/workflows/`, and the signing key no longer needs to be on this machine.
+
+**Condition to start (both required).** The step `Push` of the `release.yml` run for `v4.45.0` succeeded, and the installed broker did not create that tag. When only the later step `Release` failed, the condition holds: the human first creates the Release on the web from that tag (`release_tagging` in `workflows/deployment_workflow.md`). `verify-tag` alone is not enough, because a tag signed by the fallback with the same key verifies too. If the fallback was used, stop: delete nothing and reinstall nothing (ADR-0040 section 2.6).
+
+Steps (a) and (h) use `gh`, logged in, in the human terminal. Run the steps in this order.
+
+| # | Operation | Target | Done-criterion |
+| :--- | :--- | :--- | :--- |
+| a | Run `gh run list --repo <owner/name> --workflow release.yml --limit 5`, then `gh run view <run-id> --repo <owner/name> --json jobs --jq '.jobs[].steps[] \| "\(.name) \(.conclusion)"'`; or open the run on the repository's Actions page | The run of `release.yml` for `v4.45.0` | The step `Push` shows `success`, and the Release `v4.45.0` exists on the repository's Releases page |
+| b | From the nucleus checkout root, run `claude mcp get agents-broker` and note whether its environment has `SSL_CERT_FILE`, and its value | Current registration | The human holds the value, or knows there is none; the new registration must carry the same value |
+| c | Run section 3.5 step 1 (fresh clone). In that clone, run `git -c gpg.format=ssh -c gpg.ssh.allowedSignersFile=config/allowed_signers verify-tag v4.45.0` | Tag `v4.45.0` | Exit `0`. When it fails, stop |
+| d | In that clone, run section 3.5 step 2 with `--tag v4.45.0`, then step 3 (negative control). The run also updates the installed graph server files; do not run the `agents-graph` registration line it prints when that server is already registered | `~/.config/agents-broker/github_broker.py` | Step 2 exits `0`; step 3 prints `2` |
+| e | Run the command of block (e) below | Installed copy | It prints exactly `['dependabot_alert', 'merge_pr', 'open_pr', 'pr_status', 'push_branch']` |
+| f | From the nucleus checkout root, run `claude mcp remove agents-broker -s user`, then section 3.6 step 1, with the `SSL_CERT_FILE` value of (b) when there was one | Registration `agents-broker` | Both commands exit `0`; `claude mcp get agents-broker` shows the local scope |
+| g | Run section 3.5 step 4 (remove the clone, restart Claude Code), then `claude mcp list` in the nucleus checkout | Clone and new session | The list contains `agents-broker`, and a new session lists the five tools |
+| h | Last, because it cannot be undone and GitHub does not return the value of a secret. First run `gh secret list --env release --repo <owner/name>`. Only when it shows `RELEASE_SIGNING_KEY`, run `rm -f ~/.config/agents-broker/keys/tag_signing ~/.config/agents-broker/keys/tag_signing.pub` | The local signing key; delete nothing else in `keys/`, because the broker needs the App private key | `test ! -e ~/.config/agents-broker/keys/tag_signing` and `test ! -e ~/.config/agents-broker/keys/tag_signing.pub` both exit `0` |
+| i | Continue with step (12) of Phase 10 of `workflows/repository_hardening_workflow.md` (remove the broker App from the bypass actors) | Ruleset `version-tags-create` | The done-criterion of that step (12) |
+
+If the secret `RELEASE_SIGNING_KEY` is lost after step (h), a new key is needed, and hosts must first receive its public part in `config/allowed_signers`. This guide does not cover that rotation.
+
+Block (e), the same on macOS and Linux:
+
+```bash
+printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | AGENTS_BROKER_HOME="$HOME/.config/agents-broker" python3 "$HOME/.config/agents-broker/github_broker.py" | python3 -I -c 'import json,sys; print(sorted(t["name"] for t in json.load(sys.stdin)["result"]["tools"]))'
+```
+
 ## 4. Verify it worked
+
+Run from the nucleus checkout root.
 
 ```bash
 test "$(stat -f '%Lp' ~/.config/agents-broker/keys/app_private_key.pem)" = 600; echo $?  # Linux: stat -c '%a' ~/.config/agents-broker/keys/app_private_key.pem
-test "$(stat -f '%Lp' ~/.config/agents-broker/keys/tag_signing)" = 600; echo $?  # Linux: stat -c '%a' ~/.config/agents-broker/keys/tag_signing
 grep -c "^agents-broker namespaces=\"git\"" config/allowed_signers
 grep -c agents-broker claude/mcp.json
 claude mcp list
 ```
 
-Expected output: `0`, `0`, `1`, `0`, then a server list that contains `agents-broker`.
+Expected output: `0`, `1`, `0`, then a server list that contains `agents-broker`.
+
+Only while `keys/tag_signing` exists (before section 3.8 step (h)), this command prints `0`:
+
+```bash
+test "$(stat -f '%Lp' ~/.config/agents-broker/keys/tag_signing)" = 600; echo $?  # Linux: stat -c '%a' ~/.config/agents-broker/keys/tag_signing
+```
 
 ## 5. What the agent never does
 
-Source: ADR-0025 section 3 (last row), D3, D5, D6-detail.
+Source: ADR-0025 section 3 (last row), D3, D5, D6-detail; ADR-0040 sections 2.2, 2.4 and 2.6.
 
 | The agent never | Reason (source) |
 | :--- | :--- |
@@ -171,26 +214,31 @@ Source: ADR-0025 section 3 (last row), D3, D5, D6-detail.
 | Registers the broker in `claude/mcp.json` or the project `.mcp.json` | D2 |
 | Writes anything into `config/allowed_signers` except the public-key value the human pastes | D6-detail |
 | Receives the installation token | D1 (the token reaches only the broker process and its `git push` child) |
+| Generates, reads, uploads or deletes the signing key or the deploy key | ADR-0040 section 2.2 (the agent does not read the signing key); section 3 (the human sets both secrets and deletes the local files); `RA-09` |
+| Runs any step of section 3.8 | ADR-0040 sections 2.4, 2.6 and 3 (the human deletes the key, reinstalls and registers) |
 
 ## 6. Measurement handoff
 
-After sections 3.1 to 3.6 are done, unit A-10 records `docs/sprints/060-core-pipeline/BROKER_MEASUREMENT.md` M1-M4. Boundary claims are limited to the set that file enumerates (`RA-19`). This guide makes no boundary claim.
+After sections 3.1 to 3.6 are done, unit A-10 records `docs/sprints/060-core-pipeline/BROKER_MEASUREMENT.md` M1-M4. That file measures the Sprint 060 broker, not the five-operation broker or the local-scope registration. Boundary claims are limited to the set that file enumerates (`RA-19`). This guide makes no boundary claim.
 
 ## 7. If something goes wrong
 
 | Symptom | Likely cause | Fix |
 | :--- | :--- | :--- |
 | Step 3.6.4 prints `2` | `config.json` missing, not valid JSON, lacks `app_id`, `installation_id` or `repository`, or holds an `app_id` or `installation_id` that is not digits only (after Q-15) (`scripts/github_broker.py`, `load_config`) | Repeat section 3.4 and its step 3 |
-| `install_broker.py` exits `2` with `--tag` | The tag has no valid signature against `config/allowed_signers` | Compare fingerprints (section 3.3 steps 3-4); do not bypass with `--commit` for a tag |
+| `install_broker.py` exits `2` with `--tag` | The tag has no valid signature against `config/allowed_signers` | While `keys/tag_signing` exists, compare fingerprints (section 3.3 steps 3-4). After its deletion, stop and report the tag. Do not bypass with `--commit` for a tag |
 | `install_broker.py` exits `2` with `--commit` | The commit is not an ancestor of the local `main` ref | Make a new clone (section 3.5 step 1), then name a 40-hex SHA that is an ancestor of its `main` ref |
 | `merge_pr` is refused with "`required_checks` is not configured" | The field is absent or empty (`scripts/github_broker.py`, `Broker._failing_checks`) | Add the field (section 3.4) and restart Claude Code |
 | `push_branch` is refused with "push refused: `root_commits` in config.json must be a non-empty list of 40-hex commit SHAs" | The `root_commits` field is absent, empty, not a list, or holds an entry that is not a string of exactly 40 hex characters (`scripts/github_broker.py`, `Broker._assert_roots_known`) | Add the field (section 3.4) with the output of `git rev-list --max-parents=0 HEAD` run in a clone with `main` at the tip, repeat section 3.4 step 3 (prints `0`) and restart Claude Code, because the broker reads `config.json` only at startup |
 | `push_branch` is refused with a message containing "not listed in `root_commits` (a foreign history)" | The branch has a root commit that is not in `root_commits`: the branch shares no root with the configured repository, or the list is incomplete (`Broker._assert_roots_known`) | Compare the root SHAs named in the message with `git rev-list --max-parents=0 HEAD` on `main` of the repository. When the branch is a foreign history, do not push it. When a genuine root is missing, add it (never use `--all`), then restart Claude Code |
 | `push_branch` is refused with "cannot read the tip of" the branch | The branch `refs/heads/<branch>` does not exist in the repository the broker runs in (`read_branch_tip`) | Create the branch locally with at least one commit, then repeat the push |
 | `push_branch` is refused with "cannot list the root commits of" the branch | The commit or its history cannot be read, for example in a shallow clone (`Broker._assert_roots_known`) | Fetch the full history (`git fetch --unshallow` in a shallow clone), then repeat the push |
-| A broker call returns `<operation> failed: URLError` | The `python3` of the registration does not verify TLS | Run the TLS row of section 2 and pick the `<bundle>`; run `claude mcp remove agents-broker -s user`; repeat section 3.6 step 1 with `--env SSL_CERT_FILE=<bundle>`; restart Claude Code, because the broker process keeps the environment the session launched it with |
+| A broker call returns `<operation> failed: URLError` | The `python3` of the registration does not verify TLS | Run the TLS row of section 2 and pick the `<bundle>`; for a registration made at local scope, run `claude mcp remove agents-broker -s local` from the nucleus checkout root; repeat section 3.6 step 1 with `--env SSL_CERT_FILE=<bundle>`; restart Claude Code, because the broker process keeps the environment the session launched it with |
 | A broker call returns `installation token request failed: HTTP 401` | GitHub refuses the App JWT: `app_id` is not the App ID of the App settings page, or `keys/app_private_key.pem` is not one of the keys that page lists (`scripts/github_broker.py`, `Broker.installation_token`) | Run two checks in the human terminal and paste no value into chat. (1) `python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["app_id"])' ~/.config/agents-broker/config.json` prints the App ID of the App settings page. (2) `openssl rsa -in ~/.config/agents-broker/keys/app_private_key.pem -pubout -outform DER \| openssl sha256 -binary \| openssl base64` prints a 44-character base64 value equal to the text after `SHA256:` in one of the fingerprints listed under "Private keys" on that page. When either differs, correct `config.json` or place the key again (section 3.2), then restart Claude Code, because the broker reads `config.json` only at startup. Done when both match and the next broker call does not return `HTTP 401` |
-| `claude mcp list` has no `agents-broker` line | The registration ran at another scope or failed | Re-run section 3.6 step 1 with `--scope user` |
+| `claude mcp list` in the nucleus checkout root has no `agents-broker` line | The registration ran from another directory or failed | Re-run section 3.6 step 1 from the nucleus checkout root; done when `claude mcp list` there contains `agents-broker` |
+| A session or `claude mcp list` in another directory shows no broker | Expected: the registration is at local scope (section 3.6) | None. To use the broker, open the session in the nucleus checkout root |
+| `merge_pr` is refused with "merge_pr refused: the pull request changes `.github/workflows`" | The pull request changes a workflow, or its branch is behind a workflow change of `main` (ADR-0040 section 2.5) | For a changed workflow, the human merges the pull request on the web with a merge commit. When the branch is only behind `main`, update the branch first, then repeat `merge_pr` |
+| `merge_pr` is refused with "merge_pr refused: cannot read the tree of `.github/workflows`" | A GitHub read of the tree at the pull request head or at the tip of `main` failed, or its reply was not usable; the text after the colon names the cause (`scripts/github_broker.py`, `Broker._assert_workflows_unchanged`) | Correct that cause, then repeat `merge_pr`; done when the call no longer returns this message |
 
 ---
-*See also: `docs/architecture/GITHUB_BROKER_BLUEPRINT.md` (Reference), `docs/decisions/ADR-0025-github-app-broker.md` (Explanation).*
+*See also: `docs/architecture/GITHUB_BROKER_BLUEPRINT.md` (Reference), `docs/decisions/ADR-0025-github-app-broker.md` and `docs/decisions/ADR-0040-release-in-actions.md` (Explanation).*

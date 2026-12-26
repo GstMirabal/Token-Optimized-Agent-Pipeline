@@ -13,7 +13,7 @@ After writing this file, run:
 
 ## 1. Priority ladder (record every rung)
 
-`rules/skills_and_integrations.md §1`:
+`rules/skills_and_integrations.md §1` (`ADR-0039`):
 
 State the outcome of each rung. A ladder that terminates at an early rung says
 so and leaves the rest as `not reached`.
@@ -21,13 +21,11 @@ so and leaves the rest as `not reached`.
 | Rung | Source | Result | Evidence |
 | :--- | :--- | :--- | :--- |
 | P1 | `skills/manifest_skills.json` | {{P1_RESULT}} | {{P1_EVIDENCE}} |
-| P2 | `autoskills-3rd` | {{P2_RESULT}} | {{P2_EVIDENCE}} |
-| P3 | `https://skills.sh/` (WebSearch/WebFetch; simulated JSON allowed in tests) | {{P3_RESULT}} | {{P3_EVIDENCE}} |
-| P4 | Three-File Standard at Destination | {{P4_RESULT}} | {{P4_EVIDENCE}} |
+| P2 | Three-File Standard at Destination | {{P2_RESULT}} | {{P2_EVIDENCE}} |
 
-**When this sprint builds a new skill**, the third rung's outcome MUST be recorded
+**When this sprint builds a new skill**, the first rung's outcome MUST be recorded
 as a machine-readable trail — a JSON object carrying `source`, `query` and a
-boolean `hit`, shaped `{"source": "skills.sh", "query": "<term>", "hit": <bool>}`
+boolean `hit`, shaped `{"source": "manifest_skills.json", "query": "<term>", "hit": <bool>}`
 with `<bool>` replaced by the real value. No HTTP in `make verify`.
 `scripts/check_forge_ladder.py` requires that trail beside a named skill and its
 `SKILL.md` path, and exits `2` without it.
@@ -38,7 +36,7 @@ with `<bool>` replaced by the real value. No HTTP in `make verify`.
 > that *describes* the claim in the claim's own words is read as *making* it —
 > and the check then demands a skill name a blank template cannot carry.
 >
-> Until Sprint 041 this section's header column and its fourth row did exactly
+> Until Sprint 041 this section's header column and its creation row did exactly
 > that, and **the template copied unedited failed the Phase 4.2 gate that consumes
 > it** (`exit 2`). Two further attempts to document the repair re-broke it, by
 > quoting the offending strings and by pasting a literal example trail. Hence the
@@ -51,7 +49,7 @@ with `<bool>` replaced by the real value. No HTTP in `make verify`.
 
 ## 2. Per-unit tool resolution
 
-| Unit | Skill / tool | Destination | P1–P4 trail |
+| Unit | Skill / tool | Destination | P1–P2 trail |
 | :--- | :--- | :--- | :--- |
 | {{ID}} | {{SKILL_OR_NONE}} | {{DESTINATION_OR_N/A}} | {{TRAIL}} |
 
@@ -75,7 +73,7 @@ assigned skill covers.
   `none`, never `reuse` of the closest skill. Write `forge` only with an A/B
   that measures at least 30 % fewer `fresh` tokens over the candidate's units.
 - Evidence: the command that measured it and its result, for example a `grep -c`
-  count, `python3 scripts/capability_usage.py`, or the `curl` result of rung P3.
+  count, or `python3 scripts/capability_usage.py`.
   A cell without a command is rejected.
 
 `scripts/check_forge_ladder.py` (unit O-07, Sprint 060) exits `2` for sprint 60

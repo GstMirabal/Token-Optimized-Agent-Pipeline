@@ -15,16 +15,32 @@ Exit codes:
         call. ``RA-11`` requires ``2``, not ``1`` — the model only sees stderr on
         exit ``2``. This hook is dual-wired (native ``pre-commit`` +
         ``claude/settings.hooks.json`` PreToolUse); ``block()`` always
-        ``sys.exit(2)``.
+        ``sys.exit(2)``. An unexpected exception inside ``main()`` also exits
+        ``2``; a failure to import this module is outside that guard. So does
+        a run that exceeds ``TIME_LIMIT_SECONDS``.
+
+Time limit:
+    Claude Code lets a command run when its ``PreToolUse`` hook exceeds the
+    hook timeout (600 s by default), so ``main()`` refuses first, with
+    ``SIGALRM``. It also covers the native ``pre-commit`` run, where git aborts
+    the commit and shows the refusal line. A platform without ``SIGALRM``
+    (Windows) has NO time limit: there a slow enough input still skips the
+    ``PreToolUse`` gate. Importing this module starts no timer.
 """
 
+import codecs
 import itertools
 import json
 import logging
+import os
+import posixpath
 import re
+import signal
 import subprocess
 import sys
-from collections.abc import Callable
+from collections import Counter
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 # Add parent directory to path so 'hooks' module can be found if run directly
@@ -33,24 +49,36 @@ sys.path.append(str(Path(__file__).parent.parent / "scripts"))
 from _mode import is_nucleus
 from _repro_grammar import is_source_path, is_test_path, parse_trailers
 
+from hooks import safe_write
 from hooks.telemetry import log_error
 
 logger = logging.getLogger(__name__)
 
-def get_staged_files() -> list[str]:
-    """Retrieves the list of files staged for the current commit."""
-    try:
-        result = subprocess.run(
-            ["git", "diff", "--cached", "--name-only"],
-            capture_output=True,
-            text=True,
-            check=True
-        )
-        return result.stdout.splitlines()
-    except subprocess.CalledProcessError as e:
-        print(f"⚠️ [DEVOPS AGENT] Git error: {e}")
+def get_staged_files(no_renames: bool = False) -> list[str]:
+    """Retrieves the list of files staged for the current commit.
 
-        return []
+    Args:
+        no_renames: Disable rename detection, so a renamed file is listed
+            under its old path as well as its new one.
+
+    Returns:
+        The staged paths, exactly as git stores them.
+
+    Raises:
+        SystemExit: With code 2 when git cannot list them, because an empty
+            list would pass every audit (`RA-11`).
+    """
+    # `diff.relative` would list only the files under the current directory.
+    command = ["git", "-c", "diff.relative=false",
+               "diff", "--cached", "--name-only", "-z"]
+    if no_renames:
+        command.append("--no-renames")
+    try:
+        result = subprocess.run(command, capture_output=True, check=True)
+    except (subprocess.CalledProcessError, OSError) as exc:
+        logger.exception("staged file list failed")
+        block(f"Cannot list the staged files, commit refused: {exc}")
+    return [path for path in os.fsdecode(result.stdout).split("\0") if path]
 
 def _identify_modified_skills(staged_files: list[str]) -> set[Path]:
     """Finds the skill roots that own at least one staged file.
@@ -76,44 +104,219 @@ def _identify_modified_skills(staged_files: list[str]) -> set[Path]:
     return modified_skills
 
 
+def _has_indexed_files(skill_path: Path) -> bool:
+    """Tells whether the git index still holds a file under a skill root.
+
+    Args:
+        skill_path: The `skills/<name>` root to look up.
+
+    Returns:
+        False only when git answers that no file is left. A failing query
+        returns True, so the skill is audited rather than skipped.
+    """
+    try:
+        result = subprocess.run(
+            ["git", "ls-files", "--", f":(top,literal){skill_path.as_posix()}"],
+            capture_output=True,
+            text=True,
+            check=True
+        )
+    except Exception:
+        logger.exception("index query failed for %s, auditing it", skill_path)
+        return True
+    return bool(result.stdout.strip())
+
+
+SYMLINK_MODE = "120000"
+GITLINK_MODE = "160000"
+
+
+def _index_modes(path: str) -> dict[str, str]:
+    """Reads the git index entries at or under one path.
+
+    Args:
+        path: Repository-relative file or directory, matched literally.
+
+    Returns:
+        The index mode of every entry found, keyed by path.
+    """
+    result = subprocess.run(
+        ["git", "ls-files", "-s", "-z", "--full-name", "--",
+         f":(top,literal){path}"],
+        capture_output=True,
+        check=True
+    )
+    modes = {}
+    for record in os.fsdecode(result.stdout).split("\0"):
+        meta, tab, name = record.partition("\t")
+        if tab:
+            modes[name] = meta.split()[0]
+    return modes
+
+
+def _staged_blob(path: str) -> bytes:
+    """Returns the staged content of one path; for a symlink, its target."""
+    # The explicit stage 0 keeps a path such as `2:name` from being read as
+    # stage 2 of `name`.
+    return subprocess.run(
+        ["git", "show", f":0:{path}"], capture_output=True, check=True
+    ).stdout
+
+
+def _has_staged_blob(path: str) -> bool:
+    """Tells whether the index entry of one path holds content git must give.
+
+    Args:
+        path: Repository-relative file, matched literally.
+
+    Returns:
+        False for a path deleted from the index, a gitlink and an unmerged path
+        (no stage 0 entry).
+
+    Raises:
+        subprocess.CalledProcessError: The index query failed.
+        OSError: git cannot be run.
+    """
+    result = subprocess.run(
+        ["git", "ls-files", "-s", "-z", "--full-name", "--",
+         f":(top,literal){path}"],
+        capture_output=True,
+        check=True
+    )
+    for record in os.fsdecode(result.stdout).split("\0"):
+        meta, tab, name = record.partition("\t")
+        if not tab or name != path:
+            continue
+        mode, _, stage = meta.split()
+        if stage == "0":
+            return mode != GITLINK_MODE
+    return False
+
+
+def _resolve_indexed(path: str) -> str:
+    """Follows symlinks inside the git index until a regular entry.
+
+    Args:
+        path: Repository-relative path to resolve.
+
+    Returns:
+        The path of the entry that holds the content.
+
+    Raises:
+        ValueError: A link target is not in the index, leaves the repository,
+            or the links form a loop.
+    """
+    seen = set()
+    while path not in seen:
+        seen.add(path)
+        mode = _index_modes(path).get(path)
+        if mode is None:
+            raise ValueError(f"symlink target {path} is not in the index")
+        if mode != SYMLINK_MODE:
+            return path
+        target = os.fsdecode(_staged_blob(path))
+        joined = posixpath.normpath(posixpath.join(posixpath.dirname(path), target))
+        if posixpath.isabs(joined) or joined.split("/")[0] == "..":
+            raise ValueError(f"{path} links outside the repository")
+        path = joined
+    raise ValueError(f"symlink loop at {path}")
+
+
+def _skill_md_violations(root: str, modes: dict[str, str]) -> list[str]:
+    """Checks the staged SKILL.md of one skill and its frontmatter.
+
+    Args:
+        root: The `skills/<name>` root.
+        modes: Index entries under that root.
+
+    Returns:
+        The violation messages, empty when SKILL.md complies.
+    """
+    skill_md = f"{root}/SKILL.md"
+    if skill_md not in modes:
+        return [f"{root}: Missing SKILL.md"]
+    try:
+        text = _staged_blob(_resolve_indexed(skill_md)).decode("utf-8")
+    except UnicodeDecodeError:
+        return [f"{root}: SKILL.md is not UTF-8"]
+    except ValueError as exc:
+        return [f"{root}: SKILL.md cannot be resolved: {exc}"]
+    head = text.replace("\r\n", "\n")[:500]
+    if not head.startswith("---") or "name:" not in head or "description:" not in head:
+        return [f"{root}: SKILL.md missing name/description frontmatter"]
+    return []
+
+
+def _is_indexed_file(path: str, modes: dict[str, str]) -> bool:
+    """Tells whether the index holds a file, or a link that resolves, at path."""
+    if path not in modes:
+        return False
+    try:
+        _resolve_indexed(path)
+    except ValueError:
+        logger.warning("unresolvable index entry %s", path, exc_info=True)
+        return False
+    return True
+
+
+def _companion_violations(root: str, modes: dict[str, str]) -> list[str]:
+    """Checks the files a skill with `scripts/` must also ship.
+
+    A knowledge skill (no `scripts/`) is complete with just SKILL.md. A
+    `scripts` symlink counts as `scripts/`.
+
+    Args:
+        root: The `skills/<name>` root.
+        modes: Index entries under that root.
+
+    Returns:
+        The violation messages, empty when nothing is missing.
+    """
+    scripts = f"{root}/scripts"
+    is_linked = modes.get(scripts) == SYMLINK_MODE
+    if not is_linked and not any(name.startswith(f"{scripts}/") for name in modes):
+        return []
+    required = (
+        (f"{root}/README.md", "Executable skill missing README.md"),
+        (f"{scripts}/__init__.py", "scripts/ missing __init__.py"),
+    )
+    return [f"{root}: {text}" for path, text in required
+            if not _is_indexed_file(path, modes)]
+
+
 def _audit_skill_structure(skill_path: Path) -> list[str]:
-    """Checks one skill root against the Three-File Standard.
+    """Checks one skill root, as staged, against the Three-File Standard.
+
+    Only the git index is read, never the working tree.
 
     Args:
         skill_path: The `skills/<name>` root to audit.
 
     Returns:
-        The violation messages for this skill, empty when it complies.
+        The violation messages for this skill, empty when it complies. A
+        failing git query is a violation.
     """
     print(f"🔍 [DEVOPS AGENT] Auditing {skill_path}...")
 
-    violations = []
-    skill_md = skill_path / "SKILL.md"
-    scripts = skill_path / "scripts"
-
-    # Every skill needs a SKILL.md with name/description frontmatter.
-    if not skill_md.exists():
-        violations.append(f"{skill_path}: Missing SKILL.md")
-    else:
-        head = skill_md.read_text(encoding="utf-8")[:500]
-        if not head.startswith("---") or "name:" not in head or "description:" not in head:
-            violations.append(f"{skill_path}: SKILL.md missing name/description frontmatter")
-
-    # Full standard only applies to executable skills (agents.md §3 three_file_standard):
-    # a skill that ships scripts/ must also ship README.md and scripts/__init__.py.
-    # Knowledge skills (no scripts/) are complete with just SKILL.md.
-    if scripts.is_dir():
-        if not (skill_path / "README.md").exists():
-            violations.append(f"{skill_path}: Executable skill missing README.md")
-        if not (scripts / "__init__.py").exists():
-            violations.append(f"{skill_path}: scripts/ missing __init__.py")
-
-    return violations
+    root = skill_path.as_posix()
+    try:
+        modes = _index_modes(root)
+        return _skill_md_violations(root, modes) + _companion_violations(root, modes)
+    except (subprocess.CalledProcessError, OSError) as exc:
+        logger.exception("index query failed for %s", root)
+        return [f"{root}: index query failed, skill not certified: {exc}"]
 
 
 def audit_three_file_standard() -> bool:
-    """Certifies the Three-File Skill Standard (agents.md §3 three_file_standard) for modified skills."""
-    staged_files = get_staged_files()
+    """Certifies the Three-File Skill Standard (agents.md §3 three_file_standard) for modified skills.
+
+    A skill root with no file left in the git index (deleted or renamed away
+    whole) is not audited.
+
+    Returns:
+        bool: True when every audited skill complies.
+    """
+    staged_files = get_staged_files(no_renames=True)
     if not staged_files:
         return True
 
@@ -121,7 +324,8 @@ def audit_three_file_standard() -> bool:
 
     violations = []
     for skill_path in modified_skills:
-        violations.extend(_audit_skill_structure(skill_path))
+        if _has_indexed_files(skill_path):
+            violations.extend(_audit_skill_structure(skill_path))
 
     if violations:
         for v in violations:
@@ -617,52 +821,108 @@ def announce_waivers(content: str, path: Path, file_path: str) -> None:
             )
 
 
+def _blob_unless_absent(path: str) -> bytes | None:
+    """Returns the staged content of one path, or None when there is none.
+
+    Raises:
+        subprocess.CalledProcessError: git cannot give content that the index
+            says it holds, or the index query failed.
+        OSError: git cannot be run.
+    """
+    try:
+        return _staged_blob(path)
+    except subprocess.CalledProcessError:
+        if not _has_staged_blob(path):
+            return None
+        raise
+
+
+# UTF-32 first: its little-endian mark starts with the UTF-16 one.
+BYTE_ORDER_MARKS = (
+    (codecs.BOM_UTF32_LE, "utf-32"),
+    (codecs.BOM_UTF32_BE, "utf-32"),
+    (codecs.BOM_UTF16_LE, "utf-16"),
+    (codecs.BOM_UTF16_BE, "utf-16"),
+    (codecs.BOM_UTF8, "utf-8-sig"),
+)
+
+
+def _staged_text(file_path: str) -> str | None:
+    """Reads the staged content of one path as text, for the secret scan.
+
+    Bytes that are not UTF-8 become replacement characters, so the ASCII text
+    around them is still scanned. A leading byte order mark and every NUL byte
+    are removed before decoding, which recovers the ASCII text of UTF-16 and
+    UTF-32 with or without a mark; a mark further down the file is removed too.
+    The patterns are anchored at the start of a line, where either would hide
+    a secret. Line endings are normalised to `\\n`, which the patterns anchored
+    at end of line need.
+
+    Args:
+        file_path: Path of the staged file, as written by git.
+
+    Returns:
+        The text, or None when the index holds no content to give: a deleted
+        path, a gitlink or an unmerged path.
+
+    Raises:
+        SystemExit: With code 2 when git cannot give the content, or cannot
+            tell whether there is content to give (`RA-11`).
+    """
+    try:
+        raw = _blob_unless_absent(file_path)
+    except (subprocess.CalledProcessError, OSError, ValueError) as exc:
+        logger.exception("staged content unreadable: %s", file_path)
+        block(f"Cannot read the staged content of {file_path}, commit refused: {exc}")
+    if raw is None:
+        return None
+    for mark, _ in BYTE_ORDER_MARKS:
+        if raw.startswith(mark):
+            raw = raw.removeprefix(mark)
+            break
+    text = raw.replace(b"\0", b"").decode("utf-8", errors="replace")
+    return text.replace("\ufeff", "").replace("\r\n", "\n").replace("\r", "\n")
+
+
 def _scan_file_for_secrets(file_path: str) -> str | None:
     """Scans one staged file and returns its violation message, if any.
+
+    The content is read by `_staged_text`, whatever its encoding.
 
     Args:
         file_path: Path of the staged file, as written by git.
 
     Returns:
         The violation message for this file, or None when it is clean.
+
+    Raises:
+        SystemExit: With code 2 when git cannot give the staged content.
     """
     path = Path(file_path)
 
     if is_forbidden_secret_file(path):
         return f"Forbidden file staged: {file_path}"
 
-    # Basic content scanning for API keys or secrets
-    try:
-        content = subprocess.run(
-            ["git", "show", f":{file_path}"],
-            capture_output=True,
-            text=True,
-            check=True
-        ).stdout
-
-        if _is_test_artifact(path):
-            return None
-
-        announce_waivers(content, path, file_path)
-
-        leak = find_hardcoded_secret(content, path)
-        if leak:
-            # The remedy travels with the refusal. A gate whose only
-            # visible option is to disable it gets disabled: the affordance
-            # existed one round before this message did, and a host that
-            # cannot find it is in the same position as a host without it.
-            return (
-                f"Hardcoded secret assigned to '{leak}' in {file_path}. "
-                "If this is a false positive, append "
-                "`# secret-scan: allow <reason>` to that line — the reason "
-                "is required and the waiver is printed on every commit."
-            )
-    except (subprocess.CalledProcessError, OSError, ValueError) as exc:
-        # Skip binary files (UnicodeDecodeError is a ValueError) or git errors.
-        logger.debug("secret scan skipped %s: %s", file_path, exc)
+    content = _staged_text(file_path)
+    if content is None or _is_test_artifact(path):
         return None
 
-    return None
+    # Basic content scanning for API keys or secrets
+    announce_waivers(content, path, file_path)
+
+    leak = find_hardcoded_secret(content, path)
+    if not leak:
+        return None
+    # The remedy travels with the refusal. A gate whose only visible option is
+    # to disable it gets disabled: the affordance existed one round before this
+    # message did, and a host that cannot find it is in the same position as a
+    # host without it.
+    return (
+        f"Hardcoded secret assigned to '{leak}' in {file_path}. "
+        "If this is a false positive, append "
+        "`# secret-scan: allow <reason>` to that line — the reason "
+        "is required and the waiver is printed on every commit."
+    )
 
 
 def audit_secret_shielding() -> bool:
@@ -719,15 +979,187 @@ def read_hook_command() -> str:
     return payload.get("tool_input", {}).get("command", "")
 
 
+# One shell word, quoted parts included, and the blank between two words.
+SHELL_WORD = r"""(?:"(?:\\.|[^"\\])*"|'[^']*'|\\.|[^\s"'\\;&|<>()`])+"""
+SHELL_GAP = r"(?:[ \t]|\\\r?\n)+"
+# git global options whose value is the next word.
+GIT_VALUED_OPTIONS = ("-c", "--namespace", "--config-env", "--super-prefix",
+                      "--attr-source")
+# Global options that point git at another repository.
+GIT_REPOSITORY_OPTIONS = ("-C", "--git-dir", "--work-tree")
+
+
+def _git_call(subcommand: str, other_repository: bool) -> re.Pattern[str]:
+    """Builds the recogniser of one git subcommand behind global options.
+
+    Args:
+        subcommand: The subcommand to find, such as `commit`.
+        other_repository: Whether a call with `-C`, `--git-dir` or
+            `--work-tree` still counts.
+
+    Returns:
+        The compiled pattern; a match ends right after the subcommand.
+    """
+    valued = GIT_VALUED_OPTIONS
+    barred = ""
+    if other_repository:
+        valued += GIT_REPOSITORY_OPTIONS
+    else:
+        barred = rf"(?!(?:{'|'.join(GIT_REPOSITORY_OPTIONS)})(?![\w-]))"
+    names = "|".join(valued)
+    option = (rf"(?:(?:{names}){SHELL_GAP}{SHELL_WORD}"
+              rf"|(?!(?:{names})(?![\w=-])){barred}-{SHELL_WORD})")
+    return re.compile(
+        rf"(?<![\w.-])git(?:{SHELL_GAP}{option})*{SHELL_GAP}{subcommand}(?![\w-])"
+    )
+
+
+GIT_COMMIT_CALL = _git_call("commit", other_repository=False)
+GIT_PUSH_CALL = _git_call("push", other_repository=True)
+
+# `git push <options> <remote> main` anywhere in the raw text, quoted or not.
+PLAIN_PUSH = re.compile(
+    r"git push\s+(?:-[^\s]+\s+)*\S+\s+(?:main|master)"
+    r"""(?=\s|$|:(?![^\s'";&|)])|:(?:(?:refs/)?heads/)?(?:main|master)(?![\w./-]))"""
+)
+PROTECTED_BRANCH = re.compile(r"(?:(?:refs/)?heads/)?(?:main|master)")
+HEREDOC_BODY = re.compile(
+    r"""((?<!<)<<(?!<)-?[ \t]*\\?(['"]?)([\w.-]+)\2[^\n]*\n)"""
+    r"""(?:.*?\n)??[ \t]*\3(?=[ \t]*(?:\)|$))""",
+    re.DOTALL | re.MULTILINE,
+)
+QUOTED_OR_COMMENT = re.compile(
+    r"""\\[\s\S]|"(?:\\[\s\S]|[^"\\])*(?:"|\Z)|'[^']*(?:'|\Z)|(?<![^\s;&|()])#[^\n]*"""
+)
+ARGUMENT_TOKEN = re.compile(
+    rf"(?P<gap>{SHELL_GAP}|\r)"
+    rf"|(?P<redirect>\d*(?:&>|[<>])[<>&|]*[ \t]*(?:{SHELL_WORD})?)"
+    rf"|(?P<word>{SHELL_WORD})"
+    r"|(?P<stop>[\s\S])"
+)
+PUSH_VALUED_OPTIONS = ("--push-option", "--repo", "--receive-pack", "--exec")
+
+
+def _blank(match: re.Match[str]) -> str:
+    """Hides the content of a quoted span or a comment, keeping its length."""
+    span = match.group()
+    if span.startswith("#"):
+        return "_" * len(span)
+    if span.startswith("\\") or len(span) < 2:
+        return span
+    return span[0] + "_" * (len(span) - 2) + span[-1]
+
+
+def _push_arguments(text: str, start: int) -> list[str]:
+    """Reads the words that follow `push`, up to the end of that command.
+
+    Args:
+        text: The command text.
+        start: Offset right after the `push` word.
+
+    Returns:
+        The words, without their quotes, backslashes and redirections.
+    """
+    words = []
+    for token in ARGUMENT_TOKEN.finditer(text, start):
+        word = token.group("word")
+        if token.group("stop") or (word and word.startswith("#")):
+            break
+        if word:
+            words.append(re.sub(r"""\$?['"]|\\""", "", word))
+    return words
+
+
+def _pushed_refspecs(arguments: list[str]) -> list[str]:
+    """Separates the refspecs of a push from its options and its remote.
+
+    Args:
+        arguments: The words after `push`.
+
+    Returns:
+        The refspecs. With `--repo`, every positional word, the first included.
+    """
+    positionals = []
+    has_repo = False
+    pending = iter(arguments)
+    for word in pending:
+        if word == "--":
+            positionals.extend(pending)
+            continue
+        if not word.startswith("-"):
+            positionals.append(word)
+            continue
+        has_repo = has_repo or word.split("=")[0] == "--repo"
+        if word in PUSH_VALUED_OPTIONS or re.fullmatch(r"-[a-np-zA-Z0-9]*o", word):
+            next(pending, None)
+    return positionals if has_repo else positionals[1:]
+
+
+def _targets_protected(refspec: str) -> bool:
+    """Tells whether the destination of one refspec is `main` or `master`."""
+    source, _, destination = refspec.lstrip("+").rpartition(":")
+    return bool(PROTECTED_BRANCH.fullmatch(destination or source))
+
+
+def _pushes_protected_branch(command: str) -> bool:
+    """Tells whether a command pushes to `main` or `master`.
+
+    Args:
+        command: The raw Bash command text.
+
+    Returns:
+        True for the plain form anywhere in the text, and for any recognised
+        push outside quotes, comments and heredoc bodies that names such a
+        destination.
+    """
+    if PLAIN_PUSH.search(command):
+        return True
+    text = HEREDOC_BODY.sub(r"\1", command)
+    masked = QUOTED_OR_COMMENT.sub(_blank, text)
+    return any(
+        _targets_protected(refspec)
+        for call in GIT_PUSH_CALL.finditer(masked)
+        for refspec in _pushed_refspecs(_push_arguments(text, call.end()))
+    )
+
+
 def is_blocked_push(command: str) -> bool:
     """RA-12 mechanical enforcement: pushes to main/master are blocked unless the
     deployment workflow has explicitly created the mode's deploy-unlock marker
-    (`deploy_unlock_path`)."""
-    if "git push" not in command:
-        return False
-    if not re.search(r"git push\s+(?:-[^\s]+\s+)*\S+\s+(main|master)(?=\s|$|:)", command):
-        return False
-    return not deploy_unlock_path().exists()
+    (`deploy_unlock_path`).
+
+    Global git options before `push` are recognised, `-C`, `--git-dir` and
+    `--work-tree` included. Not covered: git aliases; commands, remotes or
+    branches built with variables or substitutions; pushes that name no
+    destination (`git push` alone, `HEAD`, `:`, wildcard refspecs, `--all`,
+    `--mirror`); quoted command words (`"git" push`, `git 'push'`); brace
+    expansion (`git push origin {HEAD:main,x}`); and, inside quoted text or a
+    heredoc body, every form other than `git push <options> <remote> main`.
+
+    Args:
+        command: The raw Bash command text.
+
+    Returns:
+        True when the push must be refused.
+    """
+    return _pushes_protected_branch(command) and not deploy_unlock_path().exists()
+
+
+def is_git_commit(command: str) -> bool:
+    """Tells whether a command holds a commit the commit gates must judge.
+
+    The raw text is searched, quoted text included, so a mention also counts.
+    Not covered: git aliases, commands built with variables, and calls with
+    `-C`, `--git-dir` or `--work-tree`, which name another repository whose
+    index this hook does not read.
+
+    Args:
+        command: The raw Bash command text.
+
+    Returns:
+        True when the gates must run.
+    """
+    return "git commit" in command or bool(GIT_COMMIT_CALL.search(command))
 
 
 HEREDOC_COMMIT_MSG_REGEX = re.compile(
@@ -853,34 +1285,160 @@ def audit_regression_test(message: str, staged: list[str]) -> str | None:
             "`scripts/check_fix_reproduces.py --range <base>..HEAD` verifies it at QA Gate 1.")
 
 
-PACKAGE_NAME = re.compile(r'^[+-]\s*"?([A-Za-z0-9_.@/-]+)"?\s*[:=><~^"]')
+PACKAGE_NAME = re.compile(r'^\s*"?([A-Za-z0-9_.@/-]+)"?\s*[:=><~^"]')
+# A file with one of these suffixes must decode as a manifest. Any other file
+# that only has `requirements` in its path, an image for one, may be binary.
+TEXT_MANIFEST_SUFFIXES = (
+    "", ".txt", ".in", ".pip", ".json", ".toml", ".cfg", ".yml", ".yaml",
+)
+# Index modes of a side of a diff that holds no file content.
+NO_BLOB_MODES = ("000000", GITLINK_MODE)
 
 
-def newly_added_dependencies(manifests: list[str], ref: str = "--cached") -> set[str]:
-    """Package names this diff introduces, ignoring bumps, removals and reorders.
+def _is_manifest(path: str) -> bool:
+    """Tells whether a path declares dependencies of this project."""
+    return (any(m in path for m in MANIFESTS)
+            and not any(v in path for v in VENDORED))
+
+
+def _git_bytes(*args: str) -> bytes:
+    """Returns the output of one git query about the staged manifests.
+
+    Raises:
+        SystemExit: With code 2 when git fails, because an empty answer would
+            pass the audit (`RA-11`).
+    """
+    result = subprocess.run(["git", *args], capture_output=True, check=False)
+    if result.returncode != 0:
+        error = result.stderr.decode("utf-8", errors="replace").strip()
+        block(f"Cannot diff the staged manifests, commit refused: {error}")
+    return result.stdout
+
+
+def _staged_manifest_sides(manifests: list[str]) -> list[tuple[str, str, str]]:
+    """Lists the blobs on each side of the staged manifest changes.
+
+    A deleted manifest is included even when `manifests` omits it, so the
+    names of a renamed one are not read as new. An unmerged path is left out.
+
+    Args:
+        manifests: Staged manifest paths.
+
+    Returns:
+        Tuples of path, base blob id and staged blob id; an id is empty when
+        that side holds no file.
+    """
+    fields = os.fsdecode(_git_bytes(
+        "-c", "diff.relative=false", "diff", "--cached", "--raw", "-z", "--no-renames", "--no-abbrev"
+    )).split("\0")
+    sides = []
+    for meta, path in zip(fields[::2], fields[1::2]):
+        old_mode, new_mode, old_id, new_id, status = meta.lstrip(":").split()
+        deleted = status == "D" and _is_manifest(path)
+        if status == "U" or not (deleted or path in manifests):
+            continue
+        sides.append((path,
+                      "" if old_mode in NO_BLOB_MODES else old_id,
+                      "" if new_mode in NO_BLOB_MODES else new_id))
+    return sides
+
+
+def _manifest_text(blob_id: str) -> str | None:
+    """Decodes one manifest blob by its byte order mark, else as UTF-8.
+
+    The blob is read as stored, so no attribute, filter or diff setting can
+    hide it.
+
+    Args:
+        blob_id: Object id of the blob, or empty for a side with no file.
+
+    Returns:
+        The text, or None when the result still holds a NUL character: binary
+        content, or UTF-16 without a byte order mark.
+
+    Raises:
+        SystemExit: With code 2 when git cannot give the blob.
+    """
+    if not blob_id:
+        return ""
+    raw = _git_bytes("cat-file", "blob", blob_id)
+    encoding = next(
+        (codec for mark, codec in BYTE_ORDER_MARKS if raw.startswith(mark)), "utf-8"
+    )
+    text = raw.decode(encoding, errors="replace")
+    return None if "\0" in text else text
+
+
+def _staged_manifest_text(path: str, blob_id: str) -> str | None:
+    """Decodes the staged side of one manifest, or refuses the commit.
+
+    Args:
+        path: Staged manifest path.
+        blob_id: Object id of the staged blob, or empty for a deleted path.
+
+    Returns:
+        The text, or None for a binary file that is no declared text manifest.
+
+    Raises:
+        SystemExit: With code 2 when git cannot give the blob, or when a path
+            with a suffix of `TEXT_MANIFEST_SUFFIXES` cannot be decoded.
+    """
+    text = _manifest_text(blob_id)
+    if text is None and Path(path).suffix.lower() in TEXT_MANIFEST_SUFFIXES:
+        block(f"Cannot decode the manifest {path}, commit refused: save it as UTF-8.")
+    return text
+
+
+def _package_names(lines: Counter[str]) -> set[str]:
+    """Names declared by the given manifest lines."""
+    return {match.group(1) for match in map(PACKAGE_NAME.match, lines) if match}
+
+
+def newly_added_dependencies(manifests: list[str]) -> set[str]:
+    """Package names the staged change introduces, ignoring bumps and removals.
 
     Firing on any touch of a manifest was the first version of this check, and
     the retroactive run over 156 commits rejected 3 of 3 — including version
-    bumps and removals, where demanding a justification line is nonsense. The
-    signal is a name that appears on the added side and nowhere on the removed
-    side; anything else is maintenance of something already admitted.
-    """
-    diff = subprocess.run(
-        ["git", "diff", ref, "-U0", "--"] + manifests,
-        capture_output=True, text=True, check=False,
-    )
-    if diff.returncode != 0:
-        return set()
+    bumps and removals, where demanding a justification line is nonsense.
 
-    added, removed = set(), set()
-    for line in diff.stdout.splitlines():
-        if line.startswith(("+++", "---")):
+    A line that the manifests, taken together, hold more often after the
+    change than before it is added; the opposite is removed. `PACKAGE_NAME`
+    names a line, and the result is the names of the added lines minus the
+    names of the removed lines. The base and staged contents are compared, not
+    the diff text. A base that cannot be decoded counts as empty.
+
+    A line is named only when its leading word (letters, digits, `_.@/-`),
+    alone or in double quotes, is followed, after optional white space, by
+    one of `: = > < ~ ^ "`.
+
+    Silent passes: a requirements line that is a bare name, is `name @ URL`,
+    uses `!=`, or has extras, a marker or a parenthesis right after the name;
+    a `git+...` address; a line whose name a removed line also has, so in a
+    `key = value` or lock format a new value under a removed key is not seen.
+
+    False refusals: any line so shaped counts, a dependency or not. Examples:
+    a `--hash=` line when the change removes none, a new `--index-url=...`
+    line, a change of the case of a name, prose such as `Note: read this`.
+
+    Args:
+        manifests: Staged manifest paths.
+
+    Returns:
+        The new names, spelled as in the manifest.
+
+    Raises:
+        SystemExit: With code 2 when git fails, or when a staged manifest with
+            a suffix of `TEXT_MANIFEST_SUFFIXES` cannot be decoded (`RA-11`).
+    """
+    before: Counter[str] = Counter()
+    after: Counter[str] = Counter()
+    for path, old_id, new_id in _staged_manifest_sides(manifests):
+        staged_text = _staged_manifest_text(path, new_id)
+        if staged_text is None:
             continue
-        match = PACKAGE_NAME.match(line)
-        if not match:
-            continue
-        (added if line.startswith("+") else removed).add(match.group(1))
-    return added - removed
+        after.update(staged_text.splitlines())
+        before.update((_manifest_text(old_id) or "").splitlines())
+    return _package_names(after - before) - _package_names(before - after)
 
 
 def audit_dependency_justification(message: str, staged: list[str]) -> str | None:
@@ -893,6 +1451,8 @@ def audit_dependency_justification(message: str, staged: list[str]) -> str | Non
     Exempt: `chore(deps)`, which is the conventional prefix for version
     maintenance rather than admission of something new.
 
+    What is seen as new, and what passes unseen: `newly_added_dependencies`.
+
     Args:
         message: The commit message.
         staged: Paths staged for this commit.
@@ -902,9 +1462,7 @@ def audit_dependency_justification(message: str, staged: list[str]) -> str | Non
     """
     if message.startswith("chore(deps"):
         return None
-    manifests = [path for path in staged
-                 if any(m in path for m in MANIFESTS)
-                 and not any(v in path for v in VENDORED)]
+    manifests = [path for path in staged if _is_manifest(path)]
     if not manifests or not newly_added_dependencies(manifests):
         return None
     if DEPENDENCY_LINE.search(message):
@@ -996,8 +1554,8 @@ def audit_task_scope_precondition(message: str, staged: list[str]) -> str | None
     `docs/sprints/[ID]-*/` (the plan, the log, the scope itself) always pass,
     because Phases 3-4 write nothing else *inside the sprint directory*
     before Phase 4.3 produces the scope. The one Phase 4 write outside that
-    directory is Phase 4.2's P4 skill forge (`workflows/pipeline_workflow.md`
-    Phase 4.2 row; `agents/skill_architect.md` `skill_search` P4 rung), which
+    directory is Phase 4.2's P2 skill forge (`workflows/pipeline_workflow.md`
+    Phase 4.2 row; `agents/skill_architect.md` `skill_search` P2 rung), which
     lands at the host forge destination (e.g. `.claude/skills/`), not under
     `docs/sprints/`; this guard still requires that forge commit to land
     after `task_scope.md` exists (4.3).
@@ -1080,6 +1638,8 @@ MESSAGE_AUDITS: tuple[tuple[Callable[[str, list[str]], str | None], str], ...] =
 
 
 FIX_SUBJECT_RE = re.compile(r"^fix(\([^)]*\))?!?:|^fix\(", re.IGNORECASE)
+# An object name, abbreviated or full: SHA-1 has 40 digits, SHA-256 has 64.
+COMMIT_ID_RE = re.compile(r"[0-9a-f]{7,64}")
 
 
 def warn_remediation_chain(message: str) -> None:
@@ -1090,8 +1650,11 @@ def warn_remediation_chain(message: str) -> None:
     `last_close_commit` stored in `docs/active_state.json` (the commit where
     the last sprint close sealed), as `<last_close_commit>..HEAD`. The hook
     runs before the new commit exists, so the range covers the sprint's
-    commits so far, not the commit being made. When the field is missing or
-    unreadable the check is skipped with a one-line warning. The chain script
+    commits so far, not the commit being made. The anchor is agent-writable, so
+    the field is used only when the whole value is a commit id
+    (`COMMIT_ID_RE`); any other value would reach git as an argument. When the
+    field is missing, unreadable or not a commit id, the check is skipped with a
+    one-line warning that does not show the value. The chain script
     is resolved from this file's location, which holds in nucleus and host
     (`.agents/`) layouts alike.
 
@@ -1101,10 +1664,13 @@ def warn_remediation_chain(message: str) -> None:
     if not FIX_SUBJECT_RE.match(message.lstrip()):
         return
     try:
-        state = json.loads(Path("docs/active_state.json").read_text(encoding="utf-8"))
+        content = safe_write.read_bytes("docs/active_state.json")
+        if content is None:
+            raise ValueError("docs/active_state.json absent")
+        state = json.loads(content)
         base = state.get("last_close_commit")
-        if not isinstance(base, str) or not base:
-            raise ValueError("last_close_commit absent")
+        if not isinstance(base, str) or not COMMIT_ID_RE.fullmatch(base):
+            raise ValueError("last_close_commit absent or not a commit id")
         script = Path(__file__).resolve().parent.parent / "scripts" / "check_remediation_chain.py"
         proc = subprocess.run(
             [sys.executable, str(script), "--range", f"{base}..HEAD"],
@@ -1152,7 +1718,21 @@ def _run_commit_message_guards(command: str) -> None:
     warn_remediation_chain(message)
 
 
-def main():
+def _mirror_state_best_effort() -> None:
+    """Mirrors the state anchor; a failure is logged and never blocks."""
+    try:
+        from hooks.state_mirror import mirror_active_state
+        mirror_active_state()
+    except Exception:
+        logger.warning("state mirror failed, commit not blocked", exc_info=True)
+
+
+def _run_gates() -> None:
+    """Runs every gate that applies to the hook's payload.
+
+    Raises:
+        SystemExit: With code 0 to allow and 2 to refuse.
+    """
     command = read_hook_command()
 
     # Guard 1 (RA-12): no direct pushes to main/master outside deployment.
@@ -1163,7 +1743,7 @@ def main():
               f"{deploy_unlock_path()} for its sanctioned fallback push.")
 
     # Everything below only applies to git commit invocations.
-    if command and "git commit" not in command:
+    if command and not is_git_commit(command):
         sys.exit(0)
 
     # Guard 1.5 (agents.md §3 jurisdiction): a host session's work never lands
@@ -1188,15 +1768,74 @@ def main():
         log_error("on_commit", "SECRET_VIOLATION", "secret_sovereignty scrutiny detected vulnerabilities")
 
     if three_file_ok and secrets_ok:
-        try:
-            from hooks.state_mirror import mirror_active_state
-            mirror_active_state()
-        except ImportError:
-            pass
+        _mirror_state_best_effort()
         print("✅ [DEVOPS AGENT] PR_COMMIT_UNLOCKED: PASSED.")
         sys.exit(0)
     else:
         block("CRITICAL VIOLATION DETECTED. Commit blocked.")
+
+
+# Measured: 0.2 s for 2 staged files, 4 s for 267, 15 s for 970. Far below
+# the 600 s after which Claude Code stops waiting and runs the command anyway.
+TIME_LIMIT_SECONDS = 120
+# A second alarm follows if something swallows the first one.
+TIME_LIMIT_REPEAT_SECONDS = 5
+
+
+class _TimeLimitReached(BaseException):
+    """Raised by the alarm. Not an ``Exception``, so no gate can swallow it."""
+
+
+def _raise_time_limit(signum: int, frame: object) -> None:
+    """Interrupts whatever runs, a regular expression match or a child wait."""
+    raise _TimeLimitReached
+
+
+@contextmanager
+def _time_limit() -> Iterator[None]:
+    """Bounds the enclosed run; does nothing on a platform without ``SIGALRM``.
+
+    ``subprocess.run`` kills its direct child when the alarm interrupts it. A
+    process that the child itself started is not killed.
+    """
+    if not hasattr(signal, "SIGALRM"):
+        yield
+        return
+    previous = signal.signal(signal.SIGALRM, _raise_time_limit)
+    signal.setitimer(signal.ITIMER_REAL, TIME_LIMIT_SECONDS, TIME_LIMIT_REPEAT_SECONDS)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+def _run_gates_fail_closed() -> None:
+    """Runs the gates and refuses when one of them crashes."""
+    try:
+        _run_gates()
+    except Exception as exc:
+        logger.exception("commit gate crashed")
+        block(f"Unexpected error in the commit gate, commit refused: {exc}")
+
+
+def main() -> None:
+    """Runs the gates under the time limit, refusing on a crash or a timeout.
+
+    ``PreToolUse`` only warns on exit ``1``, the code of an uncaught exception
+    (`RA-11`). ``SystemExit`` is not an ``Exception``, so it passes unchanged.
+
+    Raises:
+        SystemExit: With code 0 to allow and 2 to refuse.
+    """
+    try:
+        with _time_limit():
+            _run_gates_fail_closed()
+    except _TimeLimitReached:
+        block(f"The commit gate passed its {TIME_LIMIT_SECONDS} s time limit, command "
+              "refused. Usual cause: a very long line in the command or in a staged "
+              "file. Split that line or commit fewer files, then retry.")
+
 
 if __name__ == "__main__":
     main()

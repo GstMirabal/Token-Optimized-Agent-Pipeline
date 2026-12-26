@@ -35,8 +35,10 @@ import sys
 
 FIX_RE = re.compile(r"^fix(\([^)]*\))?!?:|^fix\(", re.IGNORECASE)
 HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+")
-BLAME_RE = re.compile(r"^([0-9a-f]{40}) \d+ \d+")
+BLAME_RE = re.compile(r"^([0-9a-f]{40}|[0-9a-f]{64}) \d+ \d+")
 OLD_PATH_RE = re.compile(r"^--- a/(.+)$")
+# A full object name: SHA-1 has 40 digits, SHA-256 has 64.
+COMMIT_ID_RE = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 
 
 def _git(*args: str) -> str:
@@ -46,17 +48,17 @@ def _git(*args: str) -> str:
         *args: Arguments after `git`.
 
     Returns:
-        Standard output text.
+        Standard output, undecodable bytes replaced and no line end translated,
+        so only the line feeds git wrote end a line.
 
     Raises:
         RuntimeError: When git exits non-zero.
     """
-    proc = subprocess.run(
-        ["git", *args], capture_output=True, text=True, check=False
-    )
+    proc = subprocess.run(["git", *args], capture_output=True, check=False)
     if proc.returncode != 0:
-        raise RuntimeError(f"git {' '.join(args)}: {proc.stderr.strip()}")
-    return proc.stdout
+        error = proc.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(f"git {' '.join(args)}: {error}")
+    return proc.stdout.decode("utf-8", errors="replace")
 
 
 def range_commits(rng: str) -> list[tuple[str, str, str]]:
@@ -67,12 +69,24 @@ def range_commits(rng: str) -> list[tuple[str, str, str]]:
 
     Returns:
         Tuples of (sha, first parent or empty string, subject).
+
+    Raises:
+        RuntimeError: When `rng` is not a revision range git knows (a value
+            that starts with `-` is one of those, never an option), or when the
+            output holds something else where a commit id belongs.
     """
-    out = _git("rev-list", "--reverse", "--parents", "--format=%s", rng)
+    # `rng` may come from an agent-writable file: after `--end-of-options`
+    # (git 2.24) git cannot read it as `--output=<file>` or any other option.
+    out = _git("rev-list", "--reverse", "--parents", "--format=%s",
+               "--end-of-options", rng, "--")
     commits: list[tuple[str, str, str]] = []
-    lines = out.splitlines()
+    # Not `splitlines()`: a subject may hold CR, FF, U+2028 and the like, and
+    # text after one of those would be read as the ids of another commit.
+    lines = out.split("\n")
     for i in range(0, len(lines) - 1, 2):
         ids = lines[i].split()[1:]
+        if not ids or not all(COMMIT_ID_RE.fullmatch(x) for x in ids):
+            raise RuntimeError(f"not a commit id in the rev-list output: {lines[i]!r}")
         sha = ids[0]
         parent = ids[1] if len(ids) > 1 else ""
         commits.append((sha, parent, lines[i + 1]))
@@ -92,7 +106,7 @@ def removed_ranges(parent: str, sha: str) -> list[tuple[str, int, int]]:
     diff = _git("diff", "-U0", "--no-renames", parent, sha)
     found: list[tuple[str, int, int]] = []
     path = ""
-    for line in diff.splitlines():
+    for line in diff.split("\n"):
         old = OLD_PATH_RE.match(line)
         if old:
             path = old.group(1)
@@ -138,7 +152,7 @@ def blamed_commits(parent: str, path: str, first: int, last: int) -> set[str]:
     out = _git(
         "blame", "--porcelain", "-L", f"{first},{last}", parent, "--", path
     )
-    return {m.group(1) for m in map(BLAME_RE.match, out.splitlines()) if m}
+    return {m.group(1) for m in map(BLAME_RE.match, out.split("\n")) if m}
 
 
 def find_links(commits: list[tuple[str, str, str]]) -> list[tuple[str, str]]:

@@ -9,8 +9,9 @@ invoked_by: scripts/install.py (import; non-destructive settings/mcp merge).
 
 MCP servers are the exception to "non-destructive": a server the template
 defines is the template's, so its host entry is replaced whole, and a server
-the template retired is removed when its launch is the one the framework
-shipped (Hotfix H-008). An additive merge treated `args`, an ordered argv, as a
+the template retired is removed when its host entry still has what the framework
+shipped: the launch of a stdio server (Hotfix H-008), or the whole entry except
+`description` of an http server. An additive merge treated `args`, an ordered argv, as a
 set, so a host bridged before `bb2c683` received `-I` after the module name,
 where it isolates nothing.
 
@@ -39,6 +40,15 @@ DEPRECATED_HOOK_COMMANDS = {
     # Sprint 058 C-06 (KI-057-4): the SubagentStop entry for check_role_artifact.py
     # left the template; F-107-N1 had already moved the script to pipeline Phase 7.
     "if [ -f .agents/scripts/check_role_artifact.py ]; then python3 .agents/scripts/check_role_artifact.py --from-hook; fi",
+    # Sprint 062 QG7-2 (KI-062-34): the commands that tested cwd-relative paths,
+    # so a session in a subdirectory skipped every hook. QG7-1 replaces them.
+    "if [ -f .agents/hooks/on_init.py ]; then python3 .agents/hooks/on_init.py; else echo '\u26a0\ufe0f [.agents] hooks unavailable \u2014 initialize the submodule: git submodule update --init .agents && python3 .agents/scripts/install.py'; fi",
+    "if [ -f .agents/hooks/on_commit.py ]; then python3 .agents/hooks/on_commit.py; fi",
+    "if [ -f .agents/scripts/graph_first_guard.py ]; then python3 -I .agents/scripts/graph_first_guard.py; fi",
+    "if [ -f .agents/hooks/state_mirror.py ]; then python3 .agents/hooks/state_mirror.py; fi",
+    "if [ -f .agents/scripts/persist_session_context.py ]; then python3 .agents/scripts/persist_session_context.py; fi",
+    "if [ -f docs/active_state.json ]; then echo '[.agents] PostCompact: re-read docs/active_state.json and the current sprint task_scope.md (anti_amnesia)'; fi",
+    "if [ -f .agents/scripts/session_end_hook.py ]; then python3 .agents/scripts/session_end_hook.py; fi",
 }
 
 # String values shipped by PREVIOUS template versions and since retired, keyed
@@ -95,15 +105,28 @@ RETIRED_VALUES: Mapping[str, frozenset[str]] = MappingProxyType({
         "./.agents/skills",
         "./.agents/claude",
     }),
+    # ADR-0039 §2.1: the framework no longer sends an agent to search a public skill
+    # directory, so the egress the template shipped from v4.43.0 is withdrawn from
+    # hosts too; the merge only appends, so only this pruning removes it (D14).
+    "sandbox.network.allowedDomains": frozenset({"skills.sh"}),
 })
 
 
 # MCP servers the template once shipped and retired, with the launch (command,
 # args) it shipped them with. Removed from the host only when the host entry has
 # that launch; a host that relaunched a retired name keeps its entry (H-008).
+# An http server has no launch: it is in RETIRED_HTTP_MCP_SERVERS below.
 RETIRED_MCP_SERVERS: Mapping[str, tuple[str, tuple[str, ...]]] = MappingProxyType({
     "github-sentinel": ("/bin/bash", (".agents/mcp_servers/github_mcp/scripts/start_mcp.sh",)),
     "git-sync-agent": ("/bin/bash", (".agents/mcp_servers/github_mcp/scripts/start_mcp.sh",)),
+})
+
+
+# Retired http servers, with the entry the template shipped minus `description`.
+# Removed only when the host entry, `description` aside, equals it exactly: any
+# other key, type or url means the host changed it and keeps it.
+RETIRED_HTTP_MCP_SERVERS: Mapping[str, Mapping[str, str]] = MappingProxyType({
+    "github": MappingProxyType({"type": "http", "url": "https://api.githubcopilot.com/mcp/"}),
 })
 
 
@@ -121,25 +144,48 @@ def _launch(entry: Any) -> tuple[Any, tuple[Any, ...]] | None:
     return entry.get("command"), tuple(entry.get("args") or ())
 
 
+def _is_as_shipped(name: str, entry: Any) -> bool:
+    """Tell whether a host entry of a retired server still has what the framework shipped.
+
+    Args:
+        name: A key of RETIRED_MCP_SERVERS or RETIRED_HTTP_MCP_SERVERS.
+        entry: The host `mcpServers` value under that name.
+
+    Returns:
+        For a stdio server, True when command and args are the shipped ones. For
+        an http server, True when the entry without `description` equals the
+        shipped one.
+    """
+    if name in RETIRED_MCP_SERVERS:
+        return _launch(entry) == RETIRED_MCP_SERVERS[name]
+    if not isinstance(entry, dict):
+        return False
+    config = {key: value for key, value in entry.items() if key != "description"}
+    return config == RETIRED_HTTP_MCP_SERVERS[name]
+
+
 def _retire_mcp_servers(host: dict, shipped: dict) -> list[str]:
-    """Remove the retired servers whose host launch is the one the framework shipped.
+    """Remove the retired servers whose host entry is as the framework shipped it.
 
     Args:
         host: The host `mcpServers` mapping, mutated in place.
         shipped: The template `mcpServers` mapping; a name it still defines is skipped.
 
     Returns:
-        One notice per retired name found in the host, removed or kept.
+        One notice per retired name found in the host, removed or kept. A notice
+        names the server and no value of the host entry, which may hold a token.
     """
     notices = []
-    for name, launch in RETIRED_MCP_SERVERS.items():
+    for name in (*RETIRED_MCP_SERVERS, *RETIRED_HTTP_MCP_SERVERS):
         if name in shipped or name not in host:
             continue
-        if _launch(host[name]) == launch:
+        if _is_as_shipped(name, host[name]):
             del host[name]
             notices.append(f"removed retired MCP server '{name}'")
         else:
-            notices.append(f"kept MCP server '{name}': retired, but its launch was changed by the host")
+            notices.append(
+                f"kept MCP server '{name}': the name is retired, but its configuration "
+                "differs from the one the framework shipped")
     return notices
 
 

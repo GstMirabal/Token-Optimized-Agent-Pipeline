@@ -46,6 +46,7 @@ import platform
 import subprocess
 import sys
 import tarfile
+import tempfile
 import urllib.request
 import zipfile
 from collections.abc import Callable, Sequence
@@ -214,7 +215,11 @@ def extract_binary(asset: bytes, name: str) -> tuple[str, bytes]:
 
 
 def install_binary(asset: bytes, name: str, install_dir: Path) -> Path:
-    """Write the binary into the install directory with mode 0755.
+    """Put the binary into the install directory with mode 0755, atomically.
+
+    The content goes to a temporary file in `install_dir` that is then renamed
+    onto the target, so a reinstall yields a new inode: macOS kills (exit 137) a
+    signed binary that was overwritten in place.
 
     Args:
         asset: Verified archive bytes.
@@ -223,12 +228,24 @@ def install_binary(asset: bytes, name: str, install_dir: Path) -> Path:
 
     Returns:
         Path: The installed binary.
+
+    Raises:
+        InstallError: The archive has no member with the binary's base name.
+        OSError: Writing or renaming fails; the previous binary stays as it was
+            and the temporary file is removed.
     """
     base, content = extract_binary(asset, name)
     install_dir.mkdir(parents=True, exist_ok=True)
     target = install_dir / base
-    target.write_bytes(content)
-    target.chmod(0o755)
+    descriptor, temporary_name = tempfile.mkstemp(dir=install_dir, prefix=f".{base}.", suffix=".tmp")
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(content)
+        temporary.chmod(0o755)
+        os.replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
     return target
 
 
@@ -290,16 +307,27 @@ def resolve_secret(
 def register(argv: list[str], run: Run, secret: str | None) -> None:
     """Run `claude mcp add`, reporting a failure without leaking the secret.
 
+    An existing local-scope registration is never removed here: the error names
+    the removal command for the user to run.
+
     Args:
         argv: Output of `registration_argv`.
         run: Subprocess runner (injected in tests).
         secret: Secret to scrub from any reported output.
 
     Raises:
-        InstallError: The child exits non-zero.
+        InstallError: The child exits non-zero. When its stderr or stdout says
+            the server already exists, the message is the removal command
+            instead of the child output.
     """
     result = run(argv)
     if result.returncode != 0:
+        if f"{SERVER_NAME} already exists" in f"{result.stderr}\n{result.stdout}":
+            raise InstallError(
+                f"a '{SERVER_NAME}' server is already registered for this project at local "
+                f"scope. Remove it with: claude mcp remove {SERVER_NAME} -s local\n"
+                "Then run this installer again."
+            )
         detail = (result.stderr or result.stdout or "").strip()
         if secret:
             detail = detail.replace(secret, "***")

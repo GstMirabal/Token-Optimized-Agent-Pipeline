@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+import os
 import shutil
 import subprocess
 import sys
@@ -12,6 +13,11 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 SCRIPTS = REPO / "scripts"
+
+NEEDS_SIGNING = pytest.mark.skipif(
+    shutil.which("ssh-keygen") is None or shutil.which("git") is None,
+    reason="needs git and ssh-keygen",
+)
 
 
 def _done(code: int, stdout: str = "", stderr: str = "") -> subprocess.CompletedProcess[str]:
@@ -406,16 +412,17 @@ def test_already_current_does_not_verify(
     assert not any("verify-tag" in a for a in calls)
 
 
-@pytest.mark.skipif(
-    shutil.which("ssh-keygen") is None or shutil.which("git") is None,
-    reason="needs git and ssh-keygen",
-)
-def test_real_signed_and_foreign_signed_tags(tmp_path: Path) -> None:
-    """End to end: a tag signed by the listed key verifies; another key does not."""
-    sys.path.insert(0, str(SCRIPTS))
-    sys.modules.pop("sync_agents_pin", None)
-    mod = importlib.import_module("sync_agents_pin")
-    repo = tmp_path / "repo"
+def _git_run(repo: Path, *args: str) -> str:
+    """Run real git in ``repo`` with a test identity; raise on failure."""
+    done = subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+        cwd=repo, check=True, capture_output=True, text=True,
+    )
+    return done.stdout.strip()
+
+
+def _signing_repo(tmp_path: Path, repo: Path) -> dict[str, Path]:
+    """Commit ``allowed_signers`` in a new ``repo``; only key ``good`` is listed."""
     (repo / "config").mkdir(parents=True)
     keys = {}
     for name in ("good", "evil"):
@@ -429,20 +436,185 @@ def test_real_signed_and_foreign_signed_tags(tmp_path: Path) -> None:
     (repo / "config" / "allowed_signers").write_text(
         f'agents-broker namespaces="git" {pub[0]} {pub[1]}\n'
     )
+    _git_run(repo, "init", "-q")
+    _git_run(repo, "add", ".")
+    _git_run(repo, "commit", "-q", "-m", "init", "--no-gpg-sign")
+    return keys
 
-    def run(*args: str) -> None:
-        subprocess.run(
-            ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
-            cwd=repo, check=True, capture_output=True,
-        )
 
-    run("init", "-q")
-    run("add", ".")
-    run("commit", "-q", "-m", "init", "--no-gpg-sign")
+def _sign_tag(repo: Path, tag: str, key: Path, *extra: str) -> None:
+    _git_run(
+        repo, "-c", "gpg.format=ssh", "-c", f"user.signingkey={key}",
+        "tag", "-s", *extra, tag, "-m", tag,
+    )
+
+
+@NEEDS_SIGNING
+def test_real_signed_and_foreign_signed_tags(tmp_path: Path) -> None:
+    """End to end: a tag signed by the listed key verifies; another key does not."""
+    sys.path.insert(0, str(SCRIPTS))
+    sys.modules.pop("sync_agents_pin", None)
+    mod = importlib.import_module("sync_agents_pin")
+    repo = tmp_path / "repo"
+    keys = _signing_repo(tmp_path, repo)
     for tag, name in (("v1.0.0", "good"), ("v1.0.1", "evil")):
-        run("-c", "gpg.format=ssh", "-c", f"user.signingkey={keys[name]}",
-            "tag", "-s", tag, "-m", tag)
-    run("tag", "v1.0.2", "-m", "unsigned")
+        _sign_tag(repo, tag, keys[name])
+    _git_run(repo, "tag", "v1.0.2", "-m", "unsigned")
     assert mod.verify_tag(repo, "v1.0.0") is True
     assert mod.verify_tag(repo, "v1.0.1") is False
     assert mod.verify_tag(repo, "v1.0.2") is False
+
+
+@pytest.fixture()
+def real_mod(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    """The module with real git, cut off from the user's git configuration."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    sys.modules.pop("sync_agents_pin", None)
+    mod = importlib.import_module("sync_agents_pin")
+    monkeypatch.setattr(mod, "is_nucleus", lambda: False)
+    monkeypatch.setattr(mod, "agents_root", lambda: tmp_path / "host" / ".agents")
+    return mod
+
+
+def _moved_tags(tmp_path: Path, names: list[str]) -> Path:
+    """Clone an origin, then move ``names`` there and publish ``v1.1.0``.
+
+    Returns:
+        Path: The clone, whose copies of ``names`` differ from origin.
+    """
+    origin = tmp_path / "origin"
+    clone = tmp_path / "host" / ".agents"
+    origin.mkdir()
+    _git_run(origin, "init", "-q")
+    _git_run(origin, "commit", "-q", "--allow-empty", "-m", "one", "--no-gpg-sign")
+    for name in names:
+        _git_run(origin, "tag", name)
+    _git_run(tmp_path, "clone", "-q", str(origin), str(clone))
+    _git_run(origin, "commit", "-q", "--allow-empty", "-m", "two", "--no-gpg-sign")
+    for name in names:
+        _git_run(origin, "tag", "-f", name)
+    _git_run(origin, "tag", "v1.1.0")
+    return clone
+
+
+def test_moved_tag_is_explained_with_the_host_step(
+    real_mod, tmp_path: Path, capsys
+) -> None:
+    clone = _moved_tags(tmp_path, ["v1.0.0"])
+    before = _git_run(clone, "rev-parse", "HEAD", "refs/tags/v1.0.0")
+    assert real_mod.ping_fetch_tags(clone, "origin") is False
+    out = capsys.readouterr().out
+    assert "local copies differ: v1.0.0\n" in out
+    assert "git -C .agents fetch --tags --force origin" in out
+    assert "python3 .agents/scripts/sync_agents_pin.py" in out
+    assert "an agent does not run the forced fetch" in out
+    assert "ping failed" not in out
+    assert all(line.startswith("[sync_agents_pin] ") for line in out.splitlines())
+    assert _git_run(clone, "rev-parse", "HEAD", "refs/tags/v1.0.0") == before
+
+
+def test_git_runs_under_the_c_locale(
+    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The rejection reason is parsed in English, whatever the host locale."""
+    monkeypatch.setenv("LC_ALL", "es_ES.UTF-8")
+    result = real_mod.git(["-c", 'alias.lc=!printf %s "$LC_ALL"', "lc"], cwd=tmp_path)
+    assert result.stdout == "C"
+
+
+def test_many_moved_tags_are_truncated(real_mod, tmp_path: Path, capsys) -> None:
+    clone = _moved_tags(tmp_path, [f"v1.0.{n}" for n in range(8)])
+    assert real_mod.ping_fetch_tags(clone, "origin") is False
+    out = capsys.readouterr().out
+    assert "differ: v1.0.0, v1.0.1, v1.0.2, v1.0.3, v1.0.4 and 3 more\n" in out
+    assert "v1.0.5" not in out
+
+
+def test_compact_fetch_output_is_recognised(
+    real_mod, tmp_path: Path, capsys
+) -> None:
+    clone = _moved_tags(tmp_path, ["v1.0.0"])
+    _git_run(clone, "config", "fetch.output", "compact")
+    assert real_mod.ping_fetch_tags(clone, "origin") is False
+    assert "local copies differ: v1.0.0\n" in capsys.readouterr().out
+
+
+def test_clobber_among_other_errors_is_explained_once_per_tag(
+    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+) -> None:
+    line = " ! [rejected] v1.0.0 -> v1.0.0  (would clobber existing tag)\n"
+    err = "error: some other failure\n" + line + line
+    monkeypatch.setattr(real_mod, "git", lambda *a, **k: _done(1, "", err))
+    assert real_mod.ping_fetch_tags(tmp_path, "upstream") is False
+    out = capsys.readouterr().out
+    assert "`upstream` changed published tags" in out
+    assert "local copies differ: v1.0.0\n" in out
+    assert "fetch --tags --force upstream" in out
+    assert "ping failed" not in out
+
+
+def test_unreachable_origin_still_reports_ping_failed(
+    real_mod, tmp_path: Path, capsys
+) -> None:
+    clone = _moved_tags(tmp_path, ["v1.0.0"])
+    _git_run(clone, "remote", "set-url", "origin", str(tmp_path / "gone"))
+    assert real_mod.ping_fetch_tags(clone, "origin") is False
+    out = capsys.readouterr().out
+    assert "ping failed" in out
+    assert "--force" not in out
+
+
+def test_main_keeps_pin_on_moved_tag_without_checkout(
+    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+) -> None:
+    clone = _moved_tags(tmp_path, ["v1.0.0"])
+    before = _git_run(clone, "rev-parse", "HEAD")
+    calls: list[list[str]] = []
+    real_git = real_mod.git
+
+    def recording_git(args: list[str], cwd: Path | None, **kwargs: int):
+        calls.append(args)
+        return real_git(args, cwd=cwd, **kwargs)
+
+    monkeypatch.setattr(real_mod, "git", recording_git)
+    assert real_mod.main() == 0
+    assert "local copies differ" in capsys.readouterr().out
+    assert not any("checkout" in args or "--force" in args for args in calls)
+    assert _git_run(clone, "rev-parse", "HEAD") == before
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize(("signer", "code"), [("good", 0), ("evil", 2)])
+def test_host_step_moves_pin_only_to_a_listed_signature(
+    real_mod, tmp_path: Path, capsys, signer: str, code: int
+) -> None:
+    """Rewritten history: the printed forced fetch, then the signature check."""
+    origin = tmp_path / "origin"
+    host = tmp_path / "host"
+    clone = host / ".agents"
+    keys = _signing_repo(tmp_path, origin)
+    _sign_tag(origin, "v1.0.0", keys["good"])
+    _git_run(tmp_path, "clone", "-q", str(origin), str(clone))
+    _git_run(clone, "checkout", "-q", "--detach", "v1.0.0")
+    pinned = _git_run(clone, "rev-parse", "HEAD")
+    _git_run(origin, "commit", "-q", "--amend", "-m", "rewritten", "--no-gpg-sign")
+    _sign_tag(origin, "v1.0.0", keys["good"], "-f")
+    _git_run(origin, "commit", "-q", "--allow-empty", "-m", "next", "--no-gpg-sign")
+    _sign_tag(origin, "v1.1.0", keys[signer])
+
+    assert real_mod.main() == 0
+    printed = next(
+        line for line in capsys.readouterr().out.splitlines() if "fetch --tags" in line
+    )
+    step = printed.removeprefix("[sync_agents_pin]").split()
+    assert step[:3] == ["git", "-C", ".agents"]
+    _git_run(host, *step[1:])
+
+    assert real_mod.main() == code
+    released = _git_run(origin, "rev-parse", "v1.1.0^{commit}")
+    assert _git_run(clone, "rev-parse", "HEAD") == (released if code == 0 else pinned)

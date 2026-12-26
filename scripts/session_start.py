@@ -1,8 +1,15 @@
 """Print a compact /start session briefing (≤80 lines), optionally boot.
 
 Orchestrates existing local tools into a short English briefing for
-`/agents:start`. No network. Does not read `.env`. Does not dump
+`/agents:start`. Does not read `.env`. Does not dump
 `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md`.
+
+Network: the boot runs ``git fetch --tags`` (host only; ``git submodule update
+--init`` first when ``.agents`` has no ``.git``) and the ``gh`` calls of the
+platform probe. The briefing, with or without ``--boot``, probes each template
+``allowedDomains`` entry, queries the dependency advisories and, when the
+installed Claude Code version is neither the measured one nor a recorded one,
+runs ``verify_sandbox_cli.py``.
 
 With ``--boot``: run drift → claim → probe → sync → bridge, then print the
 briefing. A final advisory step runs ``install_lock.py check`` and, when the
@@ -23,7 +30,10 @@ inside a host reports the host anchor rather than the framework one.
 
 The bridge step asks ``scripts/bridge_state.py`` whether **this** target's
 mirror is missing or diverged, for every target rather than for Cursor alone
-(Sprint 041). It never inspects or touches the other harness's tree.
+(Sprint 041). It never inspects or touches the other harness's tree. In a host,
+an intact ``claude`` mirror whose lock is behind ``HEAD`` is reinstalled, and a
+``cursor`` install that would delete files under ``.cursor/`` is withheld; both
+end in an advisory instead of a hard stop.
 
 invoked_by: workflows/start_workflow.md, make session-start, commands/start.md
 
@@ -35,9 +45,14 @@ Usage:
 Exit codes:
     0 — briefing printed (no --boot), or boot completed (including bridge
         PermissionError advisory — Sprint 040 for `.cursor`, Sprint 044 for
-        the `.claude` mirror too)
-    2 — drift requires reconcile, claim refused, or non-permission bridge
-        install failure (RA-11)
+        the `.claude` mirror too), or with an advisory for a host `claude`
+        reinstall that failed or a host `cursor` install that was withheld
+    2 — drift requires reconcile, claim refused, pin sync stop (exit 2 of
+        ``sync_agents_pin.py``: dirty tree, signature, checkout, submodule
+        init), non-permission install failure of a missing or diverged mirror,
+        bridge lock refresh failure (``git rev-parse HEAD`` fails in
+        ``_refresh_bridge_lock``; a denied write does not stop the boot), or
+        the drift, claim or pin sync script is missing (RA-11)
 """
 
 from __future__ import annotations
@@ -58,7 +73,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _mode import is_nucleus
 from bridge_state import bridge_stale
 from bridge_state import lock_stale as _bridge_lock_stale
-from install import BRIDGE_WRITE_DENIED, install_command
+from cursor_adapter import expected_cursor_agent_names, expected_cursor_rule_names
+from install import (
+    BRIDGE_WRITE_DENIED,
+    EXCLUSION_REFUSED,
+    HOST_FILE_REFUSED,
+    install_command,
+)
 from upstream_intake import intake_lines
 
 LOGGER = logging.getLogger("session_start")
@@ -844,14 +865,159 @@ def _bridge_permission_denied(output: str, target: str) -> bool:
     return "permissionerror" in lowered and marker in lowered
 
 
+def _advise(note: str) -> tuple[int, list[str]]:
+    """Print ``note`` to stderr and return it as a non-blocking triage result."""
+    print(note, file=sys.stderr)
+    return 0, [note]
+
+
+def _install_failure_cause(code: int, output: str) -> str:
+    """One-line cause of a failed ``claude`` bridge install, for the advisory."""
+    if code == BRIDGE_WRITE_DENIED or _bridge_permission_denied(output, "claude"):
+        return "permission denied on the `claude` mirror"
+    if code == EXCLUSION_REFUSED and "excludedCommands" in output:
+        return (
+            "refused: the host's Claude Code settings carry sandbox.excludedCommands "
+            "entries, remove them first"
+        )
+    if code == HOST_FILE_REFUSED:
+        return "a host file was not written; the `Not written:` line above names it"
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    last = lines[-1][:200] if lines else "no output"
+    return f"exit {code}: {last}"
+
+
+def _reinstall_for_new_commit(root: Path) -> tuple[int, list[str]]:
+    """Host ``claude`` bridge, intact mirror, lock behind ``HEAD``: run the installer.
+
+    The installer writes the lock when it succeeds. Any failure leaves the lock
+    unwritten, so the next session retries, and never stops the boot.
+
+    Args:
+        root: Framework checkout.
+
+    Returns:
+        tuple[int, list[str]]: ``0`` and the advisory naming the cause, if any.
+    """
+    try:
+        code, output = _run_bridge_install(root, "claude")
+        if code == 0:
+            return 0, []
+        cause = _install_failure_cause(code, output)
+    except Exception as exc:  # noqa: BLE001 - fault boundary: the mirror is intact
+        LOGGER.warning("claude bridge reinstall failed: %s: %s", type(exc).__name__, exc)
+        cause = f"{type(exc).__name__}: {exc}"
+    return _advise(
+        f"⚠️  Bridge: `claude` reinstall for the new .agents commit failed ({cause}). "
+        f"Run `{install_command('claude', False)}` outside the agent sandbox."
+    )
+
+
+def _cursor_prunable_files(root: Path, host_dir: Path) -> list[str]:
+    """Files under ``.cursor/`` that an install without a profile would delete.
+
+    Mirrors the filter of ``cursor_adapter._prune_dir``: regular files directly
+    in each directory, with its suffix, named outside the framework's set.
+
+    Args:
+        root: Framework checkout the expected names come from.
+        host_dir: Host root holding ``.cursor/``.
+
+    Returns:
+        list[str]: Host-relative paths, sorted within each directory.
+    """
+    expected = (
+        ("commands", ".md", {src.name for src in (root / "commands").glob("*.md")}),
+        ("rules", ".mdc", expected_cursor_rule_names(root / "rules")),
+        ("agents", ".md", expected_cursor_agent_names(root / "agents")),
+    )
+    found: list[str] = []
+    for sub, suffix, names in expected:
+        directory = host_dir / ".cursor" / sub
+        if not directory.is_dir():
+            continue
+        found.extend(
+            f".cursor/{sub}/{path.name}"
+            for path in sorted(directory.iterdir())
+            if path.is_file() and path.suffix == suffix and path.name not in names
+        )
+    return found
+
+
+def _cursor_withheld_note(root: Path, host_dir: Path) -> str | None:
+    """Advisory replacing a host ``cursor`` install that could delete files.
+
+    Args:
+        root: Framework checkout.
+        host_dir: Host root holding ``.cursor/``.
+
+    Returns:
+        str | None: None when the install deletes nothing and may run; else the
+        advisory, also when the set of files could not be computed.
+    """
+    try:
+        found = _cursor_prunable_files(root, host_dir)
+    except Exception as exc:  # noqa: BLE001 - fault boundary: unknown set, no install
+        LOGGER.warning("cursor prune check failed: %s: %s", type(exc).__name__, exc)
+        reason = f"cannot compute what it would delete ({type(exc).__name__}: {exc})"
+        files = "each file under .cursor/commands, rules and agents"
+    else:
+        if not found:
+            return None
+        reason = f"it would delete {', '.join(found)}"
+        files = "each file named above"
+    return (
+        f"⚠️  Bridge: `cursor` install not run: {reason}. To install, run "
+        f"`{install_command('cursor', False)}`, adding `--profile-path <path>` when "
+        f"the host uses a profile. That command deletes {files} that the profile "
+        "does not supply and overwrites .cursor/mcp.json."
+    )
+
+
+def _install_broken_mirror(root: Path, target: str) -> tuple[int, list[str]]:
+    """Install a missing or diverged mirror; a denied write is advisory only.
+
+    Args:
+        root: Framework checkout.
+        target: ``claude`` or ``cursor``.
+
+    Returns:
+        tuple[int, list[str]]: ``2`` on any other install failure.
+    """
+    install_rc, install_out = _run_bridge_install(root, target)
+    if install_rc == 0:
+        return 0, []
+    if install_rc == HOST_FILE_REFUSED:
+        return _advise(
+            f"⚠️  Bridge: `{target}` installed except a host file that is a link or not a "
+            "regular file; the `Not written:` line above names it and the remedy."
+        )
+    denied = install_rc == BRIDGE_WRITE_DENIED or _bridge_permission_denied(
+        install_out, target
+    )
+    if not denied:
+        print(
+            f"boot: bridge install --target {target} failed (exit {install_rc}).",
+            file=sys.stderr,
+        )
+        return 2, []
+    return _advise(
+        f"⚠️  Bridge: PermissionError on the `{target}` mirror "
+        f"(run `{install_command(target, is_nucleus())}` outside the agent sandbox)."
+    )
+
+
 def _bridge_triage(root: Path, target: str | None) -> tuple[int, list[str]]:
     """Repair this target's bridge, leaving every other target untouched.
 
-    Three outcomes, unchanged in shape since Sprint 040: (a) lock stale while
-    the mirror is intact → refresh the lock only; (b) mirror missing or content
-    diverged → incremental install; (c) ``PermissionError`` on the mirror
-    directory → advisory, boot still succeeds. What changed in Sprint 041 is
-    that (b) is reachable for every target, not for Cursor alone.
+    Mirror missing or diverged: incremental install, where a denied write is an
+    advisory and any other failure stops the boot. A host ``cursor`` install is
+    withheld, with an advisory, when it would delete files under ``.cursor/``,
+    because an install without a profile prunes the host profile's files.
+
+    Mirror intact and lock behind ``HEAD``: a host ``claude`` bridge runs the
+    installer, which writes the lock when it succeeds (failure is advisory); a
+    host ``cursor`` bridge and the nucleus only refresh the lock.
 
     Args:
         root: Framework checkout.
@@ -866,27 +1032,14 @@ def _bridge_triage(root: Path, target: str | None) -> tuple[int, list[str]]:
     nucleus = is_nucleus()
     host_dir = root if nucleus else root.parent
     if bridge_stale(host_dir, target, nucleus=nucleus, framework_root=root):
-        install_rc, install_out = _run_bridge_install(root, target)
-        if install_rc == 0:
-            return 0, []
-        denied = install_rc == BRIDGE_WRITE_DENIED or _bridge_permission_denied(
-            install_out, target
-        )
-        if not denied:
-            print(
-                f"boot: bridge install --target {target} failed "
-                f"(exit {install_rc}).",
-                file=sys.stderr,
-            )
-            return 2, []
-        note = (
-            f"⚠️  Bridge: PermissionError on the `{target}` mirror "
-            f"(run `{install_command(target, is_nucleus())}` "
-            "outside the agent sandbox)."
-        )
-        print(note, file=sys.stderr)
-        return 0, [note]
-    if _lock_stale(root, target) and _refresh_bridge_lock(root, target) != 0:
+        guarded = target == "cursor" and not nucleus
+        note = _cursor_withheld_note(root, host_dir) if guarded else None
+        return _advise(note) if note else _install_broken_mirror(root, target)
+    if not _lock_stale(root, target):
+        return 0, []
+    if target == "claude" and not nucleus:
+        return _reinstall_for_new_commit(root)
+    if _refresh_bridge_lock(root, target) != 0:
         return 2, []
     return 0, []
 
@@ -960,7 +1113,11 @@ def run_boot(
 
     sync_rc = _run_script(root, "scripts/sync_agents_pin.py")
     if sync_rc == 2:
-        print("boot: pin sync exit 2 — stop until clean.", file=sys.stderr)
+        print(
+            "boot: pin sync exit 2 — fix the cause printed above, then re-run "
+            "the boot with --takeover or with the same --session-id.",
+            file=sys.stderr,
+        )
         return 2
 
     target = _bridge_target(tool)

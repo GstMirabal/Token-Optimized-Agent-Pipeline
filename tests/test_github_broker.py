@@ -30,6 +30,10 @@ TOKEN = "ghs_throwaway_installation_token"
 SHA = "a" * 40
 ROOT = "b" * 40
 ROOT2 = "c" * 40
+MAIN = "d" * 40
+WORKFLOWS = "e" * 40
+OTHER_WORKFLOWS = "f" * 40
+DOT_GITHUB = {SHA: "1" * 40, MAIN: "2" * 40}
 REQUIRED = ["lint", "test", "audit"]
 REAL_RUN_COMMAND = broker_mod.run_command
 
@@ -222,47 +226,38 @@ FOREIGN_ORIGINS = [
 ]
 
 
-def call_push(broker: Any, rec: Recorder, tool: str) -> Any:
-    if tool == "push_tag":
-        rec.routes[("GET", f"/compare/main...{SHA}")] = (200, {"status": "identical"})
-        return broker.call("push_tag", {"tag": "v4.43.0", "commit": SHA})
+def call_push(broker: Any) -> Any:
     return broker.call("push_branch", {"branch": "ai-sprint/060"})
 
 
-@pytest.mark.parametrize("tool", ["push_branch", "push_tag"])
 @pytest.mark.parametrize("origin", FOREIGN_ORIGINS)
 def test_push_refuses_when_cwd_origin_is_another_repository(
-    broker: Any, rec: Recorder, tool: str, origin: str
+    broker: Any, rec: Recorder, origin: str
 ) -> None:
     rec.origin = origin
     with pytest.raises(broker_mod.BrokerRefusal):
-        call_push(broker, rec, tool)
+        call_push(broker)
     assert not any("push" in c or "tag" in c for c in rec.commands)
 
 
-@pytest.mark.parametrize("tool", ["push_branch", "push_tag"])
-def test_push_refusal_names_both_repositories(broker: Any, rec: Recorder, tool: str) -> None:
+def test_push_refusal_names_both_repositories(broker: Any, rec: Recorder) -> None:
     rec.origin = "https://github.com/other/private-host.git"
     with pytest.raises(broker_mod.BrokerRefusal) as info:
-        call_push(broker, rec, tool)
+        call_push(broker)
     assert "owner/repo" in str(info.value) and "other/private-host" in str(info.value)
 
 
-@pytest.mark.parametrize("tool", ["push_branch", "push_tag"])
-def test_push_refuses_without_origin_remote(broker: Any, rec: Recorder, tool: str) -> None:
+def test_push_refuses_without_origin_remote(broker: Any, rec: Recorder) -> None:
     rec.origin = None
     with pytest.raises(broker_mod.BrokerRefusal):
-        call_push(broker, rec, tool)
+        call_push(broker)
     assert not any("push" in c or "tag" in c for c in rec.commands)
 
 
-@pytest.mark.parametrize("tool", ["push_branch", "push_tag"])
 @pytest.mark.parametrize("origin", MATCHING_ORIGINS)
-def test_push_proceeds_when_origin_matches(
-    broker: Any, rec: Recorder, tool: str, origin: str
-) -> None:
+def test_push_proceeds_when_origin_matches(broker: Any, rec: Recorder, origin: str) -> None:
     rec.origin = origin
-    call_push(broker, rec, tool)
+    call_push(broker)
     assert "push" in rec.commands[-1]
     assert rec.origin_lookups
 
@@ -343,22 +338,6 @@ def test_push_branch_runs_nothing_of_the_repository(
     assert not list(broker.home.glob(".git-*"))
 
 
-@pytest.mark.skipif(shutil.which("ssh-keygen") is None, reason="ssh-keygen signs the tag")
-@pytest.mark.parametrize("plant", sorted(PLANTS))
-def test_push_tag_runs_nothing_of_the_repository(
-    broker: Any, rec: Recorder, hostile: dict[str, Any], plant: str
-) -> None:
-    key = broker.home / "keys" / "tag_signing"
-    subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key)], check=True)
-    head = hostile["head"]
-    rec.routes[("GET", f"/compare/main...{head}")] = (200, {"status": "identical"})
-    PLANTS[plant](hostile["work"], hostile["program"])
-    assert broker.call("push_tag", {"tag": "v9.9.9", "commit": head})["pushed"] == "v9.9.9"
-    assert not hostile["marker"].exists()
-    assert real_git(hostile["remote"], "rev-parse", "v9.9.9^{commit}") == head
-    assert "BEGIN SSH SIGNATURE" in real_git(hostile["remote"], "cat-file", "tag", "v9.9.9")
-
-
 def test_push_branch_reads_packed_refs_and_worktrees(
     broker: Any, hostile: dict[str, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -403,9 +382,8 @@ def test_push_branch_refuses_a_fifo_ref_without_blocking(broker: Any, tmp_path: 
         broker.call("push_branch", {"branch": "ai-sprint/061"})
 
 
-@pytest.mark.parametrize("tool", ["push_branch", "push_tag"])
 def test_every_git_child_has_an_isolated_environment(
-    broker: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rec: Recorder, tool: str
+    broker: Any, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rec: Recorder
 ) -> None:
     monkeypatch.setenv("GIT_SSH_COMMAND", "inherited")
     seen: list[tuple[list[str], dict[str, str]]] = []
@@ -415,7 +393,7 @@ def test_every_git_child_has_an_isolated_environment(
         return rec.run_command(args, env, stdin)
 
     monkeypatch.setattr(broker_mod, "run_command", spy)
-    call_push(broker, rec, tool)
+    call_push(broker)
     assert len(seen) >= 4
     for args, env in seen:
         assert args[:2] == ["git", "-C"] and args[2].startswith(str(broker.home))
@@ -440,7 +418,7 @@ def test_documents_do_not_say_the_token_stays_in_the_broker(document: str) -> No
     assert not re.search(r"never leaves the broker|stays in the broker process(?! and in)", text)
 
 
-# -- open_pr / create_release / pr_status --------------------------------------
+# -- open_pr / pr_status -------------------------------------------------------
 
 
 def test_open_pr_posts_and_returns_number(broker: Any, rec: Recorder) -> None:
@@ -452,18 +430,6 @@ def test_open_pr_posts_and_returns_number(broker: Any, rec: Recorder) -> None:
 def test_open_pr_rejects_missing_title(broker: Any) -> None:
     with pytest.raises(broker_mod.BrokerRefusal):
         broker.call("open_pr", {"head": "h", "base": "main"})
-
-
-def test_create_release_posts_tag(broker: Any, rec: Recorder) -> None:
-    rec.routes[("POST", "/releases")] = (201, {"id": 9, "html_url": "r"})
-    assert broker.call("create_release", {"tag": "v4.43.0"}) == {"id": 9, "url": "r"}
-    assert rec.http[-1][2]["tag_name"] == "v4.43.0"
-
-
-def test_create_release_rejects_unknown_argument(broker: Any, rec: Recorder) -> None:
-    with pytest.raises(broker_mod.BrokerRefusal):
-        broker.call("create_release", {"tag": "v4.43.0", "target_commitish": "x"})
-    assert rec.http == []
 
 
 def test_pr_status_reports_checks(broker: Any, rec: Recorder) -> None:
@@ -513,7 +479,20 @@ def test_dependabot_alert_http_error_is_refusal(broker: Any, rec: Recorder) -> N
 # -- merge_pr ------------------------------------------------------------------
 
 
+def tree(name: str, sha: str, kind: str = "tree") -> tuple[int, Any]:
+    return 200, {"truncated": False, "tree": [{"path": name, "type": kind, "sha": sha}]}
+
+
+def script_trees(rec: Recorder, head: str = WORKFLOWS, main: str = WORKFLOWS) -> None:
+    """Route the `.github/workflows` walk of the pull request head and of the tip of main."""
+    rec.routes[("GET", "/git/ref/heads/main")] = (200, {"object": {"sha": MAIN}})
+    for commit, workflows in ((SHA, head), (MAIN, main)):
+        rec.routes[("GET", f"/git/trees/{commit}")] = tree(".github", DOT_GITHUB[commit])
+        rec.routes[("GET", f"/git/trees/{DOT_GITHUB[commit]}")] = tree("workflows", workflows)
+
+
 def script_merge(rec: Recorder, p: tuple[int, Any], c: tuple[int, Any]) -> None:
+    script_trees(rec)
     rec.routes[("GET", "/pulls/5")] = p
     rec.routes[("GET", f"/commits/{SHA}/check-runs?per_page=100")] = c
     rec.routes[("PUT", "/pulls/5/merge")] = (200, {"merged": True, "sha": "m"})
@@ -526,30 +505,123 @@ def test_merge_pr_allowed(broker: Any, rec: Recorder, head: str) -> None:
     assert rec.http[-1][0] == "PUT"
 
 
+@pytest.mark.parametrize("method", ["merge", "squash", "rebase"])
+def test_merge_pr_sends_the_checked_head_sha(broker: Any, rec: Recorder, method: str) -> None:
+    script_merge(rec, pull(), checks())
+    broker.call("merge_pr", {"number": 5, "merge_method": method})
+    assert rec.http[-1][2] == {"merge_method": method, "sha": SHA}
+    assert [c[1].endswith("/pulls/5") for c in rec.http].count(True) == 1
+
+
 @pytest.mark.parametrize(
-    ("p", "c"),
+    ("p", "c", "match"),
     [
-        (pull("feat/x"), checks()),
-        (pull("deploy-notes/059"), checks()),
-        (pull("ai-sprint/060", "develop"), checks()),
-        (pull(), checks("failure")),
-        (pull(), checks(names=["lint", "test"])),
+        (pull("feat/x"), checks(), "head must be"),
+        (pull("deploy-notes/059"), checks(), "head must be"),
+        (pull("ai-sprint/060", "develop"), checks(), "base main"),
+        (pull(), checks("failure"), "checks not in success: lint, test, audit"),
+        (pull(), checks(names=["lint", "test"]), "checks not in success: audit"),
     ],
 )
 def test_merge_pr_rejections_do_not_merge(
-    broker: Any, rec: Recorder, p: tuple[int, Any], c: tuple[int, Any]
+    broker: Any, rec: Recorder, p: tuple[int, Any], c: tuple[int, Any], match: str
 ) -> None:
     script_merge(rec, p, c)
-    with pytest.raises(broker_mod.BrokerRefusal):
-        broker.call("merge_pr", {"number": 5})
-    assert all(call[0] != "PUT" for call in rec.http)
+    refuse_merge(broker, rec, match)
 
 
 def test_merge_pr_refuses_without_configured_checks(broker: Any, rec: Recorder) -> None:
     broker.config["required_checks"] = []
     script_merge(rec, pull(), checks())
-    with pytest.raises(broker_mod.BrokerRefusal):
+    refuse_merge(broker, rec, "`required_checks` is not configured")
+
+
+def refuse_merge(broker: Any, rec: Recorder, match: str) -> None:
+    with pytest.raises(broker_mod.BrokerRefusal, match=match):
         broker.call("merge_pr", {"number": 5})
+    assert all(call[0] != "PUT" for call in rec.http)
+
+
+def test_merge_pr_refuses_a_changed_workflows_tree(broker: Any, rec: Recorder) -> None:
+    script_merge(rec, pull(), checks())
+    script_trees(rec, head=OTHER_WORKFLOWS)
+    refuse_merge(broker, rec, "changes `.github/workflows`: the human merges it")
+
+
+def bad_tree(**entry: Any) -> tuple[int, Any]:
+    """A tree reply whose single entry is overridden by `entry`."""
+    base = {"path": None, "type": "tree", "sha": WORKFLOWS}
+    return 200, {"truncated": False, "tree": [{**base, **entry}]}
+
+
+def unreadable(name: str) -> dict[str, tuple[int, Any]]:
+    """Replies that must refuse, for a tree level whose wanted entry is `name`."""
+    good = {"path": name, "type": "tree", "sha": WORKFLOWS}
+    return {
+        "http_404": (404, {"message": "Not Found"}),
+        "http_500": (500, None),
+        "truncated": (200, {"truncated": True, "tree": [good]}),
+        "truncated_absent": (200, {"tree": [good]}),
+        "truncated_not_boolean": (200, {"truncated": 0, "tree": [good]}),
+        "entry_missing": bad_tree(path="other"),
+        "entry_twice": (200, {"truncated": False, "tree": [good, good]}),
+        "entry_blob": bad_tree(path=name, type="blob"),
+        "entry_commit": bad_tree(path=name, type="commit"),
+        "sha_short": bad_tree(path=name, sha="a" * 39),
+        "sha_path": bad_tree(path=name, sha="../../pulls/5"),
+        "sha_absent": (200, {"truncated": False, "tree": [{"path": name, "type": "tree"}]}),
+        "sha_number": bad_tree(path=name, sha=5),
+        "body_none": (200, None),
+        "body_list": (200, [good]),
+        "tree_absent": (200, {"truncated": False}),
+        "tree_object": (200, {"truncated": False, "tree": {"path": name}}),
+        "entry_not_object": (200, {"truncated": False, "tree": [name, good]}),
+    }
+
+
+@pytest.mark.parametrize("case", sorted(unreadable("x")))
+@pytest.mark.parametrize(
+    ("commit", "level"), [(SHA, 0), (SHA, 1), (MAIN, 0), (MAIN, 1)],
+    ids=["head-.github", "head-workflows", "main-.github", "main-workflows"],
+)  # fmt: skip
+def test_merge_pr_refuses_an_unreadable_workflows_tree(
+    broker: Any, rec: Recorder, commit: str, level: int, case: str
+) -> None:
+    script_merge(rec, pull(), checks())
+    sha, name = [(commit, ".github"), (DOT_GITHUB[commit], "workflows")][level]
+    rec.routes[("GET", f"/git/trees/{sha}")] = unreadable(name)[case]
+    refuse_merge(broker, rec, "cannot read the tree")
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        (404, {"message": "Not Found"}),
+        (500, None),
+        (200, None),
+        (200, [{"object": {"sha": MAIN}}]),
+        (200, {}),
+        (200, {"object": MAIN}),
+        (200, {"object": {}}),
+        (200, {"object": {"sha": "main"}}),
+        (200, {"object": {"sha": "../../pulls/5"}}),
+        (200, {"object": {"sha": 5}}),
+    ],
+)
+def test_merge_pr_refuses_when_the_tip_of_main_cannot_be_read(
+    broker: Any, rec: Recorder, reply: tuple[int, Any]
+) -> None:
+    script_merge(rec, pull(), checks())
+    rec.routes[("GET", "/git/ref/heads/main")] = reply
+    refuse_merge(broker, rec, "cannot read the tree")
+
+
+@pytest.mark.parametrize("sha", [None, "", "main", "a" * 39, "A" * 40, "../../pulls/5"])
+def test_merge_pr_refuses_a_malformed_head_sha(broker: Any, rec: Recorder, sha: Any) -> None:
+    script_merge(rec, pull(), checks())
+    rec.routes[("GET", "/pulls/5")][1]["head"]["sha"] = sha
+    refuse_merge(broker, rec, "head SHA is not a 40-hex SHA")
+    assert [c[1].rsplit("/repos/owner/repo", 1)[-1] for c in rec.http[1:]] == ["/pulls/5"]
 
 
 def test_merge_pr_rejects_unknown_merge_method(broker: Any, rec: Recorder) -> None:
@@ -558,44 +630,10 @@ def test_merge_pr_rejects_unknown_merge_method(broker: Any, rec: Recorder) -> No
     assert rec.http == []
 
 
-# -- push_tag ------------------------------------------------------------------
-
-
-@pytest.mark.parametrize("status", ["identical", "behind"])
-def test_push_tag_signs_then_pushes(broker: Any, rec: Recorder, status: str) -> None:
-    rec.routes[("GET", f"/compare/main...{SHA}")] = (200, {"status": status})
-    assert broker.call("push_tag", {"tag": "v4.43.0", "commit": SHA})["pushed"] == "v4.43.0"
-    sign, push = rec.commands
-    assert "gpg.format=ssh" in sign and "-s" in sign and "user.email=agents-broker" in sign
-    assert "refs/tags/v4.43.0:refs/tags/v4.43.0" in push
-    assert not any(a.startswith(("--force", "+")) for a in push)
-
-
-@pytest.mark.parametrize("tag", ["4.43.0", "v4.43", "v4.43.0-rc1", "latest"])
-def test_push_tag_rejects_bad_name(broker: Any, rec: Recorder, tag: str) -> None:
-    with pytest.raises(broker_mod.BrokerRefusal):
-        broker.call("push_tag", {"tag": tag, "commit": SHA})
-    assert rec.commands == []
-
-
-@pytest.mark.parametrize("status", ["ahead", "diverged"])
-def test_push_tag_rejects_commit_not_on_main(broker: Any, rec: Recorder, status: str) -> None:
-    rec.routes[("GET", f"/compare/main...{SHA}")] = (200, {"status": status})
-    with pytest.raises(broker_mod.BrokerRefusal):
-        broker.call("push_tag", {"tag": "v4.43.0", "commit": SHA})
-    assert rec.commands == []
-
-
-def test_push_tag_rejects_short_commit(broker: Any, rec: Recorder) -> None:
-    with pytest.raises(broker_mod.BrokerRefusal):
-        broker.call("push_tag", {"tag": "v4.43.0", "commit": "main"})
-    assert rec.http == []
-
-
 # -- closed list, token handling, errors ---------------------------------------
 
 
-@pytest.mark.parametrize("name", ["delete_branch", "gh", "push_branch ", "", "close_pr"])
+@pytest.mark.parametrize("name", ["delete_branch", "gh", "push_branch ", "", "close_pr", "push_tag", "create_release"])
 def test_unknown_operation_refused(broker: Any, rec: Recorder, name: str) -> None:
     with pytest.raises(broker_mod.BrokerRefusal):
         broker.call(name, {})
@@ -604,15 +642,14 @@ def test_unknown_operation_refused(broker: Any, rec: Recorder, name: str) -> Non
 
 def test_tool_set_is_exactly_the_d4_list() -> None:
     assert set(broker_mod.TOOLS) == {
-        "push_branch", "open_pr", "merge_pr", "push_tag", "create_release", "pr_status",
-        "dependabot_alert",
+        "push_branch", "open_pr", "merge_pr", "pr_status", "dependabot_alert",
     }  # fmt: skip
 
 
 def test_token_is_cached_in_memory(broker: Any, rec: Recorder) -> None:
-    rec.routes[("POST", "/releases")] = (201, {"id": 1, "html_url": "r"})
-    broker.call("create_release", {"tag": "v1.0.0"})
-    broker.call("create_release", {"tag": "v1.0.1"})
+    rec.routes[("POST", "/pulls")] = (201, {"number": 1, "html_url": "r"})
+    broker.call("open_pr", {"head": "ai-sprint/060", "base": "main", "title": "a"})
+    broker.call("open_pr", {"head": "ai-sprint/060", "base": "main", "title": "b"})
     mints = [c for c in rec.http if c[1].endswith("/access_tokens")]
     assert len(mints) == 1
 
@@ -718,7 +755,7 @@ def test_protocol_initialize_list_and_call(broker: Any, rec: Recorder) -> None:
         ],
     )  # fmt: skip
     assert [r["id"] for r in replies] == [1, 2, 3]
-    assert len(replies[1]["result"]["tools"]) == 7
+    assert len(replies[1]["result"]["tools"]) == 5
     assert replies[2]["result"]["isError"] is False
     assert TOKEN not in json.dumps(replies)
 

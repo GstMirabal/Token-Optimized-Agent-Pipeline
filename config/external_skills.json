@@ -1,0 +1,150 @@
+{
+  "_doc": "Register of the directories under skills/ (ADR-0039 section 2.2). 'external' holds one record per skill that comes from another author; 'own' lists the directories the framework declares as its own. Record fields: 'directory' is the path of the skill in this repository; 'upstream' is the URL of the author's repository; 'upstream_path' is the path of the skill inside that repository (a directory, or the single file for skills/graphify); 'upstream_commit' is the full id of the upstream commit the local content was compared with; 'tree' is the git tree id of the LOCAL directory, not of the upstream one, reproducible with `git rev-parse HEAD:skills/<name>`; 'modified_copy' is false when the upstream files at 'upstream_commit' are identical to the local ones, and true when the local directory holds changed or added files, in which case 'upstream_commit' is the closest commit measured. A record shows registration and integrity only. It does not show that the content of a skill is benign.",
+  "external": [
+    {
+      "directory": "skills/accessibility-3rd",
+      "upstream": "https://github.com/addyosmani/web-quality-skills",
+      "upstream_path": "skills/accessibility",
+      "upstream_commit": "0b377cef290343ed3f652f66caa19927223d5451",
+      "tree": "610035b217cff3f6e63b4d9edfe1e113ecebf5f6",
+      "modified_copy": false
+    },
+    {
+      "directory": "skills/django-expert-3rd",
+      "upstream": "https://github.com/vintasoftware/django-ai-plugins",
+      "upstream_path": "plugins/django-expert",
+      "upstream_commit": "4f5e94b4d8490b1fe0a44ee7cc5c3669d9b187e7",
+      "tree": "6207dbe99f013e545338758ac2e136f1cd479300",
+      "modified_copy": true
+    },
+    {
+      "directory": "skills/django-patterns-3rd",
+      "upstream": "https://github.com/affaan-m/ECC",
+      "upstream_path": "skills/django-patterns",
+      "upstream_commit": "ae47883fc655b7239a6b7b6d54e45fb439f0ab72",
+      "tree": "6c49af7fa5548c1706e9fdf8be07ebc60da090b3",
+      "modified_copy": true
+    },
+    {
+      "directory": "skills/django-security-3rd",
+      "upstream": "https://github.com/affaan-m/ECC",
+      "upstream_path": "skills/django-security",
+      "upstream_commit": "ae47883fc655b7239a6b7b6d54e45fb439f0ab72",
+      "tree": "b773b5a5f6ec6b8cc88563a7866e711e4aa20f5d",
+      "modified_copy": true
+    },
+    {
+      "directory": "skills/django-tdd-3rd",
+      "upstream": "https://github.com/affaan-m/ECC",
+      "upstream_path": "skills/django-tdd",
+      "upstream_commit": "ae47883fc655b7239a6b7b6d54e45fb439f0ab72",
+      "tree": "03e3db7a9c0185feb2ea0b83f967f9b711f3a7ae",
+      "modified_copy": true
+    },
+    {
+      "directory": "skills/django-verification-3rd",
+      "upstream": "https://github.com/affaan-m/ECC",
+      "upstream_path": "skills/django-verification",
+      "upstream_commit": "d6c7f8fb0afd6d0175c90540f5f9ec7286927e60",
+      "tree": "f4f0cdc6522246a2ae53ebdc0b66335d3982a3da",
+      "modified_copy": true
+    },
+    {
+      "directory": "skills/frontend-design-3rd",
+      "upstream": "https://github.com/anthropics/skills",
+      "upstream_path": "skills/frontend-design",
+      "upstream_commit": "5d25128289ff72bc9c7839ac3d245f4d57515447",
+      "tree": "928950704df8a8b885c03de5da626331e6f29cf8",
+      "modified_copy": false
+    },
+    {
+      "directory": "skills/graphify",
+      "upstream": "https://github.com/safishamsi/graphify",
+      "upstream_path": "graphify/skill.md",
+      "upstream_commit": "461e346f3ad07d439f7250dfebec6d8c6ffd4f50",
+      "tree": "96ed20752f74dd1f9f189a3050dd142cb625ac0e",
+      "modified_copy": false
+    },
+    {
+      "directory": "skills/nodejs-backend-patterns-3rd",
+      "upstream": "https://github.com/wshobson/agents",
+      "upstream_path": "plugins/javascript-typescript/skills/nodejs-backend-patterns",
+      "upstream_commit": "4bb47e9eeb4e8564642eb23384ec8f7bf1855417",
+      "tree": "079c9e24dc821881da383213c07fdbb51f04728c",
+      "modified_copy": false
+    },
+    {
+      "directory": "skills/seo-3rd",
+      "upstream": "https://github.com/addyosmani/web-quality-skills",
+      "upstream_path": "skills/seo",
+      "upstream_commit": "cbeffa07002247a57aa96bcefd56603173cb854c",
+      "tree": "4e2636fafef2fbd4ffa6eb8474ad0f0b5f3ff4ac",
+      "modified_copy": false
+    },
+    {
+      "directory": "skills/skill-creator",
+      "upstream": "https://github.com/anthropics/skills",
+      "upstream_path": "skills/skill-creator",
+      "upstream_commit": "2c7ec5e78b8e5d43ea02e90bb8826f6b9f147b0c",
+      "tree": "5b32243eded7d43e7b9ff9204cdd9d2baea0b871",
+      "modified_copy": true
+    },
+    {
+      "directory": "skills/tailwind-css-patterns-3rd",
+      "upstream": "https://github.com/giuseppe-trisciuoglio/developer-kit",
+      "upstream_path": "plugins/developer-kit-typescript/skills/tailwind-css-patterns",
+      "upstream_commit": "fe73fb33a09ee6562eeec7415a3f9a3bcf795177",
+      "tree": "577fb9d8370f939395ce3b6783d44b828fba91dd",
+      "modified_copy": false
+    },
+    {
+      "directory": "skills/typescript-advanced-types-3rd",
+      "upstream": "https://github.com/wshobson/agents",
+      "upstream_path": "plugins/javascript-typescript/skills/typescript-advanced-types",
+      "upstream_commit": "4bb47e9eeb4e8564642eb23384ec8f7bf1855417",
+      "tree": "a2fe3beb2f08b66b467981df7e09a2ccc5c9c7d2",
+      "modified_copy": false
+    },
+    {
+      "directory": "skills/vercel-composition-patterns-3rd",
+      "upstream": "https://github.com/vercel-labs/agent-skills",
+      "upstream_path": "skills/composition-patterns",
+      "upstream_commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
+      "tree": "bf90d0a4b83ea054653350f9c67f6de235d3a368",
+      "modified_copy": false
+    },
+    {
+      "directory": "skills/vercel-react-best-practices-3rd",
+      "upstream": "https://github.com/vercel-labs/agent-skills",
+      "upstream_path": "skills/react-best-practices",
+      "upstream_commit": "73140fc5b3a214ad3222bcf557b397b3c02d11c1",
+      "tree": "a203aee7243640ceb56ce2c6c4ab286573df5e69",
+      "modified_copy": false
+    },
+    {
+      "directory": "skills/vite-3rd",
+      "upstream": "https://github.com/antfu/skills",
+      "upstream_path": "skills/vite",
+      "upstream_commit": "e98e476e315f068f72d53bd3afb34fdd4d5851c3",
+      "tree": "3c0dc60ce4ffc34fca02aaa7eb21130ae48c8dff",
+      "modified_copy": false
+    }
+  ],
+  "own": [
+    "skills/compliance-checker",
+    "skills/contract-writer",
+    "skills/env-shielding-auditor",
+    "skills/js-standardizer",
+    "skills/mass-standardizer",
+    "skills/mcp-registry",
+    "skills/omni-context-minimizer",
+    "skills/python-quality-auditor",
+    "skills/readme-standardizer",
+    "skills/skillopt",
+    "skills/slash-commander",
+    "skills/sprint-architect",
+    "skills/token-saver-auditor",
+    "skills/topology-monitor",
+    "skills/topology-scaffolder"
+  ]
+}

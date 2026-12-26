@@ -63,6 +63,8 @@ A candidate is mandatory when either condition holds:
 
 ### 2.4 `skills.sh` egress
 
+Amended by ADR-0039, which withdraws the entry and the external rung it served.
+
 `skills.sh` is on `sandbox.network.allowedDomains` of `claude/settings.hooks.json` (unit O-11, commit `1a1970c`, human decision of 2026-11-22). The entry changes the egress list governed by `ADR-0024`; this is why `ADR-0024` carries the line `Amended by ADR-0028`.
 
 Limits: this ADR does not record a measurement of `skills.sh` reachability after the entry. Under `ADR-0024` section 2.2 row "1. Egress row", the project list is an allowlist that skips the approval prompt, and it is not honored where `strictAllowlist: true` is set at user scope; the user-scope list of each host is set by its human.

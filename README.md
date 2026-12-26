@@ -65,14 +65,14 @@ The Token-Optimized Agent Pipeline is an AI agent governance framework designed 
 ### At a Glance
 
 <!-- COUNTED_START -->
-| **Infrastructure** | 71 Python scripts in [`scripts/`](scripts/) · 14 JSON registries in [`config/`](config/) |
+| **Infrastructure** | 73 Python scripts in [`scripts/`](scripts/) · 15 JSON registries in [`config/`](config/) |
 <!-- COUNTED_END -->
 
 | | |
 | :--- | :--- |
 | **Governance** | Keyed ruleset in [`agents.md`](agents.md) + 11 lazy-loaded domain rule contexts in [`rules/`](rules/) |
 | **Subagents** | 14 role-segregated agents in [`agents/`](agents/) — 8 core pipeline roles, 6 auxiliary |
-| **Skills** | 34 flat skills in [`skills/`](skills/), routed statically via `manifest_skills.json` |
+| **Skills** | 31 flat skills in [`skills/`](skills/), routed statically via `manifest_skills.json` |
 | **Workflows** | 12 protocols in [`workflows/`](workflows/), exposed as 13 `/agents:*` slash commands |
 | **Pipeline** | 8 phases (Planning → Sprint Closeout), gated by a single attended human authorization |
 | **Integration** | Git submodule + idempotent bridge for Claude Code (`.claude/`) and Cursor (`.cursor/`); never writes outside those targets and the host constitution import |
@@ -104,7 +104,7 @@ The Token-Optimized Agent Pipeline is an AI agent governance framework designed 
    ```bash
    .agents/scripts/install.py --target both   # or: claude | cursor
    ```
-   Legacy entry point `scripts/install.sh` remains as a deprecation shim that forwards to `install.py`. For Claude Code this symlinks `.agents/agents/*.md` → `.claude/agents/`, `.agents/commands/*.md` → `.claude/commands/agents/` (exposed as `/agents:*`), `.agents/skills/*/` → `.claude/skills/`, merges hooks + MCP into `.claude/settings.json` / `.mcp.json`, and adds the `@.agents/agents.md` import to `CLAUDE.md`. For Cursor it materializes `.cursor/commands/`, `.cursor/rules/*.mdc`, and `.cursor/mcp.json` from the same sources. It never overwrites non-symlinked host content.
+   Legacy entry point `scripts/install.sh` remains as a deprecation shim that forwards to `install.py`. For Claude Code this symlinks `.agents/agents/*.md` → `.claude/agents/`, `.agents/commands/*.md` → `.claude/commands/agents/` (exposed as `/agents:*`), `.agents/skills/*/` → `.claude/skills/` (except `skills/graphify`, which `/agents:graphify` reads by its path), merges hooks + MCP into `.claude/settings.json` / `.mcp.json`, and adds the `@.agents/agents.md` import to `CLAUDE.md`. For Cursor it materializes `.cursor/commands/`, `.cursor/rules/*.mdc`, and `.cursor/mcp.json` from the same sources. It never overwrites non-symlinked host content.
 
    **Project profiles (opt-in)**: project-family packs (extra rules, specialist agents, domain skills) live under `profiles/` and are only linked when explicitly requested:
    ```bash
@@ -211,7 +211,7 @@ This links Claude Code commands/agents under `.claude/` and materializes Cursor 
 
 ## License
 
-Distributed under the MIT License — see [`LICENSE.txt`](LICENSE.txt). A handful of vendored skills carry their own license instead; those are disclosed in [`NOTICE.md`](NOTICE.md), and skills whose provenance is still unverified are tracked in [`docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md`](docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md).
+Distributed under the MIT License — see [`LICENSE.txt`](LICENSE.txt). A handful of vendored skills carry their own license instead; those are disclosed in [`NOTICE.md`](NOTICE.md), and the origin of each external skill is recorded in [`config/external_skills.json`](config/external_skills.json); the closed provenance audit is [`docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md`](docs/audits/THIRD_PARTY_PROVENANCE_REGISTER.md).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

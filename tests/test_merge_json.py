@@ -240,8 +240,9 @@ class TestSubtreeDenyRetirement:
 class TestShippedHooksReplaced:
     """The merge itself (the install path) replaces shipped hook commands once."""
 
-    ON_COMMIT = "if [ -f .agents/hooks/on_commit.py ]; then python3 .agents/hooks/on_commit.py; fi"
-    GUARD = "if [ -f .agents/scripts/graph_first_guard.py ]; then python3 -I .agents/scripts/graph_first_guard.py; fi"
+    ON_COMMIT, GUARD = (
+        entry["hooks"][0]["command"]
+        for entry in _real_settings_template()["hooks"]["PreToolUse"])
 
     def _commands(self, settings: dict, event: str) -> list[str]:
         return [h["command"] for m in settings["hooks"][event] for h in m["hooks"]]
@@ -276,15 +277,116 @@ class TestShippedHooksReplaced:
         assert merged["hooks"]["HostEvent"] == dest["hooks"]["HostEvent"]
 
 
+# The hooks block the template shipped with cwd-relative paths (KI-062-34),
+# as a host bridged before QG7-1 holds it.
+RELATIVE_PATH_HOOKS = {
+    "SessionStart": [{"hooks": [{"type": "command", "command": (
+        "if [ -f .agents/hooks/on_init.py ]; then python3 .agents/hooks/on_init.py; else echo "
+        "'\u26a0\ufe0f [.agents] hooks unavailable \u2014 initialize the submodule: "
+        "git submodule update --init .agents && python3 .agents/scripts/install.py'; fi")}]}],
+    "PreToolUse": [
+        {"matcher": "Bash", "hooks": [{"type": "command", "command": (
+            "if [ -f .agents/hooks/on_commit.py ]; then python3 .agents/hooks/on_commit.py; fi")}]},
+        {"matcher": "Grep|Bash", "hooks": [{"type": "command", "command": (
+            "if [ -f .agents/scripts/graph_first_guard.py ]; then "
+            "python3 -I .agents/scripts/graph_first_guard.py; fi")}]},
+    ],
+    "Stop": [{"hooks": [{"type": "command", "command": (
+        "if [ -f .agents/hooks/state_mirror.py ]; then python3 .agents/hooks/state_mirror.py; fi")}]}],
+    "PreCompact": [{"hooks": [{"type": "command", "command": (
+        "if [ -f .agents/scripts/persist_session_context.py ]; then "
+        "python3 .agents/scripts/persist_session_context.py; fi")}]}],
+    "PostCompact": [{"hooks": [{"type": "command", "command": (
+        "if [ -f docs/active_state.json ]; then echo '[.agents] PostCompact: re-read "
+        "docs/active_state.json and the current sprint task_scope.md (anti_amnesia)'; fi")}]}],
+    "SessionEnd": [{"hooks": [{"type": "command", "command": (
+        "if [ -f .agents/scripts/session_end_hook.py ]; then "
+        "python3 .agents/scripts/session_end_hook.py; fi")}]}],
+}
+
+
+def _commands_by_event(settings: dict) -> dict[str, list[str]]:
+    """Return the hook commands of a settings dict, sorted, per event.
+
+    Args:
+        settings: A settings dict with a `hooks` block.
+
+    Returns:
+        Event name to its sorted `command` strings.
+    """
+    return {
+        event: sorted(h["command"] for m in matchers for h in m["hooks"])
+        for event, matchers in settings["hooks"].items()
+    }
+
+
+def _rewritten_template() -> dict:
+    """Return a template whose every hook command differs from the relative-path one.
+
+    Returns:
+        A settings dict shaped like RELATIVE_PATH_HOOKS with new command text.
+    """
+    hooks = copy.deepcopy(RELATIVE_PATH_HOOKS)
+    entries = [h for matchers in hooks.values() for m in matchers for h in m["hooks"]]
+    for hook in entries:
+        hook["command"] = f"cd /project && {hook['command']}"
+    return {"hooks": hooks}
+
+
+class TestRelativePathHooksReplaced:
+    """A re-install replaces the relative-path hook commands in every event."""
+
+    HOST_HOOK: ClassVar[dict] = {"type": "command", "command": "python3 my_own_hook.py"}
+
+    def _host(self) -> dict:
+        hooks = copy.deepcopy(RELATIVE_PATH_HOOKS)
+        for matchers in hooks.values():
+            matchers.append({"hooks": [dict(self.HOST_HOOK)]})
+        return {"hooks": hooks}
+
+    def _expected(self, template: dict) -> dict[str, list[str]]:
+        return {
+            event: sorted([*commands, self.HOST_HOOK["command"]])
+            for event, commands in _commands_by_event(template).items()
+        }
+
+    @pytest.mark.parametrize("load", [_rewritten_template, _real_settings_template])
+    def test_each_hook_once_and_host_hooks_kept(self, load):
+        template = load()
+        merged = merge(self._host(), template)
+        assert _commands_by_event(merged) == self._expected(template)
+
+    @pytest.mark.parametrize("load", [_rewritten_template, _real_settings_template])
+    def test_second_merge_changes_nothing(self, load):
+        once = merge(self._host(), load())
+        assert merge(copy.deepcopy(once), load()) == once
+
+    def test_every_replaced_command_is_listed(self):
+        listed = merge_json.DEPRECATED_HOOK_COMMANDS
+        assert _commands_by_event({"hooks": RELATIVE_PATH_HOOKS}).keys() == {
+            "SessionStart", "PreToolUse", "Stop", "PreCompact", "PostCompact", "SessionEnd"}
+        for commands in _commands_by_event({"hooks": RELATIVE_PATH_HOOKS}).values():
+            assert set(commands) <= listed
+
+
 class TestShippedRetiredValues:
     """The real RETIRED_VALUES applied against the real shipped template."""
 
-    def test_retired_values_are_exactly_the_reviewed_three_lists(self):
+    def test_retired_values_are_exactly_the_reviewed_four_lists(self):
         assert dict(merge_json.RETIRED_VALUES) == {
             "sandbox.excludedCommands": RETIRED_EXCLUDED,
             "permissions.deny": RETIRED_SUBTREE_DENY,
             "sandbox.filesystem.denyWrite": RETIRED_SUBTREE_DENY_WRITE,
+            "sandbox.network.allowedDomains": frozenset({"skills.sh"}),
         }
+
+    def test_real_template_merge_drops_skills_sh_and_keeps_other_domains(self):
+        dest = {"sandbox": {"network": {"allowedDomains": [
+            "skills.sh", "api.osv.dev", "host.example.com"]}}}
+        merged = merge(dest, _real_settings_template())
+        domains = merged["sandbox"]["network"]["allowedDomains"]
+        assert "skills.sh" not in domains
+        assert {"api.osv.dev", "host.example.com"} <= set(domains)
 
     def test_real_template_merge_drops_retired_and_keeps_host_entry(self):
         template_path = Path(__file__).parent.parent / "claude" / "settings.hooks.json"
@@ -374,3 +476,65 @@ class TestTemplateOwnedMcpServers:
         result = merge({"mcpServers": {"github-sentinel": copy.deepcopy(entry)}}, template)
         assert result["mcpServers"]["github-sentinel"] == entry
         assert "github-sentinel" in capsys.readouterr().err
+
+
+# The only `github` server entry the template ever shipped; G-04 removed it.
+SHIPPED_GITHUB = {
+    "type": "http",
+    "url": "https://api.githubcopilot.com/mcp/",
+    "description": "GitHub Remote MCP Server (OAuth via /mcp)",
+}
+HOST_HEADER_VALUE = "Bearer HOST-HEADER-SENTINEL"
+
+
+class TestRetiredHttpMcpServer:
+    """The retired remote `github` server leaves hosts that did not change it (G-05)."""
+
+    @pytest.mark.parametrize("entry", [
+        SHIPPED_GITHUB,
+        {**SHIPPED_GITHUB, "description": "host wording"},
+        {key: value for key, value in SHIPPED_GITHUB.items() if key != "description"},
+    ], ids=["shipped", "other description", "no description"])
+    def test_shipped_entry_is_removed(
+        self, entry: dict, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """The shipped `type` and `url` alone identify the entry; the removal is named."""
+        result = merge({"mcpServers": {"github": copy.deepcopy(entry)}}, _real_mcp_template())
+        assert "github" not in result["mcpServers"]
+        assert "removed retired MCP server 'github'" in capsys.readouterr().err
+
+    @pytest.mark.parametrize("entry", [
+        {**SHIPPED_GITHUB, "url": "https://host.example.com/mcp/"},
+        {**SHIPPED_GITHUB, "type": "sse"},
+        {**SHIPPED_GITHUB, "headers": {"Authorization": HOST_HEADER_VALUE}},
+        {**SHIPPED_GITHUB, "env": {}},
+        {**SHIPPED_GITHUB, "command": None},
+        {"command": "node", "args": ["mine.js"]},
+        {},
+        None,
+    ], ids=["url", "type", "headers", "env", "null command", "stdio", "empty", "null entry"])
+    def test_changed_entry_is_kept_and_reported_without_values(
+        self, entry: object, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """A `github` entry the host changed survives; the notice prints no host value."""
+        result = merge({"mcpServers": {"github": copy.deepcopy(entry)}}, _real_mcp_template())
+        assert result["mcpServers"]["github"] == entry
+        notices = capsys.readouterr().err
+        assert "kept MCP server 'github'" in notices
+        assert "launch" not in notices
+        assert HOST_HEADER_VALUE not in notices
+        assert "example.com" not in notices and "mine.js" not in notices
+
+    def test_template_that_ships_the_name_keeps_it(self) -> None:
+        """A name the template still defines is not retired."""
+        template = {"mcpServers": {"github": SHIPPED_GITHUB}}
+        result = merge({"mcpServers": {"github": copy.deepcopy(SHIPPED_GITHUB)}}, template)
+        assert result["mcpServers"]["github"] == SHIPPED_GITHUB
+
+    def test_real_template_merge_leaves_host_servers_and_graphify(self) -> None:
+        """A host holding the shipped entry ends with its own servers plus `graphify`."""
+        own = {"type": "http", "url": "https://host.example.com/mcp/"}
+        dest = {"mcpServers": {"github": copy.deepcopy(SHIPPED_GITHUB), "host-server": own}}
+        result = merge(dest, _real_mcp_template())
+        assert set(result["mcpServers"]) == {"host-server", "graphify"}
+        assert result["mcpServers"]["host-server"] == own

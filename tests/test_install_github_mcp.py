@@ -12,7 +12,9 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
 import platform
+import stat
 import subprocess
 import sys
 import tarfile
@@ -196,6 +198,49 @@ def test_secret_never_printed(world: Env, capsys: pytest.CaptureFixture[str]) ->
     assert SECRET not in captured.out + captured.err
 
 
+def _main_with_failing_add(world: Env, stdout: str, stderr: str) -> int:
+    """Run mode app with a `claude mcp add` that exits 1 printing the given streams."""
+
+    def failing_run(argv: list[str]) -> subprocess.CompletedProcess[str]:
+        world.runs.append(argv)
+        return subprocess.CompletedProcess(argv, 1, stdout, stderr)
+
+    return mod.main(
+        ["--mode", "app", "--client-id", "Iv1.x"],
+        config_path=world.config_path,
+        fetch=world.fetch,
+        run=failing_run,
+        env={mod.SECRET_ENV: SECRET},
+        is_tty=False,
+        install_dir=world.install_dir,
+    )
+
+
+@pytest.mark.parametrize("stream", ["stderr", "stdout"])
+def test_existing_registration_prints_removal_command(
+    world: Env, capsys: pytest.CaptureFixture[str], stream: str
+) -> None:
+    """An `already exists` failure names the removal command and removes nothing."""
+    streams = {"stdout": "", "stderr": ""}
+    streams[stream] = f"MCP server github already exists in local config {SECRET}"
+    assert _main_with_failing_add(world, **streams) == 2
+    captured = capsys.readouterr()
+    assert "claude mcp remove github -s local" in captured.err
+    assert "run this installer again" in captured.err
+    assert SECRET not in captured.out + captured.err
+    assert len(world.runs) == 1
+
+
+def test_other_registration_failure_keeps_its_message(
+    world: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A different failure reports the child output and no removal command."""
+    assert _main_with_failing_add(world, "", "permission denied") == 2
+    err = capsys.readouterr().err
+    assert "claude mcp add exited 1: permission denied" in err
+    assert "claude mcp remove" not in err
+
+
 def test_builtin_without_flag_exits_2_prints_reach(
     world: Env, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -249,6 +294,37 @@ def test_unexpected_exception_exits_2(world: Env) -> None:
         install_dir=world.install_dir,
     )
     assert code == 2 and world.runs == []
+
+
+def test_reinstall_replaces_binary_with_new_inode(world: Env) -> None:
+    """Reinstalling leaves a new inode holding the new content with mode 0755."""
+    world.install_dir.mkdir()
+    target = world.install_dir / mod.extract_binary(world.asset, world.name)[0]
+    target.write_bytes(b"previous binary")
+    with target.open("rb") as old_handle:  # keeps the old inode number from being reused
+        mod.install_binary(world.asset, world.name, world.install_dir)
+        assert target.stat().st_ino != os.fstat(old_handle.fileno()).st_ino
+    assert target.read_bytes() == BINARY
+    assert stat.S_IMODE(target.stat().st_mode) == 0o755
+    assert list(world.install_dir.iterdir()) == [target]
+
+
+def test_failed_replace_keeps_previous_binary(
+    world: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failing replace propagates, keeps the old binary and leaves no temporary file."""
+    world.install_dir.mkdir()
+    target = world.install_dir / mod.extract_binary(world.asset, world.name)[0]
+    target.write_bytes(b"previous binary")
+
+    def failing_replace(source: str, destination: str) -> None:
+        raise OSError("replace refused")
+
+    monkeypatch.setattr(mod.os, "replace", failing_replace)
+    with pytest.raises(OSError, match="replace refused"):
+        mod.install_binary(world.asset, world.name, world.install_dir)
+    assert target.read_bytes() == b"previous binary"
+    assert list(world.install_dir.iterdir()) == [target]
 
 
 def test_unsupported_platform_raises() -> None:

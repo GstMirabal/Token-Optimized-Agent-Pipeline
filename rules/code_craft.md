@@ -103,7 +103,7 @@ The check is a denylist of exactly those five substrings and makes no coverage c
 
 ## 7. Dependency justification (enforced)
 
-Enforced by `hooks/on_commit.py audit_dependency_justification`: a commit adding a dependency to `requirements*.txt`, `package.json` or `pyproject.toml` must carry a `Dependency: <name> — <reason>` line in its message.
+Enforced by `hooks/on_commit.py audit_dependency_justification`: a commit adding a dependency to `requirements*.txt`, `package.json` or `pyproject.toml` must carry a `Dependency: <name> — <reason>` line in its message. The duty covers every new dependency; the hook sees only the line shapes that the docstring of `newly_added_dependencies` states, so a bare name or a name with extras in a requirements file passes unseen.
 
 ## 8. Instrumented rules of agents.md §1 (detail)
 

@@ -1850,7 +1850,7 @@ thing a budget attacks and the last thing that helps.
 
 ---
 
-## Appendix — Sprint 061, units landed, deployment pending
+## Appendix — Sprint 061, deployed in `v4.44.0`
 
 Items routed out of Sprint 060 with a human decision each. Order of the rows is the order of work. The table below is the proposal as written at Sprint 060 closeout; the table "Measured state at the close of Sprint 061" after it records the state of each row.
 
@@ -1874,7 +1874,7 @@ Items routed out of Sprint 060 with a human decision each. Order of the rows is 
 
 ### Measured state at the close of Sprint 061
 
-Source: Work tables of `docs/sprints/061-core-pipeline/task_scope.md` (units R-01..R-07, C-01..C-04, G-01..G-16 with their commit SHAs) and the `## Out of scope` table of `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`. Deployment of `v4.44.0` has not happened: the state of every row is the state of branch `ai-sprint/061`, not of `main`. Unit C-05 (this file) is the last unit of the sprint.
+Source: Work tables of `docs/sprints/061-core-pipeline/task_scope.md` (units R-01..R-07, C-01..C-04, G-01..G-16 with their commit SHAs) and the `## Out of scope` table of `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`. `v4.44.0` was deployed on 2026-12-21 (merge commit `a3afca1b`); the rows were written before it, on branch `ai-sprint/061`. Unit C-05 (this file) is the last unit of the sprint.
 
 | # | State | Closed by (measured) |
 | :--- | :--- | :--- |
@@ -1900,22 +1900,28 @@ Remote branch `hotfix/H-010`: still present at `e3768f4` (measured by the human 
 
 ## Appendix — Sprint 062, proposed
 
-Items routed out of Sprint 061 by decision D1 (human decision 2026-12-15) and by the `## Out of scope` table of `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`. Order of the rows is the order of work. No unit of Sprint 062 has started: the state of every row is "not started".
+Items routed out of Sprint 061 by decision D1 (human decision 2026-12-15) and by the `## Out of scope` table of `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`. Order of the rows is the order of work as proposed; the order Sprint 062 followed is its decision D2 (blocks S, G, C). The State column is measured on branch `ai-sprint/062` on 2026-12-24, not on `main`: the Sprint 062 deployment has not happened. Unit IDs and SHAs come from `docs/sprints/062-core-pipeline/task_scope.md` (re-measure with `git log --oneline main..ai-sprint/062`); D-numbers in the State column are decisions of `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md`. Block S (external skills, units S-01 to S-41) entered the sprint by human decision on 2026-12-22 and was not a row of this appendix.
 
 | # | Item | Origin | State |
 | :--- | :--- | :--- | :--- |
-| 1 | G5: signed release from GitHub Actions and retirement of the broker (`scripts/github_broker.py`). First unit of the sprint | D1, D7, Out of scope row 1 | Not started |
-| 2 | Update-policy ADR U1-U7, including the version update of the MCP binary pinned in `config/github_mcp.json` | Out of scope row 2; `docs/plans/061_PHASE1_DEBATE.md` | Not started; after row 1 |
-| 3 | Artifact format analysis: which format is right for each artifact type (Markdown, JSON, HTML or other), measured and decided | Appendix 061 row 1 (human decision 2026-11-21), reordered by D1 | Not started |
-| 4 | `KI-060-14`: cost of the rule audit loop and size of `task_scope.md` | Appendix 061 row 2; Out of scope row "Fila 2" | Not started; with row 3 |
-| 5 | `KI-060-23`: trusted installer for `venv_skillopt`, which is in the sandbox `denyWrite` under `RA-19` (3) | Appendix 061 row 3; Out of scope row "Fila 3" | Not started; with row 2 |
-| 6 | History rewrite: whether a one-shot broker operation replaces the human route (14 commands of `history_host_rewrite` step (b)), or the human route stays with its reason recorded; how a host learns that the nucleus history was rewritten (`scripts/sync_agents_pin.py` message when the tag fetch is refused for clobbering) | Appendix 061 row 11; Out of scope row "Filas 11 y 12" | Not started; with row 1 |
-| 7 | `history_host_rewrite` (b1) list command: `--paginate`, `?includes_parents=false`, filter on a target of `main` or tags, and `ADR-0036` aligned with the command | Appendix 061 row 12; Out of scope row "Filas 11 y 12" | Not started |
-| 8 | `push_tag` of `scripts/github_broker.py` leaves the local tag after a refused push; it is retired with the broker (row 1), no separate fix | Appendix 061 row 14; Out of scope row "Fila 14" | Not started; closes with row 1 |
-| 9 | Squash-merge texts outside units R-05 and R-06, restated to the merge commit of D12: `workflows/start_workflow.md` line 27; docstrings and comments of `scripts/detect_drift.py` (around line 142), `scripts/session_state.py` (around lines 486 to 504) and `scripts/branch_sovereignty.py` (docstring lines 7 to 12, line 58 and its help text) | Human decision 2026-12-20, `docs/sprints/061-core-pipeline/task_scope.md` section "Wave 2 execution decisions (2026-12-20)", row R-01 | Not started; line numbers are those of the decision date |
-| 10 | `scripts/check_gate_log.py` and `scripts/check_role_artifact.py` accept a Quality Gate table with missing rounds: Tester rounds 3 and 4 of 061 sat inside the template's HTML comment and both checks exited 0; require consecutive rounds per gate from 1 | Sprint 061 close, KI K1 (human decision 2026-12-21, `extract_handoff`); fixed by `9027b43` in the 061 log | Not started |
-| 11 | Phase 7 remediation row ids: `scripts/check_sprint_refs.py` reads any `X-NN` row of `task_scope.md` as a plan unit and any `R<n>-<n>` inside a finding id as a gate finding, so 061 used `QG<n>-<n>` rows and renamed a gate id; state the id convention in `workflows/pipeline_workflow.md` Phase 7 | Sprint 061 close, KI K2 (same decision) | Not started |
-| 12 | `scripts/unit_cost.py` raises `ValueError: max() iterable argument is empty` (line 321) instead of exiting 2 when no unit resolves (`agents.md` §1 `exception_handling`); `fix(` with a paired test | Sprint 061 close, KI K3 (same decision); `unit_cost_compare` exit 1 | Not started |
+| 1 | G5: signed release from GitHub Actions and retirement of the broker (`scripts/github_broker.py`). First unit of the sprint | D1, D7, Out of scope row 1 | Signed release from GitHub Actions: landed on the sprint branch, G-08 `d2c3be43`, G-09 `b718aab8`, ADR-0040 G-07 `83ac27cc`, documents G-14 `a3164b51`, G-16 `ae42e459`; the workflow has not run on GitHub, its first use is the Sprint 062 deployment. Retirement of the broker: decided against (human, 2026-12-22, D10): the broker keeps `push_branch`, `open_pr`, `pr_status`, `merge_pr`, `dependabot_alert` and loses `push_tag`, `create_release` (G-11 `94977e29`); declared cost: the App private key stays on the machine |
+| 2 | Update-policy ADR U1-U7, including the version update of the MCP binary pinned in `config/github_mcp.json` | Out of scope row 2; `docs/plans/061_PHASE1_DEBATE.md` | Moved to 063 (D1) |
+| 3 | Artifact format analysis: which format is right for each artifact type (Markdown, JSON, HTML or other), measured and decided | Appendix 061 row 1 (human decision 2026-11-21), reordered by D1 | Moved to 065 (D1) |
+| 4 | `KI-060-14`: cost of the rule audit loop and size of `task_scope.md` | Appendix 061 row 2; Out of scope row "Fila 2" | Moved to 065 (D1) |
+| 5 | `KI-060-23`: trusted installer for `venv_skillopt`, which is in the sandbox `denyWrite` under `RA-19` (3) | Appendix 061 row 3; Out of scope row "Fila 3" | Moved to 065 (D1) |
+| 6 | History rewrite: whether a one-shot broker operation replaces the human route (14 commands of `history_host_rewrite` step (b)), or the human route stays with its reason recorded; how a host learns that the nucleus history was rewritten (`scripts/sync_agents_pin.py` message when the tag fetch is refused for clobbering) | Appendix 061 row 11; Out of scope row "Filas 11 y 12" | Landed: human route kept (D13); G-21 `3a814fdb` explains a moved tag in `scripts/sync_agents_pin.py` |
+| 7 | `history_host_rewrite` (b1) list command: `--paginate`, `?includes_parents=false`, filter on a target of `main` or tags, and `ADR-0036` aligned with the command | Appendix 061 row 12; Out of scope row "Filas 11 y 12" | Landed: G-15 `8d307cc1` (two paginated commands; the `gh` form was not run); `ADR-0040` (G-07 `83ac27cc`) amends the listing command of `ADR-0036` |
+| 8 | `push_tag` of `scripts/github_broker.py` leaves the local tag after a refused push; it is retired with the broker (row 1), no separate fix | Appendix 061 row 14; Out of scope row "Fila 14" | Closed with G-11 `94977e29`: `push_tag` removed from the repository code; the installed copy keeps it until the human reinstalls the broker (D12) |
+| 9 | Squash-merge texts outside units R-05 and R-06, restated to the merge commit of D12: `workflows/start_workflow.md` line 27; docstrings and comments of `scripts/detect_drift.py` (around line 142), `scripts/session_state.py` (around lines 486 to 504) and `scripts/branch_sovereignty.py` (docstring lines 7 to 12, line 58 and its help text) | Human decision 2026-12-20, `docs/sprints/061-core-pipeline/task_scope.md` section "Wave 2 execution decisions (2026-12-20)", row R-01 | Landed: C-01 `721d16e8`, C-02 `fa84cab2`, C-03 `24daef9f`, C-04 `4b47fb23`; the line numbers in the Item cell are those of the decision date |
+| 10 | `scripts/check_gate_log.py` and `scripts/check_role_artifact.py` accept a Quality Gate table with missing rounds: Tester rounds 3 and 4 of 061 sat inside the template's HTML comment and both checks exited 0; require consecutive rounds per gate from 1 | Sprint 061 close, KI K1 (human decision 2026-12-21, `extract_handoff`); fixed by `9027b43` in the 061 log | Landed: C-05 `7312567c`, C-06 `0ff4a3ea`, from sprint 62 on |
+| 11 | Phase 7 remediation row ids: `scripts/check_sprint_refs.py` reads any `X-NN` row of `task_scope.md` as a plan unit and any `R<n>-<n>` inside a finding id as a gate finding, so 061 used `QG<n>-<n>` rows and renamed a gate id; state the id convention in `workflows/pipeline_workflow.md` Phase 7 | Sprint 061 close, KI K2 (same decision) | Landed: C-07 `b5ff8df6` |
+| 12 | `scripts/unit_cost.py` raises `ValueError: max() iterable argument is empty` (line 321) instead of exiting 2 when no unit resolves (`agents.md` §1 `exception_handling`); `fix(` with a paired test | Sprint 061 close, KI K3 (same decision); `unit_cost_compare` exit 1 | Landed: C-08 `ea1505a4` |
+| 13 | `docs/guides/GITHUB_ACCESS_GUIDE.md` section 5 tells the human to run `claude mcp get github`, which prints the `GITHUB_OAUTH_CLIENT_SECRET` value of the registration; the secret reached the agent chat and the human rotated it. Replace the step with `claude mcp list`, which prints no environment, and state that `get` prints it | Host acceptance of `v4.44.0`, 2026-12-22 (human decision 2026-12-22) | Landed: G-01 `e7b8e3f8` |
+| 14 | `scripts/install_github_mcp.py` line 230 overwrites the binary in place (`target.write_bytes`); macOS then kills the new binary with exit `137` (`--version` included) until a copy and rename gives it a new file. Write to a temporary file in the same directory and rename it; `fix(` with a paired test | Host acceptance of `v4.44.0`, 2026-12-22 (human decision 2026-12-22) | Landed: G-02 `c869b1e6`; not measured against a real signed binary on macOS |
+| 15 | `scripts/install_github_mcp.py` reports `claude mcp add exited 1: MCP server github already exists in local config` and stops; detect an existing `github` registration and print the removal command (`claude mcp remove github -s local`) | Host acceptance of `v4.44.0`, 2026-12-22 (human decision 2026-12-22) | Landed: G-03 `32964086`; not measured against the real `claude mcp add` |
+| 16 | `claude/mcp.json` still ships the remote `github` server (`https://api.githubcopilot.com/mcp/`), which `install.py` merges into the host `.mcp.json` and which conflicts with the pinned local server of `ADR-0038` (`claude mcp list`: "Conflicting scopes"); remove the entry from the template and from hosts on install | Host acceptance of `v4.44.0`, 2026-12-22 (human decision 2026-12-22) | Landed: template G-04 `9c521e4b`, hosts G-05 `eb087af8`; not measured in a real host |
+| 17 | The broker MCP server `agents-broker` is registered at user scope, so it is listed as connected in host sessions although a host has no broker (`ADR-0038` D7); the `H-010` guard refuses other repositories. Register it at local scope in the nucleus only; closes with row 1 if the broker is retired first | Host acceptance of `v4.44.0`, 2026-12-22 (human decision 2026-12-22) | Local scope documented in G-17 `d932b71e`; no registration command at local scope was run, it is a human step of the reinstall |
+| 18 | `docs/guides/GITHUB_ACCESS_GUIDE.md` troubleshooting table has no row for `SSL: CERTIFICATE_VERIFY_FAILED` from the python.org Python on macOS; fix: run `Install Certificates.command` of that Python version | Host acceptance of `v4.44.0`, 2026-12-22 (human decision 2026-12-22) | Landed: G-01 `e7b8e3f8` |
 
 Mode set of Sprint 061: abort criterion 1 of the plan would have moved mode `app` to 062 if M1 failed, and the `builtin` mode out of 061 if M3 failed. Measured in G-01 (`0e7842f`, recorded in `docs/sprints/061-core-pipeline/task_scope.md`): M1 PASS and M3 PASS, so both modes stayed in 061 and no mode row enters this appendix.
 
@@ -1923,16 +1929,58 @@ Mode set of Sprint 061: abort criterion 1 of the plan would have moved mode `app
 
 ## Appendix — Sprint 063, proposed
 
-Items routed out of Sprint 061 by decision D1 and by the `## Out of scope` table of `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`. Order of the rows is the order of work. No unit of Sprint 063 has started: the state of every row is "not started".
+Items routed to this sprint by two decisions: D1 of Sprint 061 (with the `## Out of scope` table of `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`) and D1 of Sprint 062 (with the `## Out of scope` table of `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md`). Order of the rows is the order of work. No unit of Sprint 063 has started: the state of every row is "not started".
 
 | # | Item | Origin | State |
 | :--- | :--- | :--- | :--- |
-| 1 | Portability analysis of Claude Code, Codex and Cursor; plugin packaging; registration of the MCP server in Cursor and Codex (H11). `F-055-N1` (the MCP server runs outside the sandbox) stays open and plugin packaging is its candidate | D1, Out of scope rows 4 and "F-055-N1" | Not started |
-| 2 | Measurement of the 57 rows of the queue, the state mechanism, `KI-060-41` and the status of the whole queue (H1, H5, H6) | Out of scope row 5 | Not started |
-| 3 | `KI-060-30`: user-scope registration of the `agents-graph` MCP server and the graph A/B (`GRAPH_AB_MEASUREMENT.md`, D14 criterion at least 30 % fewer `fresh` tokens) | Appendix 061 row 4; Out of scope row "Filas 4-6" | Not started |
-| 4 | `KI-060-33`: remove the project-scope `graphify` entry from `claude/mcp.json` after `claude mcp list` shows `agents-graph` | Appendix 061 row 5 | Not started; after row 3 |
-| 5 | `KI-060-44`: three measurements of `graph_first_guard.py` (registration line of `check_graph_usage.py`, subagent transcript, write protection of the installed copy) | Appendix 061 row 6 | Not started |
-| 6 | `hooks/on_commit_msg.py` logs the failing audit code with each entry, and `skills/compliance-checker/scripts/distill.py` counts by code, with a test that two failures of different audits produce two rows | Appendix 061 row 8; Out of scope row "Fila 8" | Not started; with the KI mechanism of row 2 |
+| 1 | Update-policy ADR U1-U7, including the version update of the MCP binary pinned in `config/github_mcp.json` | Appendix 062 row 2; 062 D1; `docs/plans/061_PHASE1_DEBATE.md` | Not started |
+| 2 | Executed cleanup of `agents.md`, with a size check in `make verify`. Measured size: 20155 bytes with `wc -c agents.md` on 2026-12-22 and again on 2026-12-24; target of Sprint 059: 20000. The cleanup covers the rows specific to one tool (`RA-09`, `RA-18`, `RA-19`) | 062 D1; 062 Out of scope row "Limpieza de `agents.md`" | Not started; after row 1 (U7) |
+| 3 | Analysis of Claude Code, Codex and Cursor, and the plugin decision: portability analysis; plugin packaging; registration of the MCP server in Cursor and Codex (H11); the GitHub server in Cursor and Codex (G-04 `9c521e4b` leaves Cursor without it). `F-055-N1` (the MCP server runs outside the sandbox) stays open and plugin packaging is its candidate | 061 D1, Out of scope rows 4 and "F-055-N1"; 062 D1, Out of scope rows "Servidor de GitHub en Cursor y Codex" and "`F-055-N1`" | Not started |
+| 4 | Rotation of the signing key: possible from the version after `v4.45.0`, once hosts run `v4.45.0` | 062 Out of scope row "Rotación de la clave de firma" | Not started |
+| 5 | `KI-062-01`: `context_limits.haiku` in `config/model_tiers.json` does not match the Models overview page read on 2026-12-22; measure the alias, then correct the row | Human decision 2026-12-24; `docs/sprints/062-core-pipeline/SPRINT_LOG.md` KI table | Not started; with row 1 |
+| 6 | `KI-062-30`: the `session_lock_check` row of `workflows/start_workflow.md` says to abort when another session holds the lock, while `claim` of `scripts/session_state.py` takes it over when the holder's transcript is 30 minutes old or more | Human decision 2026-12-24; `docs/sprints/062-core-pipeline/SPRINT_LOG.md` KI table | Not started; with row 2 |
+| 7 | `KI-062-33`: the dependency gate of `hooks/on_commit.py` misses some additions in a `pyproject.toml`: a name with extras, a URL or a marker in an array, and a one-line `dependencies = [...]` | Human decision 2026-12-25; `docs/sprints/062-core-pipeline/SPRINT_LOG.md` KI table | Not started |
+| 8 | `KI-062-32`, first part: the dependency gate of `hooks/on_commit.py` does not see a name without a version operator right after it in a requirements file (`requests`, `requests[socks]>=2`). Starting point: the parser of `642da04c` and its table of lines compared with pip, withdrawn by QG5-1; findings R5-1 to R5-4 are its known defects | Human decision 2026-12-25; `docs/sprints/062-core-pipeline/SPRINT_LOG.md` KI table | Not started; with row 7 |
+| 9 | `KI-062-39` (`S0`, vector `V1`): in a host whose root is below the top of its repository, a planted `.git` file makes the commit hook run a program outside the sandbox. Decide whether `scripts/install.py` refuses that layout, and measure whether the sandbox lets the agent create the file | Human decision 2026-12-26, an exception to the rule that an `S0` blocks the deployment; `docs/sprints/062-core-pipeline/SANDBOX_ENUMERATION.md` section 3 | Not started |
+| 10 | `KI-062-40` (`S0`): three commands that no hook runs write through a link: `install.py --target cursor` with a linked `.cursor/rules`, the nucleus boot with a linked bridge lock, and `loop_guard.py start` with a linked state anchor. Make them use `hooks/safe_write.py` or refuse the link | Human decision 2026-12-26, an exception to the rule that an `S0` blocks the deployment; `docs/sprints/062-core-pipeline/SANDBOX_ENUMERATION.md` section 5 | Not started |
+| 11 | `KI-062-45`, to do among the first rows: `scripts/install.py` does not prune the retired `SubagentStop` hook of a host first installed at v4.40.0. Call `prune_deprecated_hooks` in `merge_into`, with a test through the installer | Human decision 2026-12-26; Tester Gate 2 round 3 of `docs/sprints/062-core-pipeline/SPRINT_LOG.md` (T3-3) | Not started |
+| 12 | `KI-062-43`: `scripts/install.py` glues the import to the last line of a `CLAUDE.md` with no final newline | Human decision 2026-12-26; Tester Gate 2 round 3 of `docs/sprints/062-core-pipeline/SPRINT_LOG.md` (T3-1) | Not started |
+| 13 | `KI-062-44`: `scripts/check_remediation_chain.py` misreads file names with a space, an accent or a quote; the test covers the four name shapes | Human decision 2026-12-26; Tester Gate 2 round 3 of `docs/sprints/062-core-pipeline/SPRINT_LOG.md` (T3-2) | Not started |
+| 14 | `KI-062-35`: `scripts/graph_first_guard.py` looks for the graph under the `cwd` of the payload, so its reminder does nothing in a subdirectory | Human decision 2026-12-26; reported during QG7-1 (`a65b607e`) | Not started |
+
+---
+
+## Appendix — Sprint 064, proposed
+
+Items routed by D1 and the `## Out of scope` table of `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md`. Order of the rows is the order of work. No unit of Sprint 064 has started: the state of every row is "not started".
+
+| # | Item | Origin | State |
+| :--- | :--- | :--- | :--- |
+| 1 | Implementation of the Sprint 063 decisions for Codex | 062 D1 | Not started |
+| 2 | Implementation of the Sprint 063 decisions for Cursor | 062 D1 | Not started; after row 1 |
+| 3 | `KI-062-20`: after a pin change, the Cursor copies of a host can stay old; detecting and refreshing them needs the host profile | 062 Out of scope; `docs/sprints/062-core-pipeline/SPRINT_LOG.md` KI table | Not started |
+| 4 | `KI-062-22`: `_write_mcp` of `scripts/cursor_adapter.py` overwrites `.cursor/mcp.json`, so a server that the host added there is lost at every Cursor install; it needs a merge like the one of `.mcp.json` | 062 Out of scope; `SPRINT_LOG.md` KI table | Not started |
+| 5 | `KI-062-31`: `commands/start.md` says that the Cursor copy omits `--session-id`, but `_rewrite_command_body` of `scripts/cursor_adapter.py` does not remove the sentence | Human decision 2026-12-24; `docs/sprints/062-core-pipeline/SPRINT_LOG.md` KI table | Not started; with row 2 |
+
+---
+
+## Appendix — Sprint 065, proposed
+
+Items routed by D1 and the `## Out of scope` table of `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md`: rows 3 to 5 of appendix 062, rows 2 to 6 of appendix 063 as proposed at the close of Sprint 061, and three known issues of Sprint 062. Order of the rows is the order of work. No unit of Sprint 065 has started: the state of every row is "not started".
+
+| # | Item | Origin | State |
+| :--- | :--- | :--- | :--- |
+| 1 | Artifact format analysis: which format is right for each artifact type (Markdown, JSON, HTML or other), measured and decided | Appendix 062 row 3; Appendix 061 row 1 (human decision 2026-11-21) | Not started |
+| 2 | `KI-060-14`: cost of the rule audit loop and size of `task_scope.md` | Appendix 062 row 4; Appendix 061 row 2 | Not started; with row 1 |
+| 3 | `KI-060-23`: trusted installer for `venv_skillopt`, which is in the sandbox `denyWrite` under `RA-19` (3) | Appendix 062 row 5; Appendix 061 row 3 | Not started; after the update policy (Sprint 063 row 1) |
+| 4 | Measurement of the 57 rows of the queue, the state mechanism, `KI-060-41` and the status of the whole queue (H1, H5, H6) | 061 Out of scope row 5 | Not started |
+| 5 | `KI-060-30`: user-scope registration of the `agents-graph` MCP server and the graph A/B (`GRAPH_AB_MEASUREMENT.md`, D14 criterion at least 30 % fewer `fresh` tokens) | Appendix 061 row 4; 061 Out of scope row "Filas 4-6" | Not started |
+| 6 | `KI-060-33`: remove the project-scope `graphify` entry from `claude/mcp.json` after `claude mcp list` shows `agents-graph` | Appendix 061 row 5 | Not started; after row 5 |
+| 7 | `KI-060-44`: three measurements of `graph_first_guard.py` (registration line of `check_graph_usage.py`, subagent transcript, write protection of the installed copy) | Appendix 061 row 6 | Not started |
+| 8 | `hooks/on_commit_msg.py` logs the failing audit code with each entry, and `skills/compliance-checker/scripts/distill.py` counts by code, with a test that two failures of different audits produce two rows | Appendix 061 row 8; 061 Out of scope row "Fila 8" | Not started; with the KI mechanism of row 4 |
+| 9 | `KI-062-21`: in a host, `scripts/graph_mcp.py` (registered by `scripts/install_broker.py`) and `scripts/graph_battery.py` read the graph of `.agents`, while `scripts/graph_query.py` reads the graph of the project; `scripts/graph_first_guard.py` accepts either as the graph query, and Gate 1 certifies one graph and queries the other | 062 Out of scope; `SPRINT_LOG.md` KI table | Not started |
+| 10 | `KI-062-23`: `log_error` of `hooks/telemetry.py` opens the log for writing before `json.dump` ends, so a failure part-way leaves the file truncated and each later entry is lost with a printed warning | 062 Out of scope (human decision 2026-12-23); `SPRINT_LOG.md` KI table | Not started |
+| 11 | `KI-062-24`: the `path` and `explain` subcommands of `skills/graphify/SKILL.md` query by concept name, while `rules/graphify.md` asks for symbol or file through `scripts/graph_query.py`; the `Questions` section of `commands/graphify.md` does not decide them | 062 Out of scope (human decision 2026-12-23); `SPRINT_LOG.md` KI table | Not started |
 
 ---
 

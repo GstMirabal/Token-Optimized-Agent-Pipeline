@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO / "scripts"))
 import graph_query as gq
+import install_broker
 
 
 def _func(file: str, name: str) -> dict[str, object]:
@@ -148,3 +152,110 @@ def test_bad_arguments_exit_two(root: Path) -> None:
         with pytest.raises(SystemExit) as raised:
             gq.main(argv)
         assert raised.value.code == 2
+
+
+HOST_ONLY, FRAMEWORK_ONLY = "app/host.py", "scripts/framework.py"
+
+
+def _write_graph(root: Path, file: str) -> None:
+    """Write under ``root`` a graph whose single importer of ``A`` is ``file``."""
+    graph = {"nodes": [_module(A), _module(file)], "links": [_edge("imports", f"mod:{file}", f"mod:{A}")]}
+    (root / "graphify-out").mkdir(parents=True, exist_ok=True)
+    (root / "graphify-out" / "graph.json").write_text(json.dumps(graph), encoding="utf-8")
+
+
+def _checkout(framework: Path) -> Path:
+    """Copy the files ``graph_query.py`` runs on into ``framework/scripts``."""
+    (framework / "scripts").mkdir(parents=True)
+    for name in ("graph_query.py", "graph_battery.py", "_root.py", "_mode.py"):
+        shutil.copy(REPO / "scripts" / name, framework / "scripts" / name)
+    return framework
+
+
+def _host(tmp_path: Path) -> Path:
+    """Lay out a host whose ``.agents`` is a submodule checkout; return the host."""
+    host = tmp_path / "host"
+    framework = _checkout(host / ".agents")
+    (framework / ".git").write_text("gitdir: ../.git/modules/.agents\n", encoding="utf-8")
+    return host
+
+
+def _process(script: Path, cwd: Path, *argv: str) -> subprocess.CompletedProcess[str]:
+    command = [sys.executable, "-E", str(script), *argv]
+    return subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=60, check=False)
+
+
+def _query_host(host: Path, *options: str) -> subprocess.CompletedProcess[str]:
+    return _process(host / ".agents" / "scripts" / "graph_query.py", host, *options, "dependents", A)
+
+
+def test_host_without_root_reads_the_host_graph(tmp_path: Path) -> None:
+    host = _host(tmp_path)
+    _write_graph(host, HOST_ONLY)
+    done = _query_host(host)
+    assert (done.returncode, done.stderr) == (0, "")
+    assert json.loads(done.stdout) == [HOST_ONLY]
+
+
+def test_host_graph_wins_over_the_framework_graph(tmp_path: Path) -> None:
+    host = _host(tmp_path)
+    _write_graph(host, HOST_ONLY)
+    _write_graph(host / ".agents", FRAMEWORK_ONLY)
+    done = _query_host(host)
+    assert (done.returncode, json.loads(done.stdout)) == (0, [HOST_ONLY])
+
+
+def test_host_without_a_graph_does_not_fall_back_to_the_framework_graph(tmp_path: Path) -> None:
+    host = _host(tmp_path)
+    _write_graph(host / ".agents", FRAMEWORK_ONLY)
+    done = _query_host(host)
+    assert (done.returncode, done.stdout) == (2, "")
+    assert "graph missing" in done.stderr
+
+
+def test_host_with_explicit_root_reads_that_root(tmp_path: Path) -> None:
+    host = _host(tmp_path)
+    _write_graph(host, HOST_ONLY)
+    _write_graph(host / ".agents", FRAMEWORK_ONLY)
+    done = _query_host(host, "--root", str(host / ".agents"))
+    assert (done.returncode, json.loads(done.stdout)) == (0, [FRAMEWORK_ONLY])
+
+
+def test_nucleus_without_root_reads_its_own_graph(tmp_path: Path) -> None:
+    nucleus = _checkout(tmp_path / "nucleus")
+    (nucleus / ".git").mkdir()
+    _write_graph(nucleus, FRAMEWORK_ONLY)
+    _write_graph(tmp_path, HOST_ONLY)
+    done = _process(nucleus / "scripts" / "graph_query.py", tmp_path, "dependents", A)
+    assert (done.returncode, json.loads(done.stdout)) == (0, [FRAMEWORK_ONLY])
+
+
+def _installed_copy(tmp_path: Path) -> Path:
+    """Copy the graph-server files of ``install_broker`` flat, as installed: no ``_mode.py``."""
+    graph_dir = tmp_path / "config" / "agents-graph"
+    graph_dir.mkdir(parents=True)
+    for source in install_broker.GRAPH_SOURCES:
+        shutil.copy(REPO / source, graph_dir / Path(source).name)
+    assert not (graph_dir / "_mode.py").exists()
+    return graph_dir
+
+
+def test_installed_copy_without_root_exits_two_with_a_message(tmp_path: Path) -> None:
+    graph_dir = _installed_copy(tmp_path)
+    _write_graph(graph_dir.parent, FRAMEWORK_ONLY)
+    done = _process(graph_dir / "graph_query.py", tmp_path, "dependents", A)
+    assert (done.returncode, done.stdout) == (2, "")
+    assert done.stderr.startswith("graph_query: ModuleNotFoundError:") and "_mode" in done.stderr
+
+
+def test_installed_copy_answers_with_an_explicit_root(tmp_path: Path) -> None:
+    graph_dir = _installed_copy(tmp_path)
+    _write_graph(tmp_path, HOST_ONLY)
+    done = _process(graph_dir / "graph_query.py", tmp_path, "--root", str(tmp_path), "dependents", A)
+    assert (done.returncode, json.loads(done.stdout)) == (0, [HOST_ONLY])
+
+
+def test_installed_graph_server_imports_without_mode(tmp_path: Path) -> None:
+    graph_dir = _installed_copy(tmp_path)
+    done = _process(graph_dir / "graph_mcp.py", tmp_path, "--help")
+    assert (done.returncode, done.stderr) == (0, "")

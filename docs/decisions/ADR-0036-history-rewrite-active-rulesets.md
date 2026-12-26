@@ -26,7 +26,7 @@ Abbreviations: plan = `docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md` (d
 
 | ID | Decision | Rejected alternative and why | Check |
 | :--- | :--- | :--- | :--- |
-| Property | Step (b) of `history_host_rewrite` disables and restores, alongside the classic protection of `main`, every active ruleset on `main` or on tags. The human lists them at run time with `gh api repos/<repo>/rulesets` (filter: enabled rulesets only). The ids measured on 2026-12-14 (27970975 and 27267601) are evidence, not the definition | A fixed list of ids and repeating the step by hand: see section 5 | `grep -c 'select(.enforcement' workflows/deployment_workflow.md` → `1` |
+| Property | Step (b) of `history_host_rewrite` disables and restores, alongside the classic protection of `main`, every active ruleset on `main` or on tags. The human lists them at run time with `gh api repos/<repo>/rulesets` (filter: enabled rulesets only). The ids measured on 2026-12-14 (27970975 and 27267601) are evidence, not the definition | A fixed list of ids and repeating the step by hand: see section 5 | `grep -c 'select(.enforcement' workflows/deployment_workflow.md` → `1`. Amended by ADR-0040 |
 
 ### 2.2 Limit of this decision
 

@@ -436,3 +436,137 @@ def test_s2_row_without_a_cited_id_needs_a_round_row(tmp_path: Path) -> None:
 
 def test_findings_check_skips_sprints_before_060(tmp_path: Path) -> None:
     assert _findings_exit(tmp_path, "059-core-pipeline", [QA_ROW_S2], []) == 0
+
+
+# --- C-05 (plan row 10): consecutive rounds per gate, no commented gate rows ----
+
+TEMPLATE = REPO / "docs" / "standards" / "templates" / "SPRINT_LOG_TEMPLATE.md"
+TABLE_RULE = "| :--- | :--- | :--- | :--- | :--- | :--- |\n"
+
+
+def _gate_row(gate: str, rnd: int, verdict: str = "RECORD") -> str:
+    """One six-column gate row; a round >= 2 gets its note from ``_rounds_log``."""
+    klass = {"RECORD": "testifying", "REJECTED": "charter"}.get(verdict, "")
+    return f"| {gate} | {rnd} | {verdict} | {klass} | none | x |"
+
+
+def _rounds_log(visible: list[str], commented: list[str] | None = None) -> str:
+    """The real template with rows added to its example comment and gate table.
+
+    Args:
+        visible: Rows placed under the Quality Gate table header.
+        commented: Rows placed after the template's example rows, inside the
+            HTML comment.
+
+    Returns:
+        str: A SPRINT_LOG.md body with a Remediation note for every round.
+    """
+    text = TEMPLATE.read_text(encoding="utf-8")
+    hidden = "".join(f"{row}\n" for row in commented or [])
+    text = text.replace("-->\n\n| Gate | Round | Verdict", hidden + "-->\n\n| Gate | Round | Verdict")
+    body = "".join(f"{row}\n" for row in visible)
+    text = text.replace(TABLE_RULE, TABLE_RULE + body, 1)
+    notes = "".join(
+        f"| {gate} | {rnd} | `make verify` | 0 |\n"
+        for gate in ("QA Agent (Gate 1)", "Tester Agent (Gate 2)", "QA")
+        for rnd in range(1, 6)
+    )
+    return text.replace("| Gate | Round | Command | Exit |\n| :--- | :--- | :--- | :--- |\n",
+                        "| Gate | Round | Command | Exit |\n| :--- | :--- | :--- | :--- |\n" + notes)
+
+
+def _rounds_run(tmp_path: Path, body: str, sprint: str = "062-core-pipeline"):
+    return _run("--sprint-dir", str(_log(tmp_path, sprint, body)))
+
+
+QA = "QA Agent (Gate 1)"
+TESTER = "Tester Agent (Gate 2)"
+SHOWN_061 = [_gate_row(QA, 1, "REJECTED"), _gate_row(QA, 2),
+             _gate_row(TESTER, 1, "REJECTED"), _gate_row(TESTER, 2, "REJECTED")]
+HIDDEN_061 = [_gate_row(TESTER, 3, "REJECTED"), _gate_row(TESTER, 4)]
+
+
+def test_rounds_hidden_in_the_template_comment_fail(tmp_path: Path) -> None:
+    """Sprint 061 before 9027b43: Tester rounds 3 and 4 sat inside the comment."""
+    result = _rounds_run(tmp_path, _rounds_log(SHOWN_061, HIDDEN_061))
+    assert result.returncode == 2, result.stdout
+    for rnd in (3, 4):
+        assert f"gate 'Tester' round {rnd}" in result.stderr
+    assert "scripts/x.py" not in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("rows", "expected"),
+    [
+        ([_gate_row(QA, 1), _gate_row(QA, 3)], "gate 'QA': missing round 2"),
+        ([_gate_row(QA, 1), _gate_row(QA, 5)], "gate 'QA': missing round 2-4"),
+        ([_gate_row(TESTER, 2)], "gate 'Tester': missing round 1"),
+        ([_gate_row(QA, 1), _gate_row("QA", 1)], "gate 'QA': round 1 appears 2 times"),
+        ([_gate_row(QA, 0), _gate_row(QA, 1)], "gate 'QA': round 0"),
+        ([_gate_row("Gate 1", 1)], "starts with neither"),
+        ([_gate_row("qa", 1)], "starts with neither"),
+    ],
+    ids=["gap", "wide-gap", "start-at-2", "duplicate", "zero", "no-prefix", "lowercase"],
+)
+def test_broken_round_sequence_fails(tmp_path: Path, rows: list[str], expected: str) -> None:
+    result = _rounds_run(tmp_path, _rounds_log(rows))
+    assert result.returncode == 2, result.stdout
+    assert expected in result.stderr
+
+
+def test_out_of_order_rounds_pass(tmp_path: Path) -> None:
+    rows = [_gate_row(QA, 3), _gate_row(TESTER, 1), _gate_row("QA", 1), _gate_row(QA, 2)]
+    result = _rounds_run(tmp_path, _rounds_log(rows))
+    assert result.returncode == 0, result.stderr
+
+
+def test_untouched_template_passes(tmp_path: Path) -> None:
+    result = _rounds_run(tmp_path, TEMPLATE.read_text(encoding="utf-8"))
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("opener", ["<!--\n", "<!-- "])
+def test_unterminated_comment_holding_a_gate_row_fails(tmp_path: Path, opener: str) -> None:
+    body = _rounds_log([_gate_row(QA, 1)]) + f"\n{opener}{_gate_row(QA, 2)}\n"
+    result = _rounds_run(tmp_path, body)
+    assert result.returncode == 2, result.stdout
+    assert "gate 'QA' round 2" in result.stderr
+
+
+def test_rounds_are_not_examined_before_062(tmp_path: Path) -> None:
+    result = _rounds_run(tmp_path, _rounds_log(SHOWN_061, HIDDEN_061), "061-core-pipeline")
+    assert result.returncode == 0, result.stderr
+
+
+def test_round_findings_filters_by_gate_prefix(check_mod) -> None:
+    body = _rounds_log([_gate_row(QA, 1), _gate_row(TESTER, 2)], [_gate_row(QA, 7)])
+    qa = check_mod.round_findings(body, "QA")
+    tester = check_mod.round_findings(body, "Tester")
+    assert qa and all("'QA'" in item for item in qa)
+    assert tester == ["gate 'Tester': missing round 1"]
+    assert sorted(check_mod.round_findings(body)) == sorted(qa + tester)
+
+
+def test_non_integer_round_is_reported_once(check_mod) -> None:
+    body = _rounds_log(["| QA | one | RECORD | testifying | none | x |"])
+    findings = check_mod.collect_findings(body, 62)
+    assert len([item for item in findings if "'one'" in item]) == 1
+
+
+@pytest.mark.parametrize("content", [None, b"\xff\xfe\x00 not utf-8"], ids=["absent", "undecodable"])
+def test_unreadable_template_exempts_nothing(
+    check_mod, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, content: bytes | None
+) -> None:
+    body = TEMPLATE.read_text(encoding="utf-8")
+    assert check_mod.round_findings(body) == []
+    if content is not None:
+        target = tmp_path / "docs" / "standards" / "templates" / TEMPLATE.name
+        target.parent.mkdir(parents=True)
+        target.write_bytes(content)
+    monkeypatch.setattr(check_mod, "agents_root", lambda: tmp_path)
+    assert len(check_mod.round_findings(body)) == 4
+
+
+def test_round_findings_rejects_an_unknown_prefix(check_mod) -> None:
+    with pytest.raises(ValueError):
+        check_mod.round_findings("", "qa")

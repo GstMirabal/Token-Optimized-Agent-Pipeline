@@ -2,8 +2,16 @@
 
 Reads ``config/artifact_registry.json``. Given ``--role`` and ``--sprint-dir``,
 exits ``2`` when any ``required`` sprint-scoped artifact whose ``role`` matches
-is absent from that directory, or when a Double-Gate role left no Gate row in
-``SPRINT_LOG.md`` (registry ``gate_evidence``).
+is absent from that directory, or when a Double-Gate role that is due left no
+Gate row in ``SPRINT_LOG.md`` (registry ``gate_evidence``; the role is due once
+the gate before it has an APPROVED or RECORD row).
+
+From sprint id ``ROUNDS_FROM`` of ``check_gate_log.py`` on (read from the
+directory name), a Double-Gate role also exits ``2``, due or not, on:
+``round_findings`` of that script for its gate (a Gate cell of neither gate
+counts for both); a visible verdict row of its gate whose Round is not an
+integer; or a ``gate_evidence`` token that is not one of ``GATE_PREFIXES``.
+A directory name without a sprint id, and an earlier sprint, get none of these.
 
 ``--role`` accepts either form: the registry display name (``Rule Validator``)
 or the profile name the rest of the framework uses (``rule_validator``). Until
@@ -11,8 +19,10 @@ Sprint 034 only the first worked, and the second returned zero matches — which
 this script reported as success. Every caller using the framework's own role
 vocabulary was therefore approving empty directories (D17).
 
-invoked_by: Makefile 'role-artifacts' target; claude/settings.hooks.json
-SubagentStop (Sprint 027); workflows/deployment_workflow.md ledger_seal (unit F-05).
+invoked_by: Makefile 'role-artifacts' target; workflows/pipeline_workflow.md
+Phase 7; workflows/deployment_workflow.md ledger_seal (unit F-05). The shipped
+``claude/settings.hooks.json`` has no ``SubagentStop`` entry; ``--from-hook``
+runs only where a settings file still calls it.
 
 Usage:
     python3 scripts/check_role_artifact.py --role Orchestrator --sprint-dir docs/sprints/027-core-pipeline
@@ -21,8 +31,10 @@ Usage:
     python3 scripts/check_role_artifact.py --owner-commit HEAD   # ADR-0020 ledger-seal bound
 
 Exit codes:
-    0 — required artifacts present, or the registry declares none for the role
-    2 — a required artifact or Gate row is missing, or the role is unknown
+    0 — nothing above is missing or found, or the registry declares nothing for
+        the role
+    2 — a required artifact or Gate row is missing, a gate role's rounds are
+        refused (above), ``--sprint-dir`` does not exist, or the role is unknown
         (RA-11: only 2 blocks)
     1 — ``--owner-commit`` refusal: the commit is not within the owner_writes bound
     2 — also ``--owner-commit`` only when git fails (bad sha, missing parent,
@@ -430,6 +442,46 @@ def missing_gate_row(role: str, sprint_dir: Path) -> str | None:
     return f"{token!r} row in {log.name}"
 
 
+def gate_round_findings(role: str, sprint_dir: Path) -> list[str]:
+    """Round findings of ``role``'s gate in the sprint log, from ``ROUNDS_FROM`` on.
+
+    The criterion is ``check_gate_log.round_findings``. It skips a Round that is
+    not an integer, so those rows of this gate are added here.
+
+    Args:
+        role: Registry role display name.
+        sprint_dir: Sprint directory to inspect.
+
+    Returns:
+        list[str]: Finding messages; empty for a role with no gate, a log that
+            is absent, or a sprint that the rule does not cover.
+    """
+    from check_gate_log import (
+        GATE_PREFIXES,
+        ROUNDS_FROM,
+        _gate_of,
+        _verdict_rows,
+        round_findings,
+    )
+    from check_task_scope import sprint_id_from_dir
+
+    block = _registry().get("gate_evidence") or {}
+    token = (block.get("roles") or {}).get(role)
+    log = sprint_dir / (block.get("file") or "SPRINT_LOG.md")
+    sprint_id = sprint_id_from_dir(sprint_dir)
+    if not token or sprint_id is None or sprint_id < ROUNDS_FROM or not log.is_file():
+        return []
+    if token not in GATE_PREFIXES:
+        return [f"gate_evidence token {token!r} of {role!r} is not one of {GATE_PREFIXES}"]
+    text = log.read_text(encoding="utf-8")
+    unnumbered = [
+        f"gate {cell!r}: Round {number!r} is not an integer"
+        for cell, number in _verdict_rows(text)
+        if _gate_of(cell) == token and not number.isdecimal()
+    ]
+    return round_findings(text, token) + unnumbered
+
+
 def _report(role: str, sprint_dir: Path) -> int:
     """Shared exit logic for CLI and --from-hook.
 
@@ -438,8 +490,9 @@ def _report(role: str, sprint_dir: Path) -> int:
         sprint_dir: Sprint directory to inspect.
 
     Returns:
-        int: 0 when every required artifact and gate row is present, 2 otherwise
-            or when ``sprint_dir`` does not exist.
+        int: 0 when every required artifact and gate row is present and the
+            gate rounds are not refused, 2 otherwise or when ``sprint_dir``
+            does not exist.
     """
     if not sprint_dir.is_dir():
         print(f"❌ [ROLE-ARTIFACT] sprint dir not found: {sprint_dir}", file=sys.stderr)
@@ -449,9 +502,11 @@ def _report(role: str, sprint_dir: Path) -> int:
     gate_gap = missing_gate_row(role, sprint_dir)
     if gate_gap:
         missing.append(gate_gap)
-    if missing:
+    problems = [f"missing: {', '.join(missing)}"] if missing else []
+    problems += gate_round_findings(role, sprint_dir)
+    if problems:
         print(
-            f"❌ [ROLE-ARTIFACT] role={role!r} missing: {', '.join(missing)}",
+            f"❌ [ROLE-ARTIFACT] role={role!r} {'; '.join(problems)}",
             file=sys.stderr,
         )
         return 2
@@ -483,8 +538,8 @@ def main_from_hook(stdin_text: str | None = None) -> int:
         stdin_text: The hook payload; read from stdin when None.
 
     Returns:
-        int: 0 on an advisory skip or when artifacts are present, 2 when a
-            required artifact or gate row is missing.
+        int: 0 on an advisory skip or when ``_report`` finds nothing, 2 when it
+            does (see ``_report``).
     """
     raw = stdin_text if stdin_text is not None else sys.stdin.read()
     try:
