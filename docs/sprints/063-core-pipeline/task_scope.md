@@ -356,3 +356,50 @@ This is the second consecutive round that opens an `S0`-`S2` since the `re-plan`
 **Round result**: opened RV-63-40 (S0), RV-63-41 (S1), RV-63-42 (S2), RV-63-43 (S3), RV-63-44 (S3); highest S0; next round 6
 
 Human answer to RV-63-40 (2026-12-26): option (a), a unit in this sprint. It is S-10, placed in block S.
+
+## Audit round 6
+
+Scope: clause (a) of the "Phase 4.3 round loop": `git diff 355781b8 HEAD -- docs/sprints/063-core-pipeline/` (`git diff --stat`: six files, 46 insertions, 28 deletions).
+Fixtures ran under `$TMPDIR` with inherited `GIT_*` variables unset, git 2.54.0, and on local clones of this repository: one unmodified, one with S-10 as the plan describes it (`git diff --stat`: `hooks/on_commit.py`, seven calls). `git diff --stat 6889f52f HEAD -- hooks scripts tests` is empty. Not measured: a live sandboxed session (whether the agent can run `git replace` there), a git build without `core.precomposeUnicode` (Linux, the CI runner), the I-03 implementation itself, the draft prototype (its code is not in this diff) and `make verify`.
+
+### Round 5 dispositions
+
+| Id | State | Evidence |
+| :--- | :--- | :--- |
+| RV-63-40 | closed | S-10 carries it. On the clone with S-10, a staged secret is refused by the `PreToolUse` payload and by native `pre-commit` for: NFD and NFC names, both values of `core.precomposeUnicode`, an NFD directory, a rename, an NFD subdirectory as current directory, an inherited `true` through `GIT_CONFIG_PARAMETERS` and `GIT_CONFIG_COUNT`, and eleven other configuration values; a non-UTF-8 index name is refused too. At `HEAD` the NFD name already in `HEAD` with value `true` passes (exit 0). Secret-free commits of NFD and NFC files and skills pass. A route outside configuration and name forms stays open: RV-63-45 |
+| RV-63-41 | closed | `git diff 355781b8 HEAD`: the draft "Defect" table, D2, "Out of scope", Context item 1 and the C-01 row state the nested and the ordinary host |
+| RV-63-42 | closed | The C-02 row names nine KI with their commit and `KI-062-39` open with destination 066 |
+| RV-63-43 | closed | The four sentences changed: the route count is gone, rounds 3 and 4 are named, the prototype states where it writes, and the Work row names the partial-clone case |
+| RV-63-44 | closed | The C-01 row writes a row for the `submodule_purity.py` calls and "Documentary impact" lists the draft |
+
+D13 and S-10 by measurement: `tests/test_on_commit.py`, `test_code_craft_gates.py`, `test_template_sandbox.py` and `test_hook_writes.py`, in parallel processes, pass on the unmodified clone (411, 24, 58, 28). With S-10 the only failures are `test_a_failing_index_query_still_audits_the_skill` and `test_a_failing_blob_read_does_not_pass_the_skill`, both from a stub that matches `args[:2]`. A third stub of that shape passes without testing (RV-63-46). The `git -c` override of `GIT_CONFIG_COUNT`, which D13 gives to reject that route, reproduces.
+
+The new Tests rows: the NFD secret row reproduces (value `true` exit 0; value `false` and ASCII name exit 2). The I-03 command reproduces (`true` exit 128 `no such path`; `false` exit 0); see RV-63-50.
+
+Recomputed and verified: 36 rows with the same ids in the plan and the Work table; N 2, S 7, H 7, I 7, P 9, A 2, C 2; assignees 19, 11, 2, 2, 2; 30 dispatches; segments 204208, 201760, 208256, 158913, 236304, total 1009441, N-01 to S-07 405968; `Est. cost` 66204 is `modify/script/high`; serial order `hooks/on_commit.py` S-10, I-05, I-06; the `code` count 17 and the `grep -cE` count 17; `prev-code` 17, 73, 65, 7, 27; "seven calls" in S-10. Outside this diff: the row "Edit a governance or documentation file" of `skill_assignment.md` states 11 and its command gives 15, the same at `355781b8`.
+
+### New findings
+
+| Id | Severity | Place | Evidence | Consequence | Proposed change |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-63-45 | S0 (`escape`: round 4 recorded `refs/replace` as a listing difference in RV-63-37 and did not run the secret scan with it) | D13, S-10: the calls fix name conversion and keep object replacement | Staged secret, then `git replace <staged blob> <HEAD blob>`. At `HEAD` and on the S-10 clone: `PreToolUse` exit 0, native `pre-commit` commits, and `git --no-replace-objects show HEAD:a.py` holds the secret. With `--no-replace-objects` added to the same seven calls: exit 2, commit refused; the four test files give the same two failures as S-10 alone | The secret scan reads the replacement, not what `git commit` records. Published in the current hook; no unit, KI or exclusion records it | S-10 adds `--no-replace-objects` to each call, with this case in `tests/test_on_commit.py`, and D13 and a KI record it. Else the human gives it a KI with destination |
+| RV-63-46 | S2 | S-10 row "adapta en ese archivo los dos tests que reconocen la llamada por la posición" | There are three such stubs. `test_a_failing_index_entry_query_is_refused` (`args[:2] == ["git", "ls-files"]`) passes on the S-10 clone because the stub no longer matches. Mutation that lets a failing index query pass the file: that test fails on the unmodified clone and passes with S-10 | The guard of the fail-closed branch of `_blob_unless_absent` stops testing and the row does not ask to adapt it | "los tres tests", and the done criterion is that each stub is reached |
+| RV-63-47 | S2 | Plan, Context item 1: "Dos `S0` están publicados en `v4.45.0`" (line edited by this diff) | D13 and RV-63-40 add `KI-063-1`, an `S0` published in `v4.45.0`; RV-63-45 is another | The text the human reads at Phase 5 undercounts the published `S0` defects and does not name `KI-063-1` | State the measured count and name `KI-063-1` with S-10 |
+| RV-63-48 | S3 | D13 "el hook solo devuelve a git nombres que git imprimió" | `_resolve_indexed` builds a path from the content of a symlink blob and passes it to `_index_modes` and `_staged_blob`. A `SKILL.md` link whose target form differs from the index name is refused before and after S-10 | The sentence is false; no commit changes outcome | "...los nombres de archivo que git imprimió; el destino de un enlace se compara byte a byte" |
+| RV-63-49 | S3 | S-10 and I-03 NFD tests; `.github/workflows/ci.yml` runs on `ubuntu-latest` | git applies `core.precomposeUnicode` on macOS only (not measured here on Linux) | The two tests can fail only on macOS, so CI does not guard the option | S-10 also asserts that every git call of the hook carries the options, independent of the platform |
+| RV-63-50 | S3 | Tests row "La cadena de remediación lee un archivo de nombre NFD (I-03)" | The cell records a `git blame` command. The current script on a fixture with one chain through an NFD name prints `chains: 0`, exit 0; with `core.quotePath=false` it exits 2 (`no such path`) | "Observed at base" records git, not the mechanism | Add the script output to the cell |
+
+### Round record
+
+| Command | Exit |
+| :--- | :--- |
+| `bash /private/tmp/claude-501/s/093547756932/scratchpad/nfd.sh` (2 failed, 519 passed inside) | 0 |
+| `python3 /private/tmp/claude-501/s/093547756932/scratchpad/r6_scan.py <clones>` | 0 |
+| `pytest` of the four files on the unmodified clone | 0 |
+| `pytest` of the four files on the S-10 clone | 1 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+This is the third consecutive round that opens an `S0`-`S2` since the `re-plan` decision of 2026-12-26: clause (c) of the round loop stops it until a new `**Human decision**:` line with `re-plan` exists.
+
+**Round result**: opened RV-63-45 (S0), RV-63-46 (S2), RV-63-47 (S2), RV-63-48 (S3), RV-63-49 (S3), RV-63-50 (S3); highest S0; next re-plan with human
