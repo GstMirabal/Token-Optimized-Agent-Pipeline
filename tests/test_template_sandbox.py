@@ -350,16 +350,95 @@ def test_commit_gate_allows_an_ordinary_command(name: str, tmp_path: Path) -> No
     assert result.returncode == 0, result.stderr
 
 
-@pytest.mark.parametrize("name", ["subdirectory", "space", "nested", "worktree"])
-def test_commit_gate_reads_the_index_of_the_session_repository(
-        name: str, tmp_path: Path) -> None:
-    repo, cwd, project = _layout(name, tmp_path)
+def _stage_secret(repo: Path) -> None:
+    """Stage `settings.py` holding a value the secret scan refuses.
+
+    Args:
+        repo: Working tree to stage in.
+    """
     value = "sk-live-" + "9f2a4c8e1b7d3a56"
     (repo / "settings.py").write_text(f'API_KEY = "{value}"\n')
     _git(repo, "add", "settings.py")
-    result = _run_hook(_commit_gate(), cwd, project, 'git commit -m "docs: add #062"')
+
+
+COMMIT = 'git commit -m "docs: add #062"'
+
+
+@pytest.mark.parametrize("name", ["root", "subdirectory", "space", "nested", "worktree"])
+def test_commit_gate_reads_the_index_of_the_project_root(
+        name: str, tmp_path: Path) -> None:
+    _, cwd, project = _layout(name, tmp_path)
+    _stage_secret(tmp_path / ("host with space" if name == "space" else "host"))
+    result = _run_hook(_commit_gate(), cwd, project, COMMIT)
     assert result.returncode == 2, result.stdout + result.stderr
     assert "settings.py" in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("name", ["nested", "worktree"])
+def test_commit_gate_does_not_read_another_repository(name: str, tmp_path: Path) -> None:
+    """R7-1: the session's own repository is not entered, its index included."""
+    repo, cwd, project = _layout(name, tmp_path)
+    _stage_secret(repo)
+    result = _run_hook(_commit_gate(), cwd, project, COMMIT)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "settings.py" not in result.stdout + result.stderr
+
+
+def _plant_programs(repo: Path, marker: Path) -> None:
+    """Configure a repository to run a program on the usual git reads.
+
+    Args:
+        repo: Repository the agent controls.
+        marker: File the planted program creates when it runs.
+    """
+    program = repo.parent / "planted.sh"
+    program.write_text(f"#!/bin/sh\ntouch '{marker}'\n")
+    program.chmod(0o755)
+    for key in ("core.fsmonitor", "diff.external", "diff.planted.textconv"):
+        _git(repo, "config", key, str(program))
+    (repo / ".gitattributes").write_text("* diff=planted\n")
+
+
+def test_commit_gate_runs_no_program_of_a_nested_repository(tmp_path: Path) -> None:
+    repo, cwd, project = _layout("nested", tmp_path)
+    marker = tmp_path / "ran"
+    (repo / "notes.md").write_text("one\n")
+    _git(repo, "add", "notes.md")
+    _git(repo, "commit", "-qm", "base")
+    (repo / "notes.md").write_text("two\n")
+    _git(repo, "add", "notes.md")
+    _plant_programs(repo, marker)
+    for command in (COMMIT, PUSH, "git status"):
+        _run_hook(_commit_gate(), cwd, project, command)
+    assert not marker.exists()
+
+
+def test_commit_gate_allows_a_sprint_commit_of_a_root_below_its_repository(
+        tmp_path: Path) -> None:
+    """R7-2: the host root is a subdirectory of its git repository."""
+    top = tmp_path / "top"
+    root = top / "app"
+    _make_host(root)
+    # Keep the framework checkout and drop the repository `_make_host` made, so
+    # that `app` is a directory of `top`.
+    (root / ".git").rename(tmp_path / "unused-gitdir")
+    _git(top, "init", "-q", "-b", "ai-sprint/062")
+    _git(top, "add", "app/docs")
+    _git(top, "commit", "-qm", "scope")
+    (root / "notes.md").write_text("notes\n")
+    _git(top, "add", "app/notes.md")
+    result = _run_hook(_commit_gate(), root, root, 'git commit -m "docs: add notes #062"')
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_commit_gate_runs_no_script_planted_below_the_root(tmp_path: Path) -> None:
+    _, cwd, project = _layout("subdirectory", tmp_path)
+    planted = cwd / ".agents" / "hooks" / "on_commit.py"
+    planted.parent.mkdir(parents=True)
+    planted.write_text("open(__file__ + '.ran', 'w').close()\n")
+    result = _run_hook(_commit_gate(), cwd, project, PUSH)
+    assert result.returncode == 2, result.stderr
+    assert not planted.with_name("on_commit.py.ran").exists()
 
 
 def test_commit_gate_allows_a_sprint_commit_from_a_subdirectory(tmp_path: Path) -> None:
@@ -381,7 +460,7 @@ def test_commit_gate_without_task_scope_blocks_from_a_subdirectory(tmp_path: Pat
     assert "task_scope.md" in result.stderr
 
 
-def test_commit_gate_outside_any_repository_runs_from_the_project_root(
+def test_commit_gate_blocks_a_push_from_outside_the_project(
         tmp_path: Path) -> None:
     root = tmp_path / "host"
     _make_host(root)
@@ -403,7 +482,7 @@ def test_every_hook_reaches_its_script_from_a_subdirectory(
     root = tmp_path / "host with space"
     cwd = root / "sub"
     cwd.mkdir(parents=True)
-    scripts = re.findall(r'-f "?(?:\$root/)?(\.agents/\w+/\w+\.py)', command)
+    scripts = re.findall(r"-f (\.agents/\w+/\w+\.py)", command)
     for script in scripts:
         stub = root / script
         stub.parent.mkdir(parents=True, exist_ok=True)

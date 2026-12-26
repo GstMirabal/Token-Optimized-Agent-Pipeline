@@ -156,7 +156,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "root=\"${CLAUDE_PROJECT_DIR:-$PWD}\"; if [ -f \"$root/.agents/hooks/on_commit.py\" ]; then cd \"$(git rev-parse --show-toplevel 2>/dev/null || echo \"$root\")\" && python3 \"$root/.agents/hooks/on_commit.py\"; fi"
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && if [ -f .agents/hooks/on_commit.py ]; then python3 .agents/hooks/on_commit.py; fi"
           }
         ]
       },
