@@ -8,10 +8,18 @@ Every component below ``root`` is opened relative to the descriptor of its
 parent with ``O_NOFOLLOW``, so a link swapped in during the call is refused and
 never followed. ``root`` itself is trusted and may be a link.
 
-A platform without ``dir_fd`` support or ``O_NOFOLLOW`` (Windows) is refused:
-nothing is read or written there.
+A platform without ``dir_fd`` support or ``O_NOFOLLOW`` is refused: nothing is
+read or written there. Native Windows is the one exception: the Claude Code
+sandbox does not exist there, so there is no boundary for a link to cross, and
+the framework's basic tools must work. There both functions use plain file
+operations, which **follow links** and protect nothing.
 
-invoked_by: hooks/state_mirror.py, hooks/telemetry.py.
+A replaced file keeps its permission bits; a new file gets 0644 less the umask.
+Its owner, group and extended attributes are those of a new file.
+
+invoked_by: hooks/state_mirror.py, hooks/telemetry.py, hooks/on_commit.py,
+scripts/session_state.py, scripts/persist_session_context.py,
+scripts/install.py.
 """
 
 from __future__ import annotations
@@ -29,6 +37,7 @@ SUPPORTED = (
     and hasattr(os, "O_DIRECTORY")
     and {os.open, os.mkdir, os.stat, os.rename, os.unlink} <= os.supports_dir_fd
 )
+WINDOWS = os.name == "nt"
 NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
 # O_NONBLOCK keeps the open of a FIFO from waiting for its other end.
 NONBLOCK = getattr(os, "O_NONBLOCK", 0)
@@ -65,6 +74,34 @@ def _open_child(name: str, dir_fd: int, shown: PurePath, create: bool) -> int:
     return _open_entry(name, DIRECTORY, dir_fd, shown)
 
 
+def _require_below_root(relative: PurePath) -> None:
+    """Refuses a path that is absolute, empty or holds `..`."""
+    if relative.is_absolute() or not relative.parts or ".." in relative.parts:
+        raise Refused(f"{relative}: not a path below the project root")
+
+
+def _is_plain_platform() -> bool:
+    """Tells whether the Windows rule of the module docstring applies."""
+    return WINDOWS and not SUPPORTED
+
+
+def _plain_read(relative: PurePath, root: str | Path) -> bytes | None:
+    """Reads with an ordinary open (Windows rule)."""
+    _require_below_root(relative)
+    try:
+        return (Path(root) / relative).read_bytes()
+    except FileNotFoundError:
+        return None
+
+
+def _plain_replace(relative: PurePath, data: bytes, root: str | Path) -> None:
+    """Writes in place with an ordinary open (Windows rule)."""
+    _require_below_root(relative)
+    target = Path(root) / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+
+
 @contextmanager
 def _parent(relative: PurePath, root: str | Path, create: bool) -> Iterator[int]:
     """Yields a descriptor of the directory that holds `relative`.
@@ -81,8 +118,7 @@ def _parent(relative: PurePath, root: str | Path, create: bool) -> Iterator[int]
     """
     if not SUPPORTED:
         raise Refused(f"{relative}: this platform cannot open paths without following links")
-    if relative.is_absolute() or not relative.parts or ".." in relative.parts:
-        raise Refused(f"{relative}: not a path below the project root")
+    _require_below_root(relative)
     fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
     try:
         for name in relative.parts[:-1]:
@@ -110,6 +146,8 @@ def read_bytes(path: str | Path, root: str | Path = ".") -> bytes | None:
         OSError: The file cannot be read.
     """
     relative = PurePath(path)
+    if _is_plain_platform():
+        return _plain_read(relative, root)
     try:
         with _parent(relative, root, create=False) as dir_fd:
             fd = _open_entry(relative.name, os.O_RDONLY | NOFOLLOW | NONBLOCK, dir_fd, relative)
@@ -122,19 +160,26 @@ def read_bytes(path: str | Path, root: str | Path = ".") -> bytes | None:
         return handle.read()
 
 
-def _refuse_special_target(name: str, dir_fd: int, shown: PurePath) -> None:
-    """Refuses a destination that exists and is not a regular file."""
+def _mode_to_keep(name: str, dir_fd: int, shown: PurePath) -> int | None:
+    """Returns the permission bits of the destination, or None when it is new.
+
+    Raises:
+        Refused: The destination exists and is not a regular file.
+    """
     try:
         info = os.stat(name, dir_fd=dir_fd, follow_symlinks=False)
     except FileNotFoundError:
-        return
+        return None
     if not stat.S_ISREG(info.st_mode):
         raise Refused(f"{shown}: the destination is not a regular file")
+    return info.st_mode & 0o777
 
 
-def _fill(fd: int, data: bytes) -> None:
-    """Writes `data` to the descriptor and closes it."""
+def _fill(fd: int, data: bytes, mode: int | None) -> None:
+    """Writes `data` to the descriptor, gives it `mode` if any, and closes it."""
     with os.fdopen(fd, "wb") as handle:
+        if mode is not None:
+            os.fchmod(handle.fileno(), mode)
         handle.write(data)
 
 
@@ -156,13 +201,16 @@ def replace_bytes(path: str | Path, data: bytes, root: str | Path = ".") -> None
         OSError: The file cannot be written.
     """
     relative = PurePath(path)
+    if _is_plain_platform():
+        _plain_replace(relative, data, root)
+        return
     with _parent(relative, root, create=True) as dir_fd:
-        _refuse_special_target(relative.name, dir_fd, relative)
+        mode = _mode_to_keep(relative.name, dir_fd, relative)
         temporary = f".{relative.name}.{secrets.token_hex(8)}.tmp"
         flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | NOFOLLOW
         fd = _open_entry(temporary, flags, dir_fd, relative)
         try:
-            _fill(fd, data)
+            _fill(fd, data, mode)
             os.replace(temporary, relative.name, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
         except BaseException:
             os.unlink(temporary, dir_fd=dir_fd)

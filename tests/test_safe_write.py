@@ -149,6 +149,37 @@ def test_an_unsupported_platform_touches_nothing(
     assert os.listdir(project) == []
 
 
+@pytest.mark.parametrize("mode", [0o600, 0o664, 0o755])
+def test_a_replaced_file_keeps_its_permission_bits(project: Path, mode: int) -> None:
+    target = project / "file.json"
+    target.write_bytes(b"old")
+    target.chmod(mode)
+
+    safe_write.replace_bytes("file.json", b"new", project)
+
+    assert target.stat().st_mode & 0o777 == mode
+    assert target.read_bytes() == b"new"
+
+
+def _windows(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Simulates native Windows: no `O_NOFOLLOW`, no `dir_fd`."""
+    monkeypatch.setattr(safe_write, "SUPPORTED", False)
+    monkeypatch.setattr(safe_write, "WINDOWS", True, raising=False)
+
+
+def test_on_windows_reads_and_writes_are_plain(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _windows(monkeypatch)
+
+    assert safe_write.read_bytes(TARGET, project) is None
+    safe_write.replace_bytes(TARGET, b"one", project)
+
+    assert safe_write.read_bytes(TARGET, project) == b"one"
+    with pytest.raises(safe_write.Refused):
+        safe_write.replace_bytes("../escape", b"x", project)
+
+
 def test_a_failed_rename_leaves_no_temporary_file(
     project: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

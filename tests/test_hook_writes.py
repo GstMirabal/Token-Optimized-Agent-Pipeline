@@ -101,8 +101,6 @@ REVIEWED: dict[tuple[str, str, str], int] = {
     ("scripts/merge_json.py", "main", ".mkdir"): 1,
     ("scripts/merge_json.py", "main", ".write_text"): 1,
     ("scripts/session_start.py", "_refresh_bridge_lock", ".write_text"): 1,
-    ("scripts/session_state.py", "save_state", ".mkdir"): 1,
-    ("scripts/session_state.py", "save_state", ".write_text"): 1,
     ("scripts/upstream_outbox.py", "cmd_export", ".write_text"): 1,
     ("scripts/upstream_outbox.py", "read_regular_bytes", "os.open"): 1,
     ("scripts/verify_sandbox_cli.py", "write_record", ".mkdir"): 1,

@@ -34,6 +34,7 @@ Exit codes:
 import argparse
 import json
 import logging
+import os
 import re
 import shutil
 import subprocess
@@ -613,13 +614,16 @@ def stamp_last_platform_probe() -> None:
     declared in ``start_workflow.md`` Phase 0.7. Uses ``session_state.save_state``
     so the mirror refreshes with the anchor.
     """
-    if not session_state.ACTIVE_STATE.is_file():
+    if not os.path.lexists(session_state.ACTIVE_STATE):
         return
-    state = session_state.load_state()
-    stamp = session_state.now()
-    state["last_platform_probe"] = stamp
-    state["last_updated"] = stamp
-    session_state.save_state(state)
+    try:
+        state = session_state.load_state()
+        stamp = session_state.now()
+        state["last_platform_probe"] = stamp
+        state["last_updated"] = stamp
+        session_state.save_state(state)
+    except session_state.safe_write.Refused as exc:
+        print(f"platform-probe stamp skipped: {exc}", file=sys.stderr)
 
 
 def _platform_probe_cached(state: dict, force: bool) -> bool:

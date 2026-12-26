@@ -99,6 +99,12 @@ Exit codes:
         cannot derive a value, open-sprint would overwrite a sprint that
         has not been sealed by `release()`, or mark-audited got a missing,
         misnamed or future-numbered report (RA-11: only 2 blocks)
+    2 — the anchor was refused: it is a symbolic link, a hard link or not a
+        regular file, or a directory of it is a link. Nothing is read or
+        written through it (`hooks/safe_write.py`, whose docstring states the
+        Windows rule)
+    1 — the same refusal under `suspend --hook-session-id` (SessionEnd): it
+        warns and does not block the session's end
 """
 
 import argparse
@@ -117,6 +123,7 @@ from _mode import is_nucleus
 from install import encode_project_dir
 from session_cost import PROJECTS
 
+from hooks import safe_write
 from hooks.state_mirror import mirror_active_state
 
 ACTIVE_STATE = Path("docs/active_state.json")
@@ -170,14 +177,29 @@ def head_sha() -> str | None:
 
 
 def load_state() -> dict:
-    if not ACTIVE_STATE.exists():
-        return {}
-    return json.loads(ACTIVE_STATE.read_text(encoding="utf-8"))
+    """Reads the anchor without following a link.
+
+    Returns:
+        dict: The anchor, or `{}` only when the file is absent.
+
+    Raises:
+        safe_write.Refused: The anchor is not a plain file of the project.
+    """
+    content = safe_write.read_bytes(ACTIVE_STATE)
+    return {} if content is None else json.loads(content)
 
 
 def save_state(state: dict) -> None:
-    ACTIVE_STATE.parent.mkdir(parents=True, exist_ok=True)
-    ACTIVE_STATE.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+    """Replaces the anchor without following a link, then mirrors it.
+
+    Args:
+        state: The whole anchor.
+
+    Raises:
+        safe_write.Refused: The anchor is not a plain file of the project.
+    """
+    text = json.dumps(state, indent=2) + "\n"
+    safe_write.replace_bytes(ACTIVE_STATE, text.encode("utf-8"))
     mirror_active_state()
 
 
@@ -1214,7 +1236,14 @@ def _dispatch(args: argparse.Namespace) -> int:
 def main() -> int:
     """Parse CLI arguments and dispatch to the named subcommand."""
     args = _build_parser().parse_args()
-    return _dispatch(args)
+    try:
+        return _dispatch(args)
+    except safe_write.Refused as exc:
+        print(f"❌ Session anchor refused: {exc}. Nothing was read or written through it. "
+              "Make docs/active_state.json a regular file (the last mirrored copy is "
+              ".agent_state/mirror.json) and re-run.", file=sys.stderr)
+        session_end = args.command == "suspend" and args.hook_session_id is not None
+        return 1 if session_end else 2
 
 
 if __name__ == "__main__":

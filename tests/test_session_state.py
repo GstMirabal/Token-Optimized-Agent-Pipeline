@@ -10,6 +10,7 @@ file adds direct coverage, and pairs it with `set-topology` (Sprint 050
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -76,6 +77,113 @@ def _write_anchor(root: Path, extra: dict | None = None) -> None:
     if extra:
         state.update(extra)
     (root / "docs" / "active_state.json").write_text(json.dumps(state), encoding="utf-8")
+
+
+# --- the anchor is never followed (QG9-1, V4) --------------------------------
+
+SCRIPT = SCRIPTS / "session_state.py"
+PLANTED = '{"session_id": "S1", "current_sprint": {"id": 50, "status": "OPEN"}}'
+COMMANDS = [
+    ["claim", "--session-id", "S2"],
+    ["release"],
+    ["suspend"],
+    ["block", "--reason", "x"],
+    ["require-released"],
+    ["refresh-baseline", "--sha", "HEAD"],
+    ["open-sprint", "--id", "51"],
+]
+
+
+def _project(tmp_path: Path, shape: str) -> tuple[Path, Path]:
+    """A git project whose anchor is `shape`, and the file the shape names."""
+    project = tmp_path / "project"
+    (project / "docs").mkdir(parents=True)
+    git = ["git", "-C", str(project), "-c", "user.name=t", "-c", "user.email=t@example.com",
+           "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "commit", "-qm", "x", "--allow-empty"], check=True)
+    hidden = tmp_path / "hidden.json"
+    hidden.write_text(PLANTED)
+    anchor = project / "docs" / "active_state.json"
+    plant = {
+        "link": lambda: anchor.symlink_to(hidden),
+        "dangling": lambda: anchor.symlink_to(tmp_path / "created.json"),
+        "hardlink": lambda: anchor.hardlink_to(hidden),
+        "fifo": lambda: os.mkfifo(anchor),
+    }
+    plant[shape]()
+    return project, hidden
+
+
+def _cli(project: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run([sys.executable, "-B", str(SCRIPT), *args], cwd=project,
+                          capture_output=True, text=True, check=False, timeout=10)
+
+
+@pytest.mark.parametrize("shape", ["link", "dangling", "hardlink", "fifo"])
+@pytest.mark.parametrize("command", COMMANDS, ids=lambda c: c[0])
+def test_a_refused_anchor_stops_the_command(
+    tmp_path: Path, command: list[str], shape: str
+) -> None:
+    project, hidden = _project(tmp_path, shape)
+
+    result = _cli(project, *command)
+
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert result.stdout == ""
+    assert "Session anchor refused" in result.stderr
+    assert hidden.read_text() == PLANTED
+    assert not (tmp_path / "created.json").exists()
+    assert not (project / ".agent_state").exists()
+
+
+@pytest.mark.parametrize("shape", ["link", "fifo"])
+def test_session_end_warns_about_a_refused_anchor_without_blocking(
+    tmp_path: Path, shape: str
+) -> None:
+    project, hidden = _project(tmp_path, shape)
+
+    result = _cli(project, "suspend", "--hook-session-id=S1")
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "Session anchor refused" in result.stderr
+    assert hidden.read_text() == PLANTED
+
+
+def test_a_saved_anchor_keeps_its_permission_bits(repo: Path) -> None:
+    _write_anchor(repo)
+    anchor = repo / "docs" / "active_state.json"
+    anchor.chmod(0o600)
+
+    ss.save_state(ss.load_state())
+
+    assert anchor.stat().st_mode & 0o777 == 0o600
+
+
+def test_on_windows_the_anchor_is_still_saved_and_loaded(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(ss.safe_write, "SUPPORTED", False)
+    monkeypatch.setattr(ss.safe_write, "WINDOWS", True)
+
+    ss.save_state({"session_id": "w"})
+
+    assert ss.load_state() == {"session_id": "w"}
+    assert (repo / ".agent_state" / "mirror.json").is_file()
+
+
+def test_the_platform_probe_stamp_skips_a_refused_anchor(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import session_probe
+
+    project, hidden = _project(tmp_path, "link")
+    monkeypatch.chdir(project)
+
+    session_probe.stamp_last_platform_probe()
+
+    assert "stamp skipped" in capsys.readouterr().err
+    assert hidden.read_text() == PLANTED
 
 
 # --- newest_sealed_version -------------------------------------------------
