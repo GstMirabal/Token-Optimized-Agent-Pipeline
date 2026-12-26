@@ -1,6 +1,6 @@
 # Task Scope — Sprint 063 (core-pipeline)
 
-Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D12, `## Abort criterion` 1-4), amended after audit rounds 1 and 2, HEAD `8830bb30`, base `6889f52f`.
+Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D12, `## Abort criterion` 1-4), amended after audit rounds 1 to 3, HEAD `4bf035b0`, base `6889f52f`.
 Staffing authority: `agent_assignment.md`. `skill_assignment.md` was read: it adds no Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`, enforced by `scripts/check_task_scope.py`.
 Mode: `claude_code`, `delegation_mode: native`. Model, Effort, `Est. cost` and `Suspend after` are required (sprint 63).
@@ -97,10 +97,10 @@ Dependents: `python3 scripts/graph_query.py dependents <file>` (exit 0; exit 2, 
 | Units | Graph dependents (tests omitted when paired) | Paired test | Also pins or breaks |
 | :--- | :--- | :--- | :--- |
 | S-09 | none yet (new file); S-02 becomes its importer | `tests/test_git_data.py` (new) | `tests/test_hook_writes.py` census once `on_commit.py` imports it (RV-63-33); `tests/test_template_sandbox.py` runs `hooks/` in its fixture host; `RA-16` `invoked_by:` header |
-| S-08 | `session_start.py`, `session_state.py` | `tests/test_install.py` | `tests/test_hook_writes.py` census, `tests/test_install_permission.py`, `tests/test_install_with_env_render.py` (RV-63-25, RV-63-36); `tests/test_session_start.py`, `test_install_nucleus_sandbox.py` |
+| S-08 | `session_start.py`, `session_state.py` | `tests/test_install.py` | `tests/test_hook_writes.py` census, `tests/test_install_permission.py`, `tests/test_install_with_env_render.py` (RV-63-25: must pass without edits, RV-63-36); `tests/test_session_start.py`, `test_install_nucleus_sandbox.py` |
 | H-07 | none | none | `test_cursor_phase1.py`, `test_gate_row_wording.py`; regenerates `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` |
 | I-01, I-02 | `session_start.py`, `session_state.py` | `tests/test_install.py` | `tests/test_hook_writes.py` if a write call changes; `test_install_permission.py`, `test_install_nucleus_sandbox.py`, `test_install_with_env_render.py` |
-| S-02, I-05, I-06 | `on_commit_msg.py`, `upstream_outbox.py`, `test_code_craft_gates.py` | `tests/test_on_commit.py` | `tests/test_code_craft_gates.py`, `tests/test_hook_writes.py`; S-02 also `tests/test_template_sandbox.py` (both fail under the RV-63-32 defect and pass with its change) |
+| S-02, I-05, I-06 | `on_commit_msg.py`, `upstream_outbox.py`, `test_code_craft_gates.py` | `tests/test_on_commit.py` | `tests/test_code_craft_gates.py`, `tests/test_hook_writes.py`; S-02 also `tests/test_template_sandbox.py` (both fail under the RV-63-32 defect and pass with its change); `test_pre_commit_hook_exits_2_when_git_fails` (six cases) in the paired test pins the refusal text `Cannot list the staged files` (RV-63-39) |
 | S-03 | `on_commit.py`, `state_mirror.py`, `telemetry.py`, `install.py`, `persist_session_context.py`, `session_state.py` | `tests/test_safe_write.py` | `tests/test_hook_writes.py`, `test_install.py`, `test_session_state.py` |
 | S-04 | `bridge_state.py`, `install.py`, `session_start.py` | `tests/test_cursor_adapter.py` | `tests/test_hook_writes.py` (RV-63-12), `test_mcp_template.py` |
 | S-05 | none | `tests/test_session_start.py` | `tests/test_hook_writes.py` (RV-63-12), `test_cursor_adapter.py`, `test_merge_json.py`, `test_session_state.py` |
@@ -272,3 +272,50 @@ This is the third consecutive round that opens an `S0`-`S2`: clause (c) of the r
 **Human decision**: 2026-12-26; re-plan
 
 The human chose to correct RV-63-30 to RV-63-36 in the plan and to run round 4. If round 4 opens an `S0`-`S2` in D2, S-02 or S-09, those two units leave this sprint for one of their own.
+
+## Audit round 4
+
+Scope: clause (a) of the "Phase 4.3 round loop": `git diff 68f4cd4a HEAD -- docs/sprints/063-core-pipeline/` (four files, 17 insertions, 9 deletions).
+Fixtures ran under `$TMPDIR` with inherited `GIT_*` variables unset, git 2.54.0, and on a local clone of this repository holding a throwaway implementation of S-09 and S-02: the prototype's `isolated()` as `hooks/git_data.py`, entered once after the `git commit` recognition in `_run_gates`, its environment passed to every git call of `on_commit.py` and to `check_remediation_chain.py`, not to `submodule_purity.py`. Not measured: a live sandboxed session, the `safe.directory` case, a repository owned by another user, a global `core.fsmonitor=true` daemon, `make verify` on the clone, and a new implementation of S-08.
+
+### Round 3 dispositions
+
+| Id | State | Evidence |
+| :--- | :--- | :--- |
+| RV-63-30 | closed | Real hook, `core.precomposeUnicode=true`, NFD name with a secret: HEAD exit 0, clone exit 2; with `false` both exit 2. The prototype reads the content with both values |
+| RV-63-31 | closed | Real hook with the line-feed `core.worktree`: HEAD exit 2, clone exit 2; the prototype refuses ("a repository path holds a line feed") |
+| RV-63-32 | closed | Prototype: 14 layouts same output, `symbolic-ref` included, global reftable default included. On the clone `tests/test_code_craft_gates.py` and `tests/test_template_sandbox.py` have no failure |
+| RV-63-33 | closed | S-02 names the census. On the clone `test_hook_writes_go_through_the_helper_or_are_reviewed` is the one failure outside `tests/test_on_commit.py` |
+| RV-63-34 | closed | D2 declares the three cases and abort criterion 1 excepts them. The same family with other cases: RV-63-37 |
+| RV-63-35 | closed | The `grep -cE` commands give 18 and 7, as written |
+| RV-63-36 | closed | The S-08 row says both files pass without edits (round 3 measured it; `git diff 68f4cd4a HEAD` shows the sentence) |
+
+Measured with the changes of the diff:
+
+- No program chosen by the repository ran in the clone's full hook run (`core.fsmonitor`, `diff.external`, `textconv`, `filter.process`, `core.hooksPath` and others planted; `fix(` commit, so `check_remediation_chain.py` ran too). Control, the hook at HEAD: the program ran.
+- Native `pre-commit` with the clone's hook refused a secret under `git commit -a`, `commit <path>`, `commit -i <path>`, `--amend`, a split index, a linked worktree and a subdirectory; two secret-free commits passed. No route was found by which the hook inspects something other than what `git commit` commits.
+
+### New findings
+
+| Id | Severity | Place | Evidence | Consequence | Proposed change |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-63-37 | S2 | D2 "Tres diferencias con git son del diseño", abort criterion 1 (S-09, S-02) | Isolated and plain output of the hook's own commands differ with: `diff.renames=false` (`diff --cached --name-only`), `.git/info/attributes` `-diff` and `core.quotePath=false` (`diff -U0` of `check_remediation_chain.py`), a `refs/replace` entry (`diff --cached --raw`, `rev-list`, `diff -U0`). A global `includeIf "gitdir:..."` is not applied to the temporary git dir (plain `diff.renames` = `false`, isolated unset) | The sentence is false and the criterion reverts S-09 and S-02 for behavior the design has on purpose. Repeat of the RV-63-34 family, so a longer list is not the fix (`fail_closed_claims`) | D2: "the isolated queries read no repository setting, no ref outside the current branch and no global `includeIf gitdir:`, so their output can differ from git's". Abort criterion 1: the hook lists other paths (`diff --cached --name-only --no-renames`) or reads other blob content (`show :0:`, `cat-file`) than the index `git commit` commits, or a planted program runs |
+| RV-63-38 | S2 | D2, S-09: the calls that write the temporary directory | Global `core.hooksPath=.githooks` (relative), `.githooks/reference-transaction` in the work tree. Control, plain `git update-ref`: ran. Isolated setup with `cwd` at the temporary directory, as in the prototype: not run. Same setup with `cwd` left at the repository root: ran. With `core.hooksPath=/dev/null` in the environment: not run | Neither D2 nor a planned S-09 test requires the property that keeps `update-ref` from running a work-tree file. An implementation without it runs that file from the `PreToolUse` hook, outside the sandbox (S0 in that implementation; the tree and the cited prototype do not have it) | S-09 adds a third `GIT_CONFIG_*` pair, `core.hooksPath=/dev/null`, and `tests/test_git_data.py` covers the relative global `hooksPath`; D2 names it |
+| RV-63-39 | S3 | S-02 "adapta ... los siete tests de la cadena de remediación" | On the clone (isolation entered at gate entry) the seven pass unchanged, and six cases of `test_pre_commit_hook_exits_2_when_git_fails` fail on the refusal text. With the text `Cannot list the staged files` kept: `-k "when_git_fails or chain"` 19 passed. Which set fails depends on where the isolation is entered | The row predicts one implementation | "adapts in that file the tests that the isolation breaks, without removing an assertion; a failure of `hooks/git_data.py` keeps the text `Cannot list the staged files`" |
+
+The human decision of 2026-12-26 above applies: this round opens `S2` findings in D2 (RV-63-37, RV-63-38), so S-09 and S-02 leave this sprint. The plan is not edited by this round. When it is: the two rows leave the Work tables (37 units to 35, 81313 `fresh` tokens less), the ordering "S-02 before I-05 and I-06" drops, the S-07, Tests, D2 and abort criterion 1 texts that name the two units change, and `KI-062-39` stays open.
+
+Cell by cell: the D2 check cell reproduces (14 layouts, 2 NFD, 1 line feed, 6 attacks; 119 ms here against 114 ms written). The Tests rows for the NFD name, the line feed, the branch and the nested host reproduce. The Verification rows with `rg` and `wc -c` give their recorded `Dry run` values; `audit_plan.py` exits 0. Mechanisms agrees with S-09; the diff did not change Out of scope or Verification. The corrected counts in both assignment files reproduce.
+
+### Round record
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 /private/tmp/claude-501/s/093547756932/scratchpad/isolate_test4.py` | 0 |
+| `pytest` of `test_on_commit.py`, `test_code_craft_gates.py`, `test_template_sandbox.py`, `test_hook_writes.py` on the clone (514 passed, 7 failed) | 1 |
+| `pytest tests/test_on_commit.py -k "when_git_fails or chain"` on the clone, refusal text kept (19 passed) | 0 |
+| `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-63-37 (S2), RV-63-38 (S2), RV-63-39 (S3); highest S2; next round 5
