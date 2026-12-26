@@ -1,6 +1,6 @@
 # Task Scope — Sprint 063 (core-pipeline)
 
-Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D15, `## Abort criterion` 1-3), amended after audit rounds 1 to 14 (S-09, S-02 and S-08 left the sprint; S-10 and S-11 entered it), base `6889f52f`.
+Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D15, `## Abort criterion` 1-3), amended after audit rounds 1 to 15 (S-09, S-02 and S-08 left the sprint; S-10 and S-11 entered it), base `6889f52f`.
 Staffing authority: `agent_assignment.md`. `skill_assignment.md` was read: it adds no Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`, enforced by `scripts/check_task_scope.py`.
 Mode: `claude_code`, `delegation_mode: native`. Model, Effort, `Est. cost` and `Suspend after` are required (sprint 63).
@@ -864,3 +864,7 @@ None.
 This is the third consecutive round that opens an `S0`-`S2` since the `re-plan` decision that followed round 12: clause (c) stops the loop.
 
 **Round result**: opened RV-63-78 (S2), RV-63-79 (S2), RV-63-80 (S3); highest S2; next re-plan with human
+
+**Human decision**: 2026-12-26; re-plan
+
+The human kept S-03, S-04 and S-05 in this sprint with the corrections of RV-63-78, RV-63-79 and RV-63-80, and asked for round 16. Accepted with the first one: on a host with a linked `.cursor/` or subdirectory, the boot withholds an install that the base can run, until a human removes the link.
