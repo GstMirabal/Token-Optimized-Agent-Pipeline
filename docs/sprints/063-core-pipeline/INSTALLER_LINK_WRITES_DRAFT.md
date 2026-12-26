@@ -11,7 +11,7 @@ Measured by the audit at `6889f52f` in throwaway repositories, with `python3 .ag
 | `KI-063-8` | `.mcp.json` or `.claude/settings.json`, existing or dangling | Exit 0; the outside file is created or changed |
 | `KI-063-7` | `.claude`, to an existing directory | Exit 0; 62 entries outside; 31 in the nucleus |
 | `KI-063-7` | `.claude/skills` | Exit 0; 30 entries outside, and `remove_retired_skills` deletes an outside link that has the installer's link text |
-| `KI-063-6` | `.claude/agents`, `.claude/commands/agents`, or a git hook file | Exit 0; 14 and 13 entries outside; the outside hook file is created |
+| `KI-063-6` | `.claude/agents`, `.claude/commands/agents`, or a dangling git hook link | Exit 0; 14 and 13 entries outside; the outside hook file is created |
 
 `hooks/on_init.py` runs the installer at session start. Whether an agent in a sandboxed session can create one of these links is `not measured`.
 

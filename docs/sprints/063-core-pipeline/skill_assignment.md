@@ -44,6 +44,7 @@ whole suite is `make verify`.
 | S-10 | OMNI; PY with `tests/test_on_commit.py` | N/A | P1: OMNI for reading only |
 | S-03 | OMNI; PY with `tests/test_safe_write.py` | N/A | P1: OMNI for reading only |
 | S-04 | OMNI; PY with `tests/test_cursor_adapter.py`; plan `rg -n "write_text"` of D3 | N/A | P1: OMNI for reading only |
+| S-11 | OMNI; PY with `tests/test_install.py` | N/A | P1: OMNI for reading only |
 | S-05 | OMNI; PY with `tests/test_session_start.py`; plan `rg -n "write_text"` of D3 | N/A | P1: OMNI for reading only |
 | S-06 | OMNI; PY with `tests/test_loop_guard.py`; plan `rg -n "write_text"` of D3 | N/A | P1: OMNI for reading only |
 | S-07 | none; DOC. The sandbox measurement is a session the human launches; `scripts/sandbox_probe.py` covers M7, M9, A1 and B2 only | N/A | P1: no packaging skill |
@@ -89,8 +90,8 @@ files) reports the assignment totals `implementer_agent` 575, `doc_orchestrator`
 
 | Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Change a framework Python script with its paired test | S-03 to S-06, S-10, H-01, H-03, H-04, H-06, I-01 to I-06, P-06 | a, b | `grep -cE '^. [A-Z]-[0-9]+ . .(scripts\|hooks\|tests)/' PLAN` gives 16; `grep -c 'rules/project_topology' agents/implementer_agent.md` gives 0 | none | No skill packages it; `ruff`, `quality_audit.py` and pytest are the gates |
-| Reproduce a planted-file or symlink defect as a test | S-03 to S-06 | a | `grep -cE '^. S-0[3-6] .*(tests/test_\|safe_write)' PLAN` gives 4 | none | pytest with `tmp_path` runs it; no skill in the manifest builds a hostile repository |
+| Change a framework Python script with its paired test | S-03 to S-06, S-10, S-11, H-01, H-03, H-04, H-06, I-01 to I-06, P-06 | a, b | `grep -cE '^. [A-Z]-[0-9]+ . .(scripts\|hooks\|tests)/' PLAN` gives 17; `grep -c 'rules/project_topology' agents/implementer_agent.md` gives 0 | none | No skill packages it; `ruff`, `quality_audit.py` and pytest are the gates |
+| Reproduce a planted-file or symlink defect as a test | S-03 to S-06, S-11 | a | `grep -cE '^. S-(0[3-6]\|11) .*(tests/test_\|safe_write)' PLAN` gives 5 | none | pytest with `tmp_path` runs it; no skill in the manifest builds a hostile repository |
 | Replace a direct write or delete with `hooks/safe_write.py` | S-04, S-05, S-06 | a | `grep -cE '^. S-0[4-6] .*safe_write' PLAN` gives 3 | none | The module of S-03 is what packages it; the plan D3 `rg` checks it |
 | Edit a governance or documentation file and run the reference checks | S-07, H-02, H-05, H-07, I-07, P-01, P-04, P-05, P-07, P-08, P-09, A-01, A-02, C-01, C-02 | a, b | `grep -cE '^. [SHIPAC]-[0-9]+ . .(docs\|rules\|workflows\|agents)(/\|\.md)' PLAN` gives 15; `grep -c -e 'rules/loop_governance' -e 'rules/token_economy' agents/doc_orchestrator.md` gives 0 (I-07); `grep -c 'rules/documentation_standard' agents/rule_validator.md agents/orchestrator.md` gives 0 and 0 (P-04, C-01, C-02) | none | The DOC checks are one command each; no skill edits governance text |
 | Write an ADR from the template | P-01, A-02 | a | `grep -c 'docs/decisions/ADR-' PREV` gives 0, 13, 29, 3, 4 for Sprints 058 to 062 | none | `docs/standards/templates/ADR_TEMPLATE.md` is the package; no skill |
@@ -104,7 +105,7 @@ files) reports the assignment totals `implementer_agent` 575, `doc_orchestrator`
 
 | Skill | Why |
 | :--- | :--- |
-| `omni-context-minimizer` | Declarations of the Python targets over 200 lines (`agents.md §2 ast_skeleton`): S-03 to S-06, S-10, H-01, H-03, H-04, H-06, I-01 to I-06, P-06. Exit 0 on `scripts/loop_guard.py`. It parses code, so it is not assigned to Markdown or JSON targets |
+| `omni-context-minimizer` | Declarations of the Python targets over 200 lines (`agents.md §2 ast_skeleton`): S-03 to S-06, S-10, S-11, H-01, H-03, H-04, H-06, I-01 to I-06, P-06. Exit 0 on `scripts/loop_guard.py`. It parses code, so it is not assigned to Markdown or JSON targets |
 
 ## 4. Skills considered and rejected
 

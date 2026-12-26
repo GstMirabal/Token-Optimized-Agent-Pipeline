@@ -1,6 +1,6 @@
 # Task Scope — Sprint 063 (core-pipeline)
 
-Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D15, `## Abort criterion` 1-3), amended after audit rounds 1 to 12 (S-09, S-02 and S-08 left the sprint; S-10 entered it), base `6889f52f`.
+Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D15, `## Abort criterion` 1-3), amended after audit rounds 1 to 13 (S-09, S-02 and S-08 left the sprint; S-10 and S-11 entered it), base `6889f52f`.
 Staffing authority: `agent_assignment.md`. `skill_assignment.md` was read: it adds no Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`, enforced by `scripts/check_task_scope.py`.
 Mode: `claude_code`, `delegation_mode: native`. Model, Effort, `Est. cost` and `Suspend after` are required (sprint 63).
@@ -22,13 +22,13 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 
 | Segment closes at | Accumulated `Est. cost` | Reason |
 | :--- | :--- | :--- |
-| S-04 | 204208 | Added for cost: N-01 to S-07 sum to 339764 |
-| S-07 | 135556 | Plan `## Cost`: after block S |
+| S-04 | 204208 | Added for cost: N-01 to S-07 sum to 349865 |
+| S-07 | 145657 | Plan `## Cost`: after block S |
 | I-07 | 208256 | Plan `## Cost`: after blocks H and I |
 | P-09 | 158913 | Plan `## Cost`: after block P |
 | C-02 | 236304 | Last unit; Phase 7 follows |
 
-Total estimate: 943237 `fresh` tokens over the 35 units. Phases 2-4, Phase 7 and Phase 8 are not in the figure.
+Total estimate: 953338 `fresh` tokens over the 36 units. Phases 2-4, Phase 7 and Phase 8 are not in the figure.
 
 ## Work
 
@@ -41,6 +41,7 @@ Status: ⏳ pending, ✅ committed (short SHA). No `Depends on` column: units ru
 | S-10 | `hooks/on_commit.py` | modify (D13) | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | S-03 | `hooks/safe_write.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | S-04 | `scripts/cursor_adapter.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | yes | ⏳ |
+| S-11 | `scripts/install.py` | modify (D3) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-05 | `scripts/session_start.py` | modify (D3) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-06 | `scripts/loop_guard.py` | modify (D3) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-07 | `docs/sprints/063-core-pipeline/SANDBOX_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | yes | ⏳ |
@@ -78,9 +79,9 @@ One subject per unit; a file claimed by two units is taken in series and is lock
 
 | Shared file or chain | Order |
 | :--- | :--- |
-| `scripts/install.py` | I-01, I-02 |
+| `scripts/install.py` | S-11, I-01, I-02 |
 | `hooks/on_commit.py` | S-10, I-05, I-06 |
-| safe write helper | S-03 before S-04, S-05, S-06 |
+| safe write helper | S-03 before S-04, S-05, S-06; S-04 before S-11 |
 | battery condition | H-02 with H-07 (one dispatch, K-1) |
 | size limit | P-04, P-05, P-06 |
 | MCP pin | P-01, P-02, then P-07, P-08, P-09 |
@@ -94,7 +95,7 @@ Dependents: `python3 scripts/graph_query.py dependents <file>` (exit 0; exit 2, 
 | Units | Graph dependents (tests omitted when paired) | Paired test | Also pins or breaks |
 | :--- | :--- | :--- | :--- |
 | H-07 | none | none | `test_cursor_phase1.py`, `test_gate_row_wording.py`; regenerates `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` |
-| I-01, I-02 | `session_start.py`, `session_state.py` | `tests/test_install.py` | `tests/test_hook_writes.py` if a write call changes; `test_install_permission.py`, `test_install_nucleus_sandbox.py`, `test_install_with_env_render.py` |
+| S-11, I-01, I-02 | `session_start.py`, `session_state.py` | `tests/test_install.py` | `tests/test_hook_writes.py` if a write call changes; `test_install_permission.py`, `test_install_nucleus_sandbox.py`, `test_install_with_env_render.py` |
 | S-10, I-05, I-06 | `on_commit_msg.py`, `upstream_outbox.py`, `test_code_craft_gates.py` | `tests/test_on_commit.py` | `tests/test_code_craft_gates.py`, `tests/test_template_sandbox.py`; `tests/test_hook_writes.py` if a write call changes |
 | S-03 | `on_commit.py`, `state_mirror.py`, `telemetry.py`, `install.py`, `persist_session_context.py`, `session_state.py` | `tests/test_safe_write.py` | `tests/test_hook_writes.py`, `test_install.py`, `test_session_state.py` |
 | S-04 | `bridge_state.py`, `install.py`, `session_start.py` | `tests/test_cursor_adapter.py` | `tests/test_hook_writes.py` (RV-63-12), `test_mcp_template.py` |
@@ -713,3 +714,52 @@ This is the third consecutive round that opens an `S0`-`S2` since the `re-plan` 
 **Human decision**: 2026-12-26; re-plan
 
 The human took S-08 out of this sprint. `KI-063-6`, `KI-063-7` and the new `KI-063-8` (the defect of RV-63-4) go together to appendix 066 (plan row D15), with the requirements and measurements of rounds 9 to 12 in `INSTALLER_LINK_WRITES_DRAFT.md`. RV-63-69 and RV-63-70 close with the removal; the draft carries both as requirements. The message change of S-05 (RV-63-67) leaves with S-08, which was its cause.
+
+## Audit round 13
+
+Scope: clause (a) of the "Phase 4.3 round loop": `git diff dc92f5f0 HEAD -- docs/sprints/063-core-pipeline/` (`HEAD` is `e4984b09`; `git diff --stat`: six files, 91 insertions, 37 deletions, one of them the new `INSTALLER_LINK_WRITES_DRAFT.md`). At the request of the main session the round also checked S-04 and S-05, whose behavior depends on the base handling of `HOST_FILE_REFUSED` in `scripts/install.py` and `scripts/session_start.py`. `git diff --stat 6889f52f HEAD -- scripts hooks claude tests` is empty. Fixtures ran on throwaway repositories and clones at `6889f52f` under `$TMPDIR`, with inherited `GIT_*` variables unset, `GIT_CONFIG_GLOBAL=/dev/null` and a throwaway `HOME`. S-04 was built as throwaway forms of `scripts/cursor_adapter.py` (writes through `safe_write` with the project root, no prune of a linked directory): "raise" (`Refused` propagates), "permission" (`Refused` becomes the `bridge: permission denied` error), "skip" (the file is named and skipped, the adapter returns) and "alt" (as "skip", the adapter returns the refused directories and `scripts/install.py` reports them). Not measured: a live sandboxed session, Linux, Windows, `make verify`, a `--profile` install through a linked directory, a linked `.cursor`, `commands/` or `agents/` (only `.cursor/rules` was linked), and the deletion through a linked `.claude/skills` (round 10 measured it).
+
+### Round 12 dispositions
+
+| Id | State | Evidence |
+| :--- | :--- | :--- |
+| RV-63-69 | closed (unit removed) | No Work row changes what the installer does after a refusal: the rows of `scripts/install.py` are I-01 (`prune_deprecated_hooks`) and I-02 (final newline). Base, host, `.claude/settings.json` linked, existing and dangling, with the `with_env.py` exclusion in `settings.local.json`: exit 0, the exclusion removed, three git hooks. The outside write stays, as `KI-063-8` (plan rows D14, D15, Out of scope; `SPRINT_LOG.md`). The draft carries the finding as requirement 5 and in its Tests. The finding of the same class in S-04 is RV-63-71 |
+| RV-63-70 | closed (unit removed) | The `Not written:` wording of S-08 left the plan. At base every `_refuse_host_file` call names a path that `safe_write` judges at its last component below the folder of the file (CLAUDE.md, `.gitignore`, `identity.config.json`, bridge locks). The draft carries it as requirement 7, marked not measured |
+
+### Consistency of the plan without S-08
+
+A script compared the plan rows with the Work table above: 35 ids, same ids and order; N 2, S 6, H 7, I 7, P 9, A 2, C 2. `Est. cost` sums to 943237; the segments are 204208 (to S-04), 135556, 208256, 158913 and 236304; N-01 to S-07 sum to 339764. `agent_assignment.md`: 35 units in 29 dispatches with groups K-0, K-1, K-2 and K-3. The four `grep -cE` figures of `skill_assignment.md` give 16, 4 and 15 (the fourth is the unchanged `safe_write` row). The D3 `rg` gives 10 lines at base; the D15 `rg` exits 1 at base. `S-08` remains only where the text records its removal (D15, the `KI-063-8` row of `SPRINT_LOG.md`, the draft, this file). No row depends on S-08. `KI-063-6` to `KI-063-8` agree in severity and destination between the plan, `SPRINT_LOG.md` and the C-01 cell.
+
+### New findings
+
+| Id | Severity | Place | Evidence | Consequence | Proposed change |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-63-71 | S2 (`escape`: rounds 1 to 12 did not run the installer with S-04; the row did not change in this diff) | S-04 row ("un enlace en `.cursor/` ... se rechaza y se nombra") | The row does not say what the install does after the refusal, and `scripts/install.py` at base has no handler for it. Host, `.cursor/rules` linked, `--target cursor`. Base: exit 0, 13 files outside, three git hooks, `.gitignore`, lock. "raise": exit 1, 0 outside, **no git hook**, no `.gitignore`, no lock, and `_install_broken_mirror` returns 2 (boot stops). "permission": same losses, boot advisory that names a `PermissionError`. "skip": exit 0, three hooks, **lock written**, no boot note. Nucleus, "raise": exit 1, **no git hook** (base: three). With `--target both` on a host the hooks stay, because the Claude bridge installs them first | "raise" and "permission" satisfy the row and its link test, and leave a checkout without the secret scan and the force-push guard until a human removes the link (`S0` in those implementations, the class of RV-63-66 and RV-63-69). "skip" reports an incomplete mirror as installed | S-04: "un `Refused` no escribe ni borra por esa ruta; el resto del espejo se escribe y `install_cursor_bridge` devuelve los componentes rechazados". New unit on `scripts/install.py`, after S-04 and before I-01: "`install_nucleus` y `main` nombran cada componente devuelto con `_refuse_host_file`, así que el instalador instala los hooks, devuelve `HOST_FILE_REFUSED` y no escribe locks"; test in `tests/test_install.py`: `.cursor/rules` linked, host and nucleus, exit 4, three hooks, nothing outside. Measured with "alt": host `cursor` and `both`, nucleus `cursor`: exit 4, 0 outside, three hooks, one `Not written:` line, no lock on the host; on a host `cursor` the boot gives the base advisory "installed except a host file", which is then true. Eight test files (base: 241 passed, 2 skipped): 240 passed, 1 failed, the census of `tests/test_hook_writes.py` that the row names. The import of `hooks` in `cursor_adapter.py` needs the framework root on `sys.path` (without it one test of `tests/test_session_start.py` fails). The other choice for the human is "skip" inside S-04 alone, which keeps exit 0 and writes the lock |
+| RV-63-72 | S3 | S-05 row ("un `Refused` se trata como el permiso denegado"); `scripts/session_start.py` `_refresh_bridge_lock` | Read, not run: the permission branch prints "cannot write <lock> (permission denied); the unsandboxed SessionStart hook refreshes it" (or "run the installer outside the sandbox"). For a linked lock neither is the cause, and the hook refuses it too | The boot names a wrong cause and remedy. No write through the link and exit 0 are as intended. The wording predates round 11 and returned with the removal of its message change | S-05: "...y el mensaje dice que el lock es un enlace y que se borre". Not measured |
+| RV-63-73 | S3 | `INSTALLER_LINK_WRITES_DRAFT.md`, Defects table, `KI-063-6` row ("or a git hook file ... the outside hook file is created") | `install.py --target claude` with `.git/hooks/pre-commit` as a dangling link: the outside file is created. As a link to an existing file: exit 0 and the file unchanged (round 9 recorded the same) | The sentence holds for a dangling hook link only | "or a dangling git hook link" |
+
+### Routed to appendix 066
+
+None. No new defect of a framework file that meets D14 was found. RV-63-71 is not routed: S-04 is the row that introduces it.
+
+### Claims reproduced
+
+Base through the installer, submodule host: `.mcp.json` and `.claude/settings.json` linked, existing and dangling, exit 0 and the outside file changed or created; `.claude` linked to an empty directory, 62 entries outside (nucleus 31); `.claude/skills`, 30 entries; `.claude/agents`, 14; `.claude/commands/agents`, 13; dangling `pre-commit` link, outside file created. The round table of the draft and its requirements 1 to 8 agree with the records of rounds 9 to 12; requirements 2 to 6 do not contradict each other, and the exception for a linked git hook file is stated in its Tests. Not repeated: the five test files that need the root created (round 10) and the "alt" form of round 12.
+
+### Round record
+
+| Command | Exit |
+| :--- | :--- |
+| `git diff dc92f5f0 HEAD -- docs/sprints/063-core-pipeline/` | 0 |
+| `git diff --stat 6889f52f HEAD -- scripts hooks claude tests` | 0 |
+| `python3 -I $TMPDIR/r13/fx.py` (S-04 forms; draft defects at base) | 0 |
+| `python3 -I $TMPDIR/r13/d.py` (recursive entry counts) | 0 |
+| `python3 -I $TMPDIR/r13/t2.py` (eight test files on "alt") | 0 |
+| `python3 -I $TMPDIR/r13/b.py` (boot note on "alt") | 0 |
+| `python3 -I $TMPDIR/r13/c.py` (rows, costs, stale references) | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+This is the first round that opens an `S0`-`S2` since the `re-plan` decision that followed round 12.
+
+**Round result**: opened RV-63-71 (S2), RV-63-72 (S3), RV-63-73 (S3); highest S2; next round 14
