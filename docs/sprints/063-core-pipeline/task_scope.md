@@ -1,6 +1,6 @@
 # Task Scope — Sprint 063 (core-pipeline)
 
-Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D13, `## Abort criterion` 1-3), amended after audit rounds 1 to 5 (S-09 and S-02 left the sprint; S-10 entered it), base `6889f52f`.
+Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D14, `## Abort criterion` 1-3), amended after audit rounds 1 to 6 (S-09 and S-02 left the sprint; S-10 entered it), base `6889f52f`.
 Staffing authority: `agent_assignment.md`. `skill_assignment.md` was read: it adds no Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`, enforced by `scripts/check_task_scope.py`.
 Mode: `claude_code`, `delegation_mode: native`. Model, Effort, `Est. cost` and `Suspend after` are required (sprint 63).
@@ -403,3 +403,7 @@ Recomputed and verified: 36 rows with the same ids in the plan and the Work tabl
 This is the third consecutive round that opens an `S0`-`S2` since the `re-plan` decision of 2026-12-26: clause (c) of the round loop stops it until a new `**Human decision**:` line with `re-plan` exists.
 
 **Round result**: opened RV-63-45 (S0), RV-63-46 (S2), RV-63-47 (S2), RV-63-48 (S3), RV-63-49 (S3), RV-63-50 (S3); highest S0; next re-plan with human
+
+**Human decision**: 2026-12-26; re-plan
+
+The human chose to widen S-10 with RV-63-45 and to set the limit of D14: from round 7, a defect of `hooks/on_commit.py` that exists at the base and that no plan row introduces or claims to close gets a KI with destination appendix 066 and does not hold the loop. It is measured and recorded with its severity in a table of its own, and the human reads the whole list before approving.

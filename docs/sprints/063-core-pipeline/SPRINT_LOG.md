@@ -44,6 +44,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | Friction Point | Resolution / Workaround | KI ID |
 | :--- | :--- | :--- |
 | The secret scan of `hooks/on_commit.py` passes a staged secret in a file whose name is NFD when `core.precomposeUnicode` is `true` (audit findings RV-63-30 and RV-63-40) | Open; unit S-10 of the plan | KI-063-1 |
+| The secret scan of `hooks/on_commit.py` reads the replacement that `git replace` sets for a staged blob, and the commit records the original (audit finding RV-63-45) | Open; unit S-10 of the plan | KI-063-2 |
 
 ---
 

@@ -31,7 +31,7 @@ profile, so every row below carries `N/A`.
 | N-01 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | modify | sequential | `git_sync_agent` | N/A | `agents/git_sync_agent.md` |
 | N-02 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | sequential | `git_sync_agent` | N/A | `agents/git_sync_agent.md` |
 
-### Block S — NFD names and writes through a link
+### Block S — Secret scan and writes through a link
 
 | # | Target | Operation | Mode | Assignee | Destination | Ruleset file |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |

@@ -19,11 +19,13 @@
 Las mediciones de esta sección se hicieron el 2026-12-26 sobre `6889f52f`, en repositorios desechables.
 Los comandos están en `Tests`.
 
-1. **Dos `S0` están publicados en `v4.45.0`.** En un host cuya raíz está por debajo de la raíz de su
-   repositorio, un archivo `.git` plantado hace que el hook de commit ejecute un programa ajeno
-   (`KI-062-39`); la auditoría midió que también alcanza a un host normal (D2). Tres comandos escriben o borran archivos fuera del proyecto a través de un enlace
-   (`KI-062-40`). Los dos se reprodujeron. La auditoría de reglas encontró un tercero de la misma familia:
-   el instalador escribe a través de un `.mcp.json` enlazado (S-08).
+1. **Cinco defectos `S0` están publicados en `v4.45.0`.** Los cinco se reprodujeron:
+   - `KI-062-39`: unos archivos de git plantados hacen que el hook de commit ejecute un programa ajeno, en
+     un host anidado o normal. Sigue abierto y sale al apéndice 066 (D2).
+   - `KI-062-40`: tres comandos escriben o borran archivos fuera del proyecto a través de un enlace (S-03 a S-06).
+   - RV-63-4, de la misma familia: el instalador escribe a través de un `.mcp.json` enlazado (S-08).
+   - `KI-063-1`: el control de secretos no lee un archivo con nombre NFD (S-10).
+   - `KI-063-2`: el control de secretos lee el sustituto que fija `git replace`, no lo que guarda el commit (S-10).
 2. **Un host del mantenedor informó de cuatro defectos** por el canal A, con pin `v4.44.0`. Tres siguen
    presentes y uno quedó corregido en el 062. Los veredictos están en D4.
    El boot no los mostró: faltaba `.upstream_hosts.json` y lo dijo en una línea informativa. El canal B
@@ -35,8 +37,8 @@ Los comandos están en `Tests`.
    puede limpiar `agents.md` (20154 bytes con `wc -c agents.md`; objetivo 20000), ni decidir cómo se
    reparte el framework en Codex y Cursor, que es el trabajo del 064.
 
-Al terminar: las escrituras a través de un enlace no se reproducen, `KI-062-39` tiene sprint propio con su
-diseño escrito (D2), los hallazgos del host tienen veredicto y corrección, y el
+Al terminar: las escrituras a través de un enlace no se reproducen, los dos huecos
+del control de secretos están cerrados, `KI-062-39` tiene sprint propio con su diseño escrito (D2), los hallazgos del host tienen veredicto y corrección, y el
 064 empieza con decisiones escritas.
 
 ---
@@ -57,7 +59,8 @@ diseño escrito (D2), los hallazgos del host tienen veredicto y corrección, y e
 | D10 | `agents.md` conserva las filas `RA-09`, `RA-18` y `RA-19` con su número, reducidas a la regla y su puntero. La prohibición de `sandbox.excludedCommands` se queda, porque es la regla misma. Límite: 20000 bytes, comprobado en `scripts/verify_references.py` | Borrar las filas: los números no se reutilizan (`RA-04`) y hay documentos que los citan. Un script nuevo: `make verify` ya ejecuta este | `python3 scripts/verify_references.py` → exit 0 |
 | D11 | El análisis de Claude Code, Codex y Cursor es un informe con una matriz de controles, y cada celda cita un comando o una fuente. Codex no está instalado en esta máquina y tampoco hay CLI de Cursor en el `PATH`: lo que exige ejecutarlos se escribe `not measured`, con el criterio que lo cerraría | Afirmar el comportamiento a partir de la documentación: es la causa de los defectos de Cursor registrados en 061. Instalar Codex sin preguntar: es una descarga que decide el humano | La revisión de A-01 en Gate 1 |
 | D12 | ADR-0042 decide el reparto (plugin o inyección con `install.py`), el registro del MCP en Cursor y Codex, y si el plugin cierra `F-055-N1` | Decidirlo antes de A-01: no hay medición. Implementarlo aquí: es el 064 | `python3 scripts/verify_references.py` → exit 0 |
-| D13 | `KI-063-1`: el control de secretos no lee un archivo cuyo nombre está en NFD cuando `core.precomposeUnicode` es `true`, el valor de `git init` en macOS: git convierte el nombre recibido y no lo encuentra en el índice. Toda llamada a git de `hooks/on_commit.py` lleva `-c core.precomposeUnicode=false`; el hook solo devuelve a git nombres que git imprimió (humano, 2026-12-26) | Fijarlo con `GIT_CONFIG_COUNT`: un `git -c` heredado lo anula. Llevarlo al apéndice 066: deja el hueco publicado | El test de S-10 → exit 0. Medido en una copia el 2026-12-26: con el valor `true` y el secreto en el índice, exit 0 sin el cambio y exit 2 con él, también con `core.precomposeUnicode=true` heredado; nombre ASCII, exit 2 en los dos |
+| D13 | Toda llamada a git de `hooks/on_commit.py` lleva `--no-replace-objects -c core.precomposeUnicode=false`. La segunda opción cierra `KI-063-1`: con el valor `true`, el de `git init` en macOS, git convierte el nombre NFD que recibe y no lo encuentra en el índice; el hook le devuelve los nombres de archivo que git imprimió, y el destino de un enlace se compara byte a byte. La primera cierra `KI-063-2`: `git replace` sustituye el contenido que lee el control, no el que guarda el commit. `scripts/check_remediation_chain.py` lleva las mismas opciones (I-03) (humano, 2026-12-26) | Fijarlas por variables de entorno: un `git -c` heredado anula la de `core.precomposeUnicode`. Llevarlas al apéndice 066: deja los dos huecos publicados | El test de S-10 → exit 0. Medido en una copia el 2026-12-26, con el secreto en el índice: nombre NFD con el valor `true`, exit 0 sin el cambio y exit 2 con él; blob sustituido, exit 0 y exit 2; nombre ASCII, exit 2 en los dos; cambio sin secreto, exit 0 en los dos |
+| D14 | Límite de la auditoría (humano, 2026-12-26). Desde la ronda 7, un defecto de `hooks/on_commit.py` que ya existe en la base y que ninguna fila del plan introduce ni afirma cerrar recibe un KI con destino apéndice 066, que escribe C-01, y no retiene el bucle. El auditor lo mide y lo registra con su severidad, y el humano ve la lista completa antes de aprobar. No cambia la regla de que un `S0` abierto bloquea el despliegue sin excepción del humano | Remediar aquí cada defecto antiguo del hook: tres rondas seguidas abrieron uno | `task_scope.md`, tabla de derivados de cada ronda desde la 7 |
 
 ---
 
@@ -72,11 +75,11 @@ Cada commit `fix(` lleva el test nombrado en su misma fila. Las filas que compar
 | N-01 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | modify — cherry-pick de `492950ee` y `d023f3e9` de la rama local `deploy-notes/062`, un commit cada uno; antes de C-02 | low | `git_sync_agent` |
 | N-02 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — cherry-pick de `770c83f8` de la misma rama; antes de C-01 | low | `git_sync_agent` |
 
-### S — Nombres NFD y escrituras a través de un enlace
+### S — Control de secretos y escrituras a través de un enlace
 
 | # | File | Operation | Risk | Assignee (proposed) |
 | :--- | :--- | :--- | :--- | :--- |
-| S-10 | `hooks/on_commit.py` | modify — D13: las siete llamadas a git llevan `-c core.precomposeUnicode=false`; test en `tests/test_on_commit.py` con un nombre NFD ya presente en `HEAD`, los dos valores de la configuración y el valor `true` heredado, y un control con nombre ASCII; adapta en ese archivo los dos tests que reconocen la llamada por la posición de sus argumentos, sin quitar ninguna aserción | high | `implementer_agent` |
+| S-10 | `hooks/on_commit.py` | modify — D13: las siete llamadas a git llevan las dos opciones; tests en `tests/test_on_commit.py`: un nombre NFD ya presente en `HEAD` con los dos valores de la configuración y con el valor `true` heredado, un blob en el índice sustituido con `git replace`, un control con nombre ASCII, y una aserción, válida en cualquier sistema, de que cada llamada a git del hook lleva las dos opciones; adapta `test_a_failing_index_query_still_audits_the_skill`, `test_a_failing_blob_read_does_not_pass_the_skill` y `test_a_failing_index_entry_query_is_refused` sin quitar ninguna aserción, y cada uno comprueba que su sustituto de `subprocess.run` se alcanzó | high | `implementer_agent` |
 | S-03 | `hooks/safe_write.py` | modify — D3: función de borrado que no sigue enlaces; test en `tests/test_safe_write.py` | high | `implementer_agent` |
 | S-08 | `scripts/install.py` | modify — D3: `_write_json` escribe con `safe_write`, conserva la negativa a un destino sin permiso de escritura y convierte un `Refused` en un mensaje con el archivo; las lecturas de `.mcp.json` y de los ajustes no siguen enlaces; test en `tests/test_install.py`; `tests/test_install_permission.py` y `tests/test_install_with_env_render.py` pasan sin editarlos; actualiza el censo de `tests/test_hook_writes.py`; después de S-03 | high | `implementer_agent` |
 | S-04 | `scripts/cursor_adapter.py` | modify — D3: escrituras y borrados con `safe_write`; un enlace en `.cursor/`, `rules/`, `commands/` o `agents/` se rechaza y se nombra; test en `tests/test_cursor_adapter.py`; actualiza el censo de `tests/test_hook_writes.py`; después de S-03 | high | `implementer_agent` |
@@ -102,7 +105,7 @@ Cada commit `fix(` lleva el test nombrado en su misma fila. Las filas que compar
 | :--- | :--- | :--- | :--- | :--- |
 | I-01 | `scripts/install.py` | modify — fila 11: `merge_into` llama a `prune_deprecated_hooks`; test en `tests/test_install.py` a través del instalador; después de S-08 | medium | `implementer_agent` |
 | I-02 | `scripts/install.py` | modify — fila 12: `_append_to_host_file` añade el salto de línea que falta, también para `@agents.md` en el núcleo; test en `tests/test_install.py`; después de I-01 | low | `implementer_agent` |
-| I-03 | `scripts/check_remediation_chain.py` | modify — fila 13: los nombres se leen con `-z`, no del texto del diff; su llamada a git también fija `core.precomposeUnicode=false` (D13); test en `tests/test_check_remediation_chain.py` con nombre simple, espacio, acento, comilla y un nombre NFD con el valor `true` en el repositorio | medium | `implementer_agent` |
+| I-03 | `scripts/check_remediation_chain.py` | modify — fila 13: los nombres se leen con `-z`, no del texto del diff; su llamada a git lleva las dos opciones de D13; test en `tests/test_check_remediation_chain.py` con nombre simple, espacio, acento, comilla y un nombre NFD con el valor `true` en el repositorio, y una aserción de que la llamada lleva las dos opciones | medium | `implementer_agent` |
 | I-04 | `scripts/graph_first_guard.py` | modify — fila 14: busca el grafo también en la raíz del proyecto (`CLAUDE_PROJECT_DIR`): el núcleo ejecuta una copia instalada sin `cd`; test en `tests/test_graph_first_guard.py`. La fila lo llama recordatorio, pero el hook sale con `2` y bloquea | medium | `implementer_agent` |
 | I-05 | `hooks/on_commit.py` | modify — fila 7, D7: `pyproject.toml`; test en `tests/test_on_commit.py` | high | `implementer_agent` |
 | I-06 | `hooks/on_commit.py` | modify — fila 8, D7: archivos de requisitos; test en `tests/test_on_commit.py` con las líneas de los cuatro defectos que nombra la fila 8 del apéndice 063; después de I-05 | high | `implementer_agent` |
@@ -133,7 +136,7 @@ Cada commit `fix(` lleva el test nombrado en su misma fila. Las filas que compar
 
 | # | File | Operation | Risk | Assignee (proposed) |
 | :--- | :--- | :--- | :--- | :--- |
-| C-01 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — estado medido del apéndice 063; apéndice 066 nuevo con `KI-062-39` y sus dos alcances (D2), el enlace a `COMMIT_HOOK_ISOLATION_DRAFT.md` y una fila para las llamadas a git de `scripts/submodule_purity.py`; al 064: rotación de la clave, U3 a U6 y las consecuencias de ADR-0042 | low | `orchestrator` |
+| C-01 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — estado medido del apéndice 063; apéndice 066 nuevo con `KI-062-39` y sus dos alcances (D2), el enlace a `COMMIT_HOOK_ISOLATION_DRAFT.md` una fila para las llamadas a git de `scripts/submodule_purity.py` y una por cada KI que derive D14; al 064: rotación de la clave, U3 a U6 y las consecuencias de ADR-0042 | low | `orchestrator` |
 | C-02 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | modify — estado de los diez KI de las filas 5 a 14 del apéndice 063: nueve con el commit que cierra cada uno, y `KI-062-39` abierto con destino apéndice 066 | low | `orchestrator` |
 
 ---
@@ -176,7 +179,8 @@ Puntos de suspensión: después de S, después de H e I, y después de P.
 | Check | Fails against the current tree? | Observed at base |
 | :--- | :--- | :--- |
 | Un secreto en un archivo de nombre NFD se rechaza (S-10) | **Yes** | `on_commit.py` con `core.precomposeUnicode=true`, el nombre NFD ya en `HEAD` y el secreto en el índice con `git add -u` → exit 0; controles: valor `false` → exit 2, nombre ASCII → exit 2 |
-| La cadena de remediación lee un archivo de nombre NFD (I-03) | **Yes** | `git -c core.precomposeUnicode=true blame --porcelain -L 1,1 HEAD -- <nombre NFD>` → exit 128, `no such path`; control con `false`: exit 0 |
+| Un secreto en un blob sustituido con `git replace` se rechaza (S-10) | **Yes** | `on_commit.py` con el secreto en el índice y `git replace <blob del índice> <blob de HEAD>` → exit 0; control sin la sustitución: exit 2 |
+| La cadena de remediación lee un archivo de nombre NFD (I-03) | **Yes** | `check_remediation_chain.py` con una cadena que pasa por un nombre NFD y el valor `true` → `chains: 0`, exit 0 (auditoría, ronda 6). La causa: `git -c core.precomposeUnicode=true blame --porcelain -L 1,1 HEAD -- <nombre NFD>` → exit 128, `no such path`; control con `false`: exit 0 |
 | La instalación de Cursor no escribe ni borra por un enlace (S-03, S-04) | **Yes** | `python3 .agents/scripts/install.py --target cursor` con `.cursor/rules` enlazado fuera → exit 0, el `.mdc` ajeno borrado y 13 archivos escritos fuera |
 | El instalador no escribe por un `.mcp.json` enlazado (S-08) | **Yes** | `python3 .agents/scripts/install.py --target claude` con `.mcp.json` como enlace a una ruta que no existe → exit 0 y el archivo creado fuera del proyecto |
 | El lock del bridge no sigue un enlace (S-05) | **Yes** | `session_start._refresh_bridge_lock` con `.bridge_claude.lock` enlazado → devuelve 0 y el destino contiene el id del commit |
