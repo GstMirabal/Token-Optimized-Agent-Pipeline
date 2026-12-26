@@ -407,3 +407,61 @@ This is the third consecutive round that opens an `S0`-`S2` since the `re-plan` 
 **Human decision**: 2026-12-26; re-plan
 
 The human chose to widen S-10 with RV-63-45 and to set the limit of D14: from round 7, a defect of `hooks/on_commit.py` that exists at the base and that no plan row introduces or claims to close gets a KI with destination appendix 066 and does not hold the loop. It is measured and recorded with its severity in a table of its own, and the human reads the whole list before approving.
+
+## Audit round 7
+
+Scope: clause (a) of the "Phase 4.3 round loop": `git diff d901b1ad HEAD -- docs/sprints/063-core-pipeline/` (`git diff --stat`: five files, 25 insertions, 16 deletions), plus the siblings of the round 6 fix.
+Fixtures ran under `$TMPDIR` with inherited `GIT_*` variables unset and `GIT_CONFIG_GLOBAL=/dev/null`, git 2.54.0, on two local clones (one unmodified, one with S-10 as the row describes it, seven calls) and on `git archive 6889f52f` of `hooks/`, `scripts/` and `config/`. `git diff --stat 6889f52f HEAD -- hooks scripts tests` is empty. Not measured: a live sandboxed session, git on Linux or Windows (the CI runner is `ubuntu-latest`), `make verify`, and `git push` under the Claude Code `permissions.deny` list.
+
+### Round 6 dispositions
+
+| Id | State | Evidence |
+| :--- | :--- | :--- |
+| RV-63-45 | closed | D13 and S-10 add `--no-replace-objects`. With S-10, a replaced blob, a replaced `HEAD` commit and a replaced `HEAD` tree are refused by the `PreToolUse` payload (exit 2) and by native `pre-commit` (no commit); at base the payload exits 0 in the three, and the replaced blob is committed. Secret-free commits pass in both forms (unborn branch, new NFD file, `commit -a`, rename, delete, NFD skill, grafted history, unrelated replace ref) |
+| RV-63-46 | closed | The S-10 row names three tests and requires each stub to be reached. With the three adapted that way: 3 passed; a mutation that lets a failing index entry query pass the file then fails `test_a_failing_index_entry_query_is_refused` |
+| RV-63-47 | closed | Context item 1 counts five and names `KI-063-1` and `KI-063-2`. The new total: RV-63-52 |
+| RV-63-48 | closed | `git diff d901b1ad HEAD`: D13 limits the claim to file names and says a link target is compared byte for byte |
+| RV-63-49 | closed | The S-10 and I-03 rows require an assertion, independent of the platform, that the git calls carry both options |
+| RV-63-50 | closed | The Tests cell records the script output. Reproduced: value `true`, chain through an NFD name, `chains: 0`, exit 0; `git blame` exit 128 with `true` and 0 with `false` |
+
+D13 and S-10 by measurement: `tests/test_on_commit.py`, `test_code_craft_gates.py`, `test_template_sandbox.py` and `test_hook_writes.py`, in parallel processes, pass on the unmodified clone (411, 24, 58, 28). With S-10 the only failures are `test_a_failing_index_query_still_audits_the_skill` and `test_a_failing_blob_read_does_not_pass_the_skill`; the third test of the row passes without testing, as the row's reached check covers. NFD name with `core.precomposeUnicode=true`: exit 0 at base, exit 2 and no commit with S-10; `false` and an ASCII name: refused in both.
+
+I-03: a throwaway version with `-z` names and both options reports `chains: 1` for a plain name, a space, an accent, a quote and an NFD name with value `true`. At base the script gives `chains: 0` for the last three and exit 2 for the space.
+
+Recomputed: the two S-10 Tests rows and their controls; "seven calls"; the `grep -cE` counts 15 (documents) and 17 (`code`); D14 and the C-01 row agree with each other.
+
+### New findings
+
+| Id | Severity | Place | Evidence | Consequence | Proposed change |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-63-51 | S0 (`escape`: round 6 measured `git replace` against `on_commit.py` only) | `hooks/on_push.py` `ref_update_allowed`; D13 closes the family in one of the two gates that it reaches | Base hook, rewritten history: exit 1. After `git replace --graft <local> <remote>`: exit 0, and `git push --force` to a local bare remote rewrites `main` (exit 0). A `.git/info/grafts` line does the same with `--no-replace-objects`; with `GIT_GRAFT_FILE=/dev/null` added, exit 1. Published since before the base; no unit, KI or exclusion records it | The native force-push guard is bypassed. D14 does not route it: the file is not `hooks/on_commit.py` | Human decides: a unit on `hooks/on_push.py` (`git --no-replace-objects merge-base` with `GIT_GRAFT_FILE=/dev/null`, both cases in `tests/test_on_push.py`), or a KI with destination named in "Out of scope" and C-01 |
+| RV-63-52 | S2 (second occurrence of the RV-63-47 family) | Context item 1 "Cinco defectos `S0` están publicados"; "Al terminar ... los dos huecos del control de secretos" | RV-63-51 and the routed `KI-063-3` and `KI-063-4` are three more `S0` defects published at base | The text the human reads at Phase 5 states a total that is false | Narrow the claim in place of a longer list: "cinco `S0` que este sprint trata; los demás que midió la auditoría están en `task_scope.md` y en el apéndice 066", and "los dos huecos que nombra S-10" |
+| RV-63-53 | S3 | `skill_assignment.md`, row "Edit a governance or documentation file" | The count is now 15 and the command gives 15, but the Units cell lists 11; the other four matches are H-07, P-07, P-08 and P-09 | The evidence does not match its units, unlike the `code` row (17 and 17) | Add the four ids to the Units cell |
+| RV-63-54 | S3 | Plan row C-01 | "el enlace a `COMMIT_HOOK_ISOLATION_DRAFT.md` una fila para las llamadas": the diff dropped " y" and put no comma | Wording | "..., una fila para las llamadas ... y una por cada KI que derive D14" |
+| RV-63-55 | S3 | D14 | It excepts clause (b) of the "Phase 4.3 round loop" without naming it, and it keeps the `S0` deployment block but says nothing of a routed `S1`, which `rules/qa_and_testing.md` section 4 says is fixed before merge. The human set the limit, and no `S1` is routed this round | A later routed `S1` has two readings | D14 names the excepted clause and states that a routed `S1` needs the human's decision before merge |
+
+### Routed to appendix 066
+
+Each entry meets D14: the file is `hooks/on_commit.py`, the measurement ran on `git archive 6889f52f`, no plan row changes the code at fault (S-10 changes git calls, I-05 and I-06 the dependency audit), and no row claims to close it. These are the two found by reading the secret scan; the round did not search the whole hook for base defects. None of these ids counts in the round result line.
+
+| KI | Severity | Defect | Measurement (`PreToolUse` payload, one staged file) | Why it does not count |
+| :--- | :--- | :--- | :--- | :--- |
+| KI-063-3 | S0 | The secret patterns miss common literal assignments | `const apiKey = "<key>";` (`.js`), `export API_KEY=<key>` (`.sh`), `"api_key": "<key>"` (`.json`), a Python dict entry `"api_key": "<key>",` and `self.password = "<key>"`: exit 0 each. Control `api_key = "<key>"` (`.py`): exit 2 | D14: base defect of the patterns |
+| KI-063-4 | S0 | The forbidden-file names are case-sensitive | `server.PEM`, `id.KEY` and `Secrets.JSON`: exit 0. Controls `server.pem` and `secrets.json`: exit 2 | D14: base defect of `is_forbidden_secret_file` |
+
+### Round record
+
+| Command | Exit |
+| :--- | :--- |
+| `bash /private/tmp/claude-501/s/093547756932/scratchpad/s10.sh` (2 failed, 519 passed inside) | 0 |
+| `bash $TMPDIR/r7.sh` (native `pre-commit`, replace and legitimate cases) | 0 |
+| `bash $TMPDIR/r7b.sh` (routed cases and `on_push.py`) | 0 |
+| `bash $TMPDIR/r7c.sh` (I-03 and its Tests row) | 0 |
+| `bash $TMPDIR/r7d.sh` (three stubs adapted; mutation: 1 failed inside) | 0 |
+| `bash $TMPDIR/r7e.sh` (grafts file) | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 2 |
+
+`check_sprint_refs.py` exits 2 on two lines, `KI-063-3 is cited but not in the SPRINT_LOG.md KI table` and the same for `KI-063-4`. This round writes only `task_scope.md`; the main session adds the two rows to the KI table of `SPRINT_LOG.md`, after which the command is run again.
+
+**Round result**: opened RV-63-51 (S0), RV-63-52 (S2), RV-63-53 (S3), RV-63-54 (S3), RV-63-55 (S3); highest S0; next round 8

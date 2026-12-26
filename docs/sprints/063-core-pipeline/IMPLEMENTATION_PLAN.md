@@ -19,7 +19,8 @@
 Las mediciones de esta sección se hicieron el 2026-12-26 sobre `6889f52f`, en repositorios desechables.
 Los comandos están en `Tests`.
 
-1. **Cinco defectos `S0` están publicados en `v4.45.0`.** Los cinco se reprodujeron:
+1. **Este sprint trata cinco defectos `S0` publicados en `v4.45.0`.** Los cinco se reprodujeron. No son todos
+   los publicados: los que halló la auditoría están en la tabla KI de `SPRINT_LOG.md`, con su destino.
    - `KI-062-39`: unos archivos de git plantados hacen que el hook de commit ejecute un programa ajeno, en
      un host anidado o normal. Sigue abierto y sale al apéndice 066 (D2).
    - `KI-062-40`: tres comandos escriben o borran archivos fuera del proyecto a través de un enlace (S-03 a S-06).
@@ -37,8 +38,8 @@ Los comandos están en `Tests`.
    puede limpiar `agents.md` (20154 bytes con `wc -c agents.md`; objetivo 20000), ni decidir cómo se
    reparte el framework en Codex y Cursor, que es el trabajo del 064.
 
-Al terminar: las escrituras a través de un enlace no se reproducen, los dos huecos
-del control de secretos están cerrados, `KI-062-39` tiene sprint propio con su diseño escrito (D2), los hallazgos del host tienen veredicto y corrección, y el
+Al terminar: las escrituras a través de un enlace no se reproducen, `KI-063-1` y
+`KI-063-2` están cerrados, `KI-062-39` tiene sprint propio con su diseño escrito (D2), los hallazgos del host tienen veredicto y corrección, y el
 064 empieza con decisiones escritas.
 
 ---
@@ -60,7 +61,7 @@ del control de secretos están cerrados, `KI-062-39` tiene sprint propio con su 
 | D11 | El análisis de Claude Code, Codex y Cursor es un informe con una matriz de controles, y cada celda cita un comando o una fuente. Codex no está instalado en esta máquina y tampoco hay CLI de Cursor en el `PATH`: lo que exige ejecutarlos se escribe `not measured`, con el criterio que lo cerraría | Afirmar el comportamiento a partir de la documentación: es la causa de los defectos de Cursor registrados en 061. Instalar Codex sin preguntar: es una descarga que decide el humano | La revisión de A-01 en Gate 1 |
 | D12 | ADR-0042 decide el reparto (plugin o inyección con `install.py`), el registro del MCP en Cursor y Codex, y si el plugin cierra `F-055-N1` | Decidirlo antes de A-01: no hay medición. Implementarlo aquí: es el 064 | `python3 scripts/verify_references.py` → exit 0 |
 | D13 | Toda llamada a git de `hooks/on_commit.py` lleva `--no-replace-objects -c core.precomposeUnicode=false`. La segunda opción cierra `KI-063-1`: con el valor `true`, el de `git init` en macOS, git convierte el nombre NFD que recibe y no lo encuentra en el índice; el hook le devuelve los nombres de archivo que git imprimió, y el destino de un enlace se compara byte a byte. La primera cierra `KI-063-2`: `git replace` sustituye el contenido que lee el control, no el que guarda el commit. `scripts/check_remediation_chain.py` lleva las mismas opciones (I-03) (humano, 2026-12-26) | Fijarlas por variables de entorno: un `git -c` heredado anula la de `core.precomposeUnicode`. Llevarlas al apéndice 066: deja los dos huecos publicados | El test de S-10 → exit 0. Medido en una copia el 2026-12-26, con el secreto en el índice: nombre NFD con el valor `true`, exit 0 sin el cambio y exit 2 con él; blob sustituido, exit 0 y exit 2; nombre ASCII, exit 2 en los dos; cambio sin secreto, exit 0 en los dos |
-| D14 | Límite de la auditoría (humano, 2026-12-26). Desde la ronda 7, un defecto de `hooks/on_commit.py` que ya existe en la base y que ninguna fila del plan introduce ni afirma cerrar recibe un KI con destino apéndice 066, que escribe C-01, y no retiene el bucle. El auditor lo mide y lo registra con su severidad, y el humano ve la lista completa antes de aprobar. No cambia la regla de que un `S0` abierto bloquea el despliegue sin excepción del humano | Remediar aquí cada defecto antiguo del hook: tres rondas seguidas abrieron uno | `task_scope.md`, tabla de derivados de cada ronda desde la 7 |
+| D14 | Límite de la auditoría (humano, 2026-12-26). Desde la ronda 7, un defecto de `hooks/on_commit.py` que ya existe en la base y que ninguna fila del plan introduce ni afirma cerrar recibe un KI con destino apéndice 066, que escribe C-01, y no retiene el bucle: es una excepción a la cláusula (b) del bucle de Phase 4.3. Un `S1` derivado exige además que el humano acepte no corregirlo antes de la fusión. El auditor lo mide y lo registra con su severidad, y el humano ve la lista completa antes de aprobar. No cambia la regla de que un `S0` abierto bloquea el despliegue sin excepción del humano | Remediar aquí cada defecto antiguo del hook: tres rondas seguidas abrieron uno | `task_scope.md`, tabla de derivados de cada ronda desde la 7 |
 
 ---
 
@@ -136,7 +137,7 @@ Cada commit `fix(` lleva el test nombrado en su misma fila. Las filas que compar
 
 | # | File | Operation | Risk | Assignee (proposed) |
 | :--- | :--- | :--- | :--- | :--- |
-| C-01 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — estado medido del apéndice 063; apéndice 066 nuevo con `KI-062-39` y sus dos alcances (D2), el enlace a `COMMIT_HOOK_ISOLATION_DRAFT.md` una fila para las llamadas a git de `scripts/submodule_purity.py` y una por cada KI que derive D14; al 064: rotación de la clave, U3 a U6 y las consecuencias de ADR-0042 | low | `orchestrator` |
+| C-01 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — estado medido del apéndice 063; apéndice 066 nuevo con `KI-062-39` y sus dos alcances (D2), el enlace a `COMMIT_HOOK_ISOLATION_DRAFT.md`, una fila para las llamadas a git de `scripts/submodule_purity.py` y una por cada KI que derive D14; al 064: rotación de la clave, U3 a U6 y las consecuencias de ADR-0042 | low | `orchestrator` |
 | C-02 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | modify — estado de los diez KI de las filas 5 a 14 del apéndice 063: nueve con el commit que cierra cada uno, y `KI-062-39` abierto con destino apéndice 066 | low | `orchestrator` |
 
 ---
