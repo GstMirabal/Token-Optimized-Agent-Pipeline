@@ -1460,14 +1460,22 @@ def test_an_unforeseen_exception_type_in_main_exits_2(monkeypatch):
     assert code == 2
 
 
-def test_a_failing_state_mirror_does_not_block(tmp_path, monkeypatch):
+@pytest.mark.parametrize(("anchor", "blocker", "logged"), [
+    # The mirror refuses the destination and says so itself.
+    ("{}", True, "mirror skipped"),
+    # JSON too deep to parse raises out of the mirror; the hook logs it.
+    ("[" * 200_000, False, "state mirror failed"),
+])
+def test_a_failing_state_mirror_does_not_block(
+        anchor, blocker, logged, tmp_path, monkeypatch):
     repo = _committed_skill(tmp_path, monkeypatch)
     (repo / "docs").mkdir()
-    (repo / "docs" / "active_state.json").write_text("{}")
-    (repo / ".agent_state").write_text("a file where the mirror wants a directory\n")
+    (repo / "docs" / "active_state.json").write_text(anchor)
+    if blocker:
+        (repo / ".agent_state").write_text("a file where the mirror wants a directory\n")
     result = _pre_commit(repo)
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "state mirror failed" in result.stderr
+    assert logged in result.stderr
 
 
 # --- git behind global options, and every refspec to main (KI-062-15) -------

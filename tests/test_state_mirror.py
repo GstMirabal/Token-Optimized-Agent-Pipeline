@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import importlib
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -64,3 +66,73 @@ def test_absent_anchor_is_a_noop(monkeypatch: pytest.MonkeyPatch, tmp_path: Path
     mod.mirror_active_state()  # no docs/active_state.json at all
 
     assert not (tmp_path / ".agent_state").exists()
+
+
+# --- R7-5: a planted link chooses neither the destination nor the source ---
+
+
+def _run_stop_hook(project: Path) -> subprocess.CompletedProcess[str]:
+    """Run the hook file as the Stop command does, from the project root."""
+    return subprocess.run(
+        [sys.executable, "-B", str(REPO / "hooks" / "state_mirror.py")],
+        cwd=project, capture_output=True, text=True, check=False, timeout=30,
+    )
+
+
+def _project(tmp_path: Path) -> tuple[Path, Path]:
+    """A project with a valid anchor, and a hidden JSON file outside it."""
+    project = tmp_path / "project"
+    (project / "docs").mkdir(parents=True)
+    (project / "docs" / "active_state.json").write_text('{"status": "x"}')
+    hidden = tmp_path / "hidden.json"
+    hidden.write_text('{"token": "planted-fixture-value"}')
+    return project, hidden
+
+
+def _assert_refused(result: subprocess.CompletedProcess[str]) -> None:
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == ""
+    assert len(result.stderr.splitlines()) == 1
+    assert "mirror skipped" in result.stderr
+
+
+@pytest.mark.parametrize("linked", [".agent_state/mirror.json", ".agent_state"])
+def test_a_linked_mirror_is_not_written_through(tmp_path: Path, linked: str) -> None:
+    project, _ = _project(tmp_path)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    victim = outside / "mirror.json"
+    victim.write_text("untouched")
+    (project / linked).parent.mkdir(exist_ok=True)
+    (project / linked).symlink_to(outside if linked == ".agent_state" else victim)
+
+    _assert_refused(_run_stop_hook(project))
+
+    assert victim.read_text() == "untouched"
+
+
+@pytest.mark.parametrize("linked", ["docs/active_state.json", "docs"])
+def test_a_linked_anchor_is_not_copied(tmp_path: Path, linked: str) -> None:
+    project, hidden = _project(tmp_path)
+    (project / "docs" / "active_state.json").unlink()
+    if linked == "docs":
+        (project / "docs").rmdir()
+        elsewhere = tmp_path / "elsewhere"
+        elsewhere.mkdir()
+        hidden.rename(elsewhere / "active_state.json")
+        (project / "docs").symlink_to(elsewhere)
+    else:
+        (project / linked).symlink_to(hidden)
+
+    _assert_refused(_run_stop_hook(project))
+
+    assert not (project / ".agent_state").exists()
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no FIFO on this platform")
+def test_a_fifo_as_the_anchor_does_not_block(tmp_path: Path) -> None:
+    project, _ = _project(tmp_path)
+    (project / "docs" / "active_state.json").unlink()
+    os.mkfifo(project / "docs" / "active_state.json")
+
+    _assert_refused(_run_stop_hook(project))
