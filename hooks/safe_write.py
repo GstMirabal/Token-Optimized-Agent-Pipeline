@@ -88,16 +88,25 @@ def _is_plain_platform() -> bool:
 def _plain_read(relative: PurePath, root: str | Path) -> bytes | None:
     """Reads with an ordinary open (Windows rule)."""
     _require_below_root(relative)
+    target = Path(root) / relative
+    _refuse_directory(target, relative)
     try:
-        return (Path(root) / relative).read_bytes()
+        return target.read_bytes()
     except FileNotFoundError:
         return None
+
+
+def _refuse_directory(target: Path, relative: PurePath) -> None:
+    """Refuses a directory at the path (Windows rule)."""
+    if target.is_dir():
+        raise Refused(f"{relative}: a directory, not a regular file")
 
 
 def _plain_replace(relative: PurePath, data: bytes, root: str | Path) -> None:
     """Writes in place with an ordinary open (Windows rule)."""
     _require_below_root(relative)
     target = Path(root) / relative
+    _refuse_directory(target, relative)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(data)
 
@@ -141,8 +150,9 @@ def read_bytes(path: str | Path, root: str | Path = ".") -> bytes | None:
         The content, or None when the file or a directory of it is absent.
 
     Raises:
-        Refused: A component is a symbolic link, or the file is not a regular
-            file with a single name (a hard link can name any file).
+        Refused: A component is a symbolic link, or the path holds something
+            other than a regular file with a single name, a directory included
+            (a hard link can name any file).
         OSError: The file cannot be read.
     """
     relative = PurePath(path)
@@ -153,10 +163,16 @@ def read_bytes(path: str | Path, root: str | Path = ".") -> bytes | None:
             fd = _open_entry(relative.name, os.O_RDONLY | NOFOLLOW | NONBLOCK, dir_fd, relative)
     except FileNotFoundError:
         return None
-    with os.fdopen(fd, "rb") as handle:
-        info = os.fstat(handle.fileno())
+    # Judged before `fdopen`, which fails on a directory and leaves `fd` open.
+    try:
+        info = os.fstat(fd)
         if not stat.S_ISREG(info.st_mode) or info.st_nlink > 1:
             raise Refused(f"{relative}: not a regular file with a single name")
+        handle = os.fdopen(fd, "rb")
+    except BaseException:
+        os.close(fd)
+        raise
+    with handle:
         return handle.read()
 
 
@@ -181,6 +197,18 @@ def _fill(fd: int, data: bytes, mode: int | None) -> None:
         if mode is not None:
             os.fchmod(handle.fileno(), mode)
         handle.write(data)
+
+
+def _rename_over(temporary: str, relative: PurePath, dir_fd: int) -> None:
+    """Renames the temporary file over the destination in the same directory.
+
+    Raises:
+        Refused: A directory took the name after `_mode_to_keep` looked.
+    """
+    try:
+        os.replace(temporary, relative.name, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+    except IsADirectoryError as exc:
+        raise Refused(f"{relative}: a directory, not a regular file") from exc
 
 
 def replace_bytes(path: str | Path, data: bytes, root: str | Path = ".") -> None:
@@ -211,7 +239,7 @@ def replace_bytes(path: str | Path, data: bytes, root: str | Path = ".") -> None
         fd = _open_entry(temporary, flags, dir_fd, relative)
         try:
             _fill(fd, data, mode)
-            os.replace(temporary, relative.name, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+            _rename_over(temporary, relative, dir_fd)
         except BaseException:
             os.unlink(temporary, dir_fd=dir_fd)
             raise

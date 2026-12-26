@@ -110,6 +110,7 @@ def _project(tmp_path: Path, shape: str) -> tuple[Path, Path]:
         "dangling": lambda: anchor.symlink_to(tmp_path / "created.json"),
         "hardlink": lambda: anchor.hardlink_to(hidden),
         "fifo": lambda: os.mkfifo(anchor),
+        "directory": anchor.mkdir,
     }
     plant[shape]()
     return project, hidden
@@ -120,7 +121,7 @@ def _cli(project: Path, *args: str) -> subprocess.CompletedProcess[str]:
                           capture_output=True, text=True, check=False, timeout=10)
 
 
-@pytest.mark.parametrize("shape", ["link", "dangling", "hardlink", "fifo"])
+@pytest.mark.parametrize("shape", ["link", "dangling", "hardlink", "fifo", "directory"])
 @pytest.mark.parametrize("command", COMMANDS, ids=lambda c: c[0])
 def test_a_refused_anchor_stops_the_command(
     tmp_path: Path, command: list[str], shape: str
@@ -137,7 +138,7 @@ def test_a_refused_anchor_stops_the_command(
     assert not (project / ".agent_state").exists()
 
 
-@pytest.mark.parametrize("shape", ["link", "fifo"])
+@pytest.mark.parametrize("shape", ["link", "fifo", "directory"])
 def test_session_end_warns_about_a_refused_anchor_without_blocking(
     tmp_path: Path, shape: str
 ) -> None:

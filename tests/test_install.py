@@ -355,9 +355,20 @@ def no_hang():
     signal.signal(signal.SIGALRM, previous)
 
 
+def _plant(dest: Path, shape: str, victim: Path) -> None:
+    """Put something other than a plain file at `dest`."""
+    {
+        "link": lambda: dest.symlink_to(victim),
+        "dangling": lambda: dest.symlink_to(victim),
+        "hardlink": lambda: dest.hardlink_to(victim),
+        "directory": dest.mkdir,
+        "fifo": lambda: os.mkfifo(dest),
+    }[shape]()
+
+
 @pytest.mark.usefixtures("no_hang")
 @pytest.mark.parametrize("name", HOST_FILES)
-@pytest.mark.parametrize("shape", ["link", "dangling", "hardlink", "fifo"])
+@pytest.mark.parametrize("shape", ["link", "dangling", "hardlink", "fifo", "directory"])
 def test_a_host_file_that_is_no_plain_file_is_not_written(
     install, tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str, shape: str
 ) -> None:
@@ -366,12 +377,7 @@ def test_a_host_file_that_is_no_plain_file_is_not_written(
     victim = tmp_path / "victim"
     if shape != "dangling":
         victim.write_text("original\n")
-    if shape in ("link", "dangling"):
-        (tmp_path / name).symlink_to(victim)
-    elif shape == "hardlink":
-        (tmp_path / name).hardlink_to(victim)
-    else:
-        os.mkfifo(tmp_path / name)
+    _plant(tmp_path / name, shape, victim)
 
     _host_writes(install, tmp_path)
 
@@ -380,12 +386,14 @@ def test_a_host_file_that_is_no_plain_file_is_not_written(
     else:
         assert victim.read_text() == "original\n"
     refused = [ln for ln in capsys.readouterr().out.splitlines() if "Not written" in ln]
-    if name == "identity.config.json" and shape == "link":
+    if name == "identity.config.json" and shape in ("link", "directory"):
         assert refused == []  # an existing identity file is never written
     else:
         assert len(refused) == 1 and name in refused[0]
     others = [f for f in HOST_FILES if f != name]
     assert all((tmp_path / f).is_file() for f in others)
+    if shape == "directory":
+        assert list((tmp_path / name).iterdir()) == []
 
 
 def test_a_link_that_already_holds_the_lines_is_left_alone(
@@ -413,11 +421,15 @@ def test_an_appended_host_file_keeps_its_content_and_mode(install, tmp_path: Pat
     assert claude_md.stat().st_mode & 0o777 == 0o600
 
 
+@pytest.mark.parametrize("shape", ["link", "directory"])
 def test_a_refusal_keeps_the_locks_unwritten_and_exits_4(
-    install, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    install, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, shape: str
 ) -> None:
     (tmp_path / ".git").mkdir()
-    (tmp_path / "CLAUDE.md").symlink_to(tmp_path / "created")
+    if shape == "link":
+        (tmp_path / "CLAUDE.md").symlink_to(tmp_path / "created")
+    else:
+        (tmp_path / "CLAUDE.md").mkdir()
     monkeypatch.setattr(install.sys, "argv", ["install.py"])
     monkeypatch.setattr(install, "advise_user_sandbox", lambda: None)
 

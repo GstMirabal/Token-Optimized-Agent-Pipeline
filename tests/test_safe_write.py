@@ -130,6 +130,66 @@ def test_a_fifo_is_refused_without_blocking(project: Path, path: str) -> None:
         safe_write.replace_bytes(path, b"x", project)
 
 
+def _open_descriptors() -> int:
+    """Counts the descriptors of this process."""
+    count = 0
+    for fd in range(256):
+        try:
+            os.fstat(fd)
+        except OSError:
+            continue
+        count += 1
+    return count
+
+
+@pytest.mark.parametrize("call", ["replace", "read"])
+def test_a_directory_at_the_path_is_refused_without_a_leak(project: Path, call: str) -> None:
+    (project / "file.json").mkdir()
+    before = _open_descriptors()
+
+    with pytest.raises(safe_write.Refused):
+        if call == "replace":
+            safe_write.replace_bytes("file.json", b"x", project)
+        else:
+            safe_write.read_bytes("file.json", project)
+
+    assert _open_descriptors() == before
+    assert os.listdir(project) == ["file.json"]
+    assert os.listdir(project / "file.json") == []
+
+
+def test_a_directory_made_during_a_replace_is_refused(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The directory appears after the destination was judged."""
+    real = safe_write._fill
+
+    def fill_then_mkdir(fd, data, mode):
+        real(fd, data, mode)
+        (project / "file.json").mkdir()
+
+    monkeypatch.setattr(safe_write, "_fill", fill_then_mkdir)
+
+    with pytest.raises(safe_write.Refused):
+        safe_write.replace_bytes("file.json", b"x", project)
+
+    assert os.listdir(project) == ["file.json"]
+
+
+@pytest.mark.parametrize("call", ["replace", "read"])
+def test_on_windows_a_directory_is_refused(
+    project: Path, monkeypatch: pytest.MonkeyPatch, call: str
+) -> None:
+    _windows(monkeypatch)
+    (project / "file.json").mkdir()
+
+    with pytest.raises(safe_write.Refused):
+        if call == "replace":
+            safe_write.replace_bytes("file.json", b"x", project)
+        else:
+            safe_write.read_bytes("file.json", project)
+
+
 @pytest.mark.parametrize("path", ["../escape", "a/../../escape", "/etc/hosts", ""])
 def test_a_path_that_leaves_the_root_is_refused(project: Path, path: str) -> None:
     with pytest.raises(safe_write.Refused):
