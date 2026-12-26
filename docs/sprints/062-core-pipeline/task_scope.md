@@ -1031,6 +1031,10 @@ The human approved the execution of C-10, C-11 and C-12 before this round, in th
 | QG9-4 | `scripts/install.py` | `V2`: do not write through a link at `CLAUDE.md`, `.gitignore` or `identity.config.json`. Companion: `scripts/session_start.py` | main session | ✅ `9c182111` |
 | QG9-5 | `docs/sprints/062-core-pipeline/SANDBOX_ENUMERATION.md` | State of `V1` to `V5` after QG9-1 to QG9-4 | main session | ✅ `03d878a6` |
 | QG9-6 | `workflows/start_workflow.md` | `bridge_check`: a refused host file (installer exit `4`) is an advisory, not exit `2` | main session | ✅ `bdbe609a` |
+| QG10-1 | `hooks/on_commit.py` | R8-1: use `last_close_commit` only when it is a commit id; skip with the existing warning otherwise | main session | ⏳ |
+| QG10-2 | `scripts/check_remediation_chain.py` | R8-1: git never reads the range as an option | main session | ⏳ |
+| QG10-3 | `hooks/safe_write.py` | R8-3: refuse a directory at the path | main session | ⏳ |
+| QG10-4 | `docs/sprints/062-core-pipeline/SANDBOX_ENUMERATION.md` | R8-1, R8-5: agent-writable values that reach a program as an argument, and `loop_guard.py` in section 5 | main session | ⏳ |
 
 ### A-1 stop of QA round 1
 
@@ -1055,3 +1059,5 @@ After QG8-1 to QG8-4, `check_remediation_chain.py --range a3afca1b..HEAD` prints
 The human decided in chat on 2026-12-26 to fix `V2` to `V5` (KI-062-38) before the deployment, to send `V1` (KI-062-39) to appendix 063 as an exception to the rule that an `S0` blocks the deployment, and to accept the chain of `hooks/telemetry.py` and the links that QG9-1 to QG9-4 add.
 
 After QG9-1 to QG9-4 `check_remediation_chain.py --range a3afca1b..HEAD` prints `chains: 4`: H-011, `hooks/on_commit.py`, `claude/settings.hooks.json`, and one that joins S-39, C-12, S-37, QG8-4, QG9-1 and QG9-4 through shared test files. The human decisions above cover every link.
+
+The human decided in chat on 2026-12-26 to fix R8-1 (KI-062-41), R8-3 and R8-5 before the deployment, to send KI-062-40 with `loop_guard.py` to appendix 063 as an exception to the rule that an `S0` blocks the deployment, and to accept the links that QG10-1 to QG10-3 add, the one of `hooks/on_commit.py` included.
