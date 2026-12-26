@@ -1024,7 +1024,12 @@ The human approved the execution of C-10, C-11 and C-12 before this round, in th
 | QG8-2 | `hooks/safe_write.py` | R7-5: new helper that reads and replaces a file under the project root without following a symbolic link | main session | ✅ `c4b2bf13` |
 | QG8-3 | `hooks/state_mirror.py` | R7-5 (KI-062-37): use the helper for the source and the mirror | main session | ✅ `91de1bbd` |
 | QG8-4 | `hooks/telemetry.py` | R7-5 family: use the helper for `memory/telemetry/raw_errors.json` | main session | ✅ `300b69e7` |
-| QG8-5 | `docs/sprints/062-core-pipeline/SANDBOX_ENUMERATION.md` | `RA-19` enumeration of the wired hooks after QG8-1 to QG8-4 | main session | ⏳ |
+| QG8-5 | `docs/sprints/062-core-pipeline/SANDBOX_ENUMERATION.md` | `RA-19` enumeration of the wired hooks after QG8-1 to QG8-4 | main session | ✅ `8b899deb` |
+| QG9-1 | `scripts/session_state.py` | `V4`: read and write the state anchor without following a link; a FIFO does not block | main session | ⏳ |
+| QG9-2 | `scripts/persist_session_context.py` | `V3`: read the anchor without following a link, and do not print "Mirrored anchor" when the mirror was refused | main session | ⏳ |
+| QG9-3 | `hooks/on_commit.py` | `V5`: read the anchor without following a link | main session | ⏳ |
+| QG9-4 | `scripts/install.py` | `V2`: do not write through a link at `CLAUDE.md`, `.gitignore` or `identity.config.json` | main session | ⏳ |
+| QG9-5 | `docs/sprints/062-core-pipeline/SANDBOX_ENUMERATION.md` | State of `V1` to `V5` after QG9-1 to QG9-4 | main session | ⏳ |
 
 ### A-1 stop of QA round 1
 
@@ -1045,3 +1050,5 @@ After QA round 5 the human decided in chat on 2026-12-25 to return to the name r
 After QA round 7 the human decided in chat on 2026-12-26 to fix R7-1 and R7-5 before the deployment. This decision covers the link that QG8-1 adds to QG7-1 in `claude/settings.hooks.json`. `hooks/telemetry.py` and the read side of `hooks/state_mirror.py` are the same family as R7-5 and enter by `RA-19` (2).
 
 After QG8-1 to QG8-4, `check_remediation_chain.py --range a3afca1b..HEAD` prints `chains: 5`: the three accepted ones, with QG8-3 joined to the one of `hooks/on_commit.py` through its test file; S-37 and QG8-4 in `hooks/telemetry.py`; QG7-1 and QG8-1 in `claude/settings.hooks.json`. The decision of 2026-12-26 names the last one. The chain of `hooks/telemetry.py` waits for the human.
+
+The human decided in chat on 2026-12-26 to fix `V2` to `V5` (KI-062-38) before the deployment, to send `V1` (KI-062-39) to appendix 063 as an exception to the rule that an `S0` blocks the deployment, and to accept the chain of `hooks/telemetry.py` and the links that QG9-1 to QG9-4 add.
