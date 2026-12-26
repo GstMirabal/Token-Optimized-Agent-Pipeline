@@ -814,3 +814,53 @@ None. The base crash on a dangling `.cursor` link is in the file that S-04 chang
 This is the second consecutive round that opens an `S0`-`S2` since the `re-plan` decision that followed round 12.
 
 **Round result**: opened RV-63-74 (S2), RV-63-75 (S3), RV-63-76 (S2), RV-63-77 (S3); highest S2; next round 15
+
+## Audit round 15
+
+Scope: clause (a) of the "Phase 4.3 round loop": `git diff e3a48540 HEAD -- docs/sprints/063-core-pipeline/` (`HEAD` is `a5186c0f`): rows S-04 and S-05 of the plan, the jurisdiction row and the source line of this file, and the round 14 record. S-03, S-04, S-11 and S-05 were implemented in throwaway clones, with the tests the rows require and the two adapted tests: form A (literal reading), form B (every `mkdir` of `cursor_adapter.py` kept), form D (only the `mkdir` of `.cursor/` in `install_cursor_bridge` kept, listed in the census) and form E (A plus the change proposed in RV-63-78). The delete function of forms A, D and E refuses a linked last component. Host (submodule) and nucleus, `--target cursor` and `both`, base, A and D, with: no link; `.cursor` linked to an empty directory, to a full one and dangling; `rules/`, `commands/` and `agents/` linked; a linked and a dangling rule file, an orphan rule link; `.cursor/mcp.json` linked and dangling. `_bridge_triage` ran after each `cursor` install. Host installs with `--profile-path` ran on base and A. Fixtures used `$TMPDIR`, inherited `GIT_*` variables unset, `GIT_CONFIG_GLOBAL=/dev/null` and a throwaway `HOME`. Not measured: a live sandboxed session, Cursor itself, Linux, Windows, `make verify`, a hard-linked file, a `--profile` install, two linked components at once, S-06, a delete function that removes a linked leaf, and a boot under form E with a linked directory that holds no foreign file.
+
+### Round 14 dispositions
+
+| Id | State | Evidence |
+| :--- | :--- | :--- |
+| RV-63-74 | closed | S-04 forbids `mkdir` under `.cursor/`. Form A, host and nucleus, `cursor` and `both`, every link case: exit 4, three git hooks, nothing created, changed or deleted outside the project (base: up to 46 entries written, up to 3 deleted, or exit 1 on a dangling directory link). Against the installer's other steps, A differs from base only in the locks of a refused install. The three tests of the row fail on base; two of them fail on form B. The case that no required test reaches is RV-63-79 |
+| RV-63-75 | closed | The row names both tests and the surface. With the denial faked in `safe_write.replace_bytes` and the assertions unchanged, both pass on A |
+| RV-63-76 | closed | The row states that a linked directory is not counted. Form A: `_cursor_prunable_files` returns an empty list for `.cursor`, `rules/`, `commands/` and `agents/` linked (the test fails on base in the four cases), the boot runs the install, exit 4, `Not written:` line, nothing outside. What the install then does inside the project is RV-63-78; the linked orphan file is RV-63-80 |
+| RV-63-77 | closed | The row states that the line is not printed when a component is refused. Form A prints no `Cursor bridge written` with `.cursor/rules` linked |
+
+### Consistency
+
+`git diff e3a48540 HEAD` changes the order to S-03, S-04, S-11, S-05. The rows of the plan, the Work table, the "safe write helper" row of the jurisdiction table and `agent_assignment.md` lines 39 to 42 give the same order. Unit count, costs and assignees do not change in the diff.
+
+### New findings
+
+| Id | Severity | Place | Evidence | Consequence | Proposed change |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-63-78 | S2 | S-05 row ("de modo que el boot ejecuta la instalación") | Host, `.cursor/rules`, `commands/` or `agents/` linked to a directory with one foreign file and one framework file missing, and one server added by hand to `.cursor/mcp.json`. Base: the boot does not run the install, the server stays. Form A: the boot runs the install, exit 4, and `mcp.json` is rewritten from the template, the server is gone; the mirror stays stale, so the second boot does the same | A boot now replaces, with no human command, a file that the withheld advisory named before as one the install overwrites. `ensure_gitignore_entries` lists `/.cursor/mcp.json`, so git does not restore it. Rated `S2` and not `S1`: the framework regenerates that file, and the base boot already replaces it when the mirror is stale and no file is prunable; only this case is new | S-05, instead of the skip in `_cursor_prunable_files`: `_cursor_withheld_note` returns, when `.cursor/` or one of its three subdirectories is a link, a note that the install was not run, names the link and asks to delete it, with no statement about deletions. Measured (form E): the server stays in the three cases, nothing outside, whole suite 3299 passed. With a linked directory and no foreign file, this also withholds an install that base runs (not measured) |
+| RV-63-79 | S2 | S-04 row (test list) | The tests cover `.cursor` linked to an empty directory and a dangling `.cursor/rules`, not a dangling `.cursor`. Form D passes every required test and the whole suite (3299 passed), and with `.cursor` dangling exits 1 with `FileExistsError`: host `cursor` and nucleus with no git hook, boot exit 2 | An edge case without a test. The prose of the row forbids form D ("no conserva más `.mkdir` que el de la raíz del proyecto"), but the census that would check it is edited by the unit itself | S-04: add "`.cursor` como enlace roto" to the required tests. Measured: the test passes on A and fails on D |
+| RV-63-80 | S3 | S-03 row ("función de borrado que no sigue enlaces"); S-05 row | Neither says whether the delete function removes a linked last component or refuses it. With the refusing form, an orphan `.cursor/rules/zz.mdc` link and a stale mirror: the boot says it would delete that file and that the command deletes it; the command refuses it (exit 4, `Not written:`) | A boot note with a false statement in one of the two readings; the command's own line then names the link and the remedy | S-03: state that the function removes the link itself when it is the last component, and refuses a linked parent. Not measured |
+
+### Routed to appendix 066
+
+None.
+
+### Claims reproduced
+
+`rg` is not available in the script shell; `grep -n -e "write_text" -e "\.unlink(" scripts/cursor_adapter.py scripts/session_start.py scripts/loop_guard.py` on form A gives one line, in `loop_guard.py` (S-06, not implemented). Whole suite (`venv_skillopt` pytest), with the new and adapted tests: base 14 failed (all new or adapted tests), 3285 passed; A 3299 passed; B 2 failed, 3297 passed; D and E 3299 passed. Each run has 2 skipped and 7 errors at setup; the errors also appear on base, the node ids shown are in `tests/test_rewrite_host_terms.py`, and their cause was not investigated.
+
+### Round record
+
+| Command | Exit |
+| :--- | :--- |
+| `git diff e3a48540 HEAD -- docs/sprints/063-core-pipeline/` | 0 |
+| `sh $TMPDIR/r15/setup.sh` (clones and forms; its `rg` lines failed) | 0 |
+| `python3 -I $TMPDIR/r15/addtests.py` and `sh $TMPDIR/r15/t.sh` (suites) | 0 |
+| `python3 -I` on `$TMPDIR/r15/run1.py` (link cases and boot) | 0 |
+| `python3 -I` on `$TMPDIR/r15/run2.py` and `run3.py` (boot with a customised `mcp.json`) | 0 |
+| `sh $TMPDIR/r15/t2.sh` (dangling `.cursor` test, form E suite) | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+This is the third consecutive round that opens an `S0`-`S2` since the `re-plan` decision that followed round 12: clause (c) stops the loop.
+
+**Round result**: opened RV-63-78 (S2), RV-63-79 (S2), RV-63-80 (S3); highest S2; next re-plan with human
