@@ -1035,6 +1035,7 @@ The human approved the execution of C-10, C-11 and C-12 before this round, in th
 | QG10-2 | `scripts/check_remediation_chain.py` | R8-1: git never reads the range as an option | main session | ✅ `2f6756e7` |
 | QG10-3 | `hooks/safe_write.py` | R8-3: refuse a directory at the path | main session | ✅ `8e084522` |
 | QG10-4 | `docs/sprints/062-core-pipeline/SANDBOX_ENUMERATION.md` | R8-1, R8-5: agent-writable values that reach a program as an argument, and `loop_guard.py` in section 5 | main session | ✅ `e52a261b` |
+| QG11-1 | `hooks/on_commit.py` | KI-062-42: the hook refuses the commit with exit `2` when its own time limit, well below the 600 s of Claude Code, ends | main session | ⏳ |
 
 ### A-1 stop of QA round 1
 
@@ -1061,3 +1062,5 @@ The human decided in chat on 2026-12-26 to fix `V2` to `V5` (KI-062-38) before t
 After QG9-1 to QG9-4 `check_remediation_chain.py --range a3afca1b..HEAD` prints `chains: 4`: H-011, `hooks/on_commit.py`, `claude/settings.hooks.json`, and one that joins S-39, C-12, S-37, QG8-4, QG9-1 and QG9-4 through shared test files. The human decisions above cover every link.
 
 The human decided in chat on 2026-12-26 to fix R8-1 (KI-062-41), R8-3 and R8-5 before the deployment, to send KI-062-40 with `loop_guard.py` to appendix 063 as an exception to the rule that an `S0` blocks the deployment, and to accept the links that QG10-1 to QG10-3 add, the one of `hooks/on_commit.py` included.
+
+The human decided in chat on 2026-12-26 to fix KI-062-42 before QA round 9 and to accept the link that QG11-1 adds to the chain of `hooks/on_commit.py`.
