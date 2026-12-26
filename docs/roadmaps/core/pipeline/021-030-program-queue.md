@@ -1898,9 +1898,9 @@ Remote branch `hotfix/H-010`: still present at `e3768f4` (measured by the human 
 
 ---
 
-## Appendix — Sprint 062, proposed
+## Appendix — Sprint 062, deployed in `v4.45.0`
 
-Items routed out of Sprint 061 by decision D1 (human decision 2026-12-15) and by the `## Out of scope` table of `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`. Order of the rows is the order of work as proposed; the order Sprint 062 followed is its decision D2 (blocks S, G, C). The State column is measured on branch `ai-sprint/062` on 2026-12-24, not on `main`: the Sprint 062 deployment has not happened. Unit IDs and SHAs come from `docs/sprints/062-core-pipeline/task_scope.md` (re-measure with `git log --oneline main..ai-sprint/062`); D-numbers in the State column are decisions of `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md`. Block S (external skills, units S-01 to S-41) entered the sprint by human decision on 2026-12-22 and was not a row of this appendix.
+Items routed out of Sprint 061 by decision D1 (human decision 2026-12-15) and by the `## Out of scope` table of `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`. Order of the rows is the order of work as proposed; the order Sprint 062 followed is its decision D2 (blocks S, G, C). The State column is measured on branch `ai-sprint/062` on 2026-12-24, before the deployment; `v4.45.0` was deployed on 2026-12-26 (merge commit `6889f52f`). Unit IDs and SHAs come from `docs/sprints/062-core-pipeline/task_scope.md` (re-measure with `git log --oneline main..ai-sprint/062`); D-numbers in the State column are decisions of `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md`. Block S (external skills, units S-01 to S-41) entered the sprint by human decision on 2026-12-22 and was not a row of this appendix.
 
 | # | Item | Origin | State |
 | :--- | :--- | :--- | :--- |
