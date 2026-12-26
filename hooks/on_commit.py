@@ -16,7 +16,16 @@ Exit codes:
         exit ``2``. This hook is dual-wired (native ``pre-commit`` +
         ``claude/settings.hooks.json`` PreToolUse); ``block()`` always
         ``sys.exit(2)``. An unexpected exception inside ``main()`` also exits
-        ``2``; a failure to import this module is outside that guard.
+        ``2``; a failure to import this module is outside that guard. So does
+        a run that exceeds ``TIME_LIMIT_SECONDS``.
+
+Time limit:
+    Claude Code lets a command run when its ``PreToolUse`` hook exceeds the
+    hook timeout (600 s by default), so ``main()`` refuses first, with
+    ``SIGALRM``. It also covers the native ``pre-commit`` run, where git aborts
+    the commit and shows the refusal line. A platform without ``SIGALRM``
+    (Windows) has NO time limit: there a slow enough input still skips the
+    ``PreToolUse`` gate. Importing this module starts no timer.
 """
 
 import codecs
@@ -26,10 +35,12 @@ import logging
 import os
 import posixpath
 import re
+import signal
 import subprocess
 import sys
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 # Add parent directory to path so 'hooks' module can be found if run directly
@@ -1764,8 +1775,52 @@ def _run_gates() -> None:
         block("CRITICAL VIOLATION DETECTED. Commit blocked.")
 
 
+# Measured: 0.2 s for 2 staged files, 4 s for 267, 15 s for 970. Far below
+# the 600 s after which Claude Code stops waiting and runs the command anyway.
+TIME_LIMIT_SECONDS = 120
+# A second alarm follows if something swallows the first one.
+TIME_LIMIT_REPEAT_SECONDS = 5
+
+
+class _TimeLimitReached(BaseException):
+    """Raised by the alarm. Not an ``Exception``, so no gate can swallow it."""
+
+
+def _raise_time_limit(signum: int, frame: object) -> None:
+    """Interrupts whatever runs, a regular expression match or a child wait."""
+    raise _TimeLimitReached
+
+
+@contextmanager
+def _time_limit() -> Iterator[None]:
+    """Bounds the enclosed run; does nothing on a platform without ``SIGALRM``.
+
+    ``subprocess.run`` kills its direct child when the alarm interrupts it. A
+    process that the child itself started is not killed.
+    """
+    if not hasattr(signal, "SIGALRM"):
+        yield
+        return
+    previous = signal.signal(signal.SIGALRM, _raise_time_limit)
+    signal.setitimer(signal.ITIMER_REAL, TIME_LIMIT_SECONDS, TIME_LIMIT_REPEAT_SECONDS)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+def _run_gates_fail_closed() -> None:
+    """Runs the gates and refuses when one of them crashes."""
+    try:
+        _run_gates()
+    except Exception as exc:
+        logger.exception("commit gate crashed")
+        block(f"Unexpected error in the commit gate, commit refused: {exc}")
+
+
 def main() -> None:
-    """Runs the gates and refuses when one of them crashes.
+    """Runs the gates under the time limit, refusing on a crash or a timeout.
 
     ``PreToolUse`` only warns on exit ``1``, the code of an uncaught exception
     (`RA-11`). ``SystemExit`` is not an ``Exception``, so it passes unchanged.
@@ -1774,10 +1829,12 @@ def main() -> None:
         SystemExit: With code 0 to allow and 2 to refuse.
     """
     try:
-        _run_gates()
-    except Exception as exc:
-        logger.exception("commit gate crashed")
-        block(f"Unexpected error in the commit gate, commit refused: {exc}")
+        with _time_limit():
+            _run_gates_fail_closed()
+    except _TimeLimitReached:
+        block(f"The commit gate passed its {TIME_LIMIT_SECONDS} s time limit, command "
+              "refused. Usual cause: a very long line in the command or in a staged "
+              "file. Split that line or commit fewer files, then retry.")
 
 
 if __name__ == "__main__":

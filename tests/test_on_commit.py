@@ -4,6 +4,7 @@ Three-File Skill Standard audit, and the hardcoded-secret scan (F-086-S2)."""
 import codecs
 import json
 import os
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -2054,3 +2055,80 @@ def test_a_refused_anchor_skips_the_chain_check_without_showing_it(tmp_path, sha
     assert result.returncode == 0, result.stderr
     assert "remediation chain check skipped" in result.stderr
     assert "planted-commit-value" not in result.stdout + result.stderr
+
+
+# --- KI-062-42: a gate that runs too long refuses ---------------------------
+#
+# Claude Code lets a command run when its hook exceeds the hook timeout, so the
+# hook ends itself first. The driver shortens that limit for the test.
+
+SHORT_LIMIT_DRIVER = (
+    "import sys; sys.path.insert(0, sys.argv[1]); from hooks import on_commit; "
+    "on_commit.TIME_LIMIT_SECONDS = 0.5; on_commit.main()"
+)
+
+
+def _run_with_short_limit(
+    cwd: Path, payload: str, env: dict[str, str]
+) -> subprocess.CompletedProcess[str]:
+    """Runs the hook as a real process whose time limit is half a second."""
+    return subprocess.run(
+        [sys.executable, "-B", "-c", SHORT_LIMIT_DRIVER, str(HOOKS_DIR.parent)],
+        cwd=cwd, input=payload, env={**os.environ, **env},
+        capture_output=True, text=True, check=False, timeout=30,
+    )
+
+
+def test_a_match_past_the_time_limit_exits_2(tmp_path):
+    result = _run_with_short_limit(tmp_path, _payload("<<x\n" * 12_000), {})
+    assert result.returncode == 2, result.stdout + result.stderr
+    refusal = [line for line in result.stderr.splitlines() if "time limit" in line]
+    assert len(refusal) == 1, result.stderr
+
+
+def test_a_child_process_past_the_time_limit_is_killed(tmp_path):
+    fake = tmp_path / "git"
+    pid_file = tmp_path / "git.pid"
+    fake.write_text(f'#!/bin/sh\necho $$ > "{pid_file}"\nexec /bin/sleep 20\n')
+    fake.chmod(0o755)
+    path = f"{tmp_path}{os.pathsep}{os.environ['PATH']}"
+
+    result = _run_with_short_limit(tmp_path, "", {"PATH": path})
+
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "time limit" in result.stderr
+    with pytest.raises(ProcessLookupError):
+        os.kill(int(pid_file.read_text()), 0)
+
+
+def test_importing_the_hook_starts_no_timer(tmp_path):
+    code = (
+        "import signal, sys; sys.path.insert(0, sys.argv[1]); from hooks import on_commit; "
+        "assert signal.getsignal(signal.SIGALRM) == signal.SIG_DFL; "
+        "assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0)"
+    )
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", code, str(HOOKS_DIR.parent)],
+        cwd=tmp_path, capture_output=True, text=True, check=False, timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_main_stops_its_timer_and_restores_the_handler(monkeypatch):
+    monkeypatch.setattr(on_commit, "_run_gates", lambda: None)
+    previous = signal.getsignal(signal.SIGALRM)
+
+    on_commit.main()
+
+    assert signal.getsignal(signal.SIGALRM) == previous
+    assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0)
+
+
+def test_a_platform_without_sigalrm_runs_the_gates(monkeypatch):
+    ran = []
+    monkeypatch.setattr(on_commit, "_run_gates", lambda: ran.append(True))
+    monkeypatch.delattr(signal, "SIGALRM")
+
+    on_commit.main()
+
+    assert ran == [True]
