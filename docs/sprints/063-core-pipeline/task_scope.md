@@ -970,3 +970,56 @@ Meets D14: `tests/test_on_commit.py` is a framework file, the test is at base, a
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-63-83 (S2), RV-63-84 (S2); highest S2; next round 18
+
+## Audit round 18
+
+Third round since the `re-plan` decision that followed round 15.
+
+### Scope audited
+
+`git diff c8160cd0 HEAD -- docs/sprints/063-core-pipeline/` (HEAD `c7f0d54f`): the base clause of D3, the notice cases of row S-05, `KI-063-9` in `SPRINT_LOG.md` and in "Out of scope", the header line of this file and the round 17 record. `git diff --stat c8160cd0 HEAD` lists only those three files. `git diff --stat 6889f52f HEAD -- scripts hooks tests claude` is empty, so a clone of HEAD is the base. S-03, S-04, S-11 and S-05 were implemented on a second clone under `$TMPDIR/r18` (the round 17 scripts), with tests written from the rows (not in the repository).
+
+### Round 17 findings
+
+| Id | Disposition | Evidence |
+| :--- | :--- | :--- |
+| RV-63-83 | closed | Measured on base, host and nucleus. Mode 0444 lock: `install.py --target cursor` and `--target claude` exit 0 and replace it. The boot refresh (nucleus both targets, host `cursor`) returns 0 and keeps it; the host `claude` boot reinstalls and replaces it, which is not the refresh. Mode 0444 `mcp.json`, rule, command and chat-title rule: the install exits 1 and keeps the file. Each clause of the D3 sentence holds |
+| RV-63-84 | closed | The row lists the four paths as dangling links and the three subdirectories as links to a folder. Wrong form G (`.cursor` and `rules/` only) now fails four of the listed tests. The linked-lock test and the seven notice cases pass on the implementation and fail on base. Wrong forms F (`is_symlink() and is_dir()`) and H (dangling links only) fail too. Two other shapes that the row forbids are RV-63-85 and RV-63-86 |
+
+### New findings
+
+| Id | Severity | Place | Evidence | Consequence | Proposed change |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-63-85 | S2 | S-05 row (test list) | The row requires the notice when `.cursor/` is a link, "roto o no", and lists `.cursor` only as a dangling link. Wrong form P (for `.cursor`, only a dangling link is refused) passes the linked lock, the seven notice cases, `tests/test_session_start.py`, `tests/test_hook_writes.py`, `tests/test_cursor_adapter.py`, `tests/test_install.py` and `tests/test_safe_write.py`. Run with `.cursor` linked to a folder and a stale host mirror: with no foreign file P runs the install and prints `Not written:`; with a foreign file P prints that the install would delete it | An edge case without a test. The two outputs are what the row forbids ("sin ejecutar", "sin afirmar que se borre nada"). Nothing outside changed in either run | See the text after this table |
+| RV-63-86 | S2 | S-05 row (test list) | Each linked case of the list has no foreign file, so none tells "before counting files" from "after counting". Wrong form M (the link check runs only when the count finds nothing) passes the same tests as P. With `.cursor/rules` linked to a folder that holds a foreign file, M prints "it would delete .cursor/rules/x.mdc ... That command deletes each file named above", and does not name the link | An edge case without a test. The failure it allows is the false statement of RV-63-76 | See the text after this table |
+
+Proposed change for both (one edit of S-05): replace the hand list with the full product, as `agents.md §1 fail_closed_claims` asks at a second occurrence of one family (the family of RV-63-79, RV-63-81 and RV-63-84): the notice test for each of `.cursor`, `rules/`, `commands/` and `agents/`, each as a dangling link, as a link to a folder with no foreign file and as a link to a folder with a foreign file (12 cases); each case asserts that the note names the link, asks to delete it and claims no deletion, that the install did not run and that `.cursor/mcp.json` is unchanged when it exists. Measured: the 12 cases and the linked lock pass on the implementation and all 13 fail on base; F fails 4, G 6, H 8, P 2 and M 4.
+
+### KI-063-9
+
+Described and routed correctly. `tests/test_on_commit.py` and the test are at base, no plan row changes that test (S-10 adds others to the file), and D14 sends such a defect to appendix 066. Row C-01 covers it with "una por cada otro KI que derive D14". `SPRINT_LOG.md` (`S2`, appendix 066) and "Out of scope" agree. Measured on a clone of base: the test passes alone, and with `sleep 1` before the `echo` of the fake `git` it fails with `FileNotFoundError` on `git.pid`. The two whole-suite runs of this round did not hit it.
+
+### Cross-references
+
+The seven cases of S-05 are four dangling links and three linked folders, as the row states. D3, the S-05 row, "Out of scope", the KI table and the header of this file agree. No other disagreement found in the diff.
+
+### Claims reproduced
+
+- Whole suite with `FILTER_REPO_BIN` set (`venv_skillopt` pytest): base 3294 passed, 2 skipped; implementation with 20 added tests 3314 passed, 2 skipped. The 16 tests that the rows list (S-03 2, S-04 4, S-11 2, S-05 8) fail on base. The `.cursor` foreign-file case was added after the whole-suite run and ran on its own.
+- `quality_audit.py hooks scripts` 0 violations; `ruff check hooks scripts` reports 2 fixable errors in the throwaway implementation (as in round 17); `grep -n -e "write_text" -e "\.unlink(" scripts/cursor_adapter.py scripts/session_start.py` exit 1.
+- The census entry of `tests/test_hook_writes.py` in the throwaway implementation was moved by hand to the write helper that holds the root `mkdir`.
+- Not measured: Windows, Linux, the Cursor agent sandbox, a read-only directory or a file flag such as `uchg`, a link swapped in during a run, units other than S-03, S-04, S-11 and S-05.
+
+### Round record
+
+| Command | Exit |
+| :--- | :--- |
+| `git diff c8160cd0 HEAD -- docs/sprints/063-core-pipeline/` | 0 |
+| `git diff --stat c8160cd0 HEAD` | 0 |
+| `git diff --stat 6889f52f HEAD -- scripts hooks tests claude` | 0 |
+| `sh $TMPDIR/r18/setup.sh` (base and implementation) | 0 |
+| `python3 $TMPDIR/r18/ro.py` (read-only matrix on base) | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-63-85 (S2), RV-63-86 (S2); highest S2; next re-plan with human
