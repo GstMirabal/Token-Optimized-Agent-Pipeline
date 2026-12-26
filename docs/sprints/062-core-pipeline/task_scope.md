@@ -1020,6 +1020,11 @@ The human approved the execution of C-10, C-11 and C-12 before this round, in th
 | QG6-1 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | R6-1: appendix 063, row 8 cites the open defects only | main session | ✅ `1c866369` |
 | QG7-1 | `claude/settings.hooks.json` | T2-1 (KI-062-34): every hook command runs from the project root, with a test that launches them from a subdirectory | main session | ✅ `a65b607e` |
 | QG7-2 | `scripts/merge_json.py` | T2-1 (KI-062-34): list the replaced hook commands in `DEPRECATED_HOOK_COMMANDS`, so an updated host does not keep both. Lands before QG7-1 | main session | ✅ `b7ed4d83` |
+| QG8-1 | `claude/settings.hooks.json` | R7-1, R7-2 and R7-3: the command of `on_commit.py` runs from the project root, like the others | main session | ⏳ |
+| QG8-2 | `hooks/safe_write.py` | R7-5: new helper that reads and replaces a file under the project root without following a symbolic link | main session | ⏳ |
+| QG8-3 | `hooks/state_mirror.py` | R7-5 (KI-062-37): use the helper for the source and the mirror | main session | ⏳ |
+| QG8-4 | `hooks/telemetry.py` | R7-5 family: use the helper for `memory/telemetry/raw_errors.json` | main session | ⏳ |
+| QG8-5 | `docs/sprints/062-core-pipeline/SANDBOX_ENUMERATION.md` | `RA-19` enumeration of the wired hooks after QG8-1 to QG8-4 | main session | ⏳ |
 
 ### A-1 stop of QA round 1
 
@@ -1036,3 +1041,5 @@ After QA round 3 the human decided in chat on 2026-12-24 to fix R3-1 and both pa
 After QA round 4 the human decided in chat on 2026-12-25 to fix R4-1 to R4-4 before the deployment. This decision covers the link that QG4-1 adds to the same chain.
 
 After QA round 5 the human decided in chat on 2026-12-25 to return to the name rule of `a3afca1b` instead of a third patch of the parser. This decision covers the link that QG5-1 adds to the same chain.
+
+After QA round 7 the human decided in chat on 2026-12-26 to fix R7-1 and R7-5 before the deployment. This decision covers the link that QG8-1 adds to QG7-1 in `claude/settings.hooks.json`. `hooks/telemetry.py` and the read side of `hooks/state_mirror.py` are the same family as R7-5 and enter by `RA-19` (2).
