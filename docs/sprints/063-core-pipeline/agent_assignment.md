@@ -35,9 +35,11 @@ profile, so every row below carries `N/A`.
 
 | # | Target | Operation | Mode | Assignee | Destination | Ruleset file |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| S-09 | `hooks/host_git.py` | create | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-01 | `scripts/install.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-02 | `hooks/on_commit.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-03 | `hooks/safe_write.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| S-08 | `scripts/install.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-04 | `scripts/cursor_adapter.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-05 | `scripts/session_start.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-06 | `scripts/loop_guard.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
@@ -53,6 +55,7 @@ profile, so every row below carries `N/A`.
 | H-04 | `scripts/session_state.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | H-05 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | H-06 | `scripts/upstream_intake.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| H-07 | `workflows/pipeline_workflow.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 
 ### Block I — Appendix defects
 
@@ -94,8 +97,8 @@ profile, so every row below carries `N/A`.
 | C-01 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | sequential | `orchestrator` | N/A | `agents/orchestrator.md` |
 | C-02 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | modify | sequential | `orchestrator` | N/A | `agents/orchestrator.md` |
 
-Unit count: 35 rows (N 2, S 7, H 6, I 7, P 9, A 2, C 2). Count by assignee:
-`implementer_agent` 19, `doc_orchestrator` 10, `rule_validator` 2, `orchestrator` 2,
+Unit count: 38 rows (N 2, S 9, H 7, I 7, P 9, A 2, C 2). Count by assignee:
+`implementer_agent` 21, `doc_orchestrator` 11, `rule_validator` 2, `orchestrator` 2,
 `git_sync_agent` 2.
 
 ## Dispatch conditions
@@ -105,7 +108,8 @@ Unit count: 35 rows (N 2, S 7, H 6, I 7, P 9, A 2, C 2). Count by assignee:
 | N-01, N-02 | Three cherry-picks, one commit each, in the order `492950ee`, `770c83f8`, `d023f3e9`; each commit message stays unchanged; on a conflict the assignee stops and reports. Both land before C-01 and C-02 | `agents/git_sync_agent.md` declares no `Write`/`Edit` |
 | S-07 | The main session and the human pass each measured command, exit code and output; a measurement not run is written `not measured` | `agents/doc_orchestrator.md` row `bash_scope`; plan row S-07 |
 | H-05, A-01, A-02, P-01 | The main session passes every measured value, source text and human decision in the prompt | `agents/doc_orchestrator.md` rows `bash_scope` and frontmatter `tools:` (no `WebFetch`) |
-| I-07 | The main session runs `python3 scripts/map_workflows.py` to regenerate `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` and commits both files | `agents/doc_orchestrator.md` row `bash_scope` |
+| H-07, I-07 | The main session runs `python3 scripts/map_workflows.py` to regenerate `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` and commits both files | `agents/doc_orchestrator.md` row `bash_scope` |
+| H-03 | The main session passes a real transcript sample of a search that the hook refused (RV-63-10) | Plan row D6 |
 | P-02 | The main session passes the release notes of the intermediate versions, the measured tool list of the new binary and its checksum; `version`, `checksums_file` and `checksums_sha256` change together | `agents/implementer_agent.md` declares no `WebFetch`; `config/github_mcp.json` lines 3 to 5 |
 | P-03 | The main session measures which model the `haiku` alias resolves to and passes the result, or `not measured` | `agents/implementer_agent.md` declares no subagent tool |
 | P-05 | The main session runs `python3 scripts/verify_references.py` and `make verify` | `agents/rule_validator.md` row `bash_scope` |
@@ -116,17 +120,17 @@ Unit count: 35 rows (N 2, S 7, H 6, I 7, P 9, A 2, C 2). Count by assignee:
 ## Dispatch groups
 
 One group is one dispatch; each unit keeps its own commit and its own `task_scope.md`
-row. Every unit not listed is dispatched alone, so the 35 units take 30 dispatches.
+row. Every unit not listed is dispatched alone, so the 38 units take 32 dispatches.
 
 | Group | Units | Assignee | Commit handling |
 | :--- | :--- | :--- | :--- |
 | K-0 | N-01, N-02 | `git_sync_agent` | The assignee makes the three cherry-pick commits; dispatched first |
-| K-1 | H-02, I-07 | `doc_orchestrator` | Disjoint files; the main session commits one unit at a time |
+| K-1 | H-02, H-07, I-07 | `doc_orchestrator` | Disjoint files; the main session commits one unit at a time |
 | K-3 | P-07, P-08, P-09 | `doc_orchestrator` | Disjoint files; dispatched after P-02; the main session commits one unit at a time and regenerates the step map for P-09 |
 | K-2 | C-01, C-02 | `orchestrator` | Disjoint files; dispatched last; the main session commits one unit at a time |
 
 Serial order on shared files (`agents.md §2 no_interference`): `scripts/install.py`
-S-01, I-01, I-02; `hooks/on_commit.py` S-02, I-05, I-06.
+S-01, S-08, I-01, I-02; `hooks/on_commit.py` S-02, I-05, I-06.
 
 ## Candidates
 

@@ -41,9 +41,11 @@ whole suite is `make verify`.
 | :--- | :--- | :--- | :--- |
 | N-01 | none; `git cherry-pick 492950ee`, later `git cherry-pick d023f3e9`; `python3 scripts/check_sprint_refs.py --sprint-dir docs/sprints/062-core-pipeline` | N/A | P1: no packaging skill |
 | N-02 | none; `git cherry-pick 770c83f8`; `python3 scripts/verify_references.py` | N/A | P1: no packaging skill |
+| S-09 | none; PY with `tests/test_host_git.py` | N/A | P1: no packaging skill |
 | S-01 | OMNI; PY with `tests/test_install.py` | N/A | P1: OMNI for reading only |
 | S-02 | OMNI; PY with `tests/test_on_commit.py` | N/A | P1: OMNI for reading only |
 | S-03 | OMNI; PY with `tests/test_safe_write.py` | N/A | P1: OMNI for reading only |
+| S-08 | OMNI; PY with `tests/test_install.py` and `tests/test_hook_writes.py` | N/A | P1: OMNI for reading only |
 | S-04 | OMNI; PY with `tests/test_cursor_adapter.py`; plan `rg -n "write_text"` of D3 | N/A | P1: OMNI for reading only |
 | S-05 | OMNI; PY with `tests/test_session_start.py`; plan `rg -n "write_text"` of D3 | N/A | P1: OMNI for reading only |
 | S-06 | OMNI; PY with `tests/test_loop_guard.py`; plan `rg -n "write_text"` of D3 | N/A | P1: OMNI for reading only |
@@ -54,6 +56,7 @@ whole suite is `make verify`.
 | H-04 | OMNI; PY with `tests/test_session_state.py` | N/A | P1: OMNI for reading only |
 | H-05 | none; DOC, `python3 scripts/check_host_terms.py` (`RA-15`) | N/A | P1: no packaging skill |
 | H-06 | OMNI; PY with `tests/test_upstream_intake.py` | N/A | P1: OMNI for reading only |
+| H-07 | none; DOC, `python3 scripts/map_workflows.py` | N/A | P1: no packaging skill |
 | I-01 | OMNI; PY with `tests/test_install.py` | N/A | P1: OMNI for reading only |
 | I-02 | OMNI; PY with `tests/test_install.py` | N/A | P1: OMNI for reading only |
 | I-03 | OMNI; PY with `tests/test_check_remediation_chain.py` | N/A | P1: OMNI for reading only |
