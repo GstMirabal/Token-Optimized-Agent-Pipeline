@@ -76,6 +76,9 @@ profile, so every row below carries `N/A`.
 | P-04 | `rules/project_topology.md` | modify | sequential | `rule_validator` | N/A | `agents/rule_validator.md` |
 | P-05 | `agents.md` | modify | sequential | `rule_validator` | N/A | `agents/rule_validator.md` |
 | P-06 | `scripts/verify_references.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| P-07 | `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| P-08 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| P-09 | `workflows/repository_hardening_workflow.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 
 ### Block A — Analysis and decision for Sprint 064
 
@@ -91,8 +94,8 @@ profile, so every row below carries `N/A`.
 | C-01 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | sequential | `orchestrator` | N/A | `agents/orchestrator.md` |
 | C-02 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | modify | sequential | `orchestrator` | N/A | `agents/orchestrator.md` |
 
-Unit count: 32 rows (N 2, S 7, H 6, I 7, P 6, A 2, C 2). Count by assignee:
-`implementer_agent` 19, `doc_orchestrator` 7, `rule_validator` 2, `orchestrator` 2,
+Unit count: 35 rows (N 2, S 7, H 6, I 7, P 9, A 2, C 2). Count by assignee:
+`implementer_agent` 19, `doc_orchestrator` 10, `rule_validator` 2, `orchestrator` 2,
 `git_sync_agent` 2.
 
 ## Dispatch conditions
@@ -106,18 +109,20 @@ Unit count: 32 rows (N 2, S 7, H 6, I 7, P 6, A 2, C 2). Count by assignee:
 | P-02 | The main session passes the release notes of the intermediate versions, the measured tool list of the new binary and its checksum; `version`, `checksums_file` and `checksums_sha256` change together | `agents/implementer_agent.md` declares no `WebFetch`; `config/github_mcp.json` lines 3 to 5 |
 | P-03 | The main session measures which model the `haiku` alias resolves to and passes the result, or `not measured` | `agents/implementer_agent.md` declares no subagent tool |
 | P-05 | The main session runs `python3 scripts/verify_references.py` and `make verify` | `agents/rule_validator.md` row `bash_scope` |
+| P-05 | `RA-18` and `CURSOR_PHASE1_NO_PLAN_MODE` stay in `agents.md`, and `SwitchMode` leaves it | `tests/test_cursor_phase1.py`; the plan's Verification table |
 | P-04, P-05 | The main session makes the commit | `agents/rule_validator.md` row `bash_scope` prohibits `commit` |
 | C-01, C-02 | The main session passes every state and closing SHA; both run after the units they record | `agents/orchestrator.md` frontmatter `tools:` has no `Bash` |
 
 ## Dispatch groups
 
 One group is one dispatch; each unit keeps its own commit and its own `task_scope.md`
-row. Every unit not listed is dispatched alone, so the 32 units take 29 dispatches.
+row. Every unit not listed is dispatched alone, so the 35 units take 30 dispatches.
 
 | Group | Units | Assignee | Commit handling |
 | :--- | :--- | :--- | :--- |
 | K-0 | N-01, N-02 | `git_sync_agent` | The assignee makes the three cherry-pick commits; dispatched first |
 | K-1 | H-02, I-07 | `doc_orchestrator` | Disjoint files; the main session commits one unit at a time |
+| K-3 | P-07, P-08, P-09 | `doc_orchestrator` | Disjoint files; dispatched after P-02; the main session commits one unit at a time and regenerates the step map for P-09 |
 | K-2 | C-01, C-02 | `orchestrator` | Disjoint files; dispatched last; the main session commits one unit at a time |
 
 Serial order on shared files (`agents.md §2 no_interference`): `scripts/install.py`
@@ -150,7 +155,7 @@ cites    rules/[a-z_A-Z]+\.md   (over agents/)
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Python script and test author | S-01 to S-06, H-01, H-03, H-04, H-06, I-01 to I-06, P-06 | a, b | `Grep` `code` on plan rows: 17; `prev-code`: 17, 73, 65, 7, 27; `cites`: `agents/implementer_agent.md` cites `rules/code_craft.md` and `rules/qa_and_testing.md`, not `rules/project_topology.md`, whose globs in `config/rule_triggers.json` include `scripts/**` and `hooks/**` | reuse | `agents/implementer_agent.md` holds `scripts/`, `hooks/` and `tests/` (row `write_scope`); no A/B measured |
 | Configuration file editor | P-02, P-03 | a, b | `Grep` `config` on plan rows: 2; `prev-config`: 3, 4, 5, 3, 3; `cites`: `agents/implementer_agent.md` does not cite `rules/token_economy.md`, whose globs include `config/model_tiers.json` | reuse | Row `write_scope` of `agents/implementer_agent.md` names `config/`; no A/B measured |
-| Documentation and decision writer | S-07, H-02, H-05, I-07, P-01, A-01, A-02 | a, b | `Grep` `docs` on plan rows: 8, `rules`: 4; `prev-docs`: 19, 130, 152, 18, 24; `cites`: `agents/doc_orchestrator.md` does not cite `rules/loop_governance.md` or `rules/token_economy.md`, whose globs cover `workflows/start_workflow.md` (I-07) | reuse | `agents/doc_orchestrator.md` row `responsibility` covers markdown files; no A/B measured |
+| Documentation and decision writer | S-07, H-02, H-05, I-07, P-01, P-07 to P-09 (added after the count), A-01, A-02 | a, b | `Grep` `docs` on plan rows: 8, `rules`: 4; `prev-docs`: 19, 130, 152, 18, 24; `cites`: `agents/doc_orchestrator.md` does not cite `rules/loop_governance.md` or `rules/token_economy.md`, whose globs cover `workflows/start_workflow.md` (I-07) | reuse | `agents/doc_orchestrator.md` row `responsibility` covers markdown files; no A/B measured |
 | Governance rule editor | P-04, P-05 | a, b | `Grep` `rules` on plan rows: 4; `prev-docs`: 19, 130, 152, 18, 24; `cites`: `agents/rule_validator.md` cites only `rules/graphify.md`, not `rules/documentation_standard.md`, whose globs include `rules/*.md` | reuse | `agents/rule_validator.md` row `responsibility` creates and indexes structural norms; no A/B measured |
 | Roadmap and sprint log editor | C-01, C-02 | b | `Grep` `docs` on plan rows: 8, of which 2 are C units; `cites`: `agents/orchestrator.md` cites only `rules/qa_and_testing.md`, not `rules/documentation_standard.md`, whose globs include `docs/**` | reuse | Two units do not justify a profile; no A/B measured |
 | Git history operator | N-01, N-02 | b | `Grep` `docs` on plan rows: 8, of which 1 is an N unit (N-02 was split from N-01 after the count); `cites`: `agents/git_sync_agent.md` cites no `rules/` file, while `docs/**` is in the globs of `rules/documentation_standard.md` | reuse | Two units do not justify a profile; no A/B measured |

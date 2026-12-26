@@ -109,11 +109,14 @@ Cada commit `fix(` lleva el test nombrado en su misma fila. Las filas que compar
 | # | File | Operation | Risk | Assignee (proposed) |
 | :--- | :--- | :--- | :--- | :--- |
 | P-01 | `docs/decisions/ADR-0041-harness-policy.md` | create — D8 y D9, desde `ADR_TEMPLATE.md` | medium | `doc_orchestrator` |
-| P-02 | `config/github_mcp.json` | modify — D9: `version`, `checksums_file` y `checksums_sha256` cambian juntos. La sesión principal lee antes las notas de las versiones intermedias y comprueba que cada herramienta de `tools` existe en la versión nueva; después de P-01 | medium | `implementer_agent` |
+| P-02 | `config/github_mcp.json` | modify — D9: `version`, `checksums_file` y `checksums_sha256` cambian juntos. La sesión principal lee antes las notas de las versiones intermedias y lista las herramientas de la versión nueva con una petición MCP `tools/list` al binario, descargado con permiso del humano y verificado con su checksum, o con el `README.md` de ese tag; después de P-01 | medium | `implementer_agent` |
 | P-03 | `config/model_tiers.json` | modify — fila 5: mide a qué modelo resuelve el alias `haiku` y corrige `context_limits.haiku`; si no se puede medir, el valor lo dice | low | `implementer_agent` |
 | P-04 | `rules/project_topology.md` | modify — recibe el detalle de `RA-09` y `RA-19` que hoy solo esté en `agents.md`; antes de P-05 | medium | `rule_validator` |
 | P-05 | `agents.md` | modify — D10: tamaño menor o igual a 20000 bytes. El detalle de `RA-18` ya está en `workflows/pipeline_workflow.md` Phase 1 | medium | `rule_validator` |
 | P-06 | `scripts/verify_references.py` | modify — D10: límite de tamaño de `agents.md`; test en `tests/test_verify_references.py`; después de P-05 | low | `implementer_agent` |
+| P-07 | `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | modify — líneas 16, 21, 61 y 118: quita el número de versión y cita `config/github_mcp.json`; la afirmación sobre `delete_branch_on_merge` se conserva solo si P-02 la midió en la versión nueva; después de P-02 | low | `doc_orchestrator` |
+| P-08 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify — línea 107: quita el número de versión y cita `config/github_mcp.json`; la afirmación sobre `delete_branch_on_merge` se conserva solo si P-02 la midió en la versión nueva; después de P-02 | low | `doc_orchestrator` |
+| P-09 | `workflows/repository_hardening_workflow.md` | modify — línea 242; regenera `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md`: quita el número de versión y cita `config/github_mcp.json`; la afirmación sobre `delete_branch_on_merge` se conserva solo si P-02 la midió en la versión nueva; después de P-02 | low | `doc_orchestrator` |
 
 ### A — Análisis y decisión para el 064
 
@@ -154,8 +157,8 @@ No hay scripts, workflows ni hooks nuevos: las demás unidades cambian mecanismo
 | Field | Value | Reproduce |
 | :--- | :--- | :--- |
 | Delegation | `native` | `docs/active_state.json` `delegation_mode` |
-| Work units | 32 | Filas de las tablas Work: N 2, S 7, H 6, I 7, P 6, A 2, C 2 |
-| Subagents dispatched | hasta 32 de ejecución, más Phases 2 a 4 y los dos gates de Phase 7 | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
+| Work units | 35 | Filas de las tablas Work: N 2, S 7, H 6, I 7, P 9, A 2, C 2 |
+| Subagents dispatched | hasta 35 de ejecución, más Phases 2 a 4 y los dos gates de Phase 7 | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
 | Prior session ratio | 4.4, 2.7, 2.7, 2.7 y 2.1 en los cinco ciclos de la sesión `08c88657`; pico 365838 tokens | `python3 scripts/session_cost.py --from-anchor --json` |
 
 Puntos de suspensión: después de S, después de H e I, y después de P.
@@ -197,6 +200,7 @@ Puntos de suspensión: después de S, después de H e I, y después de P.
 | `FILTER_REPO_BIN="$PWD/venv_skillopt/bin/git-filter-repo" venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` | exit 0 | exit 0 en la base, dentro de `make verify`: 3294 passed, 2 skipped | n/a: el resultado esperado no es silencio |
 | `rg -n "write_text" scripts/cursor_adapter.py scripts/loop_guard.py scripts/session_start.py` | no output, exit 1 | exit 0, nueve líneas | El propio comando en la base: 7, 1 y 1 líneas |
 | `rg -n "SwitchMode" agents.md` | no output, exit 1 | exit 0, una línea | El propio comando en la base: línea 166 |
+| `rg -n "v2\.3\.0" docs/architecture docs/guides workflows config` | no output, exit 1 | exit 0, siete líneas | El propio comando en la base: siete líneas |
 | `wc -c agents.md` | 20000 o menos | 20154 | n/a: el resultado esperado no es silencio |
 | `python3 scripts/graph_battery.py` | exit 0 | exit 0, 14 casos y 0 aristas invertidas | n/a: el resultado esperado no es silencio |
 
@@ -212,6 +216,7 @@ Puntos de suspensión: después de S, después de H e I, y después de P.
 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | Cuatro veredictos |
 | `docs/sprints/063-core-pipeline/SANDBOX_ENUMERATION.md` | Nuevo: estado de los vectores del 062 |
 | `agents.md`, `rules/project_topology.md` | Filas `RA-09`, `RA-18` y `RA-19` neutrales; el detalle en la regla |
+| `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md`, `docs/guides/GITHUB_ACCESS_GUIDE.md`, `workflows/repository_hardening_workflow.md` | La versión del binario se lee de `config/github_mcp.json`, así que otra subida no los cambia |
 | `agents/qa_agent.md` | Condición de `graph_integrity_check` en un host |
 | `workflows/start_workflow.md`, `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` | `session_lock_check`; la guía se regenera |
 | `docs/roadmaps/core/pipeline/021-030-program-queue.md`, `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | Estados y destinos |
