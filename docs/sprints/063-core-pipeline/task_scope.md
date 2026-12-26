@@ -1,6 +1,6 @@
 # Task Scope — Sprint 063 (core-pipeline)
 
-Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D14, `## Abort criterion` 1-3), amended after audit rounds 1 to 7 (S-09 and S-02 left the sprint; S-10 entered it), base `6889f52f`.
+Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D14, `## Abort criterion` 1-3), amended after audit rounds 1 to 8 (S-09 and S-02 left the sprint; S-10 entered it), base `6889f52f`.
 Staffing authority: `agent_assignment.md`. `skill_assignment.md` was read: it adds no Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`, enforced by `scripts/check_task_scope.py`.
 Mode: `claude_code`, `delegation_mode: native`. Model, Effort, `Est. cost` and `Suspend after` are required (sprint 63).
@@ -515,3 +515,5 @@ None. This round found no new defect of a file of `hooks/`. KI-063-3, KI-063-4 a
 This is the second consecutive round that opens an `S0`-`S2` since the `re-plan` decision of 2026-12-26 that followed round 6, so clause (c) does not stop the loop yet; it stops it if round 9 opens one.
 
 **Round result**: opened RV-63-56 (S0), RV-63-57 (S2), RV-63-58 (S3), RV-63-59 (S3), RV-63-60 (S3); highest S0; next round 9
+
+Human answer to RV-63-56 (2026-12-26): it goes to appendix 066 as KI-063-6, and the limit of D14 covers every file of the framework. This answer does not restart the round count.
