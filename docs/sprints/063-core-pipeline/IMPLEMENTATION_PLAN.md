@@ -52,7 +52,7 @@ Al terminar: los dos `S0` no se reproducen, los hallazgos del host tienen veredi
 | D7 | Control de dependencias: en `pyproject.toml` se comparan las tablas leídas con `tomllib`; en un archivo de requisitos se nombra la línea que empieza por un nombre PEP 508. Las líneas que empiezan por `-` y las direcciones siguen siendo pases silenciosos declarados en el docstring. Sin `tomllib` (Python anterior a 3.11) se usa la regla actual | Recuperar el parser de `642da04c`: QG5-1 lo retiró con los cuatro defectos que nombra la fila 8 del apéndice 063. Una dependencia nueva para leer requisitos | Los tests de I-05 e I-06 → exit 0 |
 | D8 | ADR-0041 fija U1-U7. Este sprint ejecuta U2 y U7 para lo que toca `agents.md`. U3 (contratos por harness), U4 (detección de versión), U5 (vigilancia de cambios) y U6 (retirar lo que ya es nativo) reciben una fila cada uno en el apéndice 064 (C-01) | Implementar U3-U6 aquí: dependen del resultado del bloque A | `rg -n -e "U3" -e "U4" -e "U5" -e "U6" docs/roadmaps/core/pipeline/021-030-program-queue.md` → exit 0 |
 | D9 | Regla de versión para un binario fijado (ADR-0041): la más reciente que no sea prerelease y tenga 7 días o más. El 2026-12-26 es `v2.4.1`; `v2.4.2` cumple el 2026-12-29 | La última sin espera: una versión maliciosa suele descubrirse en los primeros días. El mínimo de 1 día de `agents.md §8` es para paquetes de `pnpm` y no cambia | `scripts/install_github_mcp.py` verifica el checksum fijado |
-| D10 | `agents.md` conserva las filas `RA-09`, `RA-18` y `RA-19` con su número, reducidas a la regla neutral y su puntero. Límite: 20000 bytes, comprobado en `scripts/verify_references.py` | Borrar las filas: los números no se reutilizan (`RA-04`) y hay documentos que los citan. Un script nuevo: `make verify` ya ejecuta este | `python3 scripts/verify_references.py` → exit 0 |
+| D10 | `agents.md` conserva las filas `RA-09`, `RA-18` y `RA-19` con su número, reducidas a la regla y su puntero. La prohibición de `sandbox.excludedCommands` se queda, porque es la regla misma. Límite: 20000 bytes, comprobado en `scripts/verify_references.py` | Borrar las filas: los números no se reutilizan (`RA-04`) y hay documentos que los citan. Un script nuevo: `make verify` ya ejecuta este | `python3 scripts/verify_references.py` → exit 0 |
 | D11 | El análisis de Claude Code, Codex y Cursor es un informe con una matriz de controles, y cada celda cita un comando o una fuente. Codex no está instalado en esta máquina y tampoco hay CLI de Cursor en el `PATH`: lo que exige ejecutarlos se escribe `not measured`, con el criterio que lo cerraría | Afirmar el comportamiento a partir de la documentación: es la causa de los defectos de Cursor registrados en 061. Instalar Codex sin preguntar: es una descarga que decide el humano | La revisión de A-01 en Gate 1 |
 | D12 | ADR-0042 decide el reparto (plugin o inyección con `install.py`), el registro del MCP en Cursor y Codex, y si el plugin cierra `F-055-N1` | Decidirlo antes de A-01: no hay medición. Implementarlo aquí: es el 064 | `python3 scripts/verify_references.py` → exit 0 |
 
@@ -66,7 +66,8 @@ Cada commit `fix(` lleva el test nombrado en su misma fila. Las filas que compar
 
 | # | File | Operation | Risk | Assignee (proposed) |
 | :--- | :--- | :--- | :--- | :--- |
-| N-01 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | modify — cherry-pick de `492950ee`, `770c83f8` y `d023f3e9` de la rama local `deploy-notes/062`, un commit cada uno; `770c83f8` cambia `docs/roadmaps/core/pipeline/021-030-program-queue.md` | low | `git_sync_agent` |
+| N-01 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | modify — cherry-pick de `492950ee` y `d023f3e9` de la rama local `deploy-notes/062`, un commit cada uno; antes de C-02 | low | `git_sync_agent` |
+| N-02 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify — cherry-pick de `770c83f8` de la misma rama; antes de C-01 | low | `git_sync_agent` |
 
 ### S — Los dos `S0`
 
@@ -78,14 +79,14 @@ Cada commit `fix(` lleva el test nombrado en su misma fila. Las filas que compar
 | S-04 | `scripts/cursor_adapter.py` | modify — D3: escrituras y borrados con `safe_write`; un enlace en `.cursor/`, `rules/`, `commands/` o `agents/` se rechaza y se nombra; test en `tests/test_cursor_adapter.py`; después de S-03 | high | `implementer_agent` |
 | S-05 | `scripts/session_start.py` | modify — D3: el lock del bridge se escribe con `safe_write`; test en `tests/test_session_start.py` | medium | `implementer_agent` |
 | S-06 | `scripts/loop_guard.py` | modify — D3: el ancla se escribe con `safe_write`; test en `tests/test_loop_guard.py` | medium | `implementer_agent` |
-| S-07 | `docs/sprints/063-core-pipeline/SANDBOX_ENUMERATION.md` | create — estado de `V1` y de las tres escrituras tras S-01 a S-06, y la medición pendiente: si el sandbox deja crear `<raíz>/.git` en un host anidado (sesión real lanzada por el humano) o `not measured`. Sin afirmar un límite (`RA-19`) | medium | `rule_validator` |
+| S-07 | `docs/sprints/063-core-pipeline/SANDBOX_ENUMERATION.md` | create — estado de `V1` y de las tres escrituras tras S-01 a S-06, y la medición pendiente: si el sandbox deja crear `<raíz>/.git` en un host anidado (sesión real lanzada por el humano) o `not measured`. Sin afirmar un límite (`RA-19`) | medium | `doc_orchestrator` |
 
 ### H — Hallazgos del host
 
 | # | File | Operation | Risk | Assignee (proposed) |
 | :--- | :--- | :--- | :--- | :--- |
 | H-01 | `scripts/session_probe.py` | modify — D5: en un host, `probe_graph` mira también `.agents/graphify-out/graph.json` e imprime el comando de reconstrucción; test en `tests/test_session_probe.py` | medium | `implementer_agent` |
-| H-02 | `agents/qa_agent.md` | modify — D5: condición de `graph_integrity_check` en un host | low | `rule_validator` |
+| H-02 | `agents/qa_agent.md` | modify — D5: condición de `graph_integrity_check` en un host | low | `doc_orchestrator` |
 | H-03 | `scripts/check_graph_usage.py` | modify — D6; test en `tests/test_check_graph_usage.py` con búsqueda bloqueada, búsqueda fallida por otra causa y búsqueda ejecutada. La forma del resultado se toma de una transcripción real | medium | `implementer_agent` |
 | H-04 | `scripts/session_state.py` | modify — `open-sprint` elimina `slug` al cambiar de sprint, como `name`; test en `tests/test_session_state.py` | low | `implementer_agent` |
 | H-05 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify — los cuatro veredictos de D4 con su comando y su exit code, sin nombrar el host (`RA-15`) | low | `doc_orchestrator` |
@@ -101,14 +102,14 @@ Cada commit `fix(` lleva el test nombrado en su misma fila. Las filas que compar
 | I-04 | `scripts/graph_first_guard.py` | modify — fila 14: busca el grafo también en la raíz del proyecto, donde la plantilla arranca el hook; test en `tests/test_graph_first_guard.py`. La fila lo llama recordatorio, pero el hook sale con `2` y bloquea | medium | `implementer_agent` |
 | I-05 | `hooks/on_commit.py` | modify — fila 7, D7: `pyproject.toml`; test en `tests/test_on_commit.py`; después de S-02 | high | `implementer_agent` |
 | I-06 | `hooks/on_commit.py` | modify — fila 8, D7: archivos de requisitos; test en `tests/test_on_commit.py` con las líneas de los cuatro defectos que nombra la fila 8 del apéndice 063; después de I-05 | high | `implementer_agent` |
-| I-07 | `workflows/start_workflow.md` | modify — fila 6: `session_lock_check` describe la toma del lock a los 30 minutos, como `state_claim`; regenera `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` | low | `rule_validator` |
+| I-07 | `workflows/start_workflow.md` | modify — fila 6: `session_lock_check` describe la toma del lock a los 30 minutos, como `state_claim`; regenera `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` | low | `doc_orchestrator` |
 
 ### P — Política
 
 | # | File | Operation | Risk | Assignee (proposed) |
 | :--- | :--- | :--- | :--- | :--- |
 | P-01 | `docs/decisions/ADR-0041-harness-policy.md` | create — D8 y D9, desde `ADR_TEMPLATE.md` | medium | `doc_orchestrator` |
-| P-02 | `config/github_mcp.json` | modify — D9: versión y `checksums_sha256`, tras leer las notas de las versiones intermedias y comprobar que las herramientas de la lista existen; después de P-01 | medium | `devops_agent` |
+| P-02 | `config/github_mcp.json` | modify — D9: `version`, `checksums_file` y `checksums_sha256` cambian juntos. La sesión principal lee antes las notas de las versiones intermedias y comprueba que cada herramienta de `tools` existe en la versión nueva; después de P-01 | medium | `implementer_agent` |
 | P-03 | `config/model_tiers.json` | modify — fila 5: mide a qué modelo resuelve el alias `haiku` y corrige `context_limits.haiku`; si no se puede medir, el valor lo dice | low | `implementer_agent` |
 | P-04 | `rules/project_topology.md` | modify — recibe el detalle de `RA-09` y `RA-19` que hoy solo esté en `agents.md`; antes de P-05 | medium | `rule_validator` |
 | P-05 | `agents.md` | modify — D10: tamaño menor o igual a 20000 bytes. El detalle de `RA-18` ya está en `workflows/pipeline_workflow.md` Phase 1 | medium | `rule_validator` |
@@ -153,8 +154,8 @@ No hay scripts, workflows ni hooks nuevos: las demás unidades cambian mecanismo
 | Field | Value | Reproduce |
 | :--- | :--- | :--- |
 | Delegation | `native` | `docs/active_state.json` `delegation_mode` |
-| Work units | 31 | Filas de las tablas Work: N 1, S 7, H 6, I 7, P 6, A 2, C 2 |
-| Subagents dispatched | hasta 31 de ejecución, más Phases 2 a 4 y los dos gates de Phase 7 | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
+| Work units | 32 | Filas de las tablas Work: N 2, S 7, H 6, I 7, P 6, A 2, C 2 |
+| Subagents dispatched | hasta 32 de ejecución, más Phases 2 a 4 y los dos gates de Phase 7 | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
 | Prior session ratio | 4.4, 2.7, 2.7, 2.7 y 2.1 en los cinco ciclos de la sesión `08c88657`; pico 365838 tokens | `python3 scripts/session_cost.py --from-anchor --json` |
 
 Puntos de suspensión: después de S, después de H e I, y después de P.
@@ -195,7 +196,7 @@ Puntos de suspensión: después de S, después de H e I, y después de P.
 | `make verify` | exit 0 | exit 0 en la base | n/a: el resultado esperado no es silencio |
 | `FILTER_REPO_BIN="$PWD/venv_skillopt/bin/git-filter-repo" venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` | exit 0 | exit 0 en la base, dentro de `make verify`: 3294 passed, 2 skipped | n/a: el resultado esperado no es silencio |
 | `rg -n "write_text" scripts/cursor_adapter.py scripts/loop_guard.py scripts/session_start.py` | no output, exit 1 | exit 0, nueve líneas | El propio comando en la base: 7, 1 y 1 líneas |
-| `rg -n -e "SwitchMode" -e "excludedCommands" agents.md` | no output, exit 1 | exit 0, tres líneas | El propio comando en la base: líneas 157, 166 y 167 |
+| `rg -n "SwitchMode" agents.md` | no output, exit 1 | exit 0, una línea | El propio comando en la base: línea 166 |
 | `wc -c agents.md` | 20000 o menos | 20154 | n/a: el resultado esperado no es silencio |
 | `python3 scripts/graph_battery.py` | exit 0 | exit 0, 14 casos y 0 aristas invertidas | n/a: el resultado esperado no es silencio |
 
