@@ -1,6 +1,6 @@
 # Task Scope — Sprint 063 (core-pipeline)
 
-Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D14, `## Abort criterion` 1-3), amended after audit rounds 1 to 8 (S-09 and S-02 left the sprint; S-10 entered it), base `6889f52f`.
+Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D14, `## Abort criterion` 1-3), amended after audit rounds 1 to 9 (S-09 and S-02 left the sprint; S-10 entered it), base `6889f52f`.
 Staffing authority: `agent_assignment.md`. `skill_assignment.md` was read: it adds no Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`, enforced by `scripts/check_task_scope.py`.
 Mode: `claude_code`, `delegation_mode: native`. Model, Effort, `Est. cost` and `Suspend after` are required (sprint 63).
@@ -565,3 +565,7 @@ A script compared the four unit tables: 36 ids in each; ids, file, risk and assi
 This is the third consecutive round that opens an `S0`-`S2` since the `re-plan` decision of 2026-12-26 that followed round 6, so clause (c) stops the loop.
 
 **Round result**: opened RV-63-61 (S2), RV-63-62 (S3), RV-63-63 (S3); highest S2; next re-plan with human
+
+**Human decision**: 2026-12-26; re-plan
+
+The human kept S-08 in this sprint with the correction of RV-63-61 (`root` is the project root) and asked for round 10.
