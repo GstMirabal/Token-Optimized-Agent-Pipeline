@@ -4,6 +4,8 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 
 ## [Unreleased]
 
+## [4.45.0] - 2026-12-26
+
 ### Security
 - **Hooks that run outside the sandbox (Sprint 062, Phase 7)**: Claude Code runs the wired hooks outside the sandbox, and `v4.44.0` and earlier let a file, link or commit that a sandboxed agent writes direct them. Hosts must update, run `python3 .agents/scripts/install.py` and restart the session. Vectors, conditions and limits: `docs/sprints/062-core-pipeline/SANDBOX_ENUMERATION.md`. #062
   - A subject or an anchor value reached `git` as `--output=<file>` in the remediation chain check, so a commit could overwrite a file outside the project (`16e4cb9b`, `2f6756e7`).
