@@ -1,6 +1,6 @@
 # Task Scope — Sprint 063 (core-pipeline)
 
-Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D15, `## Abort criterion` 1-3), amended after audit rounds 1 to 13 (S-09, S-02 and S-08 left the sprint; S-10 and S-11 entered it), base `6889f52f`.
+Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D15, `## Abort criterion` 1-3), amended after audit rounds 1 to 14 (S-09, S-02 and S-08 left the sprint; S-10 and S-11 entered it), base `6889f52f`.
 Staffing authority: `agent_assignment.md`. `skill_assignment.md` was read: it adds no Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`, enforced by `scripts/check_task_scope.py`.
 Mode: `claude_code`, `delegation_mode: native`. Model, Effort, `Est. cost` and `Suspend after` are required (sprint 63).
@@ -81,7 +81,7 @@ One subject per unit; a file claimed by two units is taken in series and is lock
 | :--- | :--- |
 | `scripts/install.py` | S-11, I-01, I-02 |
 | `hooks/on_commit.py` | S-10, I-05, I-06 |
-| safe write helper | S-03 before S-04, S-05, S-06; S-04 before S-11 |
+| safe write helper | S-03 before S-04, S-05, S-06; S-04 before S-11, S-11 before S-05 |
 | battery condition | H-02 with H-07 (one dispatch, K-1) |
 | size limit | P-04, P-05, P-06 |
 | MCP pin | P-01, P-02, then P-07, P-08, P-09 |
@@ -763,3 +763,54 @@ Base through the installer, submodule host: `.mcp.json` and `.claude/settings.js
 This is the first round that opens an `S0`-`S2` since the `re-plan` decision that followed round 12.
 
 **Round result**: opened RV-63-71 (S2), RV-63-72 (S3), RV-63-73 (S3); highest S2; next round 14
+
+## Audit round 14
+
+Scope: clause (a) of the "Phase 4.3 round loop": `git diff e4984b09 HEAD -- docs/sprints/063-core-pipeline/` (`HEAD` is `e3a48540`; `git diff --stat`: five files, 75 insertions, 22 deletions). `git diff --stat 6889f52f HEAD -- scripts hooks claude tests` is empty. S-03, S-04, S-11 and S-05 were implemented in two throwaway clones: form A (no `mkdir` left in `cursor_adapter.py` except the one of the project root; writes through `safe_write` with the project root; delete function that refuses a linked leaf) and form B (as A, but the existing `mkdir` calls stay; only `write_text` and `unlink` are replaced). Host (submodule) and nucleus, `--target cursor` and `both`, base, A and B, with: no link; `.cursor` linked to an empty directory, to a full one and dangling; `rules/`, `commands/` and `agents/` linked (full or dangling; `commands/` also empty); a linked and a dangling rule file, a linked command file, agent file and orphan rule; `.cursor/mcp.json` linked and dangling. The boot (`_bridge_triage`) ran after each `cursor` install. Host installs with `--profile-path` and a linked directory ran on base, A and B; the linked bridge lock ran on base and A. Fixtures used `$TMPDIR`, inherited `GIT_*` variables unset, `GIT_CONFIG_GLOBAL=/dev/null` and a throwaway `HOME`. Not measured: a live sandboxed session, Cursor itself, Linux, Windows, `make verify`, a hard-linked file, a `--profile` (submodule) install, two linked components at once, and the new tests the rows require, which were not written.
+
+### Round 13 dispositions
+
+| Id | State | Evidence |
+| :--- | :--- | :--- |
+| RV-63-71 | closed | S-04 states that the rest of the mirror is written and the refused components are returned; S-11 reports them. Form A, host and nucleus, `cursor` and `both`, every link case: exit 4, three git hooks, nothing created, changed or deleted outside, one `Not written:` line, no installer lock; on a host the `.gitignore` entries stay, and with `both` the `CLAUDE.md` import. Base on the same cases: up to 46 entries written outside, or exit 1 on a dangling directory link. The case that the rows' checks do not reach is RV-63-74 |
+| RV-63-72 | closed | The S-05 row now states the message. Form A with a linked and a dangling `.bridge_cursor.lock`, host and nucleus: exit 0, nothing written outside, "it is a link or not a regular file; delete it" (base: the lock is "refreshed" and the outside file changes). A denied write (read-only folder) still gives the permission message and 0 |
+| RV-63-73 | closed | The row of the draft now reads "a dangling git hook link". Base, `--target claude`: dangling `pre-commit` link, the outside file is created; link to an existing file, unchanged |
+
+### Consistency
+
+A script compared the plan rows, the Work table and `agent_assignment.md`: 36 ids, same ids and order; N 2, S 7, H 7, I 7, P 9, A 2, C 2; `Est. cost` 953338; segments 204208, 145657, 208256, 158913, 236304; N-01 to S-07 349865; assignees 19, 11, 2, 2, 2; 30 dispatches with K-0 to K-3. The `skill_assignment.md` greps give 17, 0, 5, 3 and 15, as written. The `install.py` order (S-11, I-01, I-02) and the S-03, S-04, S-11 chain agree between the plan, `agent_assignment.md` and this file. No stale count of 35 units remains outside the earlier audit records.
+
+### New findings
+
+| Id | Severity | Place | Evidence | Consequence | Proposed change |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-63-74 | S2 | S-04 row ("escrituras y borrados con `safe_write`") and D3 done-criterion (`rg -n -e "write_text" -e "\.unlink\(" ...`) | Neither names the `mkdir` calls of `cursor_adapter.py`, which follow links. Form B passes each named check: no `write_text` or `unlink` left, census adjusted, suite as form A, and with `.cursor/rules` linked (the only link of the S-11 test) exit 4, three hooks, nothing outside. Form B with `.cursor` linked to an empty directory creates three directories outside (`commands`, `rules`, `agents`). With `.cursor`, `rules/`, `commands/` or `agents/` dangling it exits 1 with `FileExistsError`, host `cursor` and nucleus with no git hook, boot exit 2 | An implementation that meets the written checks still writes through a `.cursor` link and, on a dangling link, breaks the row's "se rechaza ... el resto del espejo se escribe" | S-04: "`cursor_adapter.py` no crea directorios con `mkdir` bajo `.cursor/`: los crea `safe_write`"; its test covers `.cursor` linked to an empty directory (nothing created in the target) and a dangling `.cursor/rules` (returned as refused, no exception). Measured with form A: exit 4, nothing outside, three hooks, in both cases, host and nucleus |
+| RV-63-75 | S3 | S-05 row ("test en `tests/test_session_start.py`") | Forms A and B fail `test_refresh_bridge_lock_survives_permission_error` and `test_refresh_bridge_lock_denied_for_cursor_names_the_installer` (lines 1164 and 1185), which fake the denial through `Path.write_text`. The row names the file and not the two tests, unlike S-10. RV-63-12 had asked to name them | The failure is visible when the unit runs; the row does not say that their assertions stay | S-05: "adapta esos dos tests para que simulen la denegación en `safe_write`, sin quitar ninguna aserción". Not written |
+| RV-63-76 | S2 | S-04 and S-05 rows; `scripts/session_start.py` `_cursor_withheld_note` ("That command deletes each file named above ...") | Host, `.cursor`, `rules/`, `commands/` or `agents/` linked to a directory with a foreign file, form A: the boot says the install was not run because it would delete those files, and that the command deletes them. After S-04 the command refuses the link and deletes nothing there | The boot states a false effect and withholds the install, so the `Not written:` line that names the link is not shown | S-05: "`_cursor_prunable_files` no cuenta los archivos de un `.cursor/` o de un subdirectorio enlazado", with its test. Measured in a third form (A plus that skip), four cases: the boot runs the install, exit 4, nothing outside, advisory "installed except a host file"; `tests/test_session_start.py` fails only the two tests of RV-63-75 |
+| RV-63-77 | S3 | S-04 row; `scripts/cursor_adapter.py` `install_cursor_bridge` ("✅ Cursor bridge written under ...") | Form A, `.cursor` linked: that line is printed, then the `Not written:` line; no file of the mirror was written | A success line for a bridge that was not written | S-04: the line is not printed when a component is refused, or says "except the refused paths". Not measured |
+
+Observation, not a finding: for a linked rule or agent file, or a linked `mcp.json`, the next boot finds the mirror present, writes the host `cursor` lock and prints nothing. Base does the same when the lock is behind, and nothing is written through the link.
+
+### Routed to appendix 066
+
+None. The base crash on a dangling `.cursor` link is in the file that S-04 changes and is covered by the S-04 row.
+
+### Claims reproduced
+
+`git diff --stat` figures above. Plan verification row "13 archivos escritos fuera, el `.mdc` ajeno borrado": base, `.cursor/rules` full, 13 new and 1 deleted outside. Whole suite (`venv_skillopt` pytest): base 3287 passed, 2 skipped, 7 errors; A and B 3285 passed, 2 failed (RV-63-75), 2 skipped, 7 errors. The errors are at setup, have the same count on base, the node ids shown are in `tests/test_rewrite_host_terms.py`, and their cause was not investigated.
+
+### Round record
+
+| Command | Exit |
+| :--- | :--- |
+| `git diff e4984b09 HEAD -- docs/sprints/063-core-pipeline/` | 0 |
+| `git diff --stat 6889f52f HEAD -- scripts hooks claude tests` | 0 |
+| `python3 $TMPDIR/r14/run1.py` (link cases and boot) | 0 |
+| `python3 $TMPDIR/r14/run2.py` (profile installs, linked lock) | 0 |
+| `python3 $TMPDIR/r14/c.py` (rows, costs, assignments) | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+This is the second consecutive round that opens an `S0`-`S2` since the `re-plan` decision that followed round 12.
+
+**Round result**: opened RV-63-74 (S2), RV-63-75 (S3), RV-63-76 (S2), RV-63-77 (S3); highest S2; next round 15
