@@ -37,7 +37,6 @@ profile, so every row below carries `N/A`.
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | S-10 | `hooks/on_commit.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-03 | `hooks/safe_write.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
-| S-08 | `scripts/install.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-04 | `scripts/cursor_adapter.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-05 | `scripts/session_start.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-06 | `scripts/loop_guard.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
@@ -95,8 +94,8 @@ profile, so every row below carries `N/A`.
 | C-01 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | sequential | `orchestrator` | N/A | `agents/orchestrator.md` |
 | C-02 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | modify | sequential | `orchestrator` | N/A | `agents/orchestrator.md` |
 
-Unit count: 36 rows (N 2, S 7, H 7, I 7, P 9, A 2, C 2). Count by assignee:
-`implementer_agent` 19, `doc_orchestrator` 11, `rule_validator` 2, `orchestrator` 2,
+Unit count: 35 rows (N 2, S 6, H 7, I 7, P 9, A 2, C 2). Count by assignee:
+`implementer_agent` 18, `doc_orchestrator` 11, `rule_validator` 2, `orchestrator` 2,
 `git_sync_agent` 2.
 
 ## Dispatch conditions
@@ -118,7 +117,7 @@ Unit count: 36 rows (N 2, S 7, H 7, I 7, P 9, A 2, C 2). Count by assignee:
 ## Dispatch groups
 
 One group is one dispatch; each unit keeps its own commit and its own `task_scope.md`
-row. Every unit not listed is dispatched alone, so the 36 units take 30 dispatches.
+row. Every unit not listed is dispatched alone, so the 35 units take 29 dispatches.
 
 | Group | Units | Assignee | Commit handling |
 | :--- | :--- | :--- | :--- |
@@ -128,7 +127,7 @@ row. Every unit not listed is dispatched alone, so the 36 units take 30 dispatch
 | K-2 | C-01, C-02 | `orchestrator` | Disjoint files; dispatched last; the main session commits one unit at a time |
 
 Serial order on shared files (`agents.md §2 no_interference`): `scripts/install.py`
-S-08, I-01, I-02; `hooks/on_commit.py` S-10, I-05, I-06.
+I-01, I-02; `hooks/on_commit.py` S-10, I-05, I-06.
 
 ## Candidates
 
@@ -155,7 +154,7 @@ cites    rules/[a-z_A-Z]+\.md   (over agents/)
 
 | Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Python script and test author | S-03 to S-06, S-08, S-10, H-01, H-03, H-04, H-06, I-01 to I-06, P-06 | a, b | `Grep` `code` on plan rows: 17; `prev-code`: 17, 73, 65, 7, 27; `cites`: `agents/implementer_agent.md` cites `rules/code_craft.md` and `rules/qa_and_testing.md`, not `rules/project_topology.md`, whose globs in `config/rule_triggers.json` include `scripts/**` and `hooks/**` | reuse | `agents/implementer_agent.md` holds `scripts/`, `hooks/` and `tests/` (row `write_scope`); no A/B measured |
+| Python script and test author | S-03 to S-06, S-10, H-01, H-03, H-04, H-06, I-01 to I-06, P-06 | a, b | `Grep` `code` on plan rows: 16; `prev-code`: 17, 73, 65, 7, 27; `cites`: `agents/implementer_agent.md` cites `rules/code_craft.md` and `rules/qa_and_testing.md`, not `rules/project_topology.md`, whose globs in `config/rule_triggers.json` include `scripts/**` and `hooks/**` | reuse | `agents/implementer_agent.md` holds `scripts/`, `hooks/` and `tests/` (row `write_scope`); no A/B measured |
 | Configuration file editor | P-02, P-03 | a, b | `Grep` `config` on plan rows: 2; `prev-config`: 3, 4, 5, 3, 3; `cites`: `agents/implementer_agent.md` does not cite `rules/token_economy.md`, whose globs include `config/model_tiers.json` | reuse | Row `write_scope` of `agents/implementer_agent.md` names `config/`; no A/B measured |
 | Documentation and decision writer | S-07, H-02, H-05, I-07, P-01, P-07 to P-09 (added after the count), A-01, A-02 | a, b | `Grep` `docs` on plan rows: 8, `rules`: 4; `prev-docs`: 19, 130, 152, 18, 24; `cites`: `agents/doc_orchestrator.md` does not cite `rules/loop_governance.md` or `rules/token_economy.md`, whose globs cover `workflows/start_workflow.md` (I-07) | reuse | `agents/doc_orchestrator.md` row `responsibility` covers markdown files; no A/B measured |
 | Governance rule editor | P-04, P-05 | a, b | `Grep` `rules` on plan rows: 4; `prev-docs`: 19, 130, 152, 18, 24; `cites`: `agents/rule_validator.md` cites only `rules/graphify.md`, not `rules/documentation_standard.md`, whose globs include `rules/*.md` | reuse | `agents/rule_validator.md` row `responsibility` creates and indexes structural norms; no A/B measured |

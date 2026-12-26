@@ -1,6 +1,6 @@
 # Task Scope — Sprint 063 (core-pipeline)
 
-Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D14, `## Abort criterion` 1-3), amended after audit rounds 1 to 9 (S-09 and S-02 left the sprint; S-10 entered it), base `6889f52f`.
+Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D15, `## Abort criterion` 1-3), amended after audit rounds 1 to 12 (S-09, S-02 and S-08 left the sprint; S-10 entered it), base `6889f52f`.
 Staffing authority: `agent_assignment.md`. `skill_assignment.md` was read: it adds no Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`, enforced by `scripts/check_task_scope.py`.
 Mode: `claude_code`, `delegation_mode: native`. Model, Effort, `Est. cost` and `Suspend after` are required (sprint 63).
@@ -22,13 +22,13 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 
 | Segment closes at | Accumulated `Est. cost` | Reason |
 | :--- | :--- | :--- |
-| S-08 | 204208 | Added for cost: N-01 to S-07 sum to 405968 |
-| S-07 | 201760 | Plan `## Cost`: after block S |
+| S-04 | 204208 | Added for cost: N-01 to S-07 sum to 339764 |
+| S-07 | 135556 | Plan `## Cost`: after block S |
 | I-07 | 208256 | Plan `## Cost`: after blocks H and I |
 | P-09 | 158913 | Plan `## Cost`: after block P |
 | C-02 | 236304 | Last unit; Phase 7 follows |
 
-Total estimate: 1009441 `fresh` tokens over the 36 units. Phases 2-4, Phase 7 and Phase 8 are not in the figure.
+Total estimate: 943237 `fresh` tokens over the 35 units. Phases 2-4, Phase 7 and Phase 8 are not in the figure.
 
 ## Work
 
@@ -40,8 +40,7 @@ Status: ⏳ pending, ✅ committed (short SHA). No `Depends on` column: units ru
 | N-02 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | cherry-pick `770c83f8` | low | `git_sync_agent` | haiku | low | 2798 | | ⏳ |
 | S-10 | `hooks/on_commit.py` | modify (D13) | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | S-03 | `hooks/safe_write.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
-| S-08 | `scripts/install.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | yes | ⏳ |
-| S-04 | `scripts/cursor_adapter.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
+| S-04 | `scripts/cursor_adapter.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | yes | ⏳ |
 | S-05 | `scripts/session_start.py` | modify (D3) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-06 | `scripts/loop_guard.py` | modify (D3) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-07 | `docs/sprints/063-core-pipeline/SANDBOX_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | yes | ⏳ |
@@ -79,9 +78,9 @@ One subject per unit; a file claimed by two units is taken in series and is lock
 
 | Shared file or chain | Order |
 | :--- | :--- |
-| `scripts/install.py` | S-08, I-01, I-02 |
+| `scripts/install.py` | I-01, I-02 |
 | `hooks/on_commit.py` | S-10, I-05, I-06 |
-| safe write helper | S-03 before S-08, S-04, S-05, S-06 |
+| safe write helper | S-03 before S-04, S-05, S-06 |
 | battery condition | H-02 with H-07 (one dispatch, K-1) |
 | size limit | P-04, P-05, P-06 |
 | MCP pin | P-01, P-02, then P-07, P-08, P-09 |
@@ -94,7 +93,6 @@ Dependents: `python3 scripts/graph_query.py dependents <file>` (exit 0; exit 2, 
 
 | Units | Graph dependents (tests omitted when paired) | Paired test | Also pins or breaks |
 | :--- | :--- | :--- | :--- |
-| S-08 | `session_start.py`, `session_state.py` | `tests/test_install.py` | `tests/test_hook_writes.py` census, `tests/test_install_permission.py`, `tests/test_install_with_env_render.py` (RV-63-25: must pass without edits, RV-63-36); `tests/test_session_start.py`, `test_install_nucleus_sandbox.py` |
 | H-07 | none | none | `test_cursor_phase1.py`, `test_gate_row_wording.py`; regenerates `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` |
 | I-01, I-02 | `session_start.py`, `session_state.py` | `tests/test_install.py` | `tests/test_hook_writes.py` if a write call changes; `test_install_permission.py`, `test_install_nucleus_sandbox.py`, `test_install_with_env_render.py` |
 | S-10, I-05, I-06 | `on_commit_msg.py`, `upstream_outbox.py`, `test_code_craft_gates.py` | `tests/test_on_commit.py` | `tests/test_code_craft_gates.py`, `tests/test_template_sandbox.py`; `tests/test_hook_writes.py` if a write call changes |
@@ -711,3 +709,7 @@ Base through the installer: `.claude` linked to an empty directory, 62 entries o
 This is the third consecutive round that opens an `S0`-`S2` since the `re-plan` decision that followed round 9, so clause (c) stops the loop.
 
 **Round result**: opened RV-63-69 (S0), RV-63-70 (S2); highest S0; next re-plan with human
+
+**Human decision**: 2026-12-26; re-plan
+
+The human took S-08 out of this sprint. `KI-063-6`, `KI-063-7` and the new `KI-063-8` (the defect of RV-63-4) go together to appendix 066 (plan row D15), with the requirements and measurements of rounds 9 to 12 in `INSTALLER_LINK_WRITES_DRAFT.md`. RV-63-69 and RV-63-70 close with the removal; the draft carries both as requirements. The message change of S-05 (RV-63-67) leaves with S-08, which was its cause.
