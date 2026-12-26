@@ -90,8 +90,9 @@ Tracking of atomic goals achieved during the session.
     - `[x]` `release_tagging`: first run of `release.yml`, `https://github.com/GstMirabal/Token-Optimized-Agent-Pipeline/actions/runs/51941043000`, launched and approved by the human, every step `success`; `verify-tag v4.45.0` exits 0; the tag points at `6889f52`; Release id 498341105, `https://github.com/GstMirabal/Token-Optimized-Agent-Pipeline/releases/tag/v4.45.0`, neither draft nor prerelease. Abort criterion 2 is not met.
     - `[x]` `local_prune`: `ai-sprint/062`, `deploy-notes/061`, `deploy-notes/062` and `hotfix/H-011` deleted as integrated; `origin/deploy-notes/061` remains, because the sandbox holds no credential to delete it.
     - `[x]` `baseline_refresh`: `last_close_commit` `6889f52` equals `HEAD`; `topology_writeback`: `4.45.0-062-closed_successfully`; `bridge_lock_refresh`: Cursor bridge reinstalled, both targets not stale, both locks at `6889f52`.
-    - `[ ]` Human steps left: section 3.8 of `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` (reinstall the broker, delete the local signing key) and step (12) of Phase 10 of `workflows/repository_hardening_workflow.md`.
-    - Finding, not routed: the ruleset `main` allows `merge`, `squash` and `rebase`, so nothing on GitHub enforces `RA-08`.
+    - `[x]` Human steps of section 3.8 of `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md`, 2026-12-26: broker installed from the signed tag `v4.45.0` in a fresh clone (negative control `v0.0.0` exits 2), its five operations listed, registration moved from user to local scope (`claude mcp list`: Connected), clone removed, local signing key deleted after `gh secret list` showed `RELEASE_SIGNING_KEY`.
+    - `[x]` Step (12) of Phase 10 of `workflows/repository_hardening_workflow.md`: `DeployKey` is the only bypass actor of `version-tags-create`; `check_github_posture.py --creation-bypass-actor DeployKey` exits 0.
+    - `[x]` The human limited the ruleset `main` to the merge method `merge`, so GitHub enforces `RA-08` in this repository.
 
 **Base condition**: `make verify` exits 2 at base in `detect_new_models.py --check` (installed CLI `2.1.352`, recorded snapshot `2.1.345`). Plan unit P-01 fixes it.
 
