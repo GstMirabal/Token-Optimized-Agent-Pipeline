@@ -38,6 +38,7 @@ sys.path.append(str(Path(__file__).parent.parent / "scripts"))
 from _mode import is_nucleus
 from _repro_grammar import is_source_path, is_test_path, parse_trailers
 
+from hooks import safe_write
 from hooks.telemetry import log_error
 
 logger = logging.getLogger(__name__)
@@ -1647,7 +1648,10 @@ def warn_remediation_chain(message: str) -> None:
     if not FIX_SUBJECT_RE.match(message.lstrip()):
         return
     try:
-        state = json.loads(Path("docs/active_state.json").read_text(encoding="utf-8"))
+        content = safe_write.read_bytes("docs/active_state.json")
+        if content is None:
+            raise ValueError("docs/active_state.json absent")
+        state = json.loads(content)
         base = state.get("last_close_commit")
         if not isinstance(base, str) or not base:
             raise ValueError("last_close_commit absent")

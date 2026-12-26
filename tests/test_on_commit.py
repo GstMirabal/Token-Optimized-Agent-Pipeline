@@ -1985,3 +1985,28 @@ def test_every_manifest_of_a_change_is_read(tmp_path, monkeypatch):
     _stage_bytes(repo, "requirements-b.txt", b"click==1\n")
     staged = on_commit.get_staged_files()
     assert on_commit.newly_added_dependencies(staged) == {"click", "flask"}
+
+
+@pytest.mark.parametrize("shape", ["link", "hardlink", "fifo"])
+def test_a_refused_anchor_skips_the_chain_check_without_showing_it(tmp_path, shape):
+    """QG9-3 (V5): the anchor of a fix( commit is never followed."""
+    (tmp_path / "docs").mkdir()
+    anchor = tmp_path / "docs" / "active_state.json"
+    hidden = tmp_path / "hidden.json"
+    hidden.write_text('{"last_close_commit": "planted-commit-value"}')
+    if shape == "link":
+        anchor.symlink_to(hidden)
+    elif shape == "hardlink":
+        anchor.hardlink_to(hidden)
+    else:
+        os.mkfifo(anchor)
+    code = (f"import sys; sys.path.insert(0, {str(Path(on_commit.__file__).parent.parent)!r}); "
+            "from hooks import on_commit; "
+            "on_commit.warn_remediation_chain('fix(x): y #058')")
+
+    result = subprocess.run([sys.executable, "-B", "-c", code], cwd=tmp_path,
+                            capture_output=True, text=True, check=False, timeout=10)
+
+    assert result.returncode == 0, result.stderr
+    assert "remediation chain check skipped" in result.stderr
+    assert "planted-commit-value" not in result.stdout + result.stderr
