@@ -49,7 +49,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | The forbidden file names of `hooks/on_commit.py` are compared with case, so `server.PEM` passes (audit round 7) | Open; `S0`; destination appendix 066 (D14) | KI-063-4 |
 | After `git replace --graft`, or with a line in `.git/info/grafts`, the force-push guard of `hooks/on_push.py` passes a push that rewrites `main` (audit finding RV-63-51) | Open; `S0`; destination appendix 066 (D14; human decision 2026-12-26) | KI-063-5 |
 | `scripts/install.py` writes outside the project through a linked `.claude/agents`, `.claude/commands/agents` or git hook file; `hooks/on_init.py` runs it at session start (audit finding RV-63-56) | Open; `S0`; destination appendix 066 (D14; human decision 2026-12-26) | KI-063-6 |
-| `scripts/install.py` writes outside the project through a linked `.claude` or `.claude/skills`, and `remove_retired_skills` deletes through it (audit round 9) | Open; `S0`; destination appendix 066 (D14), with KI-063-6 | KI-063-7 |
+| `scripts/install.py` writes outside the project through a linked `.claude` or `.claude/skills`, and `remove_retired_skills` deletes through it (audit round 9) | Open; `S0`; unit S-08 closes the linked `.claude` route (it refuses before any write); the linked `.claude/skills` and the deletion go to appendix 066 (D14), with KI-063-6 | KI-063-7 |
 
 ---
 
