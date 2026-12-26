@@ -76,6 +76,9 @@ Tracking of atomic goals achieved during the session.
     - `[x]` `plan_closure_gate`: `check_plan_closure.py` exit 0 with this record.
     - `[x]` `unit_cost_compare` (advisory): exit 0 (total fresh 8823146, overhead 7532175).
     - `[x]` `graph_usage_check`: exit 2, last line `guard: not registered`, so recorded and not blocking; the printed lines are in `PHASE_REGISTER.md`.
+    - `[x]` `heuristic_pulse_gate`: the human confirmed on 2026-12-26 the routing: `nucleus` for the 16 open rows (KI-062-01, 30, 32, 33, 35, 39, 40, 43, 44, 45 in appendix 063; 20, 22, 31 in 064; 21, 23, 24 in 065), `discard` for the closed rows, KI-062-06, KI-062-09 and the two telemetry entries; no `host` survivor, so `memory_index.json` gets `last_update` and `sprint_id` only.
+    - `[x]` `memory_wipe`: `memory/telemetry/raw_errors.json` and `proposals.md` deleted after that confirmation, `memory/` removed.
+    - `[x]` `platform_recheck`: `session_probe.py --force-platform` exit 0.
     - `[x]` `branch_audit`, first run: exit 2 on `deploy-notes/061` only, because the sandbox denies the `gh` configuration; `git cherry -v ai-sprint/062 deploy-notes/061` marks its four commits `-`, so the deployment merge integrates it.
 
 **Base condition**: `make verify` exits 2 at base in `detect_new_models.py --check` (installed CLI `2.1.352`, recorded snapshot `2.1.345`). Plan unit P-01 fixes it.
