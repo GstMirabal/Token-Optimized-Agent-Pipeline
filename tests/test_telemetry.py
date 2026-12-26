@@ -15,9 +15,8 @@ FAILURE_MARK = "[TELEMETRY] Failed to log error"
 
 @pytest.fixture
 def log_path(monkeypatch, tmp_path):
-    path = tmp_path / "memory" / "telemetry" / "raw_errors.json"
-    monkeypatch.setattr(telemetry, "TELEMETRY_PATH", path)
-    return path
+    monkeypatch.chdir(tmp_path)
+    return tmp_path / "memory" / "telemetry" / "raw_errors.json"
 
 
 def test_append_creates_directory_and_file(log_path, capsys):
@@ -65,8 +64,40 @@ def test_unenumerated_exception_type_is_printed(log_path, monkeypatch, capsys):
     def fail(*args, **kwargs):
         raise UnlistedError("boom")
 
-    monkeypatch.setattr(telemetry.json, "dump", fail)
+    monkeypatch.setattr(telemetry.json, "dumps", fail)
 
     telemetry.log_error("hook", "TYPE", "details")
 
     assert f"{FAILURE_MARK}: boom" in capsys.readouterr().out
+
+
+# --- R7-5 family: a planted link chooses no destination ---
+
+
+@pytest.mark.parametrize("linked", [
+    "memory", "memory/telemetry", "memory/telemetry/raw_errors.json"])
+def test_a_linked_log_is_not_written_through(log_path, capsys, linked):
+    outside = log_path.parents[2] / "outside"
+    outside.mkdir()
+    victim = outside / "raw_errors.json"
+    victim.write_text('["untouched"]')
+    link = log_path.parents[2] / linked
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(victim if link.name == "raw_errors.json" else outside)
+
+    telemetry.log_error("hook", "TYPE", "details")
+
+    assert FAILURE_MARK in capsys.readouterr().out
+    assert victim.read_text() == '["untouched"]'
+    assert sorted(p.name for p in outside.iterdir()) == ["raw_errors.json"]
+
+
+def test_a_dangling_linked_log_creates_nothing(log_path, capsys):
+    target = log_path.parents[2] / "new-file"
+    log_path.parent.mkdir(parents=True)
+    log_path.symlink_to(target)
+
+    telemetry.log_error("hook", "TYPE", "details")
+
+    assert FAILURE_MARK in capsys.readouterr().out
+    assert not target.exists()
