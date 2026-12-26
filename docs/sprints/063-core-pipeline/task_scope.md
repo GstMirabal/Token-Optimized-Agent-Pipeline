@@ -1,6 +1,6 @@
 # Task Scope — Sprint 063 (core-pipeline)
 
-Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D15, `## Abort criterion` 1-3), amended after audit rounds 1 to 15 (S-09, S-02 and S-08 left the sprint; S-10 and S-11 entered it), base `6889f52f`.
+Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D15, `## Abort criterion` 1-3), amended after audit rounds 1 to 16 (S-09, S-02 and S-08 left the sprint; S-10 and S-11 entered it), base `6889f52f`.
 Staffing authority: `agent_assignment.md`. `skill_assignment.md` was read: it adds no Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`, enforced by `scripts/check_task_scope.py`.
 Mode: `claude_code`, `delegation_mode: native`. Model, Effort, `Est. cost` and `Suspend after` are required (sprint 63).
@@ -868,3 +868,53 @@ This is the third consecutive round that opens an `S0`-`S2` since the `re-plan` 
 **Human decision**: 2026-12-26; re-plan
 
 The human kept S-03, S-04 and S-05 in this sprint with the corrections of RV-63-78, RV-63-79 and RV-63-80, and asked for round 16. Accepted with the first one: on a host with a linked `.cursor/` or subdirectory, the boot withholds an install that the base can run, until a human removes the link.
+
+## Audit round 16
+
+First round since the `re-plan` decision that followed round 15.
+
+### Scope audited
+
+`git diff adf0f4f0 HEAD -- docs/sprints/063-core-pipeline/` (HEAD `6eb1b8c5`): rows S-03, S-04 and S-05, the header line of this file and the decision after round 15. S-03, S-04, S-11 and S-05 were implemented literally on a clone under `$TMPDIR/r16`, with 18 tests written from the four rows (`test_r16.py`, not in the repository). `git diff --stat 6889f52f HEAD -- scripts hooks tests claude` is empty, so the second clone is the base.
+
+### Round 15 findings
+
+| Id | Disposition | Evidence |
+| :--- | :--- | :--- |
+| RV-63-78 | closed | The S-05 row returns a note before counting files. Host, stale mirror with one hand-made server in `.cursor/mcp.json`, `.cursor/rules`, `commands/` or `agents/` linked with and without a foreign file: nothing written outside or inside, the server stays, no lock. Base without a foreign file rewrites `mcp.json`; base with a dangling subdirectory stops the boot with exit 2. A real `--boot --tool cursor` with `.cursor/rules` linked: exit 0, note shown, nothing outside (base: exit 0, 13 entries written outside) |
+| RV-63-79 | closed | The S-04 row lists `.cursor` as a dangling link. The test passes on the implementation and fails on base with `FileExistsError`. The wrong form D of round 15 was not rebuilt |
+| RV-63-80 | closed | The S-03 row fixes both cases. The two tests pass on the implementation and fail on base (no delete function). With an orphan `.cursor/rules/zz.mdc` link and `.cursor/rules` itself not linked, the install removes the link, so the "it would delete" note is true |
+
+### New findings
+
+| Id | Severity | Place | Evidence | Consequence | Proposed change |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-63-81 | S2 | S-05 row ("tests de los dos cambios") | The row requires "roto o no" for `.cursor` and three subdirectories and names no test case. Wrong form F (`is_symlink() and is_dir()`) passes the four linked-directory boot tests. With a dangling `.cursor`, `rules/`, `commands/` or `agents/` and a stale host mirror, form F runs the install and `mcp.json` is rewritten from the template (exit 4 from the installer, boot exit 0) | An edge case without a test, the class of RV-63-79. The failure it allows is the one of RV-63-78 | S-05: require the boot test with `.cursor/rules` and `.cursor` as dangling links, besides a linked directory with no foreign file, asserting the note and no write of `.cursor/mcp.json`. Measured: the dangling tests pass on the implementation and fail on form F |
+| RV-63-82 | S3 | D3; rows S-04 and S-05 | With `.cursor/mcp.json` of mode 0444, base: the install exits 1 (`bridge: permission denied`), the boot shows the permission advisory and the file is kept. Implementation: exit 0, the file is replaced, hooks and lock are written. A `.bridge_cursor.lock` of mode 0444 is likewise replaced instead of reported. Host and nucleus for `mcp.json`, host for the lock | A file a user made read-only to keep it is now overwritten, also by a boot. It is how `safe_write` already writes (it renames over the destination) | No code change proposed: D3 states that a read-only mirror file or lock is replaced. Not measured as text |
+
+### Routed to appendix 066
+
+None.
+
+### Claims reproduced
+
+- Whole suite with `FILTER_REPO_BIN` set (`venv_skillopt` pytest): base 3294 passed, 2 skipped; implementation with the 18 tests 3312 passed, 2 skipped, exit 0. The 18 tests on base: 18 failed. The 7 errors that round 15 recorded do not appear.
+- A first form, with the root `mkdir` in `install_cursor_bridge`, fails 6 tests of `tests/test_cursor_adapter.py`, which call the helpers with a project root that does not exist. With that `mkdir` in the write helper the suite passes; the census then holds one `.mkdir` of `cursor_adapter.py`, as the S-04 row allows.
+- `quality_audit.py` 0 violations and `ruff check hooks scripts` exit 0 on the final form; `grep -n -e "write_text" -e "\.unlink(" scripts/cursor_adapter.py scripts/session_start.py` exit 1.
+- Installer and boot triage, host and nucleus, `cursor` and `both`, 18 cases (linked and dangling `.cursor`, subdirectories, leaves and lock; a directory or a file in the wrong place; mode 0444): no write or deletion outside the project on the implementation. Base writes or deletes outside in the linked-directory and linked-leaf cases. On the implementation each refused case exits 4 with the git hooks installed and no lock, except the linked lock itself, where the lock path is the planted link on base and implementation.
+- In the nucleus the boot does not withhold: with a linked or dangling directory it runs the install, which rewrites `.cursor/mcp.json` when `.cursor` itself is not the link. Base does the same with a linked directory; with a dangling one, base stops before writing `mcp.json`.
+- Not measured: Windows, Linux, the Cursor agent sandbox with rename-based writes, a link swapped in during a run, a profile with links, units other than S-03, S-04, S-11 and S-05.
+
+### Round record
+
+| Command | Exit |
+| :--- | :--- |
+| `git diff adf0f4f0 HEAD -- docs/sprints/063-core-pipeline/` | 0 |
+| `python3 -I $TMPDIR/r16/impl.py` and `fix.py` (implementation) | 0 |
+| `sh $TMPDIR/r16/run.sh $TMPDIR/r16/base --ignore=tests/test_r16.py` | 0 |
+| `sh $TMPDIR/r16/run.sh $TMPDIR/r16/impl` (final form) | 0 |
+| `python3 -I $TMPDIR/r16/measure.py install`, `measure.py stale`, `measureF.py stale`, `ro.py` | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-63-81 (S2), RV-63-82 (S3); highest S2; next round 17
