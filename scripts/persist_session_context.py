@@ -11,7 +11,10 @@ Usage:
     python3 scripts/persist_session_context.py
 
 Exit codes:
-    0 — mirror refreshed (or no anchor yet)
+    0 — anchor reported (or no anchor yet); the output says whether the mirror
+        was refreshed
+    1 — the anchor was refused (`hooks/safe_write.py`): nothing of it is read
+        or printed, and compaction is not blocked
     2 — anchor exists but is invalid JSON
 """
 
@@ -22,6 +25,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from hooks import safe_write
 from hooks.state_mirror import mirror_active_state
 
 ACTIVE_STATE = Path("docs/active_state.json")
@@ -40,20 +44,26 @@ def task_scope_path(state: dict) -> Path | None:
 
 def main() -> int:
     """Refresh the mirror and report the task_scope pointer."""
-    if not ACTIVE_STATE.is_file():
+    try:
+        content = safe_write.read_bytes(ACTIVE_STATE)
+    except OSError as exc:
+        print(f"❌ [PERSIST] Anchor refused, nothing persisted: {exc}", file=sys.stderr)
+        return 1
+    if content is None:
         print("⚠️ [PERSIST] No docs/active_state.json — nothing to persist.")
         return 0
     try:
-        state = json.loads(ACTIVE_STATE.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as exc:
+        state = json.loads(content)
+    except ValueError as exc:
         print(f"❌ [PERSIST] Invalid active_state.json: {exc}", file=sys.stderr)
         return 2
 
-    mirror_active_state()
+    mirrored = mirror_active_state()
     scope = task_scope_path(state)
     session_id = state.get("session_id", "?")
     status = state.get("status", "?")
-    print(f"✅ [PERSIST] Mirrored anchor session={session_id} status={status}")
+    verdict = "✅ [PERSIST] Mirrored anchor" if mirrored else "⚠️ [PERSIST] NOT mirrored: anchor"
+    print(f"{verdict} session={session_id} status={status}")
     if scope is not None:
         exists = "present" if scope.is_file() else "MISSING"
         print(f"   task_scope: {scope} ({exists})")
