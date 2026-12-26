@@ -1,6 +1,6 @@
 # Task Scope — Sprint 063 (core-pipeline)
 
-Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D12, `## Abort criterion` 1-4), amended after audit rounds 1 to 3, HEAD `4bf035b0`, base `6889f52f`.
+Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D12, `## Abort criterion` 1-3), amended after audit rounds 1 to 4 (S-09 and S-02 left the sprint), base `6889f52f`.
 Staffing authority: `agent_assignment.md`. `skill_assignment.md` was read: it adds no Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`, enforced by `scripts/check_task_scope.py`.
 Mode: `claude_code`, `delegation_mode: native`. Model, Effort, `Est. cost` and `Suspend after` are required (sprint 63).
@@ -22,13 +22,13 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 
 | Segment closes at | Accumulated `Est. cost` | Reason |
 | :--- | :--- | :--- |
-| S-08 | 219317 | Added for cost: N-01 to S-07 sum to 421077 (153113 at S-03) |
+| S-08 | 138004 | Added for cost: N-01 to S-07 sum to 339764 |
 | S-07 | 201760 | Plan `## Cost`: after block S |
 | I-07 | 208256 | Plan `## Cost`: after blocks H and I |
 | P-09 | 158913 | Plan `## Cost`: after block P |
 | C-02 | 236304 | Last unit; Phase 7 follows |
 
-Total estimate: 1024550 `fresh` tokens over the 37 units. Phases 2-4, Phase 7 and Phase 8 are not in the figure.
+Total estimate: 943237 `fresh` tokens over the 35 units. Phases 2-4, Phase 7 and Phase 8 are not in the figure.
 
 ## Work
 
@@ -38,8 +38,6 @@ Status: ⏳ pending, ✅ committed (short SHA). No `Depends on` column: units ru
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | N-01 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | cherry-pick `492950ee`, `d023f3e9` | low | `git_sync_agent` | haiku | low | 2798 | | ⏳ |
 | N-02 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | cherry-pick `770c83f8` | low | `git_sync_agent` | haiku | low | 2798 | | ⏳ |
-| S-09 | `hooks/git_data.py` | create (D2) | high | `implementer_agent` | sonnet | medium | 15109 | | ⏳ |
-| S-02 | `hooks/on_commit.py` | modify (D2) | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | S-03 | `hooks/safe_write.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | S-08 | `scripts/install.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | yes | ⏳ |
 | S-04 | `scripts/cursor_adapter.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
@@ -81,8 +79,7 @@ One subject per unit; a file claimed by two units is taken in series and is lock
 | Shared file or chain | Order |
 | :--- | :--- |
 | `scripts/install.py` | S-08, I-01, I-02 |
-| `hooks/on_commit.py` | S-02, I-05, I-06 |
-| D2 isolated environment | S-09 before S-02; S-02 before I-05 and I-06 |
+| `hooks/on_commit.py` | I-05, I-06 |
 | safe write helper | S-03 before S-08, S-04, S-05, S-06 |
 | battery condition | H-02 with H-07 (one dispatch, K-1) |
 | size limit | P-04, P-05, P-06 |
@@ -96,11 +93,10 @@ Dependents: `python3 scripts/graph_query.py dependents <file>` (exit 0; exit 2, 
 
 | Units | Graph dependents (tests omitted when paired) | Paired test | Also pins or breaks |
 | :--- | :--- | :--- | :--- |
-| S-09 | none yet (new file); S-02 becomes its importer | `tests/test_git_data.py` (new) | `tests/test_hook_writes.py` census once `on_commit.py` imports it (RV-63-33); `tests/test_template_sandbox.py` runs `hooks/` in its fixture host; `RA-16` `invoked_by:` header |
 | S-08 | `session_start.py`, `session_state.py` | `tests/test_install.py` | `tests/test_hook_writes.py` census, `tests/test_install_permission.py`, `tests/test_install_with_env_render.py` (RV-63-25: must pass without edits, RV-63-36); `tests/test_session_start.py`, `test_install_nucleus_sandbox.py` |
 | H-07 | none | none | `test_cursor_phase1.py`, `test_gate_row_wording.py`; regenerates `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` |
 | I-01, I-02 | `session_start.py`, `session_state.py` | `tests/test_install.py` | `tests/test_hook_writes.py` if a write call changes; `test_install_permission.py`, `test_install_nucleus_sandbox.py`, `test_install_with_env_render.py` |
-| S-02, I-05, I-06 | `on_commit_msg.py`, `upstream_outbox.py`, `test_code_craft_gates.py` | `tests/test_on_commit.py` | `tests/test_code_craft_gates.py`, `tests/test_hook_writes.py`; S-02 also `tests/test_template_sandbox.py` (both fail under the RV-63-32 defect and pass with its change); `test_pre_commit_hook_exits_2_when_git_fails` (six cases) in the paired test pins the refusal text `Cannot list the staged files` (RV-63-39) |
+| I-05, I-06 | `on_commit_msg.py`, `upstream_outbox.py`, `test_code_craft_gates.py` | `tests/test_on_commit.py` | `tests/test_code_craft_gates.py`, `tests/test_hook_writes.py` if a write call changes |
 | S-03 | `on_commit.py`, `state_mirror.py`, `telemetry.py`, `install.py`, `persist_session_context.py`, `session_state.py` | `tests/test_safe_write.py` | `tests/test_hook_writes.py`, `test_install.py`, `test_session_state.py` |
 | S-04 | `bridge_state.py`, `install.py`, `session_start.py` | `tests/test_cursor_adapter.py` | `tests/test_hook_writes.py` (RV-63-12), `test_mcp_template.py` |
 | S-05 | none | `tests/test_session_start.py` | `tests/test_hook_writes.py` (RV-63-12), `test_cursor_adapter.py`, `test_merge_json.py`, `test_session_state.py` |
