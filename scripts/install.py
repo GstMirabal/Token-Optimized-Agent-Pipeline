@@ -45,6 +45,13 @@ What it does:
   7. Marks .agents/.bridge_claude.lock and/or .agents/.bridge_cursor.lock
      (per --target) so hooks/on_init.py and start_workflow bridge_check
      can detect a deliberate submodule update and re-link automatically.
+
+CLAUDE.md, .gitignore, identity.config.json and the lock files are writable by
+the agent, so steps 3, 4 and 7 go through hooks/safe_write.py (whose docstring
+states the Windows rule). A symbolic link, a hard link or anything but a regular
+file that would need a write is refused with one line on stdout; a link that
+already holds what is needed is left alone. The rest of the install runs, no
+lock is written (so the next session retries) and the exit code is 4.
 """
 import argparse
 import errno
@@ -67,8 +74,14 @@ from _mode import is_nucleus
 from install_broker import graph_home
 from merge_json import RETIRED_VALUES, merge
 
+sys.path.append(str(AGENTS_DIR))
+from hooks import safe_write
+
 BRIDGE_WRITE_DENIED = 3
 EXCLUSION_REFUSED = 2
+HOST_FILE_REFUSED = 4
+# Destinations refused during this run, in order, each once.
+REFUSED_HOST_FILES: list[Path] = []
 RENDER_OWNED_RE = re.compile(r"^.+ -I .+/scripts/with_env\.py \S+$")
 TRANSCRIPT_MARKER = "{{PROJECT_TRANSCRIPT_DIR}}"
 TRANSCRIPT_PREFIX = "~/.claude/projects/"
@@ -98,6 +111,54 @@ def _symlink_matches(dest: Path, target: str) -> bool:
         return str(dest.readlink()) == target
     except OSError:
         return False
+
+
+def _refuse_host_file(dest: Path, remedy: str) -> None:
+    """Records a refused destination and prints one line for it, once.
+
+    The line goes to stdout: at SessionStart only stdout reaches the session.
+
+    Args:
+        dest: File that was not written.
+        remedy: What the human can do about it.
+    """
+    if dest in REFUSED_HOST_FILES:
+        return
+    REFUSED_HOST_FILES.append(dest)
+    print(f"🛑 Not written: {dest} is a symbolic link, a hard link or not a regular file. "
+          f"{remedy}")
+
+
+def _lines_of(dest: Path) -> list[str]:
+    """Returns the lines of a host file, to decide whether a write is needed.
+
+    Reads only, so a link is followed; nothing of the content is printed. A
+    FIFO or a dangling link reads as empty and is then refused by the write.
+
+    Args:
+        dest: File to inspect.
+    """
+    return dest.read_text(errors="replace").splitlines() if dest.is_file() else []
+
+
+def _append_to_host_file(dest: Path, addition: str, remedy: str) -> bool:
+    """Appends text to a host file without following a link.
+
+    Args:
+        dest: File directly under a trusted directory; created when absent.
+        addition: Text to add after the current content.
+        remedy: What the human can do when the file is refused.
+
+    Returns:
+        bool: False when the file was refused and is unchanged.
+    """
+    try:
+        current = safe_write.read_bytes(dest.name, root=dest.parent) or b""
+        safe_write.replace_bytes(dest.name, current + addition.encode("utf-8"), root=dest.parent)
+    except safe_write.Refused:
+        _refuse_host_file(dest, remedy)
+        return False
+    return True
 
 
 def link_one(target: str, dest: Path) -> None:
@@ -606,11 +667,16 @@ def _advise_user_sandbox() -> None:
 
 
 def add_claude_import(import_line: str) -> None:
+    """Appends an import line to the host CLAUDE.md when it is missing.
+
+    Args:
+        import_line: The whole line, for example `@.agents/agents.md`.
+    """
     claude_md = HOST_DIR / "CLAUDE.md"
-    existing = claude_md.read_text() if claude_md.exists() else ""
-    if import_line not in existing.splitlines():
-        with claude_md.open("a") as f:
-            f.write(import_line + "\n")
+    if import_line in _lines_of(claude_md):
+        return
+    remedy = f"Add the line `{import_line}` to it yourself, or make it a regular file."
+    if _append_to_host_file(claude_md, import_line + "\n", remedy):
         print(f"✅ Added import to CLAUDE.md: {import_line}")
 
 
@@ -647,19 +713,17 @@ def ensure_gitignore_entries() -> None:
     graphify-out/ for some reason, re-running this won't fight them — it only
     adds what's absent)."""
     gitignore = HOST_DIR / ".gitignore"
-    existing_lines = gitignore.read_text().splitlines() if gitignore.exists() else []
+    existing_lines = _lines_of(gitignore)
     missing = [e for e in GITIGNORE_ENTRIES if e not in existing_lines]
     if not missing:
         return
-    with gitignore.open("a") as f:
-        if existing_lines and existing_lines[-1] != "":
-            f.write("\n")
-        f.write(
-            "\n# .agents Claude/Cursor bridge + graphify output "
-            "(regenerated locally, never commit)\n"
-        )
-        for entry in missing:
-            f.write(entry + "\n")
+    separator = "\n" if existing_lines and existing_lines[-1] != "" else ""
+    header = ("\n# .agents Claude/Cursor bridge + graphify output "
+              "(regenerated locally, never commit)\n")
+    block = separator + header + "".join(entry + "\n" for entry in missing)
+    remedy = f"Add these lines to it yourself, or make it a regular file: {' '.join(missing)}"
+    if not _append_to_host_file(gitignore, block, remedy):
+        return
     print(f"✅ Added {len(missing)} missing .gitignore entr{'y' if len(missing) == 1 else 'ies'} "
           f"for the bridge/graphify output: {', '.join(missing)}")
 
@@ -691,7 +755,12 @@ def scaffold_identity_config() -> None:
     except (subprocess.CalledProcessError, OSError) as exc:
         print(f"ℹ️  Could not auto-detect repo_slug from 'git remote get-url origin': {exc}")
 
-    dest.write_text(json.dumps(data, indent=2) + "\n")
+    text = json.dumps(data, indent=2) + "\n"
+    try:
+        safe_write.replace_bytes(dest.name, text.encode("utf-8"), root=dest.parent)
+    except safe_write.Refused:
+        _refuse_host_file(dest, "Remove it, or make it a regular file.")
+        return
     print(f"✅ Scaffolded {dest}")
     print("📝 Fill in identity.config.json with your project's details, then run "
           "`.agents/scripts/render_readme.py` manually to generate your README — "
@@ -726,7 +795,11 @@ def write_bridge_locks(target: str) -> None:
         legacy_lock.unlink()
     for lock_name in BRIDGE_LOCKS_BY_TARGET[target]:
         lock_path = AGENTS_DIR / lock_name
-        lock_path.write_text(commit + "\n")
+        try:
+            safe_write.replace_bytes(lock_name, (commit + "\n").encode(), root=AGENTS_DIR)
+        except safe_write.Refused:
+            _refuse_host_file(lock_path, "Delete it and run the installer again.")
+            continue
         print(f"🔒 Bridge installed at commit {commit[:12]}. Marked {lock_path}")
 
 
@@ -862,10 +935,9 @@ def install_nucleus_bridge() -> int:
     for f in sorted((AGENTS_DIR / "agents").glob("*.md")):
         link_one(f"../../agents/{f.name}", AGENTS_DIR / ".claude" / "agents" / f.name)
     claude_md = AGENTS_DIR / "CLAUDE.md"
-    existing = claude_md.read_text() if claude_md.exists() else ""
-    if "@agents.md" not in existing.splitlines():
-        with claude_md.open("a") as f:
-            f.write("@agents.md\n")
+    remedy = "Add the line `@agents.md` to it yourself, or make it a regular file."
+    if ("@agents.md" not in _lines_of(claude_md)
+            and _append_to_host_file(claude_md, "@agents.md\n", remedy)):
         print("✅ Added constitution import to nucleus CLAUDE.md")
     print("🔒 Nucleus self-bridge installed. Restart the Claude Code session to load it.")
     return 0
@@ -1123,6 +1195,22 @@ def install_host_claude_bridge(profile_dir: Path | None) -> int:
     return 0
 
 
+def finish_install(target: str) -> int:
+    """Marks the install complete, unless a host file was refused.
+
+    Args:
+        target: Bridge target whose lock files are written.
+
+    Returns:
+        int: 0, or HOST_FILE_REFUSED when any destination was refused; a refusal
+            before the locks leaves them unwritten.
+    """
+    if not REFUSED_HOST_FILES:
+        write_bridge_locks(target)
+    advise_user_sandbox()
+    return HOST_FILE_REFUSED if REFUSED_HOST_FILES else 0
+
+
 def install_nucleus(args: argparse.Namespace, install_cursor_bridge) -> int:
     """Install the nucleus self-bridge for one target.
 
@@ -1144,7 +1232,8 @@ def install_nucleus(args: argparse.Namespace, install_cursor_bridge) -> int:
             adapter off the import path of a Claude-only install.
 
     Returns:
-        int: 0 on success, 1 when a profile was requested.
+        int: 0 on success, 1 when a profile was requested, HOST_FILE_REFUSED
+            when a destination was refused.
     """
     if args.profile or args.profile_path:
         print("🛑 Profiles cannot be installed into the nucleus.", file=sys.stderr)
@@ -1156,9 +1245,7 @@ def install_nucleus(args: argparse.Namespace, install_cursor_bridge) -> int:
     if args.target in ("cursor", "both"):
         install_cursor_bridge(AGENTS_DIR, nucleus=True)
     install_nucleus_git_hooks()
-    write_bridge_locks(args.target)
-    advise_user_sandbox()
-    return 0
+    return finish_install(args.target)
 
 
 def main() -> int:
@@ -1179,6 +1266,7 @@ def main() -> int:
         help="Installation target: 'claude' (Claude Code, default), 'cursor' (Cursor), or 'both'"
     )
     args = parser.parse_args()
+    REFUSED_HOST_FILES.clear()
     from cursor_adapter import install_cursor_bridge
 
     if (AGENTS_DIR / ".git").is_dir():
@@ -1197,9 +1285,7 @@ def main() -> int:
         if args.target == "cursor":
             install_host_git_hooks()
 
-    write_bridge_locks(args.target)
-    advise_user_sandbox()
-    return 0
+    return finish_install(args.target)
 
 
 if __name__ == "__main__":

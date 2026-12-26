@@ -1461,7 +1461,7 @@ def _git(cwd: Path, *args: str) -> str:
 def _framework_checkout(tmp_path: Path) -> Path:
     """Copy the installer's inputs to ``host/.agents``, `.git` being a pointer file."""
     framework = tmp_path / "host" / ".agents"
-    for rel in ("scripts", "agents", "commands", "rules", "claude", "config",
+    for rel in ("scripts", "hooks", "agents", "commands", "rules", "claude", "config",
                 "docs/standards/templates"):
         shutil.copytree(REPO / rel, framework / rel,
                         ignore=shutil.ignore_patterns("__pycache__"))
@@ -1675,3 +1675,14 @@ def test_nucleus_stale_lock_with_intact_mirror_only_refreshes(
     )
     assert session_start._bridge_triage(tmp_path, target) == (0, [])
     assert refreshed == [target]
+
+
+def test_a_refused_host_file_does_not_stop_the_boot(session_start, monkeypatch, tmp_path):
+    """QG9-4: installer exit 4 on a broken mirror is advisory."""
+    monkeypatch.setattr(session_start, "_run_bridge_install", lambda root, target: (4, ""))
+
+    code, notes = session_start._install_broken_mirror(tmp_path, "claude")
+
+    assert code == 0
+    assert "Not written" in notes[0]
+    assert "Not written" in session_start._install_failure_cause(4, "")

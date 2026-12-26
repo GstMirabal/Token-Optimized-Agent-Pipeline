@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import importlib
 import json
+import os
 import shutil
+import signal
 import sys
 from pathlib import Path
 
@@ -323,3 +325,126 @@ def test_every_current_skill_except_graphify_stays_linked(bridge, tmp_path: Path
     for _ in range(2):
         assert bridge.install_host_claude_bridge(None) == 0
         assert {p.name for p in skills.iterdir()} == expected
+
+
+# --- no write through a link at a host file (QG9-4, V2) ----------------------
+
+HOST_FILES = ["CLAUDE.md", ".gitignore", "identity.config.json"]
+
+
+def _host_writes(install, tmp_path: Path) -> None:
+    """Run the three host-file steps of the Claude bridge."""
+    templates = tmp_path / "docs" / "standards" / "templates"
+    templates.mkdir(parents=True, exist_ok=True)
+    (templates / "IDENTITY_TEMPLATE.json").write_text('{"repo_slug": ""}')
+    install.add_claude_import("@.agents/agents.md")
+    install.ensure_gitignore_entries()
+    install.scaffold_identity_config()
+
+
+@pytest.fixture()
+def no_hang():
+    """Fail, instead of hanging, a step that blocks on a FIFO."""
+    def fail(signum, frame):
+        raise AssertionError("blocked on a host file")
+
+    previous = signal.signal(signal.SIGALRM, fail)
+    signal.alarm(10)
+    yield
+    signal.alarm(0)
+    signal.signal(signal.SIGALRM, previous)
+
+
+@pytest.mark.usefixtures("no_hang")
+@pytest.mark.parametrize("name", HOST_FILES)
+@pytest.mark.parametrize("shape", ["link", "dangling", "hardlink", "fifo"])
+def test_a_host_file_that_is_no_plain_file_is_not_written(
+    install, tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str, shape: str
+) -> None:
+    if shape in ("hardlink", "fifo") and name == "identity.config.json":
+        pytest.skip("an existing identity.config.json is never written")
+    victim = tmp_path / "victim"
+    if shape != "dangling":
+        victim.write_text("original\n")
+    if shape in ("link", "dangling"):
+        (tmp_path / name).symlink_to(victim)
+    elif shape == "hardlink":
+        (tmp_path / name).hardlink_to(victim)
+    else:
+        os.mkfifo(tmp_path / name)
+
+    _host_writes(install, tmp_path)
+
+    if shape == "dangling":
+        assert not victim.exists()
+    else:
+        assert victim.read_text() == "original\n"
+    refused = [ln for ln in capsys.readouterr().out.splitlines() if "Not written" in ln]
+    if name == "identity.config.json" and shape == "link":
+        assert refused == []  # an existing identity file is never written
+    else:
+        assert len(refused) == 1 and name in refused[0]
+    others = [f for f in HOST_FILES if f != name]
+    assert all((tmp_path / f).is_file() for f in others)
+
+
+def test_a_link_that_already_holds_the_lines_is_left_alone(
+    install, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    shared = tmp_path / "AGENTS.md"
+    shared.write_text("@.agents/agents.md\n")
+    (tmp_path / "CLAUDE.md").symlink_to(shared)
+
+    install.add_claude_import("@.agents/agents.md")
+
+    assert install.REFUSED_HOST_FILES == []
+    assert capsys.readouterr().out == ""
+    assert (tmp_path / "CLAUDE.md").is_symlink()
+
+
+def test_an_appended_host_file_keeps_its_content_and_mode(install, tmp_path: Path) -> None:
+    claude_md = tmp_path / "CLAUDE.md"
+    claude_md.write_text("# mine\n")
+    claude_md.chmod(0o600)
+
+    install.add_claude_import("@.agents/agents.md")
+
+    assert claude_md.read_text() == "# mine\n@.agents/agents.md\n"
+    assert claude_md.stat().st_mode & 0o777 == 0o600
+
+
+def test_a_refusal_keeps_the_locks_unwritten_and_exits_4(
+    install, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / ".git").mkdir()
+    (tmp_path / "CLAUDE.md").symlink_to(tmp_path / "created")
+    monkeypatch.setattr(install.sys, "argv", ["install.py"])
+    monkeypatch.setattr(install, "advise_user_sandbox", lambda: None)
+
+    assert install.main() == 4
+
+    assert not (tmp_path / ".bridge_claude.lock").exists()
+    assert not (tmp_path / "created").exists()
+
+
+def test_a_linked_lock_is_not_written_through(install, tmp_path: Path) -> None:
+    victim = tmp_path / "victim"
+    victim.write_text("original\n")
+    (tmp_path / ".bridge_claude.lock").symlink_to(victim)
+
+    install.write_bridge_locks("claude")
+
+    assert victim.read_text() == "original\n"
+    assert install.REFUSED_HOST_FILES == [tmp_path / ".bridge_claude.lock"]
+
+
+def test_on_windows_host_files_are_still_written(
+    install, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(install.safe_write, "SUPPORTED", False)
+    monkeypatch.setattr(install.safe_write, "WINDOWS", True)
+
+    _host_writes(install, tmp_path)
+
+    assert install.REFUSED_HOST_FILES == []
+    assert all((tmp_path / f).is_file() for f in HOST_FILES)

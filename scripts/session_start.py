@@ -74,7 +74,12 @@ from _mode import is_nucleus
 from bridge_state import bridge_stale
 from bridge_state import lock_stale as _bridge_lock_stale
 from cursor_adapter import expected_cursor_agent_names, expected_cursor_rule_names
-from install import BRIDGE_WRITE_DENIED, EXCLUSION_REFUSED, install_command
+from install import (
+    BRIDGE_WRITE_DENIED,
+    EXCLUSION_REFUSED,
+    HOST_FILE_REFUSED,
+    install_command,
+)
 from upstream_intake import intake_lines
 
 LOGGER = logging.getLogger("session_start")
@@ -875,6 +880,8 @@ def _install_failure_cause(code: int, output: str) -> str:
             "refused: the host's Claude Code settings carry sandbox.excludedCommands "
             "entries, remove them first"
         )
+    if code == HOST_FILE_REFUSED:
+        return "a host file was not written; the `Not written:` line above names it"
     lines = [line.strip() for line in output.splitlines() if line.strip()]
     last = lines[-1][:200] if lines else "no output"
     return f"exit {code}: {last}"
@@ -980,6 +987,11 @@ def _install_broken_mirror(root: Path, target: str) -> tuple[int, list[str]]:
     install_rc, install_out = _run_bridge_install(root, target)
     if install_rc == 0:
         return 0, []
+    if install_rc == HOST_FILE_REFUSED:
+        return _advise(
+            f"⚠️  Bridge: `{target}` installed except a host file that is a link or not a "
+            "regular file; the `Not written:` line above names it and the remedy."
+        )
     denied = install_rc == BRIDGE_WRITE_DENIED or _bridge_permission_denied(
         install_out, target
     )
