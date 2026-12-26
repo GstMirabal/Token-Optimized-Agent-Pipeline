@@ -467,3 +467,51 @@ Each entry meets D14: the file is `hooks/on_commit.py`, the measurement ran on `
 **Round result**: opened RV-63-51 (S0), RV-63-52 (S2), RV-63-53 (S3), RV-63-54 (S3), RV-63-55 (S3); highest S0; next round 8
 
 Human answer to RV-63-51 (2026-12-26): it goes to appendix 066 as KI-063-5, and the limit of D14 covers every file of `hooks/`. This answer does not restart the round count.
+
+## Audit round 8
+
+Scope: clause (a) of the "Phase 4.3 round loop": `git diff a6fbe3c1 HEAD -- docs/sprints/063-core-pipeline/` (`git diff --stat`: four files, 73 insertions, 7 deletions; `HEAD` is `bbd1743a`; the "Audit round 7" section in it is the record). `git diff --stat 6889f52f HEAD -- scripts hooks claude` is empty. Fixtures ran under `$TMPDIR` with inherited `GIT_*` variables unset and `GIT_CONFIG_GLOBAL=/dev/null`, git 2.54.0, on `6889f52f`. Not measured: a live sandboxed session, git on Linux or Windows, `make verify`, the deletion of `remove_retired_skills` through a linked `.claude/skills`, and a `.claude` that is itself a link.
+
+### Round 7 dispositions
+
+| Id | State | Evidence |
+| :--- | :--- | :--- |
+| RV-63-51 | closed (routed) | `hooks/on_push.py`, KI-063-5: "Out of scope" row, `SPRINT_LOG.md` KI row, C-01 cell and D14 ("un archivo de `hooks/`") agree. Native `pre-push` of the base: rewritten history, `git push --force` exit 1; after `git replace --graft`, exit 0 and the remote `main` is rewritten; same with `.git/info/grafts` |
+| RV-63-52 | closed | Context item 1 says "Este sprint trata cinco" and lists five; the closing sentence names `KI-063-1` and `KI-063-2`. Residues: RV-63-57 and RV-63-58 |
+| RV-63-53 | closed | `grep -cE` of the row gives 15; `grep -oE` lists S-07, H-02, H-05, H-07, I-07, P-01, P-04, P-05, P-07, P-08, P-09, A-01, A-02, C-01, C-02, the ids of the Units cell. The `code` row command gives 17 |
+| RV-63-54 | closed | `git diff a6fbe3c1 HEAD`: the C-01 cell separates the draft link and the `submodule_purity.py` row |
+| RV-63-55 | closed | D14 names clause (b) and states what a routed `S1` needs. Residue on `S0`: RV-63-59 |
+
+Claims reproduced with the `PreToolUse` payload of the base `hooks/on_commit.py`, one staged file each. KI-063-3: `const apiKey = "<key>";`, a JSON `"api_key"` key and `export API_KEY=<key>` exit 0; control `api_key = "<key>"` in `.py` exit 2. KI-063-4: `server.PEM`, `id.KEY` and `Secrets.JSON` exit 0; controls `server.pem` and `secrets.json` exit 2.
+
+A script compared the four unit tables: 36 ids in each; ids, order, file, risk and assignee agree between the plan and the Work table above, file and assignee also with `agent_assignment.md`, and `skill_assignment.md` section 2 holds the same 36 ids; `Est. cost` sums to 1009441. C-01 can write everything the texts send to appendix 066: all of it lands in its one file.
+
+### New findings
+
+| Id | Severity | Place | Evidence | Consequence | Proposed change |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-63-56 | S0 (`escape`: round 1 read `_write_json` only; no round ran the installer on a linked directory; `tests/test_hook_writes.py` lists the calls as reviewed, and section 2 of the 062 enumeration records `.claude/*` as denied to the agent, which does not cover a link that arrives committed) | `scripts/install.py` `link_one` and `install_git_commit_msg`, `install_git_pre_commit`, `install_git_pre_push`; D3 and S-08 cover only the JSON writes | Submodule host with `.claude/agents` committed as a link (mode `120000`) to an outside directory: `install.py --target claude` exit 0, 14 entries created outside; `.claude/commands/agents` linked: 13. Through the wired `SessionStart` entry, `python3 .agents/hooks/on_init.py` exit 0 and 14 entries outside. A dangling `.git/hooks/pre-commit` link: the installer creates the outside file (this route needs a link planted in `.git`) | Writes outside the project from a command that a hook runs, published at the base. Same family as `KI-062-40` and RV-63-4; no unit, KI or exclusion records it. D14 does not route it: the file is under `scripts/`. Entries are relative links with framework names and an existing entry is not replaced | Human decides: a unit on `scripts/install.py` that refuses a linked parent directory in `link_one` and a linked git hook path, with a test for each and the census updated; or a KI with a destination named in "Out of scope" and in the C-01 cell, whose "una por cada otro KI que derive D14" does not cover it |
+| RV-63-57 | S2 (third occurrence of the RV-63-47 and RV-63-52 family: a total claim wider than what was measured) | Context, closing sentence: "las escrituras a través de un enlace no se reproducen" | RV-63-56: they reproduce after every unit, because no row changes `link_one` or the git hook writers | The human approves an end state that the plan does not reach | Narrow it: "las escrituras a través de un enlace que nombran S-03 a S-06 y S-08 no se reproducen"; if a unit is added for RV-63-56, name it too |
+| RV-63-58 | S3 | Context item 1: "No son todos los publicados: los que halló la auditoría están en la tabla KI de `SPRINT_LOG.md`" | The KI table holds KI-063-1 to KI-063-5. RV-63-4, found by the audit and published, has no row there; the bullet below it names it with S-08 | Read literally the sentence is not exact; no defect is hidden | "...los demás que halló la auditoría están en la tabla KI..." |
+| RV-63-59 | S3 | D14, last sentence: "un `S0` abierto bloquea el despliegue sin excepción del humano" | `rules/qa_and_testing.md` section 4, row `S0`: "Blocks merge and deploy". D14 states the merge for a routed `S1` only | Three routed `S0` (KI-063-3 to KI-063-5) are open at the merge and the text names no merge exception for them. D14 changes no rule | "bloquea la fusión y el despliegue sin excepción del humano", and the approval request asks for that exception |
+| RV-63-60 | S3 | C-01 cell: "el 066 se ejecuta después del 063 y antes del 064" | `grep -rn 066` over the sprint directory: D2, `SPRINT_LOG.md`, the draft and `task_scope.md` name the appendix and state no order; no `**Human decision**:` line records it | The files do not disagree; the order rests on one Work cell | The main session confirms that the human set the order and adds it to D2 |
+
+### Routed to appendix 066
+
+None. This round found no new defect of a file of `hooks/`. KI-063-3, KI-063-4 and KI-063-5 were routed in round 7 and were reproduced above.
+
+### Round record
+
+| Command | Exit |
+| :--- | :--- |
+| `bash $TMPDIR/r8b.sh` (linked directories and git hook link, submodule host) | 0 |
+| `bash $TMPDIR/r8c.sh` (`on_init.py` entry point, KI-063-3 to KI-063-5) | 0 |
+| `python3 -I $TMPDIR/r8d.py` (unit tables) | 0 |
+| `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` | 0 |
+| `python3 scripts/check_forge_ladder.py --sprint-dir docs/sprints/063-core-pipeline` | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+This is the second consecutive round that opens an `S0`-`S2` since the `re-plan` decision of 2026-12-26 that followed round 6, so clause (c) does not stop the loop yet; it stops it if round 9 opens one.
+
+**Round result**: opened RV-63-56 (S0), RV-63-57 (S2), RV-63-58 (S3), RV-63-59 (S3), RV-63-60 (S3); highest S0; next round 9
