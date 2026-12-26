@@ -1,6 +1,6 @@
 # Task Scope — Sprint 063 (core-pipeline)
 
-Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D15, `## Abort criterion` 1-3), amended after audit rounds 1 to 16 (S-09, S-02 and S-08 left the sprint; S-10 and S-11 entered it), base `6889f52f`.
+Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D15, `## Abort criterion` 1-3), amended after audit rounds 1 to 17 (S-09, S-02 and S-08 left the sprint; S-10 and S-11 entered it), base `6889f52f`.
 Staffing authority: `agent_assignment.md`. `skill_assignment.md` was read: it adds no Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`, enforced by `scripts/check_task_scope.py`.
 Mode: `claude_code`, `delegation_mode: native`. Model, Effort, `Est. cost` and `Suspend after` are required (sprint 63).
@@ -918,3 +918,55 @@ None.
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-63-81 (S2), RV-63-82 (S3); highest S2; next round 17
+
+## Audit round 17
+
+Second round since the `re-plan` decision that followed round 15.
+
+### Scope audited
+
+`git diff 6eb1b8c5 HEAD -- docs/sprints/063-core-pipeline/` (HEAD `c8160cd0`): the read-only clause of D3, the `mkdir` clause of row S-04, the test list of row S-05, the header line of this file and the round 16 record. `git diff --stat 6889f52f HEAD -- scripts hooks tests claude` is empty, so a clone of HEAD is the base. S-03, S-04, S-11 and S-05 were implemented on a second clone under `$TMPDIR/r17` (the round 16 scripts, with the root `mkdir` in the write helper), with 16 tests written from the rows (not in the repository).
+
+### Round 16 findings
+
+| Id | Disposition | Evidence |
+| :--- | :--- | :--- |
+| RV-63-81 | closed | The S-05 row lists `.cursor/rules` and `.cursor` as dangling links. Wrong form F (`is_symlink() and is_dir()`) fails both tests; the four S-05 tests as listed (linked lock and three notices) pass on the implementation and fail on base. The subdirectories that the list does not name are RV-63-84 |
+| RV-63-82 | closed | D3 states the replacement. Measured on the implementation: a mode 0444 rule, constitution, chat-title rule, command, agent, `mcp.json` or profile rule is replaced and keeps mode 0444, by the install (host and nucleus; profile on a host) and by each boot that runs it; both locks likewise. The clause about base is wrong for the lock: RV-63-83 |
+
+### New findings
+
+| Id | Severity | Place | Evidence | Consequence | Proposed change |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-63-83 | S2 | D3 ("en la base la instalación falla y lo conserva") | On base, `install.py --target cursor` and `--target claude` with a mode 0444 lock exit 0 and replace it, on a host and on the nucleus: `write_bridge_locks` already writes with `safe_write`. A host `claude` boot with a stale lock replaces it too. Base keeps a read-only lock only in `_refresh_bridge_lock` (nucleus both targets, host `cursor`), where the boot returns 0. The `.cursor/` half of the sentence is true: base install exits 1 and keeps the file for every kind above | The plan states a false base behavior in the effect that the human is asked to accept | D3: "en la base la instalación falla ante un archivo de `.cursor/` y lo conserva; un lock ya lo reemplaza, y solo el refresco del lock en el boot lo conserva". Each clause measured |
+| RV-63-84 | S2 | S-05 row (test list) | The row requires the notice for `.cursor/` or `rules/`, `commands/` or `agents/`, and its tests name only `.cursor` and `rules/`. Wrong form G (checks only `.cursor` and `.cursor/rules`) passes the listed tests and all of `tests/test_session_start.py` (88 passed). With `commands/` or `agents/` linked (no foreign file, or dangling) and a stale host mirror, form G runs the install and `.cursor/mcp.json` is rewritten from the template | An edge case without a test, the class of RV-63-81, second occurrence in this list. The failure it allows is the one of RV-63-78 | S-05: run the notice test for each of `.cursor`, `rules/`, `commands/` and `agents/` as a dangling link, and for each subdirectory linked to a folder with no foreign file. Measured for `commands/` and `agents/`, both shapes: 4 pass on the implementation, 4 fail on base and on form G |
+
+### Routed to appendix 066
+
+Meets D14: `tests/test_on_commit.py` is a framework file, the test is at base, and no plan row changes it or claims to close it (S-10 adds other tests to the file). This entry does not count in the round result line. It takes the next free KI number of the sprint; this round does not cite it, because `check_sprint_refs.py` exits 2 on an id that the KI table of `SPRINT_LOG.md` does not hold, and the round edits only this file.
+
+| KI | Severity | Defect | Measurement | Why it does not count |
+| :--- | :--- | :--- | :--- | :--- |
+| next free | S2 | `test_a_child_process_past_the_time_limit_is_killed` fails when the fake `git` has not written `git.pid` within the 0.5 s limit, so the `pytest` row of the Verification table can fail with no change in the code | Whole suite, 5 runs: 2 failed on this test alone (one on base, one on the implementation) with `FileNotFoundError` on `git.pid`; alone it passes on both. With `sleep 1` before the `echo` of the fake it fails every time tried (1 run) with the same error; with a 5 s limit for that test it passes. `SHORT_LIMIT_DRIVER` is shared: raising its limit breaks `test_a_match_past_the_time_limit_exits_2`, so the child test needs its own | D14: base defect of a test |
+
+### Claims reproduced
+
+- Whole suite with `FILTER_REPO_BIN` set (`venv_skillopt` pytest): base 3294 passed, 2 skipped; implementation with the 16 tests 3310 passed, 2 skipped, exit 0. The 16 tests on base: 16 failed. The runs that hit the routed entry are listed above.
+- "Seis tests actuales" (S-04): with no `mkdir` in `cursor_adapter.py`, 10 tests of `tests/test_cursor_adapter.py` fail; with it only in `install_cursor_bridge`, 6 fail, the six that call the helpers with a root that does not exist. With it in the write helper they pass, and the census holds one `.mkdir` of `cursor_adapter.py`, under that helper.
+- `quality_audit.py hooks scripts` 0 violations; `ruff check hooks scripts` exit 0 after `--fix` of two style errors of the round's own implementation; `grep -n -e "write_text" -e "\.unlink(" scripts/cursor_adapter.py scripts/session_start.py` exit 1.
+- Not measured: Windows, Linux, the Cursor agent sandbox with rename-based writes, a read-only directory or a file flag such as `uchg`, a link swapped in during a run, units other than S-03, S-04, S-11 and S-05.
+
+### Round record
+
+| Command | Exit |
+| :--- | :--- |
+| `git diff 6eb1b8c5 HEAD -- docs/sprints/063-core-pipeline/` | 0 |
+| `git diff --stat 6889f52f HEAD -- scripts hooks tests claude` | 0 |
+| `sh $TMPDIR/r17/setup.sh` (base and implementation) | 0 |
+| `python3 -I $TMPDIR/r17/ro.py` (read-only matrix) | 0 |
+| `sh $TMPDIR/r16/run.sh $TMPDIR/r17/impl` (final run) | 0 |
+| `sh $TMPDIR/r16/run.sh $TMPDIR/r17/base` with the round's tests ignored (second run) | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-63-83 (S2), RV-63-84 (S2); highest S2; next round 18

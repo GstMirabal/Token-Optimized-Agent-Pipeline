@@ -51,6 +51,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | `scripts/install.py` writes outside the project through a linked `.claude/agents`, `.claude/commands/agents` or git hook file; `hooks/on_init.py` runs it at session start (audit finding RV-63-56) | Open; `S0`; destination appendix 066 (D15; human decision 2026-12-26) | KI-063-6 |
 | `scripts/install.py` writes outside the project through a linked `.claude` or `.claude/skills`, and `remove_retired_skills` deletes through it (audit round 9) | Open; `S0`; destination appendix 066 (D15), with KI-063-6 | KI-063-7 |
 | `scripts/install.py` writes outside the project through a linked `.mcp.json` or `.claude/settings.json` (audit finding RV-63-4; measured again in round 10) | Open; `S0`; destination appendix 066 (D15; human decision 2026-12-26: unit S-08 left the sprint), with KI-063-6 | KI-063-8 |
+| `test_a_child_process_past_the_time_limit_is_killed` of `tests/test_on_commit.py` fails at times in the whole suite: the fake `git` has not written `git.pid` when its 0.5 s limit ends (audit round 17: 2 of 5 runs, one of them on the base) | Open; `S2`; destination appendix 066 (D14) | KI-063-9 |
 
 ---
 
