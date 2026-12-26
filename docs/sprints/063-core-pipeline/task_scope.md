@@ -1,6 +1,6 @@
 # Task Scope — Sprint 063 (core-pipeline)
 
-Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D12, `## Abort criterion` 1-4), amended after audit round 1, HEAD `ebe8e39b`, base `6889f52f`.
+Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D12, `## Abort criterion` 1-4), amended after audit rounds 1 and 2, HEAD `8830bb30`, base `6889f52f`.
 Staffing authority: `agent_assignment.md`. `skill_assignment.md` was read: it adds no Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`, enforced by `scripts/check_task_scope.py`.
 Mode: `claude_code`, `delegation_mode: native`. Model, Effort, `Est. cost` and `Suspend after` are required (sprint 63).
@@ -22,13 +22,13 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 
 | Segment closes at | Accumulated `Est. cost` | Reason |
 | :--- | :--- | :--- |
-| S-08 | 229418 | Added for cost: N-01 to S-07 sum to 431178 (163214 at S-03) |
+| S-08 | 219317 | Added for cost: N-01 to S-07 sum to 421077 (153113 at S-03) |
 | S-07 | 201760 | Plan `## Cost`: after block S |
 | I-07 | 208256 | Plan `## Cost`: after blocks H and I |
 | P-09 | 158913 | Plan `## Cost`: after block P |
 | C-02 | 236304 | Last unit; Phase 7 follows |
 
-Total estimate: 1034651 `fresh` tokens over the 38 units. Phases 2-4, Phase 7 and Phase 8 are not in the figure.
+Total estimate: 1024550 `fresh` tokens over the 37 units. Phases 2-4, Phase 7 and Phase 8 are not in the figure.
 
 ## Work
 
@@ -80,9 +80,9 @@ One subject per unit; a file claimed by two units is taken in series and is lock
 
 | Shared file or chain | Order |
 | :--- | :--- |
-| `scripts/install.py` | S-01, S-08, I-01, I-02 |
+| `scripts/install.py` | S-08, I-01, I-02 |
 | `hooks/on_commit.py` | S-02, I-05, I-06 |
-| D2 check | S-09 before S-01 and S-02 |
+| D2 isolated environment | S-09 before S-02; S-02 before I-05 and I-06 |
 | safe write helper | S-03 before S-08, S-04, S-05, S-06 |
 | battery condition | H-02 with H-07 (one dispatch, K-1) |
 | size limit | P-04, P-05, P-06 |
@@ -96,11 +96,11 @@ Dependents: `python3 scripts/graph_query.py dependents <file>` (exit 0; exit 2, 
 
 | Units | Graph dependents (tests omitted when paired) | Paired test | Also pins or breaks |
 | :--- | :--- | :--- | :--- |
-| S-09 | none yet (new file); S-01 and S-02 become its importers | `tests/test_host_git.py` (new) | `tests/test_template_sandbox.py` copies `hooks/` into its fixture host; `RA-16` `invoked_by:` header |
-| S-08 | as S-01 | `tests/test_install.py` | `tests/test_hook_writes.py` census, `tests/test_install_permission.py`, `tests/test_install_with_env_render.py` (RV-63-25) |
+| S-09 | none yet (new file); S-02 becomes its importer | `tests/test_git_data.py` (new) | `tests/test_hook_writes.py` census once `on_commit.py` imports it (RV-63-33); `tests/test_template_sandbox.py` runs `hooks/` in its fixture host; `RA-16` `invoked_by:` header |
+| S-08 | `session_start.py`, `session_state.py` | `tests/test_install.py` | `tests/test_hook_writes.py` census, `tests/test_install_permission.py`, `tests/test_install_with_env_render.py` (RV-63-25, RV-63-36); `tests/test_session_start.py`, `test_install_nucleus_sandbox.py` |
 | H-07 | none | none | `test_cursor_phase1.py`, `test_gate_row_wording.py`; regenerates `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` |
-| S-01, I-01, I-02 | `session_start.py`, `session_state.py` | `tests/test_install.py` | `tests/test_session_start.py` (RV-63-11); `tests/test_hook_writes.py` if a write call changes; `test_install_permission.py`, `test_install_nucleus_sandbox.py`, `test_install_with_env_render.py` |
-| S-02, I-05, I-06 | `on_commit_msg.py`, `upstream_outbox.py`, `test_code_craft_gates.py` | `tests/test_on_commit.py` | `tests/test_code_craft_gates.py`, `tests/test_hook_writes.py`; S-02 also `tests/test_template_sandbox.py` (RV-63-22) |
+| I-01, I-02 | `session_start.py`, `session_state.py` | `tests/test_install.py` | `tests/test_hook_writes.py` if a write call changes; `test_install_permission.py`, `test_install_nucleus_sandbox.py`, `test_install_with_env_render.py` |
+| S-02, I-05, I-06 | `on_commit_msg.py`, `upstream_outbox.py`, `test_code_craft_gates.py` | `tests/test_on_commit.py` | `tests/test_code_craft_gates.py`, `tests/test_hook_writes.py`; S-02 also `tests/test_template_sandbox.py` (both fail under the RV-63-32 defect and pass with its change) |
 | S-03 | `on_commit.py`, `state_mirror.py`, `telemetry.py`, `install.py`, `persist_session_context.py`, `session_state.py` | `tests/test_safe_write.py` | `tests/test_hook_writes.py`, `test_install.py`, `test_session_state.py` |
 | S-04 | `bridge_state.py`, `install.py`, `session_start.py` | `tests/test_cursor_adapter.py` | `tests/test_hook_writes.py` (RV-63-12), `test_mcp_template.py` |
 | S-05 | none | `tests/test_session_start.py` | `tests/test_hook_writes.py` (RV-63-12), `test_cursor_adapter.py`, `test_merge_json.py`, `test_session_state.py` |
@@ -216,3 +216,55 @@ Verified as stated: 38 unit rows and 32 dispatches against the assignment tables
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-63-19 (S0), RV-63-20 (S0), RV-63-21 (S0), RV-63-22 (S1), RV-63-23 (S1), RV-63-24 (S2), RV-63-25 (S1), RV-63-26 (S3), RV-63-27 (S2), RV-63-28 (S3), RV-63-29 (S3); highest S0; next round 3
+
+## Audit round 3
+
+Scope: clause (a) of the "Phase 4.3 round loop": `git diff ebe8e39b HEAD` over `IMPLEMENTATION_PLAN.md`, `agent_assignment.md` and `skill_assignment.md`.
+Fixtures ran under `$TMPDIR` with `GIT_CONFIG_GLOBAL=/dev/null` unless stated, git 2.54.0, and on a local clone of this repository holding a throwaway implementation of S-09 and S-02 (the prototype's `isolated()` as `hooks/git_data.py`, every git call of `on_commit.py` routed through it) and of S-08. A live sandboxed session, the `safe.directory` case and a repository owned by another user were not measured.
+
+### Round 2 dispositions
+
+| Id | State | Evidence |
+| :--- | :--- | :--- |
+| RV-63-19 | closed | `isolate_test.py` exit 0: "trailing space", control ran, isolated did not run |
+| RV-63-20 | closed | Same run: "bare layout at the root", isolated did not run |
+| RV-63-21 | closed | Same run: "planted commondir", isolated did not run |
+| RV-63-22 | moot | Nested hosts stay allowed. On the clone, `tests/test_template_sandbox.py` fails only on the RV-63-32 defect and passes with its change |
+| RV-63-23 | moot | D2 no longer distinguishes host, nucleus or a directory without `.agents` |
+| RV-63-24 | moot | No program judges an embedded clone under the new D2 |
+| RV-63-25 | closed | On the clone, a `_write_json` that keeps the writability refusal and converts `Refused`: 504 passed, 2 skipped, 1 failed (the census the row names) |
+| RV-63-26 | moot | The sentence left D2 |
+| RV-63-27 | closed | Abort criterion 1 no longer refers to accepted layouts and reverts S-02 and S-09. New gap: RV-63-34 |
+| RV-63-28 | closed | D7 takes `requirements` anywhere in the name and accepts a `--` option |
+| RV-63-29 | moot | A nested host is allowed by design; no planted program runs through the isolated environment |
+
+No route was found by which a program runs: not through the isolated queries in the prototype's six attacks, nor through the two `rev-parse` discovery calls with a promisor remote, `core.sshCommand`, `core.fsmonitor` and a `HEAD` naming a missing object (with inherited `GIT_*` variables unset: an object read runs the planted program, the two calls do not).
+
+### New findings
+
+| Id | Severity | Place | Evidence | Consequence | Proposed change |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-63-30 | S0 | D2, S-09: the temporary git dir drops `core.precomposeUnicode` and `git init` writes `true` on macOS | Repository with `core.precomposeUnicode=false`, staged file with an NFD name holding a secret assignment. `python3 -I hooks/on_commit.py` at HEAD: exit 2. With S-02: exit 0. Isolated `ls-files` returns nothing for the name and `show :0:<name>` exits 128, so `_has_staged_blob` answers "no content". With `true` in the repository the hook at HEAD also exits 0 | The secret scan passes a staged secret that today's hook refuses (and the `true` case is an existing hole that S-09 keeps) | The isolated environment sets `core.precomposeUnicode=false` (second `GIT_CONFIG_*` pair): the hook only passes back names git printed. Measured with it: exit 2 in both cases. Add both to the S-09 and S-02 tests |
+| RV-63-31 | S0 (suspected in a live sandbox) | D2, S-09: `rev-parse` output split by line, as in the prototype D2 cites | `core.worktree` = an existing directory path that embeds line feeds followed by the git dir, common dir and index of another repository. Secret staged in the real index: hook at HEAD exit 2; with S-02 exit 0; `git commit` then exit 0 and the file is committed. Whether the sandbox lets the agent write `.git/config` is not measured | The hook inspects an index the agent chose, not the one git commits | D2 and S-09: one `rev-parse` call per value, strip one trailing line feed, refuse a value that still holds one. Measured: exit 2. Add to the tests and S-07 |
+| RV-63-32 | S1 | D2 "con copia del índice y de `HEAD`" | No ref exists in the temporary git dir. `HEAD` copied: `diff --cached --name-only` lists every file of the index, not only `a.txt`. `HEAD` written as a commit id (prototype): `symbolic-ref` exits 1, `audit_task_scope_precondition` passes; `test_code_craft_gates.py::test_message_file_refuses_sprint_commit_outside_dir_without_scope` and `test_template_sandbox.py::test_commit_gate_without_task_scope_blocks_from_a_subdirectory` fail. With a global `init.defaultRefFormat=reftable` the written `HEAD` file is ignored and every file is listed | As written the design either diffs against an empty tree or silently disables the task-scope gate | D2 and S-09: the temporary git dir holds the symbolic `HEAD` and that one branch with its commit id (detached: the id), written with `git symbolic-ref` and `git update-ref`, and is created with `GIT_DEFAULT_REF_FORMAT=files`. Add `symbolic-ref` (branch, detached, unborn) to the compared commands. Measured: `symbolic-ref` same in the three, both tests pass |
+| RV-63-33 | S1 | S-09 and S-02 companions | On the clone, `tests/test_hook_writes.py::test_hook_writes_go_through_the_helper_or_are_reviewed` fails: `hooks/git_data.py` writes (`write_text`, `copyfile`, `TemporaryDirectory`) are reached from `on_commit.py` and are not in `REVIEWED`. S-09 and S-02 do not name it | `make verify` fails after S-02 | S-02 names `tests/test_hook_writes.py` as companion (census entries for `hooks/git_data.py`; `safe_write` does not apply, the writes go to a private temporary directory) |
+| RV-63-34 | S2 | D2, abort criterion 1, S-09 "y un clon parcial" | Sparse partial clone (`--filter=blob:none`): `show :0:sub/c.txt` on a blob not downloaded exits 128 isolated (`bad object`), and plain git returns it by fetching. Also different by design: `submodule.lib.ignore=all` (isolated lists `lib`) and `info/grafts` (ignored) | The criterion reverts S-02 and S-09 for behavior the design requires: it cannot lazy-fetch without obeying the repository configuration | D2 states that a blob absent from a partial clone refuses the commit and that local ignore settings and grafts are not read; abort criterion 1 excepts those three cases |
+| RV-63-35 | S2 | `skill_assignment.md`, the two "Candidate" rows edited in this diff | The quoted `grep -cE` commands give 18 (row says 17) and 5 (row says 6, and `S-0[1-6]` does not count S-08 or S-09) | Evidence cells that do not reproduce | Write 18 and 5, or widen the second pattern to `S-0[2-689]` and state its measured count |
+| RV-63-36 | S3 | S-08 "adapta `tests/test_install_permission.py` y `tests/test_install_with_env_render.py`" | Both pass unchanged on the clone when the writability refusal is kept | The words invite weakening two tests that pin that refusal | "`tests/test_install_permission.py` and `tests/test_install_with_env_render.py` pass without edits" |
+
+With the changes of RV-63-31 and RV-63-32 and the pair of RV-63-30 applied to the clone, `tests/test_on_commit.py`, `test_code_craft_gates.py`, `test_template_sandbox.py` and `test_hook_writes.py` give 513 passed, 8 failed: seven remediation-chain tests of `test_on_commit.py` that stub `subprocess.run` (the paired test of S-02) and the census of RV-63-33.
+
+Verified as stated: 37 unit rows, assignee counts 20, 11, 2, 2, 2 (`git diff ebe8e39b HEAD` over `agent_assignment.md` and the Work table above); `isolate_test.py` prints 9 equal layouts and 6 attacks not run.
+
+### Round record
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 /private/tmp/claude-501/s/093547756932/scratchpad/isolate_test.py` | 0 |
+| `pytest` of the four files above on the clone, with the changes applied | 1 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+This is the third consecutive round that opens an `S0`-`S2`: clause (c) of the round loop stops it until a `**Human decision**:` line with `re-plan` exists.
+
+**Round result**: opened RV-63-30 (S0), RV-63-31 (S0), RV-63-32 (S1), RV-63-33 (S1), RV-63-34 (S2), RV-63-35 (S2), RV-63-36 (S3); highest S0; next re-plan with human
