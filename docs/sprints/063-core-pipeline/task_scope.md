@@ -669,3 +669,45 @@ Base through the installer: `.claude` linked, 62 entries outside; `.claude/setti
 This is the second consecutive round that opens an `S0`-`S2` since the `re-plan` decision that followed round 9.
 
 **Round result**: opened RV-63-66 (S0), RV-63-67 (S2), RV-63-68 (S2); highest S0; next round 12
+
+## Audit round 12
+
+Scope: clause (a) of the "Phase 4.3 round loop": `git diff caf27825 HEAD -- docs/sprints/063-core-pipeline/` (`HEAD` is `dc7cc167`; two files change: the S-08 and S-05 rows of the plan, and the round 11 record in `task_scope.md`). `git diff --stat 6889f52f HEAD -- scripts hooks claude` is empty. Fixtures ran on throwaway clones under `$TMPDIR` with inherited `GIT_*` variables unset, `GIT_CONFIG_GLOBAL=/dev/null` and a throwaway `HOME`. Forms built from base: "new" (S-08 and the S-05 message change as the two rows state them), "guard" (as "new", with `dest.exists()` in front of the read) and "alt" (as "new", with the change proposed in RV-63-69). "new" was run on a host and on the nucleus with `--target claude`, `cursor` and `both`, with no link and with `.mcp.json`, `settings.json`, `settings.local.json` and `.claude` linked. S-03 was not needed. Not measured: a live sandboxed session (whether an agent can create one of these links in one), Linux, Windows, `make verify`, the census of `tests/test_hook_writes.py`, a `--profile` install, a hard-linked settings file, a linked worktree of the nucleus, and the five new tests, which were not written.
+
+### Round 11 dispositions
+
+| Id | State | Evidence |
+| :--- | :--- | :--- |
+| RV-63-66 | closed | The row skips only the refused file on every other `Refused`. "new", host, `.mcp.json` linked, `claude` and `both`: exit 4, exclusion pruned, three git hooks, `.gitignore`, `CLAUDE.md` import, nothing written outside, no lock. The same loss of steps remains on the stop path: RV-63-69 |
+| RV-63-67 | closed | The S-08 row requires `_refuse_host_file` and the S-05 row changes both `HOST_FILE_REFUSED` messages. "new": every exit 4 prints a `Not written:` line, which `_run_bridge_install` copies to stdout, and `tests/test_session_start.py` passes with both new messages. Residue: RV-63-70 |
+| RV-63-68 | closed | The row forbids the `exists()` and its tests compare the link target, with `.claude` linked to an empty directory. "guard" writes 61 entries outside on a host and 30 on the nucleus, so those assertions fail for it; "new" writes 0 |
+
+### New findings
+
+| Id | Severity | Place | Evidence | Consequence | Proposed change |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-63-69 | S0 (`escape`: round 11 proposed this stop wording and measured the skipped steps only for `.mcp.json`) | S-08 row ("un `Refused` en `surviving_exclusions` (host) o en la primera lectura de `merge_nucleus_sandbox` (núcleo) ... termina el instalador ... sin escribir nada") | Host, `.claude/settings.json` linked outside, `python3 -I .agents/scripts/with_env.py gh` in `.claude/settings.local.json`. Base `claude`: exit 0, exclusion pruned, `commit-msg`, `pre-commit` and `pre-push` installed. "new": exit 4, **the exclusion stays**, **no git hook**, no `.gitignore` entries, no `CLAUDE.md` import; with `both` the Cursor bridge is skipped too. Same result on the nucleus for the exclusion and the hooks. `settings.local.json` linked or `.claude` linked, host: no git hook (base: three). `.claude` linked, nucleus: no git hook | A link at `.claude/settings.json` keeps an excluded command (execution outside the sandbox, `N1`), and any of the three links leaves a checkout without hooks without the secret scan and the force-push guard, on each boot until a human removes the link | S-08: "un `Refused` en `surviving_exclusions` (host) o en la primera lectura de `merge_nucleus_sandbox` (núcleo) no escribe nada bajo `.claude` salvo retirar la exclusión de `with_env.py` de un `settings.local.json` que se lee sin seguir enlaces, instala los tres hooks de git y devuelve `HOST_FILE_REFUSED` sin locks"; the `settings.json`, `settings.local.json`, `.claude` and nucleus tests also assert the three hooks, and the `settings.json` test that the exclusion is removed. Measured with "alt" (host and nucleus, `claude` and `both`): exit 4, nothing written outside, three hooks in the three link cases, exclusion removed with `settings.json` linked; with `settings.local.json` linked the exclusion stays in the link target, which D3 does not write; the five test files give 175 passed, 2 skipped. "alt" still skips `.gitignore`, the `CLAUDE.md` import and, with `both`, the Cursor bridge |
+| RV-63-70 | S2 | S-08 row ("todo `Refused` se nombra con `_refuse_host_file`"); `scripts/install.py` `_refuse_host_file` ("{dest} is a symbolic link, a hard link or not a regular file") | "new", host, `.claude` linked to an empty directory: the line says that `<host>/.claude/settings.json` is a symbolic link, a hard link or not a regular file; that file does not exist and the link is `.claude`. `safe_write.Refused` names the component, and the row drops it | The only line that the two S-05 messages cite names the wrong path, and the human is sent to change a file that is not the cause | S-08: "cuando el componente rechazado es `.claude`, la línea `Not written:` nombra `.claude`". Not measured |
+
+### Routed to appendix 066
+
+None. No new defect of a framework file that meets D14 was found.
+
+### Claims reproduced
+
+Base through the installer: `.claude` linked to an empty directory, 62 entries outside on a host and 31 on the nucleus; `.mcp.json` linked, one outside file written on a host and none on the nucleus, which does not write that file; `--target cursor` gives the same result for base and "new" in all five cases on both. Five test files (`test_install.py`, `test_install_permission.py`, `test_install_with_env_render.py`, `test_install_nucleus_sandbox.py`, `test_session_start.py`): base, "new" and "alt" each 175 passed, 2 skipped. The new write needs the root directory created first and an explicit write-permission check.
+
+### Round record
+
+| Command | Exit |
+| :--- | :--- |
+| `git diff caf27825 HEAD -- docs/sprints/063-core-pipeline/` | 0 |
+| `git diff --stat 6889f52f HEAD -- scripts hooks claude` | 0 |
+| `python3 -I $TMPDIR/r12/fx.py` (base, "new", "alt", "guard"; host and nucleus) | 0 |
+| `pytest` on the five test files (base, "new", "alt") | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+This is the third consecutive round that opens an `S0`-`S2` since the `re-plan` decision that followed round 9, so clause (c) stops the loop.
+
+**Round result**: opened RV-63-69 (S0), RV-63-70 (S2); highest S0; next re-plan with human
