@@ -1036,6 +1036,7 @@ The human approved the execution of C-10, C-11 and C-12 before this round, in th
 | QG10-3 | `hooks/safe_write.py` | R8-3: refuse a directory at the path | main session | ✅ `8e084522` |
 | QG10-4 | `docs/sprints/062-core-pipeline/SANDBOX_ENUMERATION.md` | R8-1, R8-5: agent-writable values that reach a program as an argument, and `loop_guard.py` in section 5 | main session | ✅ `e52a261b` |
 | QG11-1 | `hooks/on_commit.py` | KI-062-42: the hook refuses the commit with exit `2` when its own time limit, well below the 600 s of Claude Code, ends | main session | ✅ `8545c11d` |
+| QG12-1 | `scripts/check_remediation_chain.py` | R9-1: read 64-digit commit ids in the output of `git blame` | main session | ✅ `53493761` |
 
 ### A-1 stop of QA round 1
 

@@ -48,7 +48,7 @@ Each was reproduced in a fixture by the implementer and again by the main sessio
 | `V4` | `session_state.py suspend` rewrites the target of a linked anchor. A FIFO there blocks the hook | The target already holds the id of the ending session | Does not reproduce: QG9-1 (`9261a995`) |
 | `V5` | `on_commit.py` shows the `last_close_commit` value of a linked anchor in a git error | A `fix(` commit, and a target with that key | Does not reproduce: QG9-3 (`dc6ad017`) |
 | `V6` | R8-1: `last_close_commit` of a regular anchor starts with `--output=`; git reads it as an option and creates or empties a file whose name ends in `..HEAD`, outside the sandbox. Reproduced at `a3afca1b` | A `fix(` commit; the value holds a space | Does not reproduce: QG10-1 (`16e4cb9b`), QG10-2 (`2f6756e7`) |
-| `V7` | `check_remediation_chain.py` splits the output of `git rev-list` at characters that git keeps inside a subject (CR, FF, FS, NEL, U+2028). The text after one is read as commit ids, so a subject passes `--output=<file>` to `git diff`, which overwrites that file with a diff of text that the agent chose. Reproduced at `a3afca1b` with the five characters | A `fix(` commit after a commit with such a subject | Does not reproduce: QG10-2 (`2f6756e7`) |
+| `V7` | `check_remediation_chain.py` splits the output of `git rev-list` at characters that git keeps inside a subject (CR, VT, FF, FS, GS, RS, NEL, U+2028, U+2029). The text after one is read as commit ids, so a subject passes `--output=<file>` to `git diff`, which overwrites that file with a diff of text that the agent chose. Reproduced at `a3afca1b` with the nine characters | A `fix(` commit after a commit with such a subject | Does not reproduce: QG10-2 (`2f6756e7`) |
 
 ## 4. Closed by this remediation
 
