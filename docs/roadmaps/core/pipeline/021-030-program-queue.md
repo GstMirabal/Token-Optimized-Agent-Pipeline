@@ -1850,7 +1850,7 @@ thing a budget attacks and the last thing that helps.
 
 ---
 
-## Appendix — Sprint 061, units landed, deployment pending
+## Appendix — Sprint 061, deployed in `v4.44.0`
 
 Items routed out of Sprint 060 with a human decision each. Order of the rows is the order of work. The table below is the proposal as written at Sprint 060 closeout; the table "Measured state at the close of Sprint 061" after it records the state of each row.
 
@@ -1874,7 +1874,7 @@ Items routed out of Sprint 060 with a human decision each. Order of the rows is 
 
 ### Measured state at the close of Sprint 061
 
-Source: Work tables of `docs/sprints/061-core-pipeline/task_scope.md` (units R-01..R-07, C-01..C-04, G-01..G-16 with their commit SHAs) and the `## Out of scope` table of `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`. Deployment of `v4.44.0` has not happened: the state of every row is the state of branch `ai-sprint/061`, not of `main`. Unit C-05 (this file) is the last unit of the sprint.
+Source: Work tables of `docs/sprints/061-core-pipeline/task_scope.md` (units R-01..R-07, C-01..C-04, G-01..G-16 with their commit SHAs) and the `## Out of scope` table of `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`. `v4.44.0` was deployed on 2026-12-21 (merge commit `a3afca1b`); the rows were written before it, on branch `ai-sprint/061`. Unit C-05 (this file) is the last unit of the sprint.
 
 | # | State | Closed by (measured) |
 | :--- | :--- | :--- |
