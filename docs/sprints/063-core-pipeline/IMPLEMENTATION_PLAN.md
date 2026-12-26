@@ -45,12 +45,12 @@ Al terminar: los dos `S0` no se reproducen, los hallazgos del host tienen veredi
 | ID | Decision | Rejected alternative and why | Check |
 | :--- | :--- | :--- | :--- |
 | D1 | Alcance: las filas 1 a 3 y 5 a 14 del apéndice 063 y los hallazgos del host. Orden: seguridad, host, defectos, política, análisis. La fila 4 (rotación de la clave) pasa al 064 (humano, 2026-12-26) | El orden del apéndice, con la política primero: deja dos `S0` publicados mientras se escribe un ADR. La fila 4 ahora: el host que informó tenía el pin `v4.44.0`, y la rotación exige que los hosts usen antes `v4.45.0` | n/a: decisión de alcance |
-| D2 | Un host solo es válido si su `.git` es el repositorio al que pertenece `.agents`: el directorio git de `.agents` (que nombra `.agents/.git`) está dentro de `modules/` del directorio git de la raíz, con las dos rutas resueltas. Sin `.git` propio se rechaza. Si `.agents` es un clon con su propio directorio `.git`, se rechaza solo cuando un directorio superior tiene `.git`, y el mensaje nombra `git submodule absorbgitdirs`. Lo comprueban `scripts/install.py` antes de escribir y `hooks/on_commit.py` antes de llamar a git | Decidir por la forma de `.git` (archivo o directorio): la ronda 1 la esquivó con un directorio plantado y con un repositorio bare, y rechazaba submódulos legítimos. Fijar `core.fsmonitor=false`: cierra solo el vector medido (`RA-19` (2)); la configuración plantada tiene otros. `.agents` sirve de referencia porque la plantilla deniega al agente escribir en él | El test de S-09 → exit 0. Prototipo del 2026-12-26: 9 configuraciones válidas aceptadas y 6 con ataque o anidadas rechazadas |
+| D2 | `hooks/on_commit.py` lee el repositorio como datos. `git rev-parse` localiza el directorio git, el índice y los objetos; las demás consultas usan un directorio git temporal sin configuración, con copia del índice y de `HEAD`, y los objetos por `GIT_OBJECT_DIRECTORY`. Así git no obedece ninguna configuración, hook ni filtro del repositorio. `scripts/check_remediation_chain.py` recibe ese entorno; `scripts/submodule_purity.py` no, porque consulta `.agents`. Si un paso falla, el commit se rechaza. Un host anidado sigue permitido | Juzgar el `.git` de la raíz y rechazar los hosts anidados: las rondas 1 y 2 lo esquivaron por seis vías y rechazaba configuraciones legítimas. Fijar `core.fsmonitor=false` o `GIT_DIR`: cierra vectores sueltos (`RA-19` (2)), y `diff.external` y `textconv` siguen | El test de S-09 → exit 0. Prototipo del 2026-12-26: misma salida en 9 configuraciones legítimas; en 6 ataques el programa se ejecuta sin aislar y no se ejecuta aislado; 36 ms por commit |
 | D3 | Las escrituras y los borrados de `cursor_adapter.py`, `session_start.py` y `loop_guard.py`, y las escrituras de JSON de `install.py` (`.mcp.json` y los ajustes), pasan por `hooks/safe_write.py`, que gana una función de borrado | Comprobar `is_symlink()` antes de escribir: el enlace puede cambiar entre la comprobación y la escritura | `rg -n -e "write_text" -e "\.unlink\(" scripts/cursor_adapter.py scripts/loop_guard.py scripts/session_start.py` → exit 1; `tests/test_hook_writes.py` → exit 0 |
 | D4 | Veredictos: `H-GRAPH-1` accept, `H-GRAPH-3` accept, `H-STATE-1` accept, `H-GRAPH-2` merge con `RV-62-68`, corregido en `2e907e3e` | Aceptar los cuatro: `H-GRAPH-2` ya no se reproduce | Los tests de H-01, H-03 y H-04 → exit 0 |
 | D5 | En un host, Gate 1 exige `graph_battery.py` solo si el diff cambia el pin de `.agents`. Si no, informa de su exit code y no rechaza. El cambio de pin se mide con `git diff --quiet <base>..HEAD -- .agents` (exit 1: cambió). El boot avisa cuando falta el grafo del submódulo e imprime el comando para el humano | Pasar la batería al grafo del host: sus 14 casos nombran archivos del framework. El resto de `KI-062-21` sigue en el 065 | El test de H-01 → exit 0 |
 | D6 | Una búsqueda que el hook bloqueó no cuenta como infracción: el `tool_result` de su mismo `tool_use_id` tiene `is_error` y empieza por el prefijo con el que Claude Code presenta el rechazo de ese hook. El prefijo se toma de una muestra real | Buscar el texto del hook en cualquier parte del resultado: perdonaría una búsqueda que se ejecutó y lo citaba. Una excepción humana en cada cierre: el hook hizo su trabajo y la transcripción no se puede corregir | El test de H-03 → exit 0 |
-| D7 | Control de dependencias. `pyproject.toml`: `tomllib` lee `build-system.requires`, `project.dependencies`, `project.optional-dependencies`, `dependency-groups` y las tablas de dependencias de `tool.poetry`; con TOML inválido o sin `tomllib` (Python anterior a 3.11) se usa la regla de línea actual. Requisitos: solo un `.txt`, `.in` o `.pip` llamado `requirements*` o situado en un directorio `requirements`; nombra la línea que tiene la forma de PEP 508 (nombre, extras opcionales y después fin de línea, operador, `;`, `@`, `(` o comentario). Los nombres se normalizan (PEP 503) y se comparan sobre el conjunto de los manifiestos. Los demás archivos conservan la regla actual. Las líneas que empiezan por `-` y las direcciones sin nombre siguen siendo pases silenciosos declarados | Aplicarlo a toda ruta que contenga `requirements`: rechazaría texto de `docs/requirements.md`. Recuperar el parser de `642da04c`: QG5-1 lo retiró con los cuatro defectos que nombra la fila 8 del apéndice 063. Una dependencia nueva para leer requisitos | Los tests de I-05 e I-06 → exit 0 |
+| D7 | Control de dependencias. `pyproject.toml`: `tomllib` lee `build-system.requires`, `project.dependencies`, `project.optional-dependencies`, `dependency-groups` y las tablas de dependencias de `tool.poetry`; con TOML inválido o sin `tomllib` (Python anterior a 3.11) se usa la regla de línea actual. Requisitos: solo un `.txt`, `.in` o `.pip` llamado con `requirements` en su nombre o situado en un directorio `requirements`; nombra la línea que tiene la forma de PEP 508 (nombre, extras opcionales y después fin de línea, operador, `;`, `@`, `(`, una opción `--` o comentario). Los nombres se normalizan (PEP 503) y se comparan sobre el conjunto de los manifiestos. Los demás archivos conservan la regla actual. Las líneas que empiezan por `-` y las direcciones sin nombre siguen siendo pases silenciosos declarados | Aplicarlo a toda ruta que contenga `requirements`: rechazaría texto de `docs/requirements.md`. Recuperar el parser de `642da04c`: QG5-1 lo retiró con los cuatro defectos que nombra la fila 8 del apéndice 063. Una dependencia nueva para leer requisitos | Los tests de I-05 e I-06 → exit 0 |
 | D8 | ADR-0041 fija U1-U7. Este sprint ejecuta U2 y U7 para lo que toca `agents.md`. U3 (contratos por harness), U4 (detección de versión), U5 (vigilancia de cambios) y U6 (retirar lo que ya es nativo) reciben una fila cada uno en el apéndice 064 (C-01) | Implementar U3-U6 aquí: dependen del resultado del bloque A | `rg -c "ADR-0041 U[3-6]" docs/roadmaps/core/pipeline/021-030-program-queue.md` → 4 (en la base, exit 1) |
 | D9 | Regla de versión para un binario fijado (ADR-0041): la más reciente que no sea prerelease y tenga 7 días o más. El 2026-12-26 es `v2.4.1`; `v2.4.2` cumple el 2026-12-29 | La última sin espera: una versión maliciosa suele descubrirse en los primeros días. El mínimo de 1 día de `agents.md §8` es para paquetes de `pnpm` y no cambia | `scripts/install_github_mcp.py` verifica el checksum fijado |
 | D10 | `agents.md` conserva las filas `RA-09`, `RA-18` y `RA-19` con su número, reducidas a la regla y su puntero. La prohibición de `sandbox.excludedCommands` se queda, porque es la regla misma. Límite: 20000 bytes, comprobado en `scripts/verify_references.py` | Borrar las filas: los números no se reutilizan (`RA-04`) y hay documentos que los citan. Un script nuevo: `make verify` ya ejecuta este | `python3 scripts/verify_references.py` → exit 0 |
@@ -74,15 +74,14 @@ Cada commit `fix(` lleva el test nombrado en su misma fila. Las filas que compar
 
 | # | File | Operation | Risk | Assignee (proposed) |
 | :--- | :--- | :--- | :--- | :--- |
-| S-09 | `hooks/host_git.py` | create — D2: la comprobación, que usan S-01 y S-02; test en `tests/test_host_git.py` con las 15 configuraciones del prototipo | high | `implementer_agent` |
-| S-01 | `scripts/install.py` | modify — D2: si la comprobación falla, exit distinto de 0 y ningún archivo escrito; test en `tests/test_install.py`; adapta los hosts de prueba de `tests/test_session_start.py`; después de S-09 | medium | `implementer_agent` |
-| S-02 | `hooks/on_commit.py` | modify — D2: rechazo antes de la primera llamada a git; test en `tests/test_on_commit.py` con archivo `.git`, directorio `.git` y repositorio bare plantados; después de S-09 | high | `implementer_agent` |
+| S-09 | `hooks/git_data.py` | create — D2: el entorno aislado; test en `tests/test_git_data.py` con las 15 configuraciones del prototipo y un clon parcial | high | `implementer_agent` |
+| S-02 | `hooks/on_commit.py` | modify — D2: toda consulta a git pasa por `hooks/git_data.py`; test en `tests/test_on_commit.py` con archivo `.git`, directorio `.git`, `commondir` y repositorio bare plantados, y con `diff.external` en la configuración; después de S-09 | high | `implementer_agent` |
 | S-03 | `hooks/safe_write.py` | modify — D3: función de borrado que no sigue enlaces; test en `tests/test_safe_write.py` | high | `implementer_agent` |
-| S-08 | `scripts/install.py` | modify — D3: `_write_json` escribe con `safe_write` y las lecturas de `.mcp.json` y de los ajustes no siguen enlaces; test en `tests/test_install.py`; actualiza el censo de `tests/test_hook_writes.py`; después de S-01 y S-03 | high | `implementer_agent` |
+| S-08 | `scripts/install.py` | modify — D3: `_write_json` escribe con `safe_write`, conserva la negativa a un destino sin permiso de escritura y convierte un `Refused` en un mensaje con el archivo; las lecturas de `.mcp.json` y de los ajustes no siguen enlaces; test en `tests/test_install.py`; adapta `tests/test_install_permission.py` y `tests/test_install_with_env_render.py` y actualiza el censo de `tests/test_hook_writes.py`; después de S-03 | high | `implementer_agent` |
 | S-04 | `scripts/cursor_adapter.py` | modify — D3: escrituras y borrados con `safe_write`; un enlace en `.cursor/`, `rules/`, `commands/` o `agents/` se rechaza y se nombra; test en `tests/test_cursor_adapter.py`; actualiza el censo de `tests/test_hook_writes.py`; después de S-03 | high | `implementer_agent` |
 | S-05 | `scripts/session_start.py` | modify — D3: el lock del bridge se escribe con `safe_write` y un `Refused` se trata como el permiso denegado; test en `tests/test_session_start.py`; actualiza el censo de `tests/test_hook_writes.py`; después de S-03 | medium | `implementer_agent` |
 | S-06 | `scripts/loop_guard.py` | modify — D3: el ancla se escribe con `safe_write`; test en `tests/test_loop_guard.py`; después de S-03 | medium | `implementer_agent` |
-| S-07 | `docs/sprints/063-core-pipeline/SANDBOX_ENUMERATION.md` | create — estado de `V1` (archivo, directorio y repositorio bare) y de las cuatro escrituras tras las demás unidades del bloque, y la medición pendiente: si el sandbox deja crear `<raíz>/.git` en un host anidado (sesión real lanzada por el humano) o `not measured`. Sin afirmar un límite (`RA-19`) | medium | `doc_orchestrator` |
+| S-07 | `docs/sprints/063-core-pipeline/SANDBOX_ENUMERATION.md` | create — estado de `V1` (con las seis vías de las rondas 1 y 2) y de las cuatro escrituras tras las demás unidades del bloque, y la medición pendiente: si el sandbox deja crear `<raíz>/.git` en un host anidado (sesión real lanzada por el humano) o `not measured`. Sin afirmar un límite (`RA-19`) | medium | `doc_orchestrator` |
 
 ### H — Hallazgos del host
 
@@ -151,7 +150,7 @@ Cada commit `fix(` lleva el test nombrado en su misma fila. Las filas que compar
 | Mechanism | Deterministic or agent judgment | Invoker (`RA-16`) |
 | :--- | :--- | :--- |
 | Límite de tamaño de `agents.md` en `scripts/verify_references.py` | script | `Makefile` `verify` |
-| `hooks/host_git.py` | módulo | `hooks/on_commit.py`, `scripts/install.py` |
+| `hooks/git_data.py` | módulo | `hooks/on_commit.py` |
 
 Las demás unidades cambian mecanismos que ya tienen invocador.
 
@@ -162,8 +161,8 @@ Las demás unidades cambian mecanismos que ya tienen invocador.
 | Field | Value | Reproduce |
 | :--- | :--- | :--- |
 | Delegation | `native` | `docs/active_state.json` `delegation_mode` |
-| Work units | 38 | Filas de las tablas Work: N 2, S 9, H 7, I 7, P 9, A 2, C 2 |
-| Subagents dispatched | hasta 38 de ejecución, más Phases 2 a 4 y los dos gates de Phase 7 | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
+| Work units | 37 | Filas de las tablas Work: N 2, S 8, H 7, I 7, P 9, A 2, C 2 |
+| Subagents dispatched | hasta 37 de ejecución, más Phases 2 a 4 y los dos gates de Phase 7 | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
 | Prior session ratio | 4.4, 2.7, 2.7, 2.7 y 2.1 en los cinco ciclos de la sesión `08c88657`; pico 365838 tokens | `python3 scripts/session_cost.py --from-anchor --json` |
 
 Puntos de suspensión: después de S, después de H e I, y después de P.
@@ -176,8 +175,8 @@ Puntos de suspensión: después de S, después de H e I, y después de P.
 
 | Check | Fails against the current tree? | Observed at base |
 | :--- | :--- | :--- |
-| Un `.git` plantado en un host anidado no ejecuta su programa (S-09, S-02) | **Yes** | `on_commit.py` con un `.git` que apunta a un directorio con `core.fsmonitor` → exit 0 y el programa se ejecutó; control sin el archivo plantado: no se ejecutó. Lo mismo con un directorio `.git` y con un repositorio bare en la raíz (auditoría, ronda 1) |
-| El instalador rechaza una raíz sin `.git` propio (S-01) | **Yes** | `python3 .agents/scripts/install.py --target claude` en un subdirectorio de un repositorio → exit 0 |
+| Un `.git` plantado en un host anidado no ejecuta su programa (S-09, S-02) | **Yes** | `on_commit.py` con un `.git` que apunta a un directorio con `core.fsmonitor` → exit 0 y el programa se ejecutó; control sin el archivo plantado: no se ejecutó. Lo mismo con un directorio `.git`, un repositorio bare en la raíz, un espacio final en `gitdir:` y un `.git/commondir` (auditoría, rondas 1 y 2) |
+| Un host anidado puede hacer commits (S-02) | **No** | `tests/test_template_sandbox.py` lo exige y pasa dentro de `make verify` |
 | La instalación de Cursor no escribe ni borra por un enlace (S-03, S-04) | **Yes** | `python3 .agents/scripts/install.py --target cursor` con `.cursor/rules` enlazado fuera → exit 0, el `.mdc` ajeno borrado y 13 archivos escritos fuera |
 | El instalador no escribe por un `.mcp.json` enlazado (S-08) | **Yes** | `python3 .agents/scripts/install.py --target claude` con `.mcp.json` como enlace a una ruta que no existe → exit 0 y el archivo creado fuera del proyecto |
 | El lock del bridge no sigue un enlace (S-05) | **Yes** | `session_start._refresh_bridge_lock` con `.bridge_claude.lock` enlazado → devuelve 0 y el destino contiene el id del commit |
@@ -227,7 +226,7 @@ Puntos de suspensión: después de S, después de H e I, y después de P.
 | `agents/qa_agent.md` | Condición de `graph_integrity_check` en un host |
 | `workflows/start_workflow.md`, `workflows/pipeline_workflow.md`, `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` | `session_lock_check`; condición de la batería en Phase 7; la guía se regenera |
 | `docs/roadmaps/core/pipeline/021-030-program-queue.md`, `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | Estados y destinos |
-| `CHANGELOG.md` | Phase 8: los hallazgos corregidos; qué debe ejecutar cada host tras subir el pin; un host anidado deja de poder instalar y hacer commits; en el núcleo, el humano reinstala la copia del hook del grafo; el binario del MCP se reinstala |
+| `CHANGELOG.md` | Phase 8: los hallazgos corregidos; qué debe ejecutar cada host tras subir el pin; en el núcleo, el humano reinstala la copia del hook del grafo; el binario del MCP se reinstala |
 
 ---
 
@@ -242,14 +241,15 @@ Puntos de suspensión: después de S, después de H e I, y después de P.
 | Resto de `KI-062-21` (grafo en `graph_mcp.py` y raíz de la batería) | Apéndice 065; aquí solo la parte de D5 |
 | Campo `status` del outbox del host | Lo actualiza el host (`docs/guides/SELF_IMPROVEMENT_GUIDE.md`, paso 4) |
 | `F-055-N1` | Sigue abierto; ADR-0042 dice si el plugin lo cierra |
-| Soporte de hosts anidados | D2 los rechaza. Si un host real lo necesita, entra como hallazgo por el canal A |
+| Las llamadas a git de `scripts/submodule_purity.py` | Consultan `.agents`, cuyo directorio git la plantilla deniega al agente. S-07 lo registra sin afirmar un límite |
 
 ---
 
 ## Abort criterion
 
-1. **Host legítimo rechazado.** Si la comprobación de S-09 rechaza una configuración válida de Git que no
-   esté entre las 15, S-01 y S-02 se revierten y `KI-062-39` vuelve al humano.
+1. **Lectura distinta.** Si con el entorno de S-09 una consulta del hook da otra salida que git en una
+   configuración legítima, o un programa plantado se ejecuta, S-02 y S-09 se revierten y `KI-062-39`
+   vuelve al humano.
 2. **Control de dependencias.** Si una ronda de Phase 7 abre un `S0`-`S2` en I-05 o I-06, la unidad se
    revierte y su fila pasa al 064. No se remedia una segunda vez.
 3. **Binario del MCP.** Si el checksum no coincide o falta una herramienta de la lista, P-02 no se

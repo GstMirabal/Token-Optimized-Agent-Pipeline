@@ -1,6 +1,6 @@
 # Task Scope — Sprint 063 (core-pipeline)
 
-Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D12, `## Abort criterion` 1-4), HEAD `bda87b64`, base `6889f52f`.
+Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D12, `## Abort criterion` 1-4), amended after audit round 1, HEAD `ebe8e39b`, base `6889f52f`.
 Staffing authority: `agent_assignment.md`. `skill_assignment.md` was read: it adds no Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`, enforced by `scripts/check_task_scope.py`.
 Mode: `claude_code`, `delegation_mode: native`. Model, Effort, `Est. cost` and `Suspend after` are required (sprint 63).
@@ -22,13 +22,13 @@ Declared escalations: none. No `token_economy_agent` verdict was produced for th
 
 | Segment closes at | Accumulated `Est. cost` | Reason |
 | :--- | :--- | :--- |
-| S-03 | 148105 | Added for cost: N-01 to S-07 sum to 349865 |
+| S-08 | 229418 | Added for cost: N-01 to S-07 sum to 431178 (163214 at S-03) |
 | S-07 | 201760 | Plan `## Cost`: after block S |
-| I-07 | 205458 | Plan `## Cost`: after blocks H and I |
+| I-07 | 208256 | Plan `## Cost`: after blocks H and I |
 | P-09 | 158913 | Plan `## Cost`: after block P |
 | C-02 | 236304 | Last unit; Phase 7 follows |
 
-Total estimate: 950540 `fresh` tokens over the 35 units. Phases 2-4, Phase 7 and Phase 8 are not in the figure.
+Total estimate: 1034651 `fresh` tokens over the 38 units. Phases 2-4, Phase 7 and Phase 8 are not in the figure.
 
 ## Work
 
@@ -38,8 +38,7 @@ Status: ⏳ pending, ✅ committed (short SHA). No `Depends on` column: units ru
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | N-01 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | cherry-pick `492950ee`, `d023f3e9` | low | `git_sync_agent` | haiku | low | 2798 | | ⏳ |
 | N-02 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | cherry-pick `770c83f8` | low | `git_sync_agent` | haiku | low | 2798 | | ⏳ |
-| S-09 | `hooks/host_git.py` | create (D2) | high | `implementer_agent` | sonnet | medium | 15109 | | ⏳ |
-| S-01 | `scripts/install.py` | modify (D2) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-09 | `hooks/git_data.py` | create (D2) | high | `implementer_agent` | sonnet | medium | 15109 | | ⏳ |
 | S-02 | `hooks/on_commit.py` | modify (D2) | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | S-03 | `hooks/safe_write.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | S-08 | `scripts/install.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | yes | ⏳ |
@@ -81,9 +80,11 @@ One subject per unit; a file claimed by two units is taken in series and is lock
 
 | Shared file or chain | Order |
 | :--- | :--- |
-| `scripts/install.py` | S-01, I-01, I-02 |
+| `scripts/install.py` | S-01, S-08, I-01, I-02 |
 | `hooks/on_commit.py` | S-02, I-05, I-06 |
-| safe write helper | S-03 before S-04, S-05, S-06 |
+| D2 check | S-09 before S-01 and S-02 |
+| safe write helper | S-03 before S-08, S-04, S-05, S-06 |
+| battery condition | H-02 with H-07 (one dispatch, K-1) |
 | size limit | P-04, P-05, P-06 |
 | MCP pin | P-01, P-02, then P-07, P-08, P-09 |
 | analysis | A-01 before A-02 |
@@ -95,8 +96,11 @@ Dependents: `python3 scripts/graph_query.py dependents <file>` (exit 0; exit 2, 
 
 | Units | Graph dependents (tests omitted when paired) | Paired test | Also pins or breaks |
 | :--- | :--- | :--- | :--- |
+| S-09 | none yet (new file); S-01 and S-02 become its importers | `tests/test_host_git.py` (new) | `tests/test_template_sandbox.py` copies `hooks/` into its fixture host; `RA-16` `invoked_by:` header |
+| S-08 | as S-01 | `tests/test_install.py` | `tests/test_hook_writes.py` census, `tests/test_install_permission.py`, `tests/test_install_with_env_render.py` (RV-63-25) |
+| H-07 | none | none | `test_cursor_phase1.py`, `test_gate_row_wording.py`; regenerates `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` |
 | S-01, I-01, I-02 | `session_start.py`, `session_state.py` | `tests/test_install.py` | `tests/test_session_start.py` (RV-63-11); `tests/test_hook_writes.py` if a write call changes; `test_install_permission.py`, `test_install_nucleus_sandbox.py`, `test_install_with_env_render.py` |
-| S-02, I-05, I-06 | `on_commit_msg.py`, `upstream_outbox.py`, `test_code_craft_gates.py` | `tests/test_on_commit.py` | `tests/test_code_craft_gates.py`, `tests/test_hook_writes.py` |
+| S-02, I-05, I-06 | `on_commit_msg.py`, `upstream_outbox.py`, `test_code_craft_gates.py` | `tests/test_on_commit.py` | `tests/test_code_craft_gates.py`, `tests/test_hook_writes.py`; S-02 also `tests/test_template_sandbox.py` (RV-63-22) |
 | S-03 | `on_commit.py`, `state_mirror.py`, `telemetry.py`, `install.py`, `persist_session_context.py`, `session_state.py` | `tests/test_safe_write.py` | `tests/test_hook_writes.py`, `test_install.py`, `test_session_state.py` |
 | S-04 | `bridge_state.py`, `install.py`, `session_start.py` | `tests/test_cursor_adapter.py` | `tests/test_hook_writes.py` (RV-63-12), `test_mcp_template.py` |
 | S-05 | none | `tests/test_session_start.py` | `tests/test_hook_writes.py` (RV-63-12), `test_cursor_adapter.py`, `test_merge_json.py`, `test_session_state.py` |
@@ -157,3 +161,58 @@ D1 to D12 each map to a unit, a roadmap entry or a stated exclusion; appendix 06
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-63-1 (S0), RV-63-2 (S0), RV-63-3 (S2), RV-63-4 (S0), RV-63-5 (S1), RV-63-6 (S1), RV-63-7 (S1), RV-63-8 (S2), RV-63-9 (S2), RV-63-10 (S2), RV-63-11 (S2), RV-63-12 (S2), RV-63-13 (S2), RV-63-14 (S2), RV-63-15 (S2), RV-63-16 (S2), RV-63-17 (S3), RV-63-18 (S3); highest S0; next round 2
+
+## Audit round 2
+
+Scope: clause (a) of the "Phase 4.3 round loop": `git diff bda87b64 HEAD` over `IMPLEMENTATION_PLAN.md`, `agent_assignment.md` and `skill_assignment.md`, with S-08, S-09 and H-07.
+Fixtures ran under `$TMPDIR` with `GIT_CONFIG_GLOBAL=/dev/null`, git 2.54.0, and on a local clone of this repository. A live sandboxed session was not measured.
+
+### Round 1 dispositions
+
+| Id | State | Evidence |
+| :--- | :--- | :--- |
+| RV-63-1 | closed | The planted `.git` directory is refused by the D2 prototype (`anchor_test.sh` exit 0). Other routes to the same effect: RV-63-19 to RV-63-21 |
+| RV-63-2 | closed | Nested bare layout is refused ("no own .git"). The same layout in a non-nested host: RV-63-20 |
+| RV-63-3 | closed | D2 resolves the paths; the `..` layout is refused by the prototype. Wording: RV-63-26 |
+| RV-63-4 | closed | S-08 added with its Verification row and S-07 count. Companions: RV-63-25 |
+| RV-63-5 | closed | Prototype accepts both submodule-in-submodule and submodule-in-worktree layouts, and `--separate-git-dir` inside a repository |
+| RV-63-6 | closed | H-07 added; D5 names `git diff --quiet <base>..HEAD -- .agents` |
+| RV-63-7 | closed | D7 limits the new rule by suffix and name; `docs/requirements.md` keeps the current rule. Residue: RV-63-28 |
+| RV-63-8 | closed | D7 names the tables, compares the union of PEP 503 names and falls back to the line rule |
+| RV-63-9 | closed | D6 matches by `tool_use_id` and requires the refusal prefix at the start |
+| RV-63-10 | closed | H-03 row and the H-03 dispatch condition name the main session as source of the sample |
+| RV-63-11 | closed | S-01 names the fixtures of `tests/test_session_start.py`. 8 tests fail there with the D2 prototype in `install.py`, the set the row covers |
+| RV-63-12 | closed | S-04 and S-05 name the census; S-05 treats `Refused` |
+| RV-63-13 | closed | The new row's `rg` gives 10 lines at base and covers `unlink` |
+| RV-63-14 | closed | `rg -c "ADR-0041 U[3-6]" ...` exits 1 at base |
+| RV-63-15 | closed | I-04 reads `CLAUDE_PROJECT_DIR`; the reinstall step is in "Documentary impact" |
+| RV-63-16 | closed | P-02 row compares the tool list with `v2.3.0` and stops on a new write tool |
+| RV-63-17 | closed | I-02 row names `_append_to_host_file` |
+| RV-63-18 | closed | The row states the output of the abort branch |
+
+### New findings
+
+| Id | Severity | Place | Evidence | Consequence | Proposed change |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-63-19 | S0 | D2, S-09: the check reads `.git`, git discovers on its own | `.git` = `gitdir: lnk ` (trailing space), `lnk` a link to the parent's real git dir, a planted git dir in a directory named `lnk ` (with the space). Prototype (`.strip()`): accept. `git diff --cached` exit 0, planted `core.fsmonitor` ran. With `GIT_DIR` set to the verified path: not run | A planted program runs although the check accepts. `_mode._read_gitdir_pointer` strips the same way | After the check, the hook passes to every git child the resolved `GIT_DIR`, `GIT_COMMON_DIR` and `GIT_WORK_TREE`, and removes them for the `git -C .agents` calls of `submodule_purity.py`. The pin also covers a `.git` swapped between check and call, and an inherited `GIT_DIR`. The pointer is read as git reads it (only trailing CR and LF removed). Add the layout to the S-09 and S-02 tests |
+| RV-63-20 | S0 (suspected in a live sandbox) | D2, S-09, ordinary host | Non-nested host: `.git/HEAD` removed, `HEAD`, `config`, `objects/`, `refs/` planted at the root. Prototype: accept; `git diff --cached` exit 0, program ran. With pinned `GIT_DIR`: exit 129, not run | git drops an invalid `.git` and takes the root as a bare repository. Not limited to nested hosts | Same pin as RV-63-19 (the hook then refuses). Add the layout to the tests and to S-07 |
+| RV-63-21 | S0 (suspected in a live sandbox) | D2, S-09 | Ordinary host with `.git/commondir` naming a planted directory: prototype accept, program ran; `GIT_DIR` alone: ran; `GIT_DIR` plus `GIT_COMMON_DIR`: not run | git reads `config` from a directory the check never looks at. Whether the sandbox lets the agent write `.git/commondir` is not measured | Refuse when the root's git dir holds a `commondir`, unless that git dir is `<common>/worktrees/<name>` and `commondir` resolves to `<common>`; pin `GIT_COMMON_DIR`. Add the layout to the tests and S-07 |
+| RV-63-22 | S1 | S-02, no companion for `tests/test_template_sandbox.py` | Clone with the D2 rule in `on_commit.py`: `pytest tests/test_template_sandbox.py tests/test_on_commit.py tests/test_code_craft_gates.py` 10 failed, 483 passed (control: 1 unrelated failure, `test_a_child_process_past_the_time_limit_is_killed`). Nine fail because `_make_host` puts `.agents`'s git dir outside `.git/modules`; `test_commit_gate_allows_a_sprint_commit_of_a_root_below_its_repository` asserts the opposite of D2 | `make verify` fails after S-02, and a behavior tested as supported is reversed without saying so | Name `tests/test_template_sandbox.py` as companion of S-02: `_make_host` builds a submodule layout and that test expects the refusal. State the reversal in "Documentary impact" |
+| RV-63-23 | S1 | D2, S-09: "root" and the nucleus are not defined | The nucleus root holds no `.agents/.git`, so the literal rule refuses every nucleus commit and the `test_on_commit.py` runs in bare temporary directories. `_mode.is_nucleus()` cannot decide it: it is true for an embedded clone | The nucleus gate breaks, or the implementer skips the check through `is_nucleus()` and the embedded case is never judged | State: the hook applies the check only when `<cwd>/.agents` is the same directory as `agents_root()`; `install.py` applies it to `HOST_DIR` only past its nucleus branch. Test: nucleus root, and a directory without `.agents` |
+| RV-63-24 | S2 | D2, embedded clone | `install.py` line 1272 sends a `.agents` with a `.git` directory to `install_nucleus`, which writes only under `.agents/`; `on_commit.py` takes it as nucleus. `git submodule absorbgitdirs` on an unregistered clone: exit 0, `.agents/.git` still a directory | The installer behavior D2 describes is unreachable as written, and the advised command does nothing for a plain clone | State which of the two programs judges an embedded clone and how `install.py` tells it from the nucleus, or declare it unchanged and out of D2; name `absorbgitdirs` only for a registered submodule, else `git submodule add` |
+| RV-63-25 | S1 | S-08 companions | Clone with `_write_json` calling `safe_write.replace_bytes`: `tests/test_install_permission.py` (2) and `tests/test_install_with_env_render.py` (1) fail; 220 passed. An atomic rename replaces a file of mode 0444, so the denied-write exit does not happen. `safe_write.Refused` carries no `errno`, so the current `except` re-raises it | `make verify` fails after S-08; a read-only settings file is overwritten; a link ends in a traceback | S-08: `_write_json` refuses a destination that is not writable and turns `Refused` into a named non-zero exit; name both test files as companions |
+| RV-63-26 | S3 | D2 "con las dos rutas resueltas" | Planted `.git` directory with `modules` linked to the real one: resolving `<git dir>/modules` contains the module dir (measured `True`); the prototype resolves only the git dir and refuses | A reading of the sentence accepts the attack; the planned 15-layout test would catch it | "The module git dir and the root's git dir are resolved; `modules` is appended to the second without resolving it" |
+| RV-63-27 | S2 | Abort criterion 1 | Refusals made by design (embedded nested, a root below its repository, once that test is inverted) are valid Git configurations that are not among the accepted 15, so they meet the criterion. It reverts S-01 and S-02 only: `hooks/host_git.py` stays with no invoker (`RA-16`), and S-08, I-01 and I-02 sit on top of S-01 in `install.py` | The criterion fires on intended behavior and leaves a partial revert | "If the S-09 check refuses a layout D2 says it accepts: S-09, S-02 and the call added by S-01 are reverted, and `KI-062-39` returns to the human" |
+| RV-63-28 | S3 | D7 | `requirements*` as name start leaves `dev-requirements.txt` and `test-requirements.txt` on the current rule; a name followed by a `--` option is not matched | Bare names and extras still pass silently in common files | Basename holds `requirements`; accept a `--` option after the name |
+| RV-63-29 | S3 | D2 "host anidado rechazado" | Nested host with `.git` = `gitdir: ../.git` (the parent's git dir): prototype accept; no planted program ran | A nested host passes with one written file | State the case in D2 and S-07, or require the git dir to be the one whose `modules/` holds the module at the root's own relative path |
+
+Verified as stated: 38 unit rows and 32 dispatches against the assignment tables; `rg` of D3 gives 10 lines at base; `v2\.3\.0` gives 7 lines; the prototype prints 9 accepted and 6 refused layouts; the order S-09, S-01, S-02 and S-03, S-08 matches the dependencies. Costs of S-08 (66204), S-09 (15109) and H-07 (2798) match their groups in `config/unit_cost_estimates.json`.
+
+### Round record
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-63-19 (S0), RV-63-20 (S0), RV-63-21 (S0), RV-63-22 (S1), RV-63-23 (S1), RV-63-24 (S2), RV-63-25 (S1), RV-63-26 (S3), RV-63-27 (S2), RV-63-28 (S3), RV-63-29 (S3); highest S0; next round 3

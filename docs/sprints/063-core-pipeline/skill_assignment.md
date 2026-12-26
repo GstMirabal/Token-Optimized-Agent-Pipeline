@@ -41,8 +41,7 @@ whole suite is `make verify`.
 | :--- | :--- | :--- | :--- |
 | N-01 | none; `git cherry-pick 492950ee`, later `git cherry-pick d023f3e9`; `python3 scripts/check_sprint_refs.py --sprint-dir docs/sprints/062-core-pipeline` | N/A | P1: no packaging skill |
 | N-02 | none; `git cherry-pick 770c83f8`; `python3 scripts/verify_references.py` | N/A | P1: no packaging skill |
-| S-09 | none; PY with `tests/test_host_git.py` | N/A | P1: no packaging skill |
-| S-01 | OMNI; PY with `tests/test_install.py` | N/A | P1: OMNI for reading only |
+| S-09 | none; PY with `tests/test_git_data.py` | N/A | P1: no packaging skill |
 | S-02 | OMNI; PY with `tests/test_on_commit.py` | N/A | P1: OMNI for reading only |
 | S-03 | OMNI; PY with `tests/test_safe_write.py` | N/A | P1: OMNI for reading only |
 | S-08 | OMNI; PY with `tests/test_install.py` and `tests/test_hook_writes.py` | N/A | P1: OMNI for reading only |
@@ -92,8 +91,8 @@ files) reports the assignment totals `implementer_agent` 575, `doc_orchestrator`
 
 | Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Change a framework Python script with its paired test | S-01 to S-06, H-01, H-03, H-04, H-06, I-01 to I-06, P-06 | a, b | `grep -cE '^. [A-Z]-[0-9]+ . .(scripts\|hooks\|tests)/' PLAN` gives 17; `grep -c 'rules/project_topology' agents/implementer_agent.md` gives 0 | none | No skill packages it; `ruff`, `quality_audit.py` and pytest are the gates |
-| Reproduce a planted-file or symlink defect as a test | S-01 to S-06 | a | `grep -cE '^. S-0[1-6] .*(tests/test_\|safe_write)' PLAN` gives 6 | none | pytest with `tmp_path` runs it; no skill in the manifest builds a hostile repository |
+| Change a framework Python script with its paired test | S-02 to S-06, S-08, S-09, H-01, H-03, H-04, H-06, I-01 to I-06, P-06 | a, b | `grep -cE '^. [A-Z]-[0-9]+ . .(scripts\|hooks\|tests)/' PLAN` gives 17; `grep -c 'rules/project_topology' agents/implementer_agent.md` gives 0 | none | No skill packages it; `ruff`, `quality_audit.py` and pytest are the gates |
+| Reproduce a planted-file or symlink defect as a test | S-02 to S-06, S-08, S-09 | a | `grep -cE '^. S-0[1-6] .*(tests/test_\|safe_write)' PLAN` gives 6 | none | pytest with `tmp_path` runs it; no skill in the manifest builds a hostile repository |
 | Replace a direct write or delete with `hooks/safe_write.py` | S-04, S-05, S-06 | a | `grep -cE '^. S-0[4-6] .*safe_write' PLAN` gives 3 | none | The module of S-03 is what packages it; the plan D3 `rg` checks it |
 | Edit a governance or documentation file and run the reference checks | S-07, H-02, H-05, I-07, P-01, P-04, P-05, A-01, A-02, C-01, C-02 | a, b | `grep -cE '^. [SHIPAC]-[0-9]+ . .(docs\|rules\|workflows\|agents)(/\|\.md)' PLAN` gives 11; `grep -c -e 'rules/loop_governance' -e 'rules/token_economy' agents/doc_orchestrator.md` gives 0 (I-07); `grep -c 'rules/documentation_standard' agents/rule_validator.md agents/orchestrator.md` gives 0 and 0 (P-04, C-01, C-02) | none | The DOC checks are one command each; no skill edits governance text |
 | Write an ADR from the template | P-01, A-02 | a | `grep -c 'docs/decisions/ADR-' PREV` gives 0, 13, 29, 3, 4 for Sprints 058 to 062 | none | `docs/standards/templates/ADR_TEMPLATE.md` is the package; no skill |
@@ -107,7 +106,7 @@ files) reports the assignment totals `implementer_agent` 575, `doc_orchestrator`
 
 | Skill | Why |
 | :--- | :--- |
-| `omni-context-minimizer` | Declarations of the Python targets over 200 lines (`agents.md §2 ast_skeleton`): S-01 to S-06, H-01, H-03, H-04, H-06, I-01 to I-06, P-06. Exit 0 on `scripts/loop_guard.py`. It parses code, so it is not assigned to Markdown or JSON targets |
+| `omni-context-minimizer` | Declarations of the Python targets over 200 lines (`agents.md §2 ast_skeleton`): S-02 to S-06, S-08, S-09, H-01, H-03, H-04, H-06, I-01 to I-06, P-06. Exit 0 on `scripts/loop_guard.py`. It parses code, so it is not assigned to Markdown or JSON targets |
 
 ## 4. Skills considered and rejected
 
