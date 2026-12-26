@@ -33,6 +33,14 @@ def _run(repo: Path, rng: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+def _run_equals(repo: Path, rng: str) -> subprocess.CompletedProcess[str]:
+    """`--range=<value>`, the spelling argparse accepts for a value with a dash."""
+    return subprocess.run(
+        [sys.executable, str(CHECK), f"--range={rng}"],
+        cwd=repo, capture_output=True, text=True, check=False,
+    )
+
+
 @pytest.fixture()
 def repo(tmp_path: Path) -> Path:
     _git(tmp_path, "init", "-q")
@@ -122,6 +130,89 @@ def test_invalid_range_exit_2(repo: Path) -> None:
     r = _run(repo, "nope..HEAD")
     assert r.returncode == 2
     assert "error" in r.stderr
+
+
+@pytest.mark.parametrize("option", ["--output={}", "--output={}..HEAD", "--all", "-n1"])
+def test_a_range_is_never_read_as_an_option(
+    repo: Path, tmp_path_factory: pytest.TempPathFactory, option: str
+) -> None:
+    """QG10-2 (R8-1): git refuses the value as a revision and writes nothing."""
+    outside = tmp_path_factory.mktemp("outside")
+    rng = option.format(outside / "x")
+    victim = outside / ("x..HEAD" if rng.endswith("..HEAD") else "x")
+    victim.write_text("PRECIOUS")
+
+    r = _run_equals(repo, rng)
+
+    assert r.returncode == 2, r.stdout + r.stderr
+    assert "check_remediation_chain: error:" in r.stderr
+    assert victim.read_text() == "PRECIOUS"
+    assert sorted(p.name for p in outside.iterdir()) == [victim.name]
+
+
+@pytest.mark.parametrize("rng", [
+    "HEAD~2..HEAD", "v1..HEAD", "v1..topic", "refs/tags/v1..refs/heads/topic",
+    "v1...topic",
+])
+def test_a_legitimate_range_keeps_working(repo: Path, rng: str) -> None:
+    _git(repo, "tag", "v1")
+    _commit(repo, "a.txt", "1\n2\n", "fix(a): first")
+    _commit(repo, "a.txt", "1\n2b\n", "fix(a): second")
+    _git(repo, "branch", "topic")
+
+    r = _run(repo, rng)
+
+    assert r.returncode == 0, r.stderr
+    assert "chains: 1" in r.stdout
+
+
+@pytest.mark.parametrize("separator", ["\r", "\x0c", "\x1c", "\x85", "\u2028"],
+                         ids=["cr", "ff", "fs", "nel", "u2028"])
+def test_a_subject_never_reaches_git_as_an_argument(
+    repo: Path, tmp_path_factory: pytest.TempPathFactory, separator: str
+) -> None:
+    """QG10-2: git keeps these inside a subject; they do not end its line."""
+    victim = tmp_path_factory.mktemp("outside") / "victim"
+    victim.write_text("PRECIOUS")
+    base = _git(repo, "rev-parse", "HEAD")
+    subject = f"chore: a{separator}x --output={victim} HEAD{separator}fix: z"
+    _git(repo, "commit", "-q", "--allow-empty", "-m", subject)
+    (repo / "base.txt").write_text("changed\n")
+
+    r = _run(repo, f"{base}..HEAD")
+
+    assert victim.read_text() == "PRECIOUS"
+    assert r.returncode == 0, r.stderr
+    assert "chains: 0" in r.stdout
+
+
+@pytest.mark.parametrize("header", [
+    "commit --output=x", "commit " + "a" * 40 + " --output=x", "commit",
+])
+def test_an_id_that_is_no_commit_id_is_refused(
+    monkeypatch: pytest.MonkeyPatch, header: str
+) -> None:
+    """QG10-2: only commit ids go back to git as arguments."""
+    monkeypatch.syspath_prepend(str(CHECK.parent))
+    import check_remediation_chain as chain
+
+    monkeypatch.setattr(chain, "_git", lambda *args: f"{header}\nfix: z\n")
+
+    with pytest.raises(RuntimeError, match="not a commit id"):
+        chain.range_commits("a..b")
+
+
+def test_a_diff_that_is_not_utf8_is_still_read(repo: Path) -> None:
+    base = _git(repo, "rev-parse", "HEAD")
+    (repo / "a.txt").write_bytes(b"caf\xe9\n")
+    _git(repo, "add", "a.txt")
+    _git(repo, "commit", "-q", "-m", "fix(a): first")
+    _commit(repo, "a.txt", "tea\n", "fix(a): second")
+
+    r = _run(repo, f"{base}..HEAD")
+
+    assert r.returncode == 0, r.stderr
+    assert "chains: 1" in r.stdout
 
 
 def test_uppercase_fix_subject_is_a_link(repo: Path) -> None:
