@@ -1,6 +1,6 @@
 # Task Scope — Sprint 063 (core-pipeline)
 
-Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D14, `## Abort criterion` 1-3), amended after audit rounds 1 to 6 (S-09 and S-02 left the sprint; S-10 entered it), base `6889f52f`.
+Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D14, `## Abort criterion` 1-3), amended after audit rounds 1 to 7 (S-09 and S-02 left the sprint; S-10 entered it), base `6889f52f`.
 Staffing authority: `agent_assignment.md`. `skill_assignment.md` was read: it adds no Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`, enforced by `scripts/check_task_scope.py`.
 Mode: `claude_code`, `delegation_mode: native`. Model, Effort, `Est. cost` and `Suspend after` are required (sprint 63).
@@ -465,3 +465,5 @@ Each entry meets D14: the file is `hooks/on_commit.py`, the measurement ran on `
 `check_sprint_refs.py` exits 2 on two lines, `KI-063-3 is cited but not in the SPRINT_LOG.md KI table` and the same for `KI-063-4`. This round writes only `task_scope.md`; the main session adds the two rows to the KI table of `SPRINT_LOG.md`, after which the command is run again.
 
 **Round result**: opened RV-63-51 (S0), RV-63-52 (S2), RV-63-53 (S3), RV-63-54 (S3), RV-63-55 (S3); highest S0; next round 8
+
+Human answer to RV-63-51 (2026-12-26): it goes to appendix 066 as KI-063-5, and the limit of D14 covers every file of `hooks/`. This answer does not restart the round count.
