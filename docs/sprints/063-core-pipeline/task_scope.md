@@ -315,3 +315,41 @@ Cell by cell: the D2 check cell reproduces (14 layouts, 2 NFD, 1 line feed, 6 at
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-63-37 (S2), RV-63-38 (S2), RV-63-39 (S3); highest S2; next round 5
+
+## Audit round 5
+
+Scope: clause (a) of the "Phase 4.3 round loop": `git diff db66399f HEAD -- docs/sprints/063-core-pipeline/` (`git diff --stat`: five files, 211 insertions, 48 deletions; `COMMIT_HOOK_ISOLATION_DRAFT.md` is new).
+Fixtures ran under `$TMPDIR` with inherited `GIT_*` variables unset, git 2.54.0, and a copy of `hooks/`, `scripts/` and `config/` at `HEAD` for the runs of the commit hook. Not measured: a live sandboxed session (whether the agent can write the files of each route), the `safe.directory` case, a repository owned by another user, a global `core.fsmonitor=true` daemon, and `make verify`.
+
+### Round 4 dispositions
+
+| Id | State | Evidence |
+| :--- | :--- | :--- |
+| RV-63-37 | moot | `git diff db66399f HEAD` removes S-09, S-02, the D2 sentence on three differences and the old abort criterion 1. The draft states the wider sentence and the proposed abort criterion |
+| RV-63-38 | moot | No unit of the sprint writes a temporary git dir. Draft rule 4 names `core.hooksPath=/dev/null`; the prototype extracted from the draft exits 0 (`RESULT OK`), and without that pair it reports `isolated ran=True` and `RESULT FAIL` |
+| RV-63-39 | moot | The S-02 row left the plan. Draft rule 6 keeps the text `Cannot list the staged files`, and its Work row adapts the tests without removing an assertion |
+
+Verified as stated: 35 rows with the same ids in the plan and in the Work table; N 2, S 6, H 7, I 7, P 9, A 2, C 2; assignees 18, 11, 2, 2, 2; 29 dispatches (K-0 to K-3 hold 10 units); segments 138004, 201760, 208256, 158913, 236304 and total 943237, with 339764 from N-01 to S-07; the `grep -cE` counts of `skill_assignment.md` (16, 5, 3, 11) and the `code` count of `agent_assignment.md` (16). Abort criterion 2 is cited where the MCP binary criterion is meant. I-03, I-05 and I-06 have no remaining dependency on a removed unit (D7 and the three rows read staged content through the current hook and `check_remediation_chain.py`; I-05 stays before I-06), and S-07 is still the last unit of block S. `graph_query.py dependents hooks/on_commit.py` gives the four files of the I-05 row. The D2 check exits 1 at `6889f52f` and at `HEAD`, and prints 1 on the heading `## Appendix — Sprint 066, proposed`. The draft's prototype gives 14 layouts with the same output, both NFD reads, the line feed refused and seven attacks not run; 122 ms here against 124 ms written. `verify_references.py`, `check_absolute_paths.py`, `check_host_terms.py`, `audit_plan.py`, `check_forge_ladder.py`, `check_gate_log.py`, `check_readme_counts.py` and `map_workflows.py --check` exit 0 with the draft in the sprint folder, and its name follows `RA-06`.
+
+### New findings
+
+| Id | Severity | Place | Evidence | Consequence | Proposed change |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-63-40 | S0 | Plan: the removed S-02 and its Tests row "nombre NFD" have no destination | Hook at `HEAD`, a file whose name is already NFD in `HEAD`, `core.precomposeUnicode=true` (the `git init` default on macOS), a secret assignment added and staged with `git add -u`: exit 0, and `git commit` records the secret. Same with `git -c core.precomposeUnicode=false add -A`. Control with an ASCII name: exit 2. This is the existing hole that RV-63-30 noted; it is not `KI-062-39`. Not an `escape`: this diff introduces the omission | The secret scan is bypassed, and no unit, KI, exclusion row or appendix records it; C-01 writes appendix 066 with `KI-062-39` only. The recorded exceptions to "an `S0` blocks the deployment" do not cover it | Human decides: (a) a unit on `hooks/on_commit.py` before I-05 that sets `core.precomposeUnicode=false` on its git calls, with this case in `tests/test_on_commit.py` (measured with that pair in the hook's environment: exit 2); or (b) a KI of its own with destination, named in D2, "Out of scope", C-01 and C-02 |
+| RV-63-41 | S1 | Draft "Defect" ("a host whose root is below the top of its repository"); plan "Out of scope" row `KI-062-39` ("en un host anidado"); D2 carries no other scope | Hook at `HEAD`, host at the top of its repository: with a planted `.git/commondir` exit 0 and the program ran; with `.git/HEAD` removed and a bare layout at the root exit 0 and the program ran. RV-63-20 and RV-63-21 recorded both ("Not limited to nested hosts") | The statement is false. A plan of 066 that follows it, for example by refusing the nested layout in `install.py` (appendix 063 row 9), leaves ordinary hosts open. The exception that lets `KI-062-39` ship was recorded for the nested layout | Draft "Defect", the plan "Out of scope" row, D2 and the C-01 row state both reaches: nested host (planted `.git`) and ordinary host (planted `commondir`, or bare layout at the root). The human is told of the wider reach at Phase 5 |
+| RV-63-42 | S2 | Plan row C-02 ("estado de los diez KI que este sprint trata, con el commit que cierra cada uno") | The ten are rows 5 to 14 of appendix 063; row 9 is `KI-062-39`, which D2 moves to appendix 066 and leaves open | No commit closes it, so the row cannot be done as written, or it records an open `S0` as closed | "Estado de los diez KI de las filas 5 a 14: nueve con su commit, y `KI-062-39` abierto con destino apéndice 066" |
+| RV-63-43 | S3 | Draft text | "Findings RV-63-1, RV-63-2 and RV-63-19 to RV-63-21 record six routes": five ids, the sixth is the planted `.git` file of `KI-062-39` itself. "Sprint 063 audited this design in rounds 1 to 4": rounds 1 and 2 audited the design that judged `.git`. "It writes only beside itself": `isolated()` uses `tempfile.TemporaryDirectory()`, outside that directory. Its Work table no longer names the partial-clone case that the S-09 row tested | Wording | Correct the four sentences |
+| RV-63-44 | S3 | Plan "Out of scope", `submodule_purity.py` row; "Documentary impact" | The row sends those calls to appendix 066, while the C-01 row writes only `KI-062-39` and draft rule 5 leaves `submodule_purity.py` unchanged. "Documentary impact" does not list `COMMIT_HOOK_ISOLATION_DRAFT.md` | A destination that no unit writes; an incomplete table | Add the calls to the C-01 row or drop "Apéndice 066"; add the draft to the table |
+
+### Round record
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 -I` on the prototype extracted from the draft | 0 |
+| `python3 skills/token-saver-auditor/scripts/audit_plan.py --current-sprint` | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+This is the second consecutive round that opens an `S0`-`S2` since the `re-plan` decision of 2026-12-26, so clause (c) does not stop the loop yet.
+
+**Round result**: opened RV-63-40 (S0), RV-63-41 (S1), RV-63-42 (S2), RV-63-43 (S3), RV-63-44 (S3); highest S0; next round 6
