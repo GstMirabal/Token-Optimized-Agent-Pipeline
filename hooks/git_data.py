@@ -20,9 +20,8 @@ A query still opens a submodule of the work tree with that submodule's own
 configuration when it compares the work tree (`git status`, `git diff` without
 `--cached`). A caller of `git status` adds `STATUS_OPTIONS`.
 
-invoked_by: hooks/on_commit.py (Sprint 066 unit S-03) and
-scripts/submodule_purity.py (unit S-05); until those units are committed only
-tests/test_git_data.py runs it.
+invoked_by: hooks/on_commit.py; scripts/submodule_purity.py will invoke it from
+Sprint 066 unit S-05.
 
 Usage:
     with isolated_environment(root) as env:

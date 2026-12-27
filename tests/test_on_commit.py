@@ -3,6 +3,7 @@ commits/pushes. Covers the RA-12 push guard, commit message validation, the
 Three-File Skill Standard audit, and the hardcoded-secret scan (F-086-S2)."""
 import ast
 import codecs
+import contextlib
 import inspect
 import json
 import os
@@ -1238,6 +1239,8 @@ def _chain_env(tmp_path, monkeypatch, *, base="abc1234", result=None, exc=None):
         return result
 
     monkeypatch.setattr(on_commit.subprocess, "run", fake_run)
+    # The stub answers every process, so the isolation, which runs git, is off.
+    monkeypatch.setattr(on_commit, "isolated_git", lambda: contextlib.nullcontext({}))
     return calls
 
 
@@ -2242,14 +2245,16 @@ def test_every_git_call_of_the_hook_carries_both_options(tmp_path, monkeypatch):
         calls.append(list(args))
         return real_run(args, **kwargs)
 
-    monkeypatch.setattr(on_commit.subprocess, "run", _run)
-    on_commit.get_staged_files()
-    on_commit._has_indexed_files(Path("skills/old"))
-    on_commit._index_modes("skills/old")
-    on_commit._staged_blob("skills/old/notes.md")
-    on_commit._has_staged_blob("skills/old/notes.md")
-    on_commit._git_bytes("rev-parse", "HEAD")
-    on_commit._current_branch()
+    # Entered before the stub, so the calls that build the isolation are not counted.
+    with on_commit.isolated_git():
+        monkeypatch.setattr(on_commit.subprocess, "run", _run)
+        on_commit.get_staged_files()
+        on_commit._has_indexed_files(Path("skills/old"))
+        on_commit._index_modes("skills/old")
+        on_commit._staged_blob("skills/old/notes.md")
+        on_commit._has_staged_blob("skills/old/notes.md")
+        on_commit._git_bytes("rev-parse", "HEAD")
+        on_commit._current_branch()
     expected = ["git", "--no-replace-objects", "-c", "core.precomposeUnicode=false"]
     assert len(calls) == 7
     assert [call[:4] for call in calls] == [expected] * 7
@@ -2274,3 +2279,222 @@ def test_the_hook_starts_processes_only_at_the_reviewed_sites():
     )
     python_sites = ("audit_submodule_purity", "warn_remediation_chain")
     assert sites == Counter(git_sites + python_sites)
+
+
+# --- The repository configuration runs no program (KI-062-39) ---------------
+
+
+def _plant_fsmonitor(repo: Path, outside: Path) -> Path:
+    """Names a tracing program as `core.fsmonitor` of one repository.
+
+    Args:
+        repo: The throwaway repository.
+        outside: Directory outside it for the program and its trace.
+
+    Returns:
+        The trace file, absent until the program runs. Plain git has already
+        been observed to run the program.
+    """
+    trace = outside / "RAN"
+    program = outside / "trap.sh"
+    program.write_text(f'#!/bin/sh\necho x >> "{trace}"\n')
+    program.chmod(0o755)
+    _git(repo, "config", "core.fsmonitor", str(program))
+    subprocess.run(["git", "status"], cwd=repo, capture_output=True, check=True)
+    assert trace.exists(), "control: plain git did not run the planted program"
+    trace.unlink()
+    return trace
+
+
+@pytest.fixture
+def outside(tmp_path_factory) -> Path:
+    """A directory that no throwaway repository contains."""
+    return tmp_path_factory.mktemp("outside")
+
+
+@pytest.mark.parametrize("payload", [
+    pytest.param("", id="native_pre_commit"),
+    pytest.param(_payload('git commit -m "feat(x): y #066"'), id="agent_with_message"),
+])
+def test_a_planted_fsmonitor_does_not_run_when_the_hook_runs(
+    tmp_path, monkeypatch, outside, payload
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "skills/old/notes.md").write_text("changed\n")
+    _git(repo, "add", "-u")
+    trace = _plant_fsmonitor(repo, outside)
+    result = _pre_commit(repo, payload)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not trace.exists()
+
+
+def test_a_planted_fsmonitor_does_not_run_from_the_commit_msg_hook(
+    tmp_path, monkeypatch, outside
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "skills/old/notes.md").write_text("changed\n")
+    _git(repo, "add", "-u")
+    message = outside / "MSG"
+    message.write_text("feat(x): y #066\n")
+    trace = _plant_fsmonitor(repo, outside)
+    result = _run_hook(repo, ["on_commit_msg.py", str(message)], "", {})
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not trace.exists()
+
+
+def test_a_planted_fsmonitor_does_not_run_through_the_chain_check(
+    tmp_path, monkeypatch, outside, capsys
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    base = _object_id(repo, "HEAD")
+    for number, subject in enumerate(("fix: a #066", "fix: b #066")):
+        (repo / "skills/old/notes.md").write_text(f"{number}\n")
+        _git(repo, "commit", "-q", "-a", "-m", subject)
+    (repo / "docs").mkdir()
+    (repo / "docs/active_state.json").write_text(json.dumps({"last_close_commit": base}))
+    trace = _plant_fsmonitor(repo, outside)
+    on_commit.warn_remediation_chain("fix(x): y #066")
+    assert "chains: 1" in capsys.readouterr().err
+    assert not trace.exists()
+
+
+def _install_pre_commit(repo: Path, outside: Path) -> None:
+    """Makes git run `on_commit.py` as the pre-commit hook of one repository."""
+    hook = outside / "pre-commit"
+    hook.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{HOOKS_DIR / "on_commit.py"}"\n')
+    hook.chmod(0o755)
+    _git(repo, "config", "core.hooksPath", str(outside))
+
+
+def _commit(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    """Runs `git commit` with its hooks and returns the result."""
+    return subprocess.run(["git", "commit", "-q", "-m", "feat(x): y #066", *args],
+                          cwd=repo, capture_output=True, text=True, check=False)
+
+
+def _two_tracked_files(tmp_path, monkeypatch, outside) -> Path:
+    """Commits `a.py` and `b.py`, then installs the pre-commit hook."""
+    repo = _committed_skill(tmp_path, monkeypatch)
+    for name in ("a.py", "b.py"):
+        _commit_bytes(repo, name, b"x = 1\n")
+    _install_pre_commit(repo, outside)
+    return repo
+
+
+@pytest.mark.parametrize(("content", "refused"), [
+    pytest.param(f"SECRET_KEY = '{LIVE}'\n", True, id="secret"),
+    pytest.param("x = 2\n", False, id="control"),
+])
+def test_commit_all_is_judged_on_its_own_index(
+    tmp_path, monkeypatch, outside, content, refused
+):
+    repo = _two_tracked_files(tmp_path, monkeypatch, outside)
+    (repo / "a.py").write_text(content)
+    result = _commit(repo, "-a")
+    assert (result.returncode != 0) is refused, result.stdout + result.stderr
+    assert ("Hardcoded secret" in result.stdout + result.stderr) is refused
+
+
+@pytest.mark.parametrize(("named", "refused"), [
+    pytest.param("a.py", True, id="names_the_secret"),
+    pytest.param("b.py", False, id="leaves_the_staged_secret_out"),
+])
+def test_a_partial_commit_is_judged_on_its_own_index(
+    tmp_path, monkeypatch, outside, named, refused
+):
+    repo = _two_tracked_files(tmp_path, monkeypatch, outside)
+    (repo / "a.py").write_text(f"SECRET_KEY = '{LIVE}'\n")
+    _git(repo, "add", "a.py")
+    (repo / "b.py").write_text("x = 2\n")
+    result = _commit(repo, "--", named)
+    assert (result.returncode != 0) is refused, result.stdout + result.stderr
+    assert ("Hardcoded secret" in result.stdout + result.stderr) is refused
+
+
+PLANTED_HOOKS_PACKAGE = (
+    "hooks/__init__.py", "hooks/safe_write.py", "hooks/telemetry.py",
+    "hooks/git_data.py", "hooks/state_mirror.py",
+)
+PLANTED_SCRIPT_MODULES = ("_mode.py", "_root.py", "_repro_grammar.py")
+
+
+def _plant_modules(directory: Path, names: tuple[str, ...]) -> Path:
+    """Writes modules named as the framework's; each leaves a trace on import."""
+    trace = directory / "IMPORTED"
+    (directory / "hooks").mkdir()
+    for name in names:
+        (directory / name).write_text(
+            f"with open({str(trace)!r}, 'a') as trace:\n    trace.write(__name__ + ' ')\n")
+    return trace
+
+
+@pytest.mark.parametrize("names", [
+    pytest.param(PLANTED_HOOKS_PACKAGE, id="hooks_package"),
+    pytest.param(PLANTED_SCRIPT_MODULES, id="script_modules"),
+])
+@pytest.mark.parametrize("hook", ["on_commit.py", "on_commit_msg.py"])
+def test_a_module_on_pythonpath_does_not_replace_a_framework_module(
+    tmp_path, monkeypatch, outside, hook, names
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "skills/old/notes.md").write_text("changed\n")
+    _git(repo, "add", "-u")
+    message = outside / "MSG"
+    message.write_text("feat(x): y #066\n")
+    trace = _plant_modules(outside, names)
+    env = {"PYTHONPATH": str(outside), "PYTHONDONTWRITEBYTECODE": "1"}
+    first = names[0].removesuffix("/__init__.py").removesuffix(".py")
+    subprocess.run([sys.executable, "-c", f"import {first}"], cwd=repo,
+                   env={**os.environ, **env}, check=True)
+    assert trace.read_text() == f"{first} ", "control: the planted module is not found"
+    trace.unlink()
+    args = [hook] if hook == "on_commit.py" else [hook, str(message)]
+    result = _run_hook(repo, args, "", env)
+    assert not trace.exists(), trace.read_text()
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+# Plain git ignores a directory with this name; the isolation refuses it.
+UNCOPYABLE = ".git/sharedindex.planted"
+
+
+@pytest.mark.parametrize("args", [
+    pytest.param(["on_commit.py"], id="pre_commit"),
+    pytest.param(["on_commit_msg.py"], id="commit_msg"),
+])
+def test_a_repository_that_cannot_be_isolated_is_refused(
+    tmp_path, monkeypatch, outside, args
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    message = outside / "MSG"
+    message.write_text("feat(x): y #066\n")
+    extra = [str(message)] if args == ["on_commit_msg.py"] else []
+    assert _run_hook(repo, args + extra, "", {}).returncode == 0
+    (repo / UNCOPYABLE).mkdir()
+    subprocess.run(["git", "diff", "--cached"], cwd=repo, capture_output=True, check=True)
+    result = _run_hook(repo, args + extra, "", {})
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "Cannot list the staged files" in result.stderr
+    assert "not a regular file" in result.stderr
+
+
+def test_a_failing_branch_query_is_refused(tmp_path, monkeypatch, capsys):
+    _committed_skill(tmp_path, monkeypatch)
+    real_run = subprocess.run
+
+    def _run(args, **kwargs):
+        if "--short" in args:
+            return subprocess.CompletedProcess(args, 128, "", "fatal: planted failure")
+        return real_run(args, **kwargs)
+
+    monkeypatch.setattr(on_commit.subprocess, "run", _run)
+    with pytest.raises(SystemExit) as refusal:
+        on_commit.audit_task_scope_precondition("feat: y #066", ["a.py"])
+    assert refusal.value.code == 2
+    assert "Cannot read the current branch" in capsys.readouterr().err
+
+
+def test_a_detached_head_has_no_current_branch(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "checkout", "-q", "--detach")
+    assert on_commit._current_branch() is None

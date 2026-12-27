@@ -6,6 +6,11 @@ any other tool bypasses that path — this native ``pre-commit`` hook covers the
 
 invoked_by: .git/hooks/pre-commit, installed by scripts/install.py.
 
+Every git query of this module, those of the remediation chain check included,
+runs in the environment of `hooks/git_data.py`, so a program named by the
+repository configuration does not run (`KI-062-39`). The submodule purity check
+is a separate script that this module starts with its own environment.
+
 Usage:
     python3 hooks/on_commit.py
 
@@ -43,13 +48,15 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-# Add parent directory to path so 'hooks' module can be found if run directly
-sys.path.append(str(Path(__file__).parent.parent))
-sys.path.append(str(Path(__file__).parent.parent / "scripts"))
+# The framework directories go first, so a `hooks` package or a module of the
+# same name on PYTHONPATH, the host's included, is not imported instead.
+FRAMEWORK_ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(FRAMEWORK_ROOT), str(FRAMEWORK_ROOT / "scripts")]
 from _mode import is_nucleus
 from _repro_grammar import is_source_path, is_test_path, parse_trailers
 
 from hooks import safe_write
+from hooks.git_data import GitDataError, isolated_environment
 from hooks.telemetry import log_error
 
 logger = logging.getLogger(__name__)
@@ -60,6 +67,46 @@ logger = logging.getLogger(__name__)
 # options, not environment variables: an inherited `git -c` overrides those.
 GIT_COMMAND = ("git", "--no-replace-objects", "-c", "core.precomposeUnicode=false")
 
+# The environment of the open `isolated_git` block; empty outside one.
+_git_environment: list[dict[str, str]] = []
+
+
+@contextmanager
+def _shared(env: dict[str, str]) -> Iterator[None]:
+    """Makes one environment the one of the queries inside the block."""
+    _git_environment.append(env)
+    try:
+        yield
+    finally:
+        _git_environment.pop()
+
+
+@contextmanager
+def isolated_git() -> Iterator[dict[str, str]]:
+    """Yields the environment of every git query; nested blocks share it.
+
+    Also usable as a decorator. The outermost block takes one snapshot of the
+    index, the branch and the commit, and the queries inside it read that one.
+
+    Yields:
+        The environment for `subprocess.run`.
+
+    Raises:
+        SystemExit: With code 2 when the environment cannot be built, because
+            no query may then be answered (`RA-11`).
+    """
+    if _git_environment:
+        yield _git_environment[-1]
+        return
+    try:
+        with isolated_environment() as env, _shared(env):
+            yield env
+    except GitDataError as exc:
+        logger.exception("git isolation failed")
+        block(f"Cannot list the staged files, commit refused: {exc}")
+
+
+@isolated_git()
 def get_staged_files(no_renames: bool = False) -> list[str]:
     """Retrieves the list of files staged for the current commit.
 
@@ -80,7 +127,9 @@ def get_staged_files(no_renames: bool = False) -> list[str]:
     if no_renames:
         command.append("--no-renames")
     try:
-        result = subprocess.run(command, capture_output=True, check=True)
+        result = subprocess.run(
+            command, env=_git_environment[-1], capture_output=True, check=True
+        )
     except (subprocess.CalledProcessError, OSError) as exc:
         logger.exception("staged file list failed")
         block(f"Cannot list the staged files, commit refused: {exc}")
@@ -110,6 +159,7 @@ def _identify_modified_skills(staged_files: list[str]) -> set[Path]:
     return modified_skills
 
 
+@isolated_git()
 def _has_indexed_files(skill_path: Path) -> bool:
     """Tells whether the git index still holds a file under a skill root.
 
@@ -123,6 +173,7 @@ def _has_indexed_files(skill_path: Path) -> bool:
     try:
         result = subprocess.run(
             [*GIT_COMMAND, "ls-files", "--", f":(top,literal){skill_path.as_posix()}"],
+            env=_git_environment[-1],
             capture_output=True,
             text=True,
             check=True
@@ -137,6 +188,7 @@ SYMLINK_MODE = "120000"
 GITLINK_MODE = "160000"
 
 
+@isolated_git()
 def _index_modes(path: str) -> dict[str, str]:
     """Reads the git index entries at or under one path.
 
@@ -149,6 +201,7 @@ def _index_modes(path: str) -> dict[str, str]:
     result = subprocess.run(
         [*GIT_COMMAND, "ls-files", "-s", "-z", "--full-name", "--",
          f":(top,literal){path}"],
+        env=_git_environment[-1],
         capture_output=True,
         check=True
     )
@@ -160,15 +213,18 @@ def _index_modes(path: str) -> dict[str, str]:
     return modes
 
 
+@isolated_git()
 def _staged_blob(path: str) -> bytes:
     """Returns the staged content of one path; for a symlink, its target."""
     # The explicit stage 0 keeps a path such as `2:name` from being read as
     # stage 2 of `name`.
     return subprocess.run(
-        [*GIT_COMMAND, "show", f":0:{path}"], capture_output=True, check=True
+        [*GIT_COMMAND, "show", f":0:{path}"],
+        env=_git_environment[-1], capture_output=True, check=True
     ).stdout
 
 
+@isolated_git()
 def _has_staged_blob(path: str) -> bool:
     """Tells whether the index entry of one path holds content git must give.
 
@@ -186,6 +242,7 @@ def _has_staged_blob(path: str) -> bool:
     result = subprocess.run(
         [*GIT_COMMAND, "ls-files", "-s", "-z", "--full-name", "--",
          f":(top,literal){path}"],
+        env=_git_environment[-1],
         capture_output=True,
         check=True
     )
@@ -313,6 +370,7 @@ def _audit_skill_structure(skill_path: Path) -> list[str]:
         return [f"{root}: index query failed, skill not certified: {exc}"]
 
 
+@isolated_git()
 def audit_three_file_standard() -> bool:
     """Certifies the Three-File Skill Standard (agents.md §3 three_file_standard) for modified skills.
 
@@ -931,6 +989,7 @@ def _scan_file_for_secrets(file_path: str) -> str | None:
     )
 
 
+@isolated_git()
 def audit_secret_shielding() -> bool:
     """Certifies secret shielding (agents.md §3 secret_sovereignty / RA-09)."""
     staged_files = get_staged_files()
@@ -1307,6 +1366,7 @@ def _is_manifest(path: str) -> bool:
             and not any(v in path for v in VENDORED))
 
 
+@isolated_git()
 def _git_bytes(*args: str) -> bytes:
     """Returns the output of one git query about the staged manifests.
 
@@ -1314,7 +1374,9 @@ def _git_bytes(*args: str) -> bytes:
         SystemExit: With code 2 when git fails, because an empty answer would
             pass the audit (`RA-11`).
     """
-    result = subprocess.run([*GIT_COMMAND, *args], capture_output=True, check=False)
+    result = subprocess.run(
+        [*GIT_COMMAND, *args], env=_git_environment[-1], capture_output=True, check=False
+    )
     if result.returncode != 0:
         error = result.stderr.decode("utf-8", errors="replace").strip()
         block(f"Cannot diff the staged manifests, commit refused: {error}")
@@ -1400,6 +1462,7 @@ def _package_names(lines: Counter[str]) -> set[str]:
     return {match.group(1) for match in map(PACKAGE_NAME.match, lines) if match}
 
 
+@isolated_git()
 def newly_added_dependencies(manifests: list[str]) -> set[str]:
     """Package names the staged change introduces, ignoring bumps and removals.
 
@@ -1484,18 +1547,28 @@ SPRINT_DIR_RE = re.compile(r"^docs/sprints/(\d+)-[^/]+$")
 COMMIT_SPRINT_SUFFIX = re.compile(r"#(\d+)\s*$")
 
 
+@isolated_git()
 def _current_branch() -> str | None:
     """Returns the checked-out branch name, or None on a detached HEAD.
 
     Mirrors `scripts/branch_sovereignty.py:current_branch`. Kept as its own
     call rather than an import: `hooks/` has no jurisdiction to grow a
     dependency on `scripts/`, and the check is one `git` call either way.
+
+    Raises:
+        SystemExit: With code 2 when git fails, because None passes the
+            task_scope audit (`RA-11`). Exit 1 of this query is git's answer
+            for a detached HEAD, not a failure.
     """
     result = subprocess.run(
         [*GIT_COMMAND, "symbolic-ref", "--quiet", "--short", "HEAD"],
-        capture_output=True, text=True, check=False,
+        env=_git_environment[-1], capture_output=True, text=True, check=False,
     )
-    return result.stdout.strip() if result.returncode == 0 else None
+    if result.returncode == 1:
+        return None
+    if result.returncode != 0:
+        block(f"Cannot read the current branch, commit refused: {result.stderr.strip()}")
+    return result.stdout.strip()
 
 
 def _commit_sprint_suffix(message: str) -> str | None:
@@ -1651,8 +1724,10 @@ COMMIT_ID_RE = re.compile(r"[0-9a-f]{7,64}")
 def warn_remediation_chain(message: str) -> None:
     """Prints the A-1 fix-chain report to stderr when the commit is a `fix(`.
 
-    Warning only (`RA-11`): this never raises and never exits, whatever the
-    chain script reports, so it cannot cause an exit 2. Range base: the
+    Warning only (`RA-11`): whatever the chain script reports, a git failure
+    inside it included, this causes no exit 2. A failure to isolate the
+    repository before the script starts does refuse. The script runs in the
+    environment of `isolated_git`, which its git queries inherit. Range base: the
     `last_close_commit` stored in `docs/active_state.json` (the commit where
     the last sprint close sealed), as `<last_close_commit>..HEAD`. The hook
     runs before the new commit exists, so the range covers the sprint's
@@ -1666,6 +1741,9 @@ def warn_remediation_chain(message: str) -> None:
 
     Args:
         message: The commit message being made.
+
+    Raises:
+        SystemExit: With code 2 when the repository cannot be isolated.
     """
     if not FIX_SUBJECT_RE.match(message.lstrip()):
         return
@@ -1678,10 +1756,11 @@ def warn_remediation_chain(message: str) -> None:
         if not isinstance(base, str) or not COMMIT_ID_RE.fullmatch(base):
             raise ValueError("last_close_commit absent or not a commit id")
         script = Path(__file__).resolve().parent.parent / "scripts" / "check_remediation_chain.py"
-        proc = subprocess.run(
-            [sys.executable, str(script), "--range", f"{base}..HEAD"],
-            capture_output=True, text=True, check=False, timeout=60,
-        )
+        with isolated_git() as env:
+            proc = subprocess.run(
+                [sys.executable, str(script), "--range", f"{base}..HEAD"],
+                env=env, capture_output=True, text=True, check=False, timeout=60,
+            )
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         logger.warning("remediation chain check skipped: %s", exc)
         print(f"[DEVOPS AGENT] remediation chain check skipped: {exc}", file=sys.stderr)
@@ -1760,6 +1839,19 @@ def _run_gates() -> None:
         log_error("on_commit", "JURISDICTION_VIOLATION", reason[:80])
         block(reason)
 
+    _run_index_gates(command)
+
+
+@isolated_git()
+def _run_index_gates(command: str) -> None:
+    """Runs the gates that query the repository, on one snapshot of it.
+
+    Args:
+        command: The raw Bash command text, or empty for the native hook.
+
+    Raises:
+        SystemExit: With code 0 to allow and 2 to refuse.
+    """
     if command:
         _run_commit_message_guards(command)
 

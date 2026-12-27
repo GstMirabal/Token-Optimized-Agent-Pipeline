@@ -51,6 +51,9 @@ WRITERS = {
 # closed by QG8; SANDBOX_ENUMERATION.md holds what each one writes. A new entry
 # means a new write site of a hook: use the helper, or review it here.
 REVIEWED: dict[tuple[str, str, str], int] = {
+    ("hooks/git_data.py", "_build", ".mkdir"): 1,
+    ("hooks/git_data.py", "_copy_if_present", "shutil.copyfile"): 1,
+    ("hooks/git_data.py", "isolated_environment", "tempfile.TemporaryDirectory"): 1,
     ("scripts/cursor_adapter.py", "_put", ".mkdir"): 1,
     ("scripts/github_broker.py", "private_repo", ".mkdir"): 1,
     ("scripts/github_broker.py", "private_repo", ".write_text"): 1,
