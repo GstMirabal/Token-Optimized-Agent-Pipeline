@@ -30,6 +30,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` S-01 `8fc6fdd2`
     - `[x]` S-02 `055d1d2e`
     - `[x]` S-03 `6a80be88`
+    - `[x]` S-04 `bb487487`
 - [ ] **Wave 2**: installer (I-01 to I-08)
 - [ ] **Wave 3**: gates and boot (B-01 to B-19)
 
