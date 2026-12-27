@@ -93,7 +93,7 @@ Ids resolve in section 3.2.
 | C4 | `https://code.claude.com/docs/en/plugins/components`, `/plugins/manifest-reference`, `/plugins/install`, `/plugins/security`, `/plugins/host-marketplace` |
 | C5 | Prototype in a scratch copy, later deleted: `claude plugin validate <dir>` on CLI `2.1.352`, exit `0`, one warning. `grep -lE` over `agents/*.md` for the four ignored keys: no match |
 | C6 | Sandbox configuration of the session; `claude/settings.hooks.json` |
-| X1 | `https://learn.chatgpt.com/docs/hooks`; `docs/plans/061_PHASE1_DEBATE.md` section H8 (source reading); `hooks/on_commit.py:1828`; `scripts/graph_first_guard.py` `decide()` |
+| X1 | `https://learn.chatgpt.com/docs/hooks`; `docs/plans/061_PHASE1_DEBATE.md` section H8 (source reading); `hooks/on_commit.py` `block()`; `scripts/graph_first_guard.py` `decide()` |
 | X2 | `https://learn.chatgpt.com/docs/agent-configuration/agents-md`; `wc -c agents.md` = 19958; limit 20000 in `scripts/verify_references.py:64` |
 | X3 | `https://learn.chatgpt.com/docs/build-skills` |
 | X4 | `https://learn.chatgpt.com/docs/agent-approvals-security`, `/docs/permissions`, `/docs/config-file/config-advanced` |
