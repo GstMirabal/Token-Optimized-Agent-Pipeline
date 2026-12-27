@@ -40,6 +40,8 @@ Checks (run from the .agents root; CI fails the PR on any violation):
       ``config/model_tiers.json`` → ``tiers[tier]["claude_code"]["model"]``
       (Claude Code side only, D15). Plan 035 called this ``(f)``; letter ``(f)``
       is already ``check_file_line_citations`` (Sprint 029), so this is ``(g)``.
+  (h) The framework's ``agents.md`` is at most ``AGENTS_MD_MAX_BYTES`` bytes on
+      disk, and can be read (Sprint 063 D10).
 
 invoked_by: Makefile `verify` target (and therefore .github/workflows/ci.yml).
 """
@@ -57,6 +59,9 @@ CONCORDANCE = Path("rules/LEGACY_RULE_CONCORDANCE.md")
 TEMPLATES_DIR = Path("docs/standards/templates")
 EXCEPTIONS_FILE = Path("config/invocation_exceptions.json")
 MODEL_TIERS_FILE = Path("config/model_tiers.json")
+AGENTS_MD = Path("agents.md")
+# Every session loads agents.md whole, so its size is a fixed cost per session.
+AGENTS_MD_MAX_BYTES = 20000
 
 # Living documentary corpus for check (f). Historical sprint/roadmap prose is
 # excluded by construction — abort criterion 3 of Sprint 029.
@@ -1057,15 +1062,58 @@ def check_agents_model_tier_map() -> list[str]:
     return errors
 
 
+def check_agents_md_size() -> list[str]:
+    """(h) ``agents.md`` must be readable and within its byte limit.
+
+    Bytes are counted as ``wc -c`` counts them, not characters.
+
+    Returns:
+        list[str]: One error when the file is over the limit or cannot be
+            read, otherwise an empty list.
+    """
+    try:
+        size = len(AGENTS_MD.read_bytes())
+    except OSError as exc:
+        return [f"(h) {AGENTS_MD} cannot be read, so its size is unchecked: {exc}"]
+    if size <= AGENTS_MD_MAX_BYTES:
+        return []
+    return [
+        (
+            f"(h) {AGENTS_MD} is {size} bytes, over the limit of "
+            f"{AGENTS_MD_MAX_BYTES} bytes — move detail to a file in rules/."
+        )
+    ]
+
+
+def _report_errors(errors: list[str]) -> int:
+    """Print each error to stderr.
+
+    Args:
+        errors: The failures found by the checks.
+
+    Returns:
+        int: The exit code of a failed run.
+    """
+    for error in errors:
+        print(f"❌ {error}", file=sys.stderr)
+    return 2
+
+
 def main() -> int:
     # Framework-scoped: every path below is this repository's. See
     # `scripts/_root.py` — the cwd is set once so the messages stay relative and
     # a path added later cannot silently reintroduce the cwd dependency.
     os.chdir(agents_root())
 
-    corpus = loadable_text()
+    size_errors = check_agents_md_size()
+    try:
+        corpus = loadable_text()
+    except OSError as exc:
+        # The other checks need the corpus; report what is known and fail.
+        return _report_errors([*size_errors, f"cannot read a loadable document: {exc}"])
     errors = (
-        check_rules_reachable(corpus)
+        size_errors
+        + check_rules_reachable(corpus)
         + check_templates_exist(corpus)
         + check_rule_citations()
         + check_invocation_coverage(corpus)
@@ -1074,15 +1122,13 @@ def main() -> int:
         + check_agents_model_tier_map()
     )
     if errors:
-        for e in errors:
-            print(f"❌ {e}", file=sys.stderr)
-        return 2
+        return _report_errors(errors)
     print(
         "✅ Reference integrity OK — rules reachable, templates exist, "
         "citations resolve, every mechanism has an invoker whose "
         "invoked_by anchor fragments resolve, "
         "living file:line citations in range, "
-        "profile model↔tier map."
+        "profile model↔tier map, agents.md within its size limit."
     )
     return 0
 

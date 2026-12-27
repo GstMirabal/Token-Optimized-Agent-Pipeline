@@ -586,3 +586,70 @@ def test_own_skill_path_forms_still_resolve_the_script(
     monkeypatch.chdir(tmp_path)
     errors = verify_mod.check_invocation_coverage("")
     assert not any("skills/x/scripts/helper.py" in e for e in errors)
+
+
+def _write_agents_md(
+    root: Path, content: bytes, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Write `content` as `root/agents.md` and make `root` the cwd."""
+    (root / "agents.md").write_bytes(content)
+    monkeypatch.chdir(root)
+
+
+def test_agents_md_at_the_size_limit_passes(
+    verify_mod, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_agents_md(tmp_path, b"a" * 20000, monkeypatch)
+    assert verify_mod.check_agents_md_size() == []
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        b"a" * 20001,
+        # 20000 characters, 20001 bytes: bytes are what is counted.
+        ("a" * 19999 + "\u00e9").encode("utf-8"),
+    ],
+    ids=["ascii", "multi-byte"],
+)
+def test_agents_md_over_the_size_limit_is_rejected(
+    verify_mod, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, content: bytes
+) -> None:
+    _write_agents_md(tmp_path, content, monkeypatch)
+    errors = verify_mod.check_agents_md_size()
+    assert len(errors) == 1
+    for expected in ("agents.md", "20001 bytes", "20000", "rules/"):
+        assert expected in errors[0]
+
+
+def test_missing_agents_md_makes_main_exit_2(
+    verify_mod,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A missing ruleset is a reported failure, not a pass or a traceback."""
+    monkeypatch.setattr(verify_mod, "agents_root", lambda: tmp_path)
+    monkeypatch.chdir(tmp_path)
+    assert verify_mod.main() == 2
+    assert "(h) agents.md cannot be read" in capsys.readouterr().err
+
+
+def test_oversized_agents_md_makes_main_exit_2(
+    verify_mod,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _write_agents_md(tmp_path, b"a" * 20001, monkeypatch)
+    (tmp_path / "skills").mkdir()  # check (d) lists this directory.
+    monkeypatch.setattr(verify_mod, "agents_root", lambda: tmp_path)
+    assert verify_mod.main() == 2
+    assert "(h) agents.md is 20001 bytes" in capsys.readouterr().err
+
+
+def test_repository_agents_md_is_within_the_size_limit(
+    verify_mod, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(REPO)
+    assert verify_mod.check_agents_md_size() == []
