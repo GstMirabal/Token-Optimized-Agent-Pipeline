@@ -257,6 +257,7 @@ Puntos de suspensión: después de S, después de H e I, y después de P.
 | `KI-063-14` (`S3`): dos avisos de `scripts/session_probe.py` proponen `graphify update .`, que `agents.md` prohíbe | D14: apéndice 066, que escribe C-01 (humano, 2026-12-27) |
 | `KI-063-15` (`S2`): `scripts/check_remediation_chain.py` sale con 2 si un commit `fix(` del rango cambia el pin de un submódulo | D14: apéndice 066, que escribe C-01 (humano, 2026-12-27) |
 | `KI-063-16` (`S2`): el hook graph-first rechaza la búsqueda de un subagente que ya consultó el grafo | D14: apéndice 066, que escribe C-01 (humano, 2026-12-27); la causa se mide allí |
+| `KI-062-32` y `KI-062-33` (`S2`): el control de dependencias no ve nombres con extras, marcador o URL, ni un nombre sin versión | Criterio de aborto 1: apéndice 066, fila 15 (humano, 2026-12-27) |
 | Rotación de la clave de firma (fila 4) | D1: apéndice 064, que escribe C-01 |
 | Implementar U3 a U6 | D8: apéndice 064, que escribe C-01 |
 | Implementar ADR-0042 en Codex y Cursor | Apéndice 064, filas 1 y 2 |
@@ -272,6 +273,10 @@ Puntos de suspensión: después de S, después de H e I, y después de P.
 
 1. **Control de dependencias.** Si una ronda de Phase 7 abre un `S0`-`S2` en I-05 o I-06, la unidad se
    revierte y su fila pasa al 064. No se remedia una segunda vez.
+   **Aplicado el 2026-12-27** (humano): la ronda 1 de Gate 1 abrió un `S2` en I-05. I-05 e I-06, construida
+   sobre ella, quedan revertidas (`ba06b7aa`, `e7a5bb17`). Su destino es el apéndice 066, fila 15, y no el
+   064, porque el 066 ya cambia `hooks/on_commit.py`. Dejan de aplicarse D7, las filas I-05 e I-06 y sus dos
+   filas de Tests. `KI-062-32` y `KI-062-33` siguen abiertos, así que C-02 cierra siete KI, no nueve.
 2. **Binario del MCP.** Si el checksum no coincide o falta una herramienta de la lista, P-02 no se
    aplica y el pin sigue en `v2.3.0`.
 3. **Análisis.** Si A-01 no permite decidir el reparto, A-02 no se escribe y el 064 empieza por la
