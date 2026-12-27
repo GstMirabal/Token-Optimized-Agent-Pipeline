@@ -535,3 +535,60 @@ def test_reinstall_removes_the_retired_hook_of_an_event_the_template_lacks(
 
     assert bridge.main() == 0
     assert settings.read_text() == first
+
+
+# --- appending to a host file that lacks its final line break (KI-062-43) ----
+
+GITIGNORE_HEADER = (b"\n# .agents Claude/Cursor bridge + graphify output "
+                    b"(regenerated locally, never commit)\n")
+
+
+@pytest.mark.parametrize(("before", "after"), [
+    (None, b"@.agents/agents.md\n"),
+    (b"", b"@.agents/agents.md\n"),
+    (b"# mine\nlast line", b"# mine\nlast line\n@.agents/agents.md\n"),
+    (b"# mine\r\n", b"# mine\r\n@.agents/agents.md\n"),
+    (b"# mine\r\nlast line", b"# mine\r\nlast line\n@.agents/agents.md\n"),
+    (b"# mine\r", b"# mine\r@.agents/agents.md\n"),
+], ids=["absent", "empty", "no-final-break", "crlf", "crlf-no-final-break", "cr"])
+def test_the_host_import_starts_on_its_own_line(
+    install, tmp_path: Path, before: bytes | None, after: bytes
+) -> None:
+    claude_md = tmp_path / "CLAUDE.md"
+    if before is not None:
+        claude_md.write_bytes(before)
+
+    install.add_claude_import("@.agents/agents.md")
+
+    assert claude_md.read_bytes() == after
+    install.add_claude_import("@.agents/agents.md")
+    assert claude_md.read_bytes() == after
+
+
+def test_the_nucleus_import_starts_on_its_own_line(install, tmp_path: Path) -> None:
+    claude_md = tmp_path / "CLAUDE.md"
+    claude_md.write_bytes(b"last line")
+
+    assert install.install_nucleus_bridge() == 0
+
+    assert claude_md.read_bytes() == b"last line\n@agents.md\n"
+    assert install.install_nucleus_bridge() == 0
+    assert claude_md.read_bytes() == b"last line\n@agents.md\n"
+
+
+@pytest.mark.parametrize(("before", "joint"), [
+    (b"mine", b"mine\n"),
+    (b"mine\n", b"mine\n\n"),
+], ids=["no-final-break", "final-break"])
+def test_the_gitignore_bytes_do_not_depend_on_the_import_fix(
+    install, tmp_path: Path, before: bytes, joint: bytes
+) -> None:
+    gitignore = tmp_path / ".gitignore"
+    gitignore.write_bytes(before)
+    entries = "".join(f"{entry}\n" for entry in install.GITIGNORE_ENTRIES).encode()
+
+    install.ensure_gitignore_entries()
+
+    assert gitignore.read_bytes() == joint + GITIGNORE_HEADER + entries
+    install.ensure_gitignore_entries()
+    assert gitignore.read_bytes() == joint + GITIGNORE_HEADER + entries

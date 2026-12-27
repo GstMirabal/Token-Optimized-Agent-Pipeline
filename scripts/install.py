@@ -158,6 +158,10 @@ def _lines_of(dest: Path) -> list[str]:
 def _append_to_host_file(dest: Path, addition: str, remedy: str) -> bool:
     """Appends text to a host file without following a link.
 
+    When the file has content that does not end with a line break, and the
+    addition does not start with a newline, one is inserted between them, so
+    the addition never joins the last line. The existing bytes are not changed.
+
     Args:
         dest: File directly under a trusted directory; created when absent.
         addition: Text to add after the current content.
@@ -168,6 +172,8 @@ def _append_to_host_file(dest: Path, addition: str, remedy: str) -> bool:
     """
     try:
         current = safe_write.read_bytes(dest.name, root=dest.parent) or b""
+        if current and not current.endswith((b"\n", b"\r")) and not addition.startswith("\n"):
+            current += b"\n"
         safe_write.replace_bytes(dest.name, current + addition.encode("utf-8"), root=dest.parent)
     except safe_write.Refused:
         _refuse_host_file(dest, remedy)
