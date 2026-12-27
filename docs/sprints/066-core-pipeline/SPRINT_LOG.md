@@ -22,7 +22,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` `session_state.py open-sprint --id 66`
     - `[x]` Intake: channel A holds no entry without a verdict; channel B has 0 open issues (read on the public issues page)
     - `[x]` Phase 4.1 and 4.2: `agent_assignment.md` and `skill_assignment.md`; the plan corrected with their findings
-    - `[ ]` Phase 4.3 rule audit: round 1 opened RV-66-1 to RV-66-18 and round 2 RV-66-19 to RV-66-27 (`task_scope.md`); the plan corrected, round 3 pending
+    - `[x]` Phase 4.3 rule audit: round 1 opened RV-66-1 to RV-66-18, round 2 RV-66-19 to RV-66-27 and round 3 RV-66-28 to RV-66-31, all `S3` (`task_scope.md`); the loop closed, the four `S3` go to the human with the approval request
     - `[ ]` Human approval of the plan
 - [ ] **Wave 1**: hooks (S-01 to S-12)
 - [ ] **Wave 2**: installer (I-01 to I-08)
