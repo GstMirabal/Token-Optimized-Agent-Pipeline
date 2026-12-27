@@ -219,7 +219,7 @@ Source: ADR-0025 section 3 (last row), D3, D5, D6-detail; ADR-0040 sections 2.2,
 
 ## 6. Measurement handoff
 
-After sections 3.1 to 3.6 are done, unit A-10 records `docs/sprints/060-core-pipeline/BROKER_MEASUREMENT.md` M1-M4. That file measures the Sprint 060 broker, not the five-operation broker or the local-scope registration. Boundary claims are limited to the set that file enumerates (`RA-19`). This guide makes no boundary claim.
+After sections 3.1 to 3.6 are done, unit A-10 records `docs/sprints/060-core-pipeline/BROKER_MEASUREMENT.md` M1-M4. That file measures the Sprint 060 broker, not the five-operation broker or the local-scope registration. This guide makes no boundary claim.
 
 ## 7. If something goes wrong
 
