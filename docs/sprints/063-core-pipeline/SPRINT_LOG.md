@@ -94,6 +94,6 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: Phase 6, execution
+**Next Phase**: Phase 6, execution; next unit S-11, which passes each path that `install_cursor_bridge` returns to `_refuse_host_file`. After S-06, add `scripts/cursor_adapter.py`, `scripts/session_start.py` and `scripts/loop_guard.py` to the `invoked_by` list of `hooks/safe_write.py`
 
 *Certified under conventional commit standard: feat(scope): message #063*

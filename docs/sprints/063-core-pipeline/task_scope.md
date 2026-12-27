@@ -40,7 +40,7 @@ Status: ⏳ pending, ✅ committed (short SHA). No `Depends on` column: units ru
 | N-02 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | cherry-pick `770c83f8` | low | `git_sync_agent` | haiku | low | 2798 | | ✅ 71cb47ec |
 | S-10 | `hooks/on_commit.py` | modify (D13) | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ e6b96f8a |
 | S-03 | `hooks/safe_write.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ 2dd3c643 |
-| S-04 | `scripts/cursor_adapter.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | yes | ⏳ |
+| S-04 | `scripts/cursor_adapter.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | yes | ✅ efc13bb6 |
 | S-11 | `scripts/install.py` | modify (D3) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-05 | `scripts/session_start.py` | modify (D3) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-06 | `scripts/loop_guard.py` | modify (D3) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
