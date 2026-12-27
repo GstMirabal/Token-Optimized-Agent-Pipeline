@@ -53,6 +53,11 @@ Tracking of atomic goals achieved during the session.
     - `[x]` `memory_wipe`: `memory/telemetry/raw_errors.json` and `proposals.md` deleted after that confirmation, `memory/` removed.
     - `[x]` `platform_recheck`: `session_probe.py --force-platform` exit 0.
     - `[x]` `branch_audit`: exit 2 on `deploy-notes/062` only, because the sandbox denies the `gh` configuration; `git cherry -v ai-sprint/063 deploy-notes/062` marks its three commits `-`, so the deployment merge integrates it.
+- [ ] **Deployment `v4.46.0`** (`workflows/deployment_workflow.md`, session 160, 2026-12-27)
+    - `[x]` `sprint_seal_gate` and `ledger_seal`: `[4.46.0] - 2026-12-27` sealed in `eb6aebb7`; `check_role_artifact.py --owner-commit HEAD`, `release` and `require-released --branch ai-sprint/063` exit 0, in separate invocations.
+    - `[x]` `branch_push` and `pr_flow`: PR `#109`, five checks `success`; `.github/workflows` equal to `main`. After the human's yes, `merge_pr` with `merge` returned `d8feaa60`; `git merge-base --is-ancestor ai-sprint/063 origin/main` exits 0. Both pipelines of `d8feaa60` on `main` ended in `success`.
+    - `[x]` `history_host_rewrite`: not run, by human decision of 2026-12-27. `check_host_terms.py --history origin/main` exits 2 with one finding, sha256 `cf2de4685d9a`, line 4 of `skills/readme-standardizer/README.md` in `2cee0ca8` (2026-03-29), already in `v4.45.0`. The human states that the project it names is their own Django template and holds nothing to hide. Later deployments that report only this finding cite this decision.
+    - `[ ]` `release_tagging`: waits for the human to launch and approve `release.yml`.
 
 ---
 
