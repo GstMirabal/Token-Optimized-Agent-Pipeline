@@ -4,6 +4,33 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 
 ## [Unreleased]
 
+### Security
+- **Sprint 063 `core-pipeline`**: hosts must update, run `python3 .agents/scripts/install.py --target claude` outside the sandbox and restart the session. #063
+  - The secret scan of `hooks/on_commit.py` passed a secret in a file whose name is in decomposed Unicode (the macOS default setting of git) and a secret hidden by `git replace`; every git call of the hook now ignores both (`e6b96f8a`).
+  - Three commands followed a symbolic link and wrote or deleted outside the project: `install.py --target cursor`, the boot when it refreshes a bridge lock, and `loop_guard.py start`. They now use `hooks/safe_write.py` and refuse the link (`2dd3c643`, `efc13bb6`, `51e21a2c`, `8f02ec24`, `38e34738`, `b49bb52b`, `f226778f`). This closes `KI-062-40`.
+  - Known and open, by human decision, in appendix 066 of the program queue: `KI-062-39`, `KI-063-3` and `KI-063-4` (commit hook), `KI-063-5` (force-push guard) and `KI-063-6` to `KI-063-8` (`scripts/install.py` through a linked `.claude`, `.mcp.json` or git hook file).
+
+### Added
+- **Harness policy and distribution** (`docs/decisions/ADR-0041-harness-policy.md`, `e78405d3`, `0ecb87d1`; `docs/decisions/ADR-0042-harness-distribution.md`, `24526f75`): the framework makes no boundary claim about the sandbox of a vendor, which amends `ADR-0019`, `ADR-0023` and `ADR-0025` (`f92b4581`); distribution to Claude Code, Codex and Cursor stays in `scripts/install.py`, and the Codex target is not built yet. Evidence: `docs/audits/HARNESS_PORTABILITY_AUDIT.md` (`719990a8`, `1745e8d9`, `cebe4b2f`). #063
+- `scripts/verify_references.py` refuses an `agents.md` over 20000 bytes (`4f4ecac4`).
+- Appendix 066 of the program queue, which runs before Sprint 064 (`86c9a215`, `fb8deec1`, `29c9dd0f`).
+
+### Changed
+- **Hosts after the update**:
+  - `install.py --target cursor` exits `4`, installs the rest and writes no lock when `.cursor` or a mirror folder is a link. `loop_guard.py start` exits `2` when the state anchor is a link.
+  - A `CLAUDE.md` where an earlier version glued the import to the last line gets a correct import line; remove the glued text by hand.
+  - `config/github_mcp.json` pins the GitHub MCP server `v2.4.1` (`eafbc4ea`): run `scripts/install_github_mcp.py` again to replace the binary.
+  - The boot reports a missing `.agents/graphify-out/graph.json` and prints the command that builds it (`71127d31`).
+- `agents.md` holds rule and pointer for `RA-09`, `RA-18` and `RA-19` (`1d940c57`); the detail is in `rules/project_topology.md` (`1f3d27df`, `13476205`). Texts that follow: `27378aa2`, `212121ef`, `b3b622d5`, `7c39c8f1`, `8b1a84d1`, `5a0f9e10`.
+- Gate 1 requires `graph_battery.py` exit `0` in a host only when the diff changes the `.agents` pin (`7deffdc4`, `d2249660`).
+- `config/model_tiers.json`: context limit of `haiku` (`bf9801a1`). `workflows/start_workflow.md` describes the 30-minute lock takeover (`a1d6025f`).
+
+### Fixed
+- **Installer**: a reinstall removes the retired `SubagentStop` hook (`5ff477b0`) and the import starts on its own line (`26cdd87a`).
+- **Graph instruments**: `scripts/graph_first_guard.py` judges a search from a subdirectory (`4dd90dc4`; the installed copy in `~/.config/agents-graph` needs a reinstall) and `scripts/check_graph_usage.py` skips a refused search (`7d1bfcb1`).
+- `scripts/check_remediation_chain.py` reads any file name (`a40f17bf`), `open-sprint` removes a stale `slug` (`b8a24d18`) and `scripts/upstream_intake.py` says when the host queue was not read (`9e9d8a55`). Verdicts of the four host findings: `3c5f2914`.
+- **Dependency gate** of `hooks/on_commit.py`: a TOML reader and a requirements reader (`4860e3c9`, `c8e8bfc4`) were withdrawn in Phase 7 (`ba06b7aa`, `e7a5bb17`); the rule of `v4.45.0` stays, and `KI-062-32` and `KI-062-33` go to appendix 066.
+
 ## [4.45.0] - 2026-12-26
 
 ### Security
