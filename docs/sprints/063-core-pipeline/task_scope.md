@@ -41,7 +41,7 @@ Status: ⏳ pending, ✅ committed (short SHA). No `Depends on` column: units ru
 | S-10 | `hooks/on_commit.py` | modify (D13) | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ e6b96f8a |
 | S-03 | `hooks/safe_write.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ 2dd3c643 |
 | S-04 | `scripts/cursor_adapter.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | yes | ✅ efc13bb6 |
-| S-11 | `scripts/install.py` | modify (D3) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-11 | `scripts/install.py` | modify (D3) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 51e21a2c |
 | S-05 | `scripts/session_start.py` | modify (D3) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-06 | `scripts/loop_guard.py` | modify (D3) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-07 | `docs/sprints/063-core-pipeline/SANDBOX_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | yes | ⏳ |
