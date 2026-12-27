@@ -90,7 +90,7 @@
     "claude-fable-5-2": "Successor of the excluded `claude-fable-5` in the same Fable line; the exclusion is carried over. The 2x-Opus cost and 30-day retention (no ZDR) were recorded for `claude-fable-5` and are NOT re-measured for 5.2 (no price source in this session). It enters only by explicit human decision."
   },
   "context_limits": {
-    "haiku": "200K -- the only one of the three without 1M. The `mechanical` tier inherits this ceiling; a role in that tier handed a large context fails, and that has to be known in advance.",
+    "haiku": "1M. Measured 2026-12-27 on CLI 2.1.352: the alias `haiku` resolves to `claude-haiku-5-5` (model field of a subagent transcript), and the Models documentation gives that model a 1M context window. A prompt over 100,000 tokens is billed at five times the input and output price of a shorter one (same source, read 2026-12-27).",
     "sonnet": "1M",
     "opus": "1M"
   },
