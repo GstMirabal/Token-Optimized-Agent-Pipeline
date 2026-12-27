@@ -54,7 +54,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | `scripts/install.py` writes outside the project through a linked `.claude/agents`, `.claude/commands/agents` or git hook file; `hooks/on_init.py` runs it at session start (audit finding RV-63-56) | Open; `S0`; destination appendix 066 (D15; human decision 2026-12-26) | KI-063-6 |
 | `scripts/install.py` writes outside the project through a linked `.claude` or `.claude/skills`, and `remove_retired_skills` deletes through it (audit round 9) | Open; `S0`; destination appendix 066 (D15), with KI-063-6 | KI-063-7 |
 | `scripts/install.py` writes outside the project through a linked `.mcp.json` or `.claude/settings.json` (audit finding RV-63-4; measured again in round 10) | Open; `S0`; destination appendix 066 (D15; human decision 2026-12-26: unit S-08 left the sprint), with KI-063-6 | KI-063-8 |
-| `test_a_child_process_past_the_time_limit_is_killed` of `tests/test_on_commit.py` fails at times in the whole suite: the fake `git` has not written `git.pid` when its 0.5 s limit ends (audit round 17: 2 of 5 runs, one of them on the base) | Open; `S2`; destination appendix 066 (D14) | KI-063-9 |
+| `test_a_child_process_past_the_time_limit_is_killed` of `tests/test_on_commit.py` fails at times in the whole suite: the fake `git` has not written `git.pid` when its 0.5 s limit ends (audit round 17: 2 of 5 runs, one of them on the base). Seen again 2026-12-27 at `a67f922c`: `make verify` exit 2 with this test alone red, then exit 0 on the next two runs | Open; `S2`; destination appendix 066 (D14) | KI-063-9 |
 | `bridge_stale` of `scripts/bridge_state.py` raises `PermissionError` when a host `.cursor`, or the folder it links to, has no search permission, so the boot bridge step gives no advisory; nothing is written (audit finding RV-63-90: measured on `_bridge_triage` at the base; the whole boot was not run) | Open; `S2`; destination appendix 066 (D14) | KI-063-10 |
 | In the nucleus, the boot refreshes `.bridge_claude.lock` and prints `content fresh` without comparing `.claude/settings.json` with `claude/settings.hooks.json`: `bridge_stale` of `scripts/bridge_state.py` checks only the links of the `claude` target. Measured 2026-12-27, after such a boot: `.claude/settings.json` still allowed `skills.sh` and lacked seven `permissions.deny` entries of the template (two for `~/.config/agents-github`, five `mcp__github__` tools) until the human ran `python3 scripts/install.py --target claude` | Open; `S2`; destination appendix 066 (D14; human decision 2026-12-27); workaround: run that command outside the sandbox after each release, then restart Claude Code | KI-063-11 |
 | `scripts/loop_guard.py`, `scripts/session_start.py`, `scripts/cursor_adapter.py` and `scripts/install.py` import a host module `hooks/safe_write.py` in place of the framework's when the host root is in `PYTHONPATH` and the host `hooks/` holds an `__init__.py`: they add the framework root at the end of `sys.path`. Measured 2026-12-27 in a throwaway host at `b44b1146`; with `PYTHONPATH` unset the framework module is used | Open; `S3`; destination appendix 066 (D14; human decision 2026-12-27) | KI-063-12 |
@@ -69,11 +69,19 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 
 | Gate | Round | Verdict | Class | Severity | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
+| QA Agent (Gate 1) | 1 | REJECTED | charter | S2 | Range `6889f52f..a67f922c`. Fix replay exit 0 (15 `fix(` commits), chains: 1, graph battery exit 0, `make verify` exit 0 (3618 passed). R1-1 and R1-3 charter, R1-2 instructing; R1-4 to R1-7 S3. R1-3 is in unit I-05: abort criterion 1 of the plan applies. |
 
 ### Gate findings
 
 | Round | ID | Severity | File:line | Check |
 | :--- | :--- | :--- | :--- | :--- |
+| 1 | R1-1 | S2 | `docs/audits/HARNESS_PORTABILITY_AUDIT.md:21`, `:69`, `:70`, `:72`, `:75`, `:82` | `grep -n "not measured" docs/audits/HARNESS_PORTABILITY_AUDIT.md`: cells of section 2 with no closing criterion in section 6, against D11 |
+| 1 | R1-2 | S2 | `rules/project_topology.md:44`, `agents/devops_agent.md:16`, `docs/architecture/GITHUB_BROKER_BLUEPRINT.md:119`, `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md:222` | `grep -n "RA-19"` on the four files: they cite `RA-19` for claims limited to an enumeration; `rules/project_topology.md:113` says no enumeration lifts the prohibition |
+| 1 | R1-3 | S2 | `hooks/on_commit.py:1306-1317` | `newly_added_dependencies` on a staged `pyproject.toml` that adds `requests>=2` to `extra-dependencies` of `tool.hatch.envs.test`, `tool.rye.dev-dependencies`, `tool.uv.constraint-dependencies` or `tool.flit.metadata.requires`: empty at HEAD, names `requests` with I-05 and I-06 reverted |
+| 1 | R1-4 | S3 | `workflows/start_workflow.md`, row `bridge_check` | The row omits the third cause that withholds the host `cursor` install, a linked `.cursor` or mirror folder (S-05) |
+| 1 | R1-5 | S3 | `workflows/start_workflow.md`, row `readiness_probe` | The row says that a stale `name` is dropped and omits `slug` (H-04) |
+| 1 | R1-6 | S3 | `agents/qa_agent.md:22`; `workflows/pipeline_workflow.md`, Phase 7 row | `git diff --quiet <base>..HEAD -- .agents` exits 0 on a changed pin when `.gitmodules` sets `ignore = all` |
+| 1 | R1-7 | S3 | `docs/sprints/063-core-pipeline/SPRINT_LOG.md:103` | The `Next Phase` line named Phase 6 as next while Phase 6 is ticked; corrected with this transcription |
 
 ### Remediation notes
 
@@ -100,6 +108,6 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: Phase 6, execution; the 36 units have a commit; next Phase 7, `make verify` and Gate 1
+**Next Phase**: Phase 7, Gate 1 round 1 is `REJECTED`; next the human decision on abort criterion 1 (I-05 and I-06), then the remediation of R1-1 and R1-2 and Gate 1 round 2
 
 *Certified under conventional commit standard: feat(scope): message #063*
