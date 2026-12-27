@@ -22,7 +22,8 @@ Its owner, group and extended attributes are those of a new file.
 
 invoked_by: hooks/state_mirror.py, hooks/telemetry.py, hooks/on_commit.py,
 scripts/session_state.py, scripts/persist_session_context.py,
-scripts/install.py.
+scripts/install.py, scripts/cursor_adapter.py, scripts/session_start.py,
+scripts/loop_guard.py.
 """
 
 from __future__ import annotations
