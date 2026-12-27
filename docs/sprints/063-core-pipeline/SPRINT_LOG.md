@@ -61,7 +61,8 @@ Tracking of atomic goals achieved during the session.
     - `[x]` `local_prune`: `ai-sprint/063` and `deploy-notes/062` deleted as integrated; `origin/deploy-notes/061` and `origin/deploy-notes/062` remain, because the sandbox holds no credential to delete them.
     - `[x]` `baseline_refresh`: `last_close_commit` `d8feaa60` equals `HEAD` of `main`; `topology_writeback`: `4.46.0-063-closed_successfully`; `bridge_lock_refresh`: both targets not stale, both locks at `d8feaa60`.
     - `[x]` Finding: `git switch main` with the local `main` at `6889f52f` left `agents/devops_agent.md` and `agents/qa_agent.md` unwritten, because the sandbox denies writes in `agents/`. Both files already equalled `origin/main`; staging them let `git merge --ff-only origin/main` finish with no write to them.
-    - `[ ]` Human steps: reinstall the graph hook copy in `~/.config/agents-graph` from the signed tag (`cmp` with `scripts/graph_first_guard.py` exits 1) and, from a host after it raises its `.agents` pin, the GitHub MCP server binary (installed `v2.3.0`, pinned `v2.4.1`).
+    - `[x]` Human step, 2026-12-27: `install_broker.py --tag v4.46.0` from a fresh clone; the five files in `~/.config/agents-graph` equal `git show v4.46.0:scripts/<file>` (`cmp` exits 0).
+    - `[ ]` Human step, from a host after it raises its `.agents` pin: the GitHub MCP server binary (installed `v2.3.0`, pinned `v2.4.1`).
 
 ---
 
@@ -185,6 +186,6 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: none; the two human steps of the Deployment item remain. Next sprint: 066, then 064
+**Next Phase**: none; one human step of the Deployment item remains. Next sprint: 066, then 064
 
 *Certified under conventional commit standard: feat(scope): message #063*
