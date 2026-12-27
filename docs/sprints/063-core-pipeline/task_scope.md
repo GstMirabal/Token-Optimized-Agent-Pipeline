@@ -1,6 +1,6 @@
 # Task Scope — Sprint 063 (core-pipeline)
 
-Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D15, `## Abort criterion` 1-3), amended after audit rounds 1 to 18 (S-09, S-02 and S-08 left the sprint; S-10 and S-11 entered it), base `6889f52f`.
+Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D15, `## Abort criterion` 1-3), amended after audit rounds 1 to 19 (S-09, S-02 and S-08 left the sprint; S-10 and S-11 entered it), base `6889f52f`.
 Staffing authority: `agent_assignment.md`. `skill_assignment.md` was read: it adds no Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`, enforced by `scripts/check_task_scope.py`.
 Mode: `claude_code`, `delegation_mode: native`. Model, Effort, `Est. cost` and `Suspend after` are required (sprint 63).
@@ -1027,3 +1027,51 @@ The seven cases of S-05 are four dangling links and three linked folders, as the
 **Human decision**: 2026-12-27; re-plan
 
 The human approved the proposed change of round 18: the S-05 test list becomes the full product of four paths and three link states (12 cases). The design, the units and their order do not change. Round 19 audits the diff of this correction.
+
+## Audit round 19
+
+First round since the `re-plan` decision that followed round 18.
+
+### Scope audited
+
+`git diff b8d386ef HEAD -- docs/sprints/063-core-pipeline/` (HEAD `008b00ff`): the test list of row S-05, the header line of this file, the decision line that follows round 18 and its paragraph. `git diff --stat b8d386ef HEAD` lists only `IMPLEMENTATION_PLAN.md` and this file. `git diff --stat 6889f52f HEAD -- scripts hooks tests claude` is empty, so a clone of HEAD is the base. S-03, S-04, S-11 and S-05 were implemented on a second clone under `$TMPDIR/r19` with the implementation scripts of rounds 17 and 18; the tests of this round were written from the row text of HEAD (not in the repository).
+
+### Round 18 findings
+
+| Id | Disposition | Evidence |
+| :--- | :--- | :--- |
+| RV-63-85 | closed | The row lists `.cursor` in the three link states. Wrong form P (for `.cursor`, only a dangling link is refused) now fails the two linked-folder cases of `.cursor`. Forms F, G and H fail 4, 6 and 8 of the 12 cases. The 12 cases and the linked lock pass on the implementation (13 passed) and all 13 fail on base |
+| RV-63-86 | closed | The row has a foreign-file case for each of the four paths. Wrong form M (the link check runs only when the count finds nothing) fails those four cases, when the foreign file is one that the count sees (`x.mdc` under `rules/`, `x.md` under `commands/` and `agents/`). The wording that leaves this choice open is RV-63-88 |
+
+### New findings
+
+| Id | Severity | Place | Evidence | Consequence | Proposed change |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-63-87 | S2 | S-05 row (test list) | The row requires the notice for a link "roto o no". Its three states are a dangling link, a link to a folder without a foreign file and a link to a folder with one. No case is a link to a regular file. Wrong form Q (`path.is_symlink() and not path.is_file()`) passes the 12 cases and the linked lock. With `.cursor/rules` linked to a file and a stale host mirror, Q runs the install: `Not written:` is printed and `.cursor/mcp.json` is rewritten | An edge case without a test. The row forbids both outputs ("sin ejecutar", "así el boot no reescribe `.cursor/mcp.json`"). Nothing outside the project changed. The plain predicate `is_symlink()` handles the case; only a narrowed predicate fails. The three states were the proposal of round 18, so that proposal was incomplete | See the text after this table |
+| RV-63-88 | S3 | S-05 row (test list) | "un archivo ajeno" does not say that the file is one that the install would delete. With the foreign file `x.txt`, form M passes the 12 cases | Wording. An implementer can write the four cases so that they do not tell "before counting files" from "after counting" | See the text after this table |
+
+Proposed change for both (one edit of S-05): state the test list as the full product of four paths and four link targets (16 cases): "cada uno de `.cursor`, `rules/`, `commands/` y `agents/` como enlace roto, como enlace a un archivo, como enlace a una carpeta sin archivos ajenos y como enlace a una carpeta con un archivo que la instalación borraría". The code of the tests is two stacked `parametrize` lists, so a path or a target cannot be left out of one combination. Measured: the 16 cases and the linked lock pass on the implementation and all 17 fail on base; F fails 8, G 8, H 12, P 3, M 4 and Q 4.
+
+### Cross-references
+
+The row says twelve cases and lists four paths in three states. The paragraph that follows the decision line of round 18 says the same. The header of this file ("audit rounds 1 to 18") agrees with the records. No other file of the sprint states a case count for S-05. D3, S-03, S-04 and S-11 are not changed by the diff, and no contradiction with them was found.
+
+### Claims reproduced
+
+- `tests/test_session_start.py`, `tests/test_hook_writes.py`, `tests/test_cursor_adapter.py`, `tests/test_install.py`, `tests/test_safe_write.py` and the 17 tests of this round on the implementation: 227 passed, 2 skipped, 1 failed. The failure is `test_hook_writes_go_through_the_helper_or_are_reviewed`: the throwaway implementation keeps the census entry of the root `mkdir` under `install_cursor_bridge`, and the code holds it under `_put`. S-04 requires that move; this round did not apply it.
+- Not measured: the whole suite (the diff changes only a test list), Windows, Linux, the Cursor agent sandbox, a read-only directory or a file flag such as `uchg`, a link loop, a link to a special file, a link swapped in during a run, units other than S-03, S-04, S-11 and S-05.
+
+### Round record
+
+| Command | Exit |
+| :--- | :--- |
+| `git diff b8d386ef HEAD -- docs/sprints/063-core-pipeline/` | 0 |
+| `git diff --stat b8d386ef HEAD` | 0 |
+| `git diff --stat 6889f52f HEAD -- scripts hooks tests claude` | 0 |
+| `sh $TMPDIR/r19/setup.sh` (base and implementation) | 0 |
+| `sh $TMPDIR/r19/mut.sh` (17 tests on implementation, base and six wrong forms) | 0 |
+| `sh $TMPDIR/r19/q.sh` (form Q on the row suites; form M with `x.txt`) | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-63-87 (S2), RV-63-88 (S3); highest S2; next round 20
