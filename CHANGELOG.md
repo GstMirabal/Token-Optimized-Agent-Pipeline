@@ -4,6 +4,8 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 
 ## [Unreleased]
 
+## [4.46.0] - 2026-12-27
+
 ### Security
 - **Sprint 063 `core-pipeline`**: hosts must update, run `python3 .agents/scripts/install.py --target claude` outside the sandbox and restart the session. #063
   - The secret scan of `hooks/on_commit.py` passed a secret in a file whose name is in decomposed Unicode (the macOS default setting of git) and a secret hidden by `git replace`; every git call of the hook now ignores both (`e6b96f8a`).
