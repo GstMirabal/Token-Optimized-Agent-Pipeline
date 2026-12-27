@@ -51,6 +51,7 @@ logger = logging.getLogger(__name__)
 
 ACTIVE_STATE = Path("docs/active_state.json")
 GRAPH = Path("graphify-out/graph.json")
+SUBMODULE_GRAPH = Path(".agents/graphify-out/graph.json")
 PLATFORM_TTL_DAYS = 7
 SOURCE_SUFFIXES = ("*.py", "*.js", "*.ts", "*.tsx", "*.go", "*.rs", "*.java")
 
@@ -118,7 +119,7 @@ def is_git_ancestor(commit: str, descendant: str) -> bool:
     return result.returncode == 0
 
 
-def probe_graph() -> str | None:
+def _probe_work_graph() -> str | None:
     """Is the knowledge graph older than the newest source commit?"""
     if not GRAPH.exists():
         return "No knowledge graph at graphify-out/. Propose: `graphify update .`"
@@ -134,6 +135,35 @@ def probe_graph() -> str | None:
         f"Knowledge graph was built at {built[:7]}, which does not include "
         "the latest source commit. Propose: `graphify update .`"
     )
+
+
+def _probe_submodule_graph() -> str | None:
+    """In a host, is the framework submodule's graph file missing?
+
+    Only absence is checked: a submodule graph that exists but is stale is not
+    reported. The path is relative to the cwd, which the boot sets to the host
+    root. In the nucleus there is no submodule and nothing is looked at.
+
+    Returns:
+        str | None: The finding with the rebuild command for the human, or None.
+    """
+    if is_nucleus() or SUBMODULE_GRAPH.exists():
+        return None
+    return (
+        f"No knowledge graph at {SUBMODULE_GRAPH.as_posix()} (the framework "
+        "submodule). The human runs this from the host root: "
+        "`(cd .agents && venv_skillopt/bin/python -I scripts/graph_update.py)`"
+    )
+
+
+def probe_graph() -> str | None:
+    """Report on the work's graph and, in a host, on the submodule's graph.
+
+    Returns:
+        str | None: Both findings when both apply, one, or None.
+    """
+    findings = [f for f in (_probe_work_graph(), _probe_submodule_graph()) if f]
+    return "\n\n • ".join(findings) or None
 
 
 def probe_docs(state: dict) -> str | None:

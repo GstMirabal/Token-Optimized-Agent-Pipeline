@@ -15,6 +15,8 @@ sys.path.insert(0, str(SCRIPTS))
 import session_probe as spr
 
 SOURCE_PY = "mod.py"
+SUBMODULE_GRAPH = ".agents/graphify-out/graph.json"
+REBUILD = "(cd .agents && venv_skillopt/bin/python -I scripts/graph_update.py)"
 
 
 def _git(cwd: Path, *args: str) -> str:
@@ -52,7 +54,21 @@ def graph_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     repo = _repo(tmp_path / "repo")
     monkeypatch.chdir(repo)
     monkeypatch.setattr(spr, "GRAPH", repo / "graphify-out" / "graph.json")
+    monkeypatch.setattr(spr, "is_nucleus", lambda: True)
     return repo
+
+
+@pytest.fixture()
+def host_repo(graph_repo: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The same temporary repository, seen as a host; cwd is its root."""
+    monkeypatch.setattr(spr, "is_nucleus", lambda: False)
+    return graph_repo
+
+
+def _write_submodule_graph(host: Path) -> None:
+    target = host / SUBMODULE_GRAPH
+    target.parent.mkdir(parents=True)
+    target.write_text("{}", encoding="utf-8")
 
 
 def test_stale_mtime_with_current_built_at_is_not_behind(graph_repo: Path) -> None:
@@ -91,6 +107,65 @@ def test_missing_graph_file_proposes_update(graph_repo: Path) -> None:
     report = spr.probe_graph()
     assert report is not None
     assert "graphify-out" in report
+
+
+# --- the framework submodule's graph, in a host (D5) -------------------------
+
+def test_nucleus_never_looks_at_the_submodule_graph(graph_repo: Path) -> None:
+    _write_graph(graph_repo, _git(graph_repo, "rev-parse", "HEAD"))
+    assert spr.probe_graph() is None
+
+
+@pytest.mark.parametrize("built_at", ["current", None])
+def test_host_missing_submodule_graph_is_reported(
+    host_repo: Path, built_at: str | None
+) -> None:
+    """A current or unstamped host graph must not end the probe early."""
+    if built_at is not None:
+        built_at = _git(host_repo, "rev-parse", "HEAD")
+    _write_graph(host_repo, built_at)
+    report = spr.probe_graph()
+    assert report is not None
+    assert SUBMODULE_GRAPH in report
+    assert f"`{REBUILD}`" in report
+    assert "human" in report
+
+
+def test_host_without_source_commit_still_reports_submodule(
+    host_repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _write_graph(host_repo, _git(host_repo, "rev-parse", "HEAD"))
+    monkeypatch.setattr(spr, "last_source_commit", lambda: None)
+    report = spr.probe_graph()
+    assert report is not None
+    assert REBUILD in report
+
+
+def test_host_missing_both_graphs_reports_both(host_repo: Path) -> None:
+    report = spr.probe_graph()
+    assert report is not None
+    assert "No knowledge graph at graphify-out/." in report
+    assert SUBMODULE_GRAPH in report
+    assert REBUILD in report
+
+
+def test_host_stale_graph_and_missing_submodule_reports_both(
+    host_repo: Path,
+) -> None:
+    _write_graph(host_repo, _git(host_repo, "rev-parse", "HEAD"))
+    (host_repo / SOURCE_PY).write_text("x = 2\n", encoding="utf-8")
+    _git(host_repo, "add", SOURCE_PY)
+    _git(host_repo, "commit", "-qm", "source after graph")
+    report = spr.probe_graph()
+    assert report is not None
+    assert "does not include" in report
+    assert REBUILD in report
+
+
+def test_host_with_both_graphs_current_is_clean(host_repo: Path) -> None:
+    _write_graph(host_repo, _git(host_repo, "rev-parse", "HEAD"))
+    _write_submodule_graph(host_repo)
+    assert spr.probe_graph() is None
 
 
 # --- probe_anchor_hygiene: sealed-status vocabulary (KI-052-2, Sprint 053 A2) -
