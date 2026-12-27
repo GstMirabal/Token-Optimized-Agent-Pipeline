@@ -60,14 +60,16 @@ menor está cerrado o tiene un destino escrito.
 
 ## Work
 
-Una fila es un commit. Las unidades que cambian el mismo archivo van en serie.
+Una fila es un commit. Las unidades que cambian el mismo archivo van en serie. Orden obligatorio además de ese:
+S-02 antes de S-03 y S-05; I-01 e I-02 antes de I-03; I-03 antes de I-08; I-06 antes de B-08; H2, B-09 y B-11
+en ese orden; B-08 antes de B-11.
 
 ### Oleada 1 — hooks
 
 | # | File | Operation | Risk | Assignee (proposed) |
 | :--- | :--- | :--- | :--- | :--- |
 | S-01 | `tests/test_on_commit.py` | modify: el test del límite de tiempo espera a que el `git` falso escriba `git.pid` (`KI-063-9`) | low | `implementer_agent` |
-| S-02 | `hooks/git_data.py` | create: el entorno aislado de D2, con `tests/test_git_data.py`, que lleva los casos del prototipo y un blob ausente de un clon parcial (`KI-062-39`) | high | `implementer_agent` |
+| S-02 | `hooks/git_data.py` | create: el entorno aislado de D2, con `tests/test_git_data.py`, que lleva los casos del prototipo y un blob ausente de un clon parcial; censo de `tests/test_hook_writes.py` si sus escrituras entran en él (`KI-062-39`) | high | `implementer_agent` |
 | S-03 | `hooks/on_commit.py` | modify: cada consulta a git usa S-02; pasa ese entorno a la comprobación de cadenas; censo de `tests/test_hook_writes.py`; paired `tests/test_on_commit.py` (`KI-062-39`) | high | `implementer_agent` |
 | S-04 | `scripts/check_remediation_chain.py` | modify: omite los submódulos y funciona desde un subdirectorio; paired `tests/test_check_remediation_chain.py` (`KI-063-15`) | medium | `implementer_agent` |
 | S-05 | `scripts/submodule_purity.py` | modify: D3; paired `tests/test_submodule_purity.py` (fila 2, `KI-066-2`) | high | `implementer_agent` |
@@ -83,10 +85,10 @@ Una fila es un commit. Las unidades que cambian el mismo archivo van en serie.
 | :--- | :--- | :--- | :--- | :--- |
 | I-01 | `docs/sprints/066-core-pipeline/INSTALLER_WRITE_ENUMERATION.md` | create: cada escritura, borrado y enlace de `scripts/install.py`, con su función y la unidad que la cubre (D8) | medium | `doc_orchestrator` |
 | I-02 | `hooks/safe_write.py` | modify: crear un directorio y crear un enlace sin seguir enlaces; paired `tests/test_safe_write.py` | high | `implementer_agent` |
-| I-03 | `scripts/install.py` | modify: lecturas y escrituras de JSON, y el registro de rechazos de D7; paired `tests/test_install_links.py` (`KI-063-8`) | high | `implementer_agent` |
-| I-04 | `scripts/install.py` | modify: los tres hooks de git; paired `tests/test_install_links.py` (`KI-063-6`) | high | `implementer_agent` |
-| I-05 | `scripts/install.py` | modify: enlaces del bridge y borrado de skills retiradas; paired `tests/test_install_links.py` (`KI-063-6`, `KI-063-7`) | high | `implementer_agent` |
-| I-06 | `scripts/install.py` | modify: fecha de registro de D9; paired `tests/test_install.py` (`KI-063-13`) | medium | `implementer_agent` |
+| I-03 | `scripts/install.py` | modify: lecturas y escrituras de JSON, y el registro de rechazos de D7; censo de `tests/test_hook_writes.py`; crea su test, `tests/test_install_links.py` (`KI-063-8`) | high | `implementer_agent` |
+| I-04 | `scripts/install.py` | modify: los tres hooks de git; censo de `tests/test_hook_writes.py`; paired `tests/test_install_links.py` (`KI-063-6`) | high | `implementer_agent` |
+| I-05 | `scripts/install.py` | modify: enlaces del bridge y borrado de skills retiradas; censo de `tests/test_hook_writes.py`; paired `tests/test_install_links.py` (`KI-063-6`, `KI-063-7`) | high | `implementer_agent` |
+| I-06 | `scripts/install.py` | modify: fecha de registro de D9; censo de `tests/test_hook_writes.py`; paired `tests/test_install.py` (`KI-063-13`) | medium | `implementer_agent` |
 | I-07 | `scripts/install.py` | modify: importa el `hooks/safe_write.py` del framework antes que el del host; paired `tests/test_install.py` (`KI-063-12`) | low | `implementer_agent` |
 | I-08 | `scripts/session_start.py` | modify: los dos mensajes de `HOST_FILE_REFUSED` dicen que la instalación puede estar incompleta; paired `tests/test_session_protocol.py` (requisito 8 del borrador del instalador) | low | `implementer_agent` |
 
@@ -100,10 +102,10 @@ Una fila es un commit. Las unidades que cambian el mismo archivo van en serie.
 | B-04 | `scripts/loop_guard.py` | modify: orden de importación, como I-07; paired `tests/test_loop_guard.py` (`KI-063-12`) | low | `implementer_agent` |
 | B-05 | `scripts/cursor_adapter.py` | modify: orden de importación, como I-07; paired `tests/test_cursor_adapter.py` (`KI-063-12`) | low | `implementer_agent` |
 | B-06 | `scripts/session_probe.py` | modify: los dos avisos proponen `scripts/graph_update.py`; paired `tests/test_session_probe.py` (`KI-063-14`) | low | `implementer_agent` |
-| B-07 | `workflows/start_workflow.md` | modify: la fila `read_graph` nombra `scripts/graph_update.py`; regenera `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` (`KI-063-14`) | low | `doc_orchestrator` |
+| B-07 | `workflows/start_workflow.md` | modify: la fila `read_graph` nombra `scripts/graph_update.py`; la sesión principal regenera `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` con `scripts/map_workflows.py` (`KI-063-14`) | low | `doc_orchestrator` |
 | B-08 | `scripts/check_graph_usage.py` | modify: usa la fecha de I-06; paired `tests/test_check_graph_usage.py` (`KI-063-13`) | medium | `implementer_agent` |
 | B-09 | `docs/sprints/066-core-pipeline/HOOK_PAYLOAD_RECORD.md` | create: los campos del payload que recibe un hook en la sesión principal y en un subagente, sin contenido de prompts. Necesita el paso H2 | low | `doc_orchestrator` |
-| B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify: estado de las 15 filas del apéndice 066, al cierre | low | `doc_orchestrator` |
+| B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify: al cierre, estado de las 15 filas del apéndice 066 y una fila en el 065 para `KI-066-3` | low | `doc_orchestrator` |
 | B-11 | `scripts/graph_first_guard.py` | modify: D10, después de B-09; paired `tests/test_graph_first_guard.py` (`KI-063-16`) | medium | `implementer_agent` |
 
 ### Pasos humanos
@@ -111,7 +113,7 @@ Una fila es un commit. Las unidades que cambian el mismo archivo van en serie.
 | # | Paso | Por qué no lo hace el agente | Cuándo |
 | :--- | :--- | :--- | :--- |
 | H1 | Crear la etiqueta `host-finding` en GitHub (`KI-066-1`). Hecho cuando la página de etiquetas la lista | El broker no tiene esa operación y la red del sandbox no llega a la API de GitHub | En cualquier momento |
-| H2 | Ejecutar una sesión `claude -p` en un proyecto desechable, preparado por el agente, cuyo hook guarda los nombres de los campos que recibe | Una sesión del agente no puede iniciar otra fuera del sandbox | Antes de B-09 |
+| H2 | Ejecutar una sesión `claude -p` en un proyecto desechable, que `implementer_agent` prepara fuera del repositorio y sin commit, cuyo hook guarda los nombres de los campos que recibe | Una sesión del agente no puede iniciar otra fuera del sandbox | Antes de B-09 |
 | H3 | Tras el despliegue, reinstalar la copia del hook del grafo y el bridge del núcleo, y reiniciar Claude Code | `.claude/settings.json` y esa copia no se pueden escribir desde el sandbox | Tras el despliegue |
 
 ---
@@ -194,7 +196,7 @@ La sesión se suspende al menos al final de cada oleada; `task_scope.md` fija lo
 | `docs/sprints/066-core-pipeline/HOOK_PAYLOAD_RECORD.md` | Nuevo (B-09) |
 | `workflows/start_workflow.md` | Fila `read_graph` (B-07) |
 | `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` | Regenerado con B-07 |
-| `docs/roadmaps/core/pipeline/021-030-program-queue.md` | Estado de las filas del apéndice 066 (B-10) |
+| `docs/roadmaps/core/pipeline/021-030-program-queue.md` | Estado de las filas del apéndice 066 y fila nueva en el 065 (B-10) |
 | `README.md` | Recuento de scripts, si `check_readme_counts.py` lo pide |
 | `CHANGELOG.md` | Entrada `[Unreleased]` en el cierre |
 
@@ -207,6 +209,7 @@ La sesión se suspende al menos al final de cada oleada; `task_scope.md` fija lo
 | `F-055-N1`: puntos de ejecución fuera del sandbox que el agente puede escribir | Sigue abierto en `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md`. D2 y D3 quitan una vía y no lo cierran |
 | Escrituras que I-01 encuentre en otros scripts que el instalador llama | Se anotan como `KI` con destino en el apéndice 064 |
 | Codex y Cursor | Apéndice 064, el sprint siguiente |
+| `KI-066-3`: tres `SKILL.md` sin procedimiento escrito | Ninguna unidad usa esas skills. Apéndice 065; B-10 añade la fila |
 
 ---
 
