@@ -70,6 +70,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | Gate | Round | Verdict | Class | Severity | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | QA Agent (Gate 1) | 1 | REJECTED | charter | S2 | Range `6889f52f..a67f922c`. Fix replay exit 0 (15 `fix(` commits), chains: 1, graph battery exit 0, `make verify` exit 0 (3618 passed). R1-1 and R1-3 charter, R1-2 instructing; R1-4 to R1-7 S3. R1-3 is in unit I-05: abort criterion 1 of the plan applies. |
+| QA Agent (Gate 1) | 2 | RECORD | testifying | S2 | Judged `95e7d7fa`; diff since `a67f922c`. R1-1, R1-2 and R1-3 fixed. Fix replay exit 0, chains: 1, graph battery exit 0, `make verify` exit 0 (3444 passed, 2 skipped). New: R2-1 and R2-2 (S2), R2-3 to R2-8 (S3). |
 
 ### Gate findings
 
@@ -82,6 +83,14 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | 1 | R1-5 | S3 | `workflows/start_workflow.md`, row `readiness_probe` | The row says that a stale `name` is dropped and omits `slug` (H-04) |
 | 1 | R1-6 | S3 | `agents/qa_agent.md:22`; `workflows/pipeline_workflow.md`, Phase 7 row | `git diff --quiet <base>..HEAD -- .agents` exits 0 on a changed pin when `.gitmodules` sets `ignore = all` |
 | 1 | R1-7 | S3 | `docs/sprints/063-core-pipeline/SPRINT_LOG.md:103` | The `Next Phase` line named Phase 6 as next while Phase 6 is ticked; corrected with this transcription |
+| 2 | R2-1 | S2 | `docs/audits/HARNESS_PORTABILITY_AUDIT.md:96` | `sed -n 1828p hooks/on_commit.py` prints `def main() -> None:`; the row cited that line for `block()`, which the revert of I-05 and I-06 moved to 1628. Fixed in QG2-1 |
+| 2 | R2-2 | S2 | `docs/decisions/ADR-0025-github-app-broker.md:28`, `:62`, `:87` | `grep -n "RA-19" docs/decisions/ADR-0025-github-app-broker.md`: boundary claims limited to an enumeration, against `rules/project_topology.md:113`. Pending: human decision, an `Accepted` ADR |
+| 2 | R2-3 | S3 | `docs/roadmaps/core/pipeline/021-030-program-queue.md`, appendix 064 | Rows 1 to 3 hold more than ADR-0042 section 3.1 and the intro does not say so; N23 has no destination |
+| 2 | R2-4 | S3 | `docs/audits/HARNESS_PORTABILITY_AUDIT.md`, rows N20 and N21 | The entry types omit `Write` and the bare tool names of `permissions.deny` |
+| 2 | R2-5 | S3 | `docs/audits/HARNESS_PORTABILITY_AUDIT.md` section 8, Q-G | The id ranges omit N13, N15, N17, N18, N20 and N21 |
+| 2 | R2-6 | S3 | `docs/roadmaps/core/pipeline/021-030-program-queue.md:1973` | Row order is work order, and row 15 is done with rows 3 and 4 |
+| 2 | R2-7 | S3 | `workflows/repository_hardening_workflow.md:167` | A block dated 2026-11-24 says that the broker is not installed or measured |
+| 2 | R2-8 | S3 | `docs/sprints/063-core-pipeline/SPRINT_LOG.md`, Remediation notes | No row for `check_gate_log.py`, `check_sprint_refs.py` and `graph_query.py impact` |
 
 ### Remediation notes
 
@@ -119,6 +128,6 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: Phase 7, Gate 1 round 2 with a fresh agent, over the diff since `a67f922c` and the fixes of R1-1 to R1-3 (rows QG1-1 to QG1-10 of `task_scope.md`)
+**Next Phase**: Phase 7, Gate 2 (Tester) round 1; pending: the human decision on R2-2
 
 *Certified under conventional commit standard: feat(scope): message #063*
