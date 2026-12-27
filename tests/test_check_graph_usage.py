@@ -270,3 +270,94 @@ def test_missing_directory_prints_no_guard_line(
     monkeypatch.setattr(cgu, "PROJECTS", tmp_path / "absent")
     assert cgu.main([]) == 2
     assert "guard:" not in capsys.readouterr().out
+
+
+# The `tool_result` block of a refused Bash search, verbatim from a transcript (2026-12-27).
+REAL_REFUSAL = json.loads(
+    r'{"type": "tool_result", "content": "PreToolUse:Bash hook error: [command hook 2]: graph-first: query the graph'
+    r' before a tree search: python3 scripts/graph_query.py (host form: python3 .agents/scripts/graph_query.py)\n",'
+    r' "is_error": true, "tool_use_id": "toolu_01DRKpRi4Wx4AJehDnaNJS43"}')
+REFUSED_ID = REAL_REFUSAL["tool_use_id"]
+REFUSAL_TEXT = REAL_REFUSAL["content"]
+QUERY = "python3 scripts/graph_query.py callers a b"
+
+
+def _use(call_id: str | None, ts: str, name: str = "Bash", command: str = "rg foo scripts") -> dict[str, Any]:
+    entry = _call(name, ts, command)
+    if call_id is not None:
+        entry["message"]["content"][0]["id"] = call_id
+    return entry
+
+
+def _result(**changes: Any) -> dict[str, Any]:
+    block = {**REAL_REFUSAL, **changes}
+    return {"type": "user", "timestamp": "2026-01-01T00:00:02Z", "gitBranch": BRANCH,
+            "message": {"content": [block]}}
+
+
+def _violations(env: Path, capsys: pytest.CaptureFixture[str], entries: list[dict[str, Any]]) -> list[str]:
+    _write(env / "s1.jsonl", entries)
+    status = cgu.main([])
+    lines = capsys.readouterr().out.splitlines()[:-1]
+    assert status == (2 if lines else 0)
+    return lines
+
+
+SEARCH = _use(REFUSED_ID, "2026-01-01T00:00:01Z")
+LATER_SEARCH = _use("toolu_later", "2026-01-01T00:00:03Z")
+LATER_QUERY = _use("toolu_query", "2026-01-01T00:00:04Z", command=QUERY)
+
+
+@pytest.mark.parametrize("result", [
+    _result(),
+    _result(content=REFUSAL_TEXT.replace("hook 2]", "hook 17]")),
+    _result(content="PreToolUse:Bash hook error: [command hook 2]: graph-first: guard fault (KeyError); denied\n"),
+    _result(content=[{"type": "text", "text": REFUSAL_TEXT}]),
+], ids=["real-sample", "other-hook-number", "guard-fault", "list-content"])
+@pytest.mark.parametrize("tail", [[], [LATER_QUERY]], ids=["only-search", "then-query"])
+def test_blocked_search_is_not_a_violation(
+        env: Path, capsys: pytest.CaptureFixture[str], result: dict[str, Any], tail: list[dict[str, Any]]) -> None:
+    assert _violations(env, capsys, [SEARCH, result, result, *tail]) == []
+
+
+def test_blocked_grep_is_not_a_violation(env: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    result = _result(content=REFUSAL_TEXT.replace("PreToolUse:Bash", "PreToolUse:Grep"))
+    assert _violations(env, capsys, [_use(REFUSED_ID, "2026-01-01T00:00:01Z", name="Grep"), result]) == []
+
+
+def test_search_that_ran_after_a_blocked_one_is_reported(env: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    lines = _violations(env, capsys, [SEARCH, _result(), LATER_SEARCH, LATER_QUERY])
+    assert lines == ["s1.jsonl Bash 2026-01-01T00:00:03Z"]
+
+
+@pytest.mark.parametrize("result", [
+    _result(content="Exit code 2\n" + REFUSAL_TEXT),
+    _result(is_error=False),
+    _result(is_error="true"),
+    _result(tool_use_id="toolu_another_call"),
+    _result(content=REFUSAL_TEXT.replace("graph-first: ", "other-guard: ")),
+    _result(content=REFUSAL_TEXT.replace("PreToolUse:Bash", "PreToolUse:Grep")),
+    _result(content=[{"type": "image"}, {"type": "text", "text": REFUSAL_TEXT}]),
+    _result(content={"type": "text", "text": REFUSAL_TEXT}),
+], ids=["ran-and-quoted", "not-an-error", "is-error-string", "other-id", "other-hook", "other-tool",
+        "mixed-list", "object-content"])
+def test_result_that_is_not_a_refusal_does_not_excuse(
+        env: Path, capsys: pytest.CaptureFixture[str], result: dict[str, Any]) -> None:
+    assert _violations(env, capsys, [SEARCH, result]) == ["s1.jsonl Bash 2026-01-01T00:00:01Z"]
+
+
+def test_call_without_id_is_never_blocked(env: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    entries = [_use(None, "2026-01-01T00:00:01Z"), _result(tool_use_id=None)]
+    assert _violations(env, capsys, entries) == ["s1.jsonl Bash 2026-01-01T00:00:01Z"]
+
+
+def test_only_the_blocked_call_of_an_entry_is_skipped(env: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    entry = _use(REFUSED_ID, "2026-01-01T00:00:01Z")
+    entry["message"]["content"] += _use("toolu_ran", "", name="Grep")["message"]["content"]
+    assert _violations(env, capsys, [entry, _result()]) == ["s1.jsonl Grep 2026-01-01T00:00:01Z"]
+
+
+def test_blocked_query_does_not_count_as_a_query(env: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    refused_query = _use(REFUSED_ID, "2026-01-01T00:00:01Z", command=QUERY)
+    lines = _violations(env, capsys, [refused_query, _result(), LATER_SEARCH])
+    assert lines == ["s1.jsonl Bash 2026-01-01T00:00:03Z"]
