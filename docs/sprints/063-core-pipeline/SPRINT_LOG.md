@@ -60,6 +60,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | `scripts/loop_guard.py`, `scripts/session_start.py`, `scripts/cursor_adapter.py` and `scripts/install.py` import a host module `hooks/safe_write.py` in place of the framework's when the host root is in `PYTHONPATH` and the host `hooks/` holds an `__init__.py`: they add the framework root at the end of `sys.path`. Measured 2026-12-27 in a throwaway host at `b44b1146`; with `PYTHONPATH` unset the framework module is used | Open; `S3`; destination appendix 066 (D14; human decision 2026-12-27) | KI-063-12 |
 | `scripts/check_graph_usage.py --current-sprint` decides `guard: registered` from the settings at audit time, so searches made before the hook was registered stop the close (`workflows/close_workflow.md` row `graph_usage_check`). Measured 2026-12-27 at `7d1bfcb1`: exit 2, 17 transcripts of this sprint, the last search at 06:40:45Z; `.claude/settings.json` has mtime 06:47:43Z and the first refusal of the hook is at 06:48:06Z | Open; `S2`; destination appendix 066 (D14; human decision 2026-12-27). Human exception of the same date: these 17 transcripts, whose searches are earlier than 2026-12-27T06:47:43Z, do not stop the close of Sprint 063; any other violation does | KI-063-13 |
 | The two findings of `_probe_work_graph` in `scripts/session_probe.py` propose `graphify update .`, which `agents.md` row `graph_sync` prohibits (noticed in H-01) | Open; `S3`; destination appendix 066 (D14; human decision 2026-12-27) | KI-063-14 |
+| `scripts/check_remediation_chain.py` exits 2 with `git blame ... no such path` when a `fix(` commit of the range changes a submodule pin, so Gate 1 of a host judges nothing. Measured 2026-12-27 in a throwaway repository, before and after I-03. Run from a subdirectory of the repository it also exits 2 (reported by the I-03 implementer) | Open; severity and destination not decided (proposed: `S2`, appendix 066) | KI-063-15 |
 
 ---
 
@@ -98,6 +99,6 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: Phase 6, execution; next unit I-03
+**Next Phase**: Phase 6, execution; next unit I-04
 
 *Certified under conventional commit standard: feat(scope): message #063*
