@@ -73,6 +73,10 @@ first command of the plan table `Verification`, and `make verify`.
 | B-10 | none; DOC | N/A | P1: no packaging skill |
 | B-11 | OMNI; PY with `tests/test_graph_first_guard.py`; `docs/sprints/066-core-pipeline/HOOK_PAYLOAD_RECORD.md` (B-09) | N/A | P1: OMNI for reading only |
 | B-12 | OMNI on the hook modules; a measurement script in throwaway repositories, run by `implementer_agent`; DOC; the module list and call list of `tests/test_hook_writes.py` | N/A | P1: OMNI for reading only |
+| B-13 | OMNI; PY with `tests/test_check_task_scope.py` | N/A | P1: OMNI for reading only |
+| B-14 | OMNI; PY with `tests/test_check_gate_log.py` | N/A | P1: OMNI for reading only |
+| B-15 | OMNI; PY with `tests/test_check_fix_reproduces.py` | N/A | P1: OMNI for reading only |
+| B-16 | none; DOC | N/A | P1: no packaging skill |
 
 ---
 
