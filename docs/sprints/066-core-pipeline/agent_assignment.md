@@ -75,6 +75,9 @@ In the `Mode` column, `sequential` marks a unit that appears in `## Execution or
 | B-14 | `scripts/check_gate_log.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | B-15 | `scripts/check_fix_reproduces.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | B-16 | `rules/qa_and_testing.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| B-17 | `scripts/check_sprint_refs.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| B-18 | `workflows/pipeline_workflow.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| B-19 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 
 ## Phase 7 gates and Phase 8
 
@@ -84,7 +87,7 @@ Each gate is dispatched as a new agent with fresh context. The gates emit verdic
 | :--- | :--- | :--- | :--- | :--- |
 | Wave 1 gates | S-01 to S-12 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
 | Wave 2 gates | I-01 to I-08 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
-| Wave 3 gates | B-01 to B-16 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
+| Wave 3 gates | B-01 to B-19 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
 | Phase 8 closeout | `PHASE_REGISTER.md`, `CHANGELOG.md` | `principal_agent` (owner, content) | — | `doc_orchestrator` |
 
 ## Human steps
@@ -114,7 +117,7 @@ One unit is one commit. Units in the same row of the first table run in series b
 | H2 before B-09 before B-11 | Dispatch of Phase 4.1; plan rows B-09 and B-11 |
 | I-03 before I-08 | Found at Phase 4.1: the I-08 messages describe the `HOST_FILE_REFUSED` behavior that D7 gives to I-03 |
 | S-08 before S-11; B-01 before B-05 | Audit round 1: RV-66-8, RV-66-11 |
-| B-14 before B-16 | Plan amendment 1: the rule describes what the check does |
+| B-14 before B-16, B-18 and B-19 | Plan amendment 1: the documents describe what the check does |
 | B-08 before B-11 | Found at Phase 4.1: `scripts/check_graph_usage.py` imports `classify` from `scripts/graph_first_guard.py` |
 
 ## Candidates
