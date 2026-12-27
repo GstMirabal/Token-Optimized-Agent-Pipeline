@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -1171,10 +1172,10 @@ def test_refresh_bridge_lock_survives_permission_error(
         lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout="abc123\n", stderr=""),
     )
 
-    def deny(self: Path, *a: object, **k: object) -> int:
-        raise PermissionError(13, "denied", str(self))
+    def deny(path: str, data: bytes, root: Path) -> None:
+        raise PermissionError(13, "denied", str(path))
 
-    monkeypatch.setattr(Path, "write_text", deny)
+    monkeypatch.setattr(session_start.safe_write, "replace_bytes", deny)
     assert session_start._refresh_bridge_lock(tmp_path, "claude") == 0
     err = capsys.readouterr().err
     lock = tmp_path / ".bridge_claude.lock"
@@ -1192,14 +1193,38 @@ def test_refresh_bridge_lock_denied_for_cursor_names_the_installer(
         lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout="abc123\n", stderr=""),
     )
 
-    def deny(self: Path, *a: object, **k: object) -> int:
-        raise PermissionError(13, "denied", str(self))
+    def deny(path: str, data: bytes, root: Path) -> None:
+        raise PermissionError(13, "denied", str(path))
 
-    monkeypatch.setattr(Path, "write_text", deny)
+    monkeypatch.setattr(session_start.safe_write, "replace_bytes", deny)
     assert session_start._refresh_bridge_lock(tmp_path, "cursor") == 0
     err = capsys.readouterr().err
     assert "SessionStart hook" not in err
     assert "scripts/install.py --target cursor" in err
+
+
+def test_refresh_bridge_lock_does_not_follow_a_linked_lock(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+) -> None:
+    """D3: a linked lock is left as is and the message asks to delete it."""
+    monkeypatch.setattr(
+        session_start.subprocess,
+        "run",
+        lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout="abc123\n", stderr=""),
+    )
+    target = tmp_path / "outside"
+    target.write_text("keep", encoding="utf-8")
+    root = tmp_path / "framework"
+    root.mkdir()
+    lock = root / ".bridge_claude.lock"
+    lock.symlink_to(target)
+    assert session_start._refresh_bridge_lock(root, "claude") == 0
+    assert target.read_text(encoding="utf-8") == "keep"
+    assert lock.is_symlink()
+    err = capsys.readouterr().err
+    assert str(lock) in err
+    assert "a link or not a regular file" in err
+    assert "delete it" in err
 
 
 def _advisory_root(tmp_path: Path, *, with_script: bool = True) -> Path:
@@ -1657,6 +1682,82 @@ def test_host_cursor_unknown_prune_set_does_not_install(
     code, notes = session_start._bridge_triage(framework, "cursor")
     assert (code, installs) == (0, [])
     assert len(notes) == 1 and "unreadable-profile" in notes[0]
+
+
+FOREIGN_FILES = {
+    ".cursor": ".cursor/commands/retired.md",
+    ".cursor/rules": ".cursor/rules/retired.mdc",
+    ".cursor/commands": ".cursor/commands/retired.md",
+    ".cursor/agents": ".cursor/agents/retired.md",
+}
+LINK_KINDS = ("dangling", "file", "clean_dir", "foreign_dir")
+
+
+def _link_mirror_entry(host: Path, link: str, kind: str) -> None:
+    """Replace the installed ``link`` entry by a symlink of the given kind.
+
+    A directory kind moves the installed directory outside the host and links
+    to it; ``foreign_dir`` adds a file that an install would prune.
+    """
+    node = host / link
+    outside = host.parent / "outside"
+    if kind == "foreign_dir":
+        (host / FOREIGN_FILES[link]).write_text("x", encoding="utf-8")
+    if kind.endswith("_dir"):
+        shutil.move(node, outside)
+    else:
+        shutil.rmtree(node)
+    if kind == "file":
+        outside.write_text("x", encoding="utf-8")
+    node.symlink_to(outside)
+
+
+def _spy_on_install(session_start, monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Record each bridge install and still run it."""
+    installs: list[str] = []
+    real = session_start._run_bridge_install
+
+    def spy(root: Path, target: str) -> tuple[int, str]:
+        installs.append(target)
+        return real(root, target)
+
+    monkeypatch.setattr(session_start, "_run_bridge_install", spy)
+    return installs
+
+
+@pytest.mark.parametrize("kind", LINK_KINDS)
+@pytest.mark.parametrize("link", list(FOREIGN_FILES))
+def test_host_cursor_linked_mirror_entry_asks_to_delete_the_link(
+    session_start, host_checkout, monkeypatch: pytest.MonkeyPatch, link: str, kind: str
+) -> None:
+    from bridge_state import bridge_stale
+
+    host, framework = host_checkout
+    _install(framework, "--target", "cursor")
+    (framework / ".bridge_cursor.lock").unlink()
+    (host / ".cursor" / "commands" / "start.md").unlink()
+    mcp = host / ".cursor" / "mcp.json"
+    mcp.write_text('{"sentinel": true}', encoding="utf-8")
+    _link_mirror_entry(host, link, kind)
+    before = mcp.read_bytes() if mcp.is_file() else None
+    assert bridge_stale(host, "cursor", nucleus=False, framework_root=framework)
+    if kind.endswith("_dir"):
+        listed = session_start._cursor_prunable_files(framework, host)
+        assert listed == ([FOREIGN_FILES[link]] if kind == "foreign_dir" else [])
+    installs = _spy_on_install(session_start, monkeypatch)
+
+    code, notes = session_start._bridge_triage(framework, "cursor")
+
+    assert code == 0
+    assert len(notes) == 1
+    assert f"`{link}` is a link" in notes[0]
+    assert f"Delete the link `{link}`" in notes[0]
+    # The request is the only mention of deletion: nothing is said to be deleted.
+    assert re.findall(r"(?i)\bdelet\w*", notes[0]) == ["Delete"]
+    assert "retired" not in notes[0]
+    assert installs == []
+    assert (mcp.read_bytes() if mcp.is_file() else None) == before
+    assert not (framework / ".bridge_cursor.lock").exists()
 
 
 @pytest.mark.parametrize("target", ["claude", "cursor"])
