@@ -4,7 +4,7 @@
 **Sprint**: 063
 **Owner**: `principal_agent`
 **Writer**: `doc_orchestrator`
-**Amends**: `ADR-0019` (`docs/decisions/ADR-0019-sandbox-regime.md`) section 2.1 and the section 3.1 rows "Per CLI version" and "Attack validation"; `ADR-0023` (`docs/decisions/ADR-0023-sandbox-boundary-result.md`) section 2.1, status RECORDED. See section 2.2.
+**Amends**: `ADR-0019` (`docs/decisions/ADR-0019-sandbox-regime.md`) section 2.1 and the section 3.1 rows "Per CLI version" and "Attack validation"; `ADR-0023` (`docs/decisions/ADR-0023-sandbox-boundary-result.md`) section 2.1, status RECORDED; `ADR-0025` (`docs/decisions/ADR-0025-github-app-broker.md`) the scope of its boundary claims, in section 2, the M1 to M4 row that names unit A-10, and the "Key store" option chosen. See section 2.2.
 **Triggers**: 3 (`rules/documentation_standard.md §3.1`): the decision sets which layer carries a security claim. Trigger 3 alone requires the MADR (Markdown Architectural Decision Records) sections 4 and 5.
 
 ---
@@ -49,9 +49,9 @@ Releases of `github/github-mcp-server`, read from the public GitHub API on 2026-
 
 In Sprint 063, plan D10 reduces the `agents.md` rows `RA-09`, `RA-18` and `RA-19` to the rule and a pointer. The detail that only `agents.md` holds for `RA-09` and `RA-19` moves to `rules/project_topology.md`, which loads on demand. The detail of `RA-18` is already in `workflows/pipeline_workflow.md` Phase 1.
 
-### 2.2 Amendment of ADR-0019 and ADR-0023
+### 2.2 Amendment of ADR-0019, ADR-0023 and ADR-0025
 
-The human decided on 2026-12-27 to amend both ADRs, because U2 contradicts the items below. Both stay `Accepted`. Everything not named here is unchanged.
+The human decided on 2026-12-27 to amend `ADR-0019` and `ADR-0023`, and later that day `ADR-0025` (finding R2-2 of QA Gate 1), because U2 contradicts the items below. The three stay `Accepted`. Everything not named here is unchanged.
 
 | # | Amended item | New statement |
 | :--- | :--- | :--- |
@@ -59,8 +59,9 @@ The human decided on 2026-12-27 to amend both ADRs, because U2 contradicts the i
 | 2 | `ADR-0019` section 3.1, row "Attack validation" | A recorded result no longer turns into a boundary claim |
 | 3 | `ADR-0019` section 3.1, row "Per CLI version" | `make sandbox-probe` is still re-run on every CLI version until U3 and U4 replace it. Its result reports a change of behaviour and certifies nothing |
 | 4 | `ADR-0023` section 2.1, status RECORDED: "the boundary claim for that control is the recorded result" | The measured results stay as a dated record of what V-01 (the attack validation run of Sprint 059) found, with their caveats. They support no current boundary claim |
+| 5 | `ADR-0025` section 2, the row of unit A-10 and the "Key store" option chosen: boundary claims are limited to the set that `BROKER_MEASUREMENT.md` enumerates | The measurements M1-M5 cover only the paths and probes they enumerate, and support no boundary claim. D1 to D6 of `ADR-0025` are unchanged |
 
-The PROVISIONAL rows of `ADR-0023` follow item 1, because that status refers to `ADR-0019` section 2.1. The OPEN rows stay open. A sentence of either ADR that repeats an amended item follows the amendment: `ADR-0019` section 3.3, row "The boundary claim stays provisional", and `ADR-0023` section 2.1, "The claim is per row".
+The PROVISIONAL rows of `ADR-0023` follow item 1, because that status refers to `ADR-0019` section 2.1. The OPEN rows stay open. A sentence of `ADR-0019` or `ADR-0023` that repeats an amended item follows the amendment: `ADR-0019` section 3.3, row "The boundary claim stays provisional", and `ADR-0023` section 2.1, "The claim is per row".
 
 ### 2.3 Version rule for a pinned binary
 
@@ -82,7 +83,7 @@ The PROVISIONAL rows of `ADR-0023` follow item 1, because that status refers to 
 | U3, U4, U5, U6 | Not implemented in Sprint 063, because they depend on the analysis of unit A-01. Unit C-01 writes one row for each in the Sprint 064 appendix of `docs/roadmaps/core/pipeline/021-030-program-queue.md` | `rg -c "ADR-0041 U[3-6]" docs/roadmaps/core/pipeline/021-030-program-queue.md` gives `4` |
 | Version rule | P-02 (`config/github_mcp.json`) | The pin holds a version that meets section 2.3 and its checksum, subject to the stop conditions below |
 | Version rule | P-07, P-08, P-09: documents read the version from `config/github_mcp.json` | `rg -n "v2\.3\.0" docs/architecture docs/guides workflows config` finds nothing; if the pin stays, it finds only the line of `config/github_mcp.json` |
-| Amendment | P-01 (this ADR and its companion lines) | `grep -c "Amended by ADR-0041"` gives `3` on `ADR-0019` and `1` on `ADR-0023` |
+| Amendment | P-01 (this ADR and its companion lines) | `grep -c "Amended by ADR-0041"` gives `3` on `ADR-0019`, `1` on `ADR-0023` and `3` on `ADR-0025` |
 
 | Stop condition of P-02 | Effect | Source |
 | :--- | :--- | :--- |
