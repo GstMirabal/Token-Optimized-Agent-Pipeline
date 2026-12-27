@@ -97,13 +97,14 @@ def test_a_link_swapped_in_during_the_call_is_not_followed(
 
     monkeypatch.setattr(safe_write, "_open_entry", swap_then_open)
 
+    calls = {
+        "replace": lambda: safe_write.replace_bytes("a/file.json", b"planted", project),
+        "read": lambda: safe_write.read_bytes("a/file.json", project),
+        "delete": lambda: safe_write.delete_file("a/file.json", project),
+    }
+
     with pytest.raises(safe_write.Refused):
-        if call == "replace":
-            safe_write.replace_bytes("a/file.json", b"planted", project)
-        elif call == "delete":
-            safe_write.delete_file("a/file.json", project)
-        else:
-            safe_write.read_bytes("a/file.json", project)
+        calls[call]()
 
     assert (outside / "file.json").read_bytes() == b"secret"
 
