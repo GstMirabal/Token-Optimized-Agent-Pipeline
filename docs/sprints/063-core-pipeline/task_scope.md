@@ -50,7 +50,7 @@ Status: ⏳ pending, ✅ committed (short SHA). No `Depends on` column: units ru
 | H-03 | `scripts/check_graph_usage.py` | modify (D6) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 7d1bfcb1 |
 | H-04 | `scripts/session_state.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ b8a24d18 |
 | H-05 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify (D4) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 3c5f2914 |
-| H-06 | `scripts/upstream_intake.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| H-06 | `scripts/upstream_intake.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ 9e9d8a55 |
 | H-07 | `workflows/pipeline_workflow.md` | modify (D5) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ d2249660 |
 | I-01 | `scripts/install.py` | modify (row 11) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | I-02 | `scripts/install.py` | modify (row 12) | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
