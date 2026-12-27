@@ -351,3 +351,65 @@ was not read.
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-32 (S1), RV-66-33 to RV-66-39 (S2), RV-66-40 and RV-66-41 (S3); highest S1; next round 2
+
+## Amendment 1, audit round 2
+
+Diff audited, clause (a): `git diff 3c6e0410..5c99423c`. `git diff --stat` of that range shows
+6 files, 96 insertions and 27 deletions; `git log --oneline 3c6e0410..5c99423c` shows 6 commits,
+all `docs(...)`.
+
+Measurements used scripts under the session temporary directory and `venv_skillopt/bin/python -I`.
+One test file ran: `tests/test_check_gate_log.py`, 51 passed. The whole suite did not run.
+`git ls-remote` was not run (`bash_scope` forbids network access).
+
+### Status of the round 1 findings
+
+All 10 are closed by the text that `git diff 3c6e0410..5c99423c` shows. The fix of RV-66-32
+opens a new defect (RV-66-42); the pattern it uses is the one that round 1 proposed.
+
+| Id | Closed by | Note |
+| :--- | :--- | :--- |
+| RV-66-32 | D14, row B-17 | New defect: RV-66-42 |
+| RV-66-33 | D14: the ids of this file stay unfiltered | |
+| RV-66-34 | D14 places `Unit` after `Verdict`; `Tests` row added | |
+| RV-66-35 | D14: findings are judged by unit and round | |
+| RV-66-36 | D14 (repeated id is a finding), row B-16 | Test row: RV-66-45 |
+| RV-66-37 | Rows B-18 and B-19 | Done-criteria: RV-66-43 |
+| RV-66-38 | `Documentary impact`: the commit of each unit stays in `CHANGELOG.md` | |
+| RV-66-39 | Commands and exit codes added; the two unmeasured rows are deferred by the human | `grep` exits reproduced: 0, 1, 1 |
+| RV-66-40 | D14 states that ids are compared whole with and without the column | |
+| RV-66-41 | Row S-01 | |
+
+### New findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-42 | S1 | D14, row B-17; `scripts/check_sprint_refs.py:61,137-144` | With `UNIT` and `UNIT_ID` widened as D14 writes them, `unit_findings` over `docs/sprints/*` adds `agent_assignment.md: unit K-n is not in the plan` for sprints 062 (6 findings) and 063 (4); today it gives none. `K-n` are the dispatch group ids of `## Dispatch groups`, which the mirror reads because it runs from `## Staffing` to `## Disagreements` | D14 and B-17: the `agent_assignment.md` mirror ends at the next `## ` heading, with a test that holds a `K-1` group row. With that end and the widened patterns, no sprint directory changes its findings (measured) |
+| RV-66-43 | S2 | Rows B-18 and B-19 (`IMPLEMENTATION_PLAN.md:127,128`) | Both done-criteria hold before the unit starts: `map_workflows.py --check` exits 0; `tests/test_check_gate_log.py` passes; a log copied from the template exits 0 in `check_gate_log.py` (all measured). The step map holds the step, agents and effect of Phase 7 (line 142), not the row text | Add to each: done when the Phase 7 row (B-18), or the text beside the three tables (B-19), names the `Unit` column and the rule of D14 |
+| RV-66-44 | S2 | D14 (`IMPLEMENTATION_PLAN.md:66`) and `Tests` row of B-15 (line 204) | D14 gives `WRONG_FAILURE` whenever the parent report has no `failure`, which covers a parent whose tests pass. The `Tests` control and `judge_pytest` give `PASSES_ON_PARENT` for that case. The sentence predates the fix of round 1 | D14: a parent run with exit 0 stays `PASSES_ON_PARENT`; the junit rule applies to the other runs |
+| RV-66-45 | S2 | Plan `Tests`, unit B-14 | No row covers three rules of D14: an empty `Unit` cell is a finding; a repeated id in `Gate findings` is a finding; an S0-S2 gate row of one unit is not satisfied by a findings row of another unit | Add one `Tests` row, **Yes**, with the three cases |
+| RV-66-46 | S3 | Plan `Out of scope` row `KI-066-6` (`IMPLEMENTATION_PLAN.md:249`) | "y no lo dice": `ping_fetch_tags` prints `ping failed (...)` and `keeping current pin` (read). What it does not name is a newer version or a command, as `KI-066-6` says | Write "y no nombra la versión nueva ni el comando" |
+| RV-66-47 | S3 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md`, row `S117-task-scope-one-digit-ids` | `Where it stands` names B-13 only; the same defect is also fixed by B-17 | Write "units B-13 and B-17" |
+| RV-66-48 | S3 | D14, "en la tabla de gates" | `gate_tables` returns every table whose header holds `Verdict`. The logs of sprints 023 and 026 hold tables `Unit ... Verdict` with `Unit` first (measured); both are below `SKIP_BEFORE`, so no checked record changes | D14: the `Unit` rule reads tables that hold `Gate` and `Verdict` |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| Widened `PLAN_ROW` in `check_task_scope.py`, widened `UNIT_ID` in the known-issue SHA check | No sprint directory changes its findings (45 directories, measured) |
+| `Unit` after `Verdict` | The first three cells that `_is_gate_row` reads do not move (read) |
+| `KI-066-6` | The script runs `git fetch --tags`, returns 0 on a failed fetch; `claude/settings.hooks.json` `denyWrite` holds `./.git/modules/.agents`; `rules/project_topology.md:57` and `workflows/start_workflow.md:32` say what the row cites (read). The host run and `git ls-remote` were not measured |
+| Intake | 20 rows, as the plan says; five accepted rows enter as gate defects |
+| New units | B-17, B-18 and B-19 have one subject and an assignee whose profile may write it |
+| Orders and sums | The table order holds B-14 before B-16, B-18 and B-19. Spans 238640, 101224, 181558, 218147, 172040, 223053; total 1134662 over 39 units; none passes 242448 (measured) |
+
+No Work row of this file was changed.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-42 (S1), RV-66-43 to RV-66-45 (S2), RV-66-46 to RV-66-48 (S3); highest S1; next round 3
