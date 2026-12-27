@@ -22,11 +22,11 @@ Tracking of atomic goals achieved during the session.
     - `[x]` `session_state.py open-sprint --id 66`
     - `[x]` Intake: channel A holds no entry without a verdict; channel B has 0 open issues (read on the public issues page)
     - `[x]` Phase 4.1 and 4.2: `agent_assignment.md` and `skill_assignment.md`; the plan corrected with their findings
-    - `[ ]` Phase 4.3 rule audit
+    - `[ ]` Phase 4.3 rule audit: round 1 opened RV-66-1 to RV-66-18 (`task_scope.md`); the plan corrected, round 2 pending
     - `[ ]` Human approval of the plan
-- [ ] **Wave 1**: hooks (S-01 to S-10)
+- [ ] **Wave 1**: hooks (S-01 to S-12)
 - [ ] **Wave 2**: installer (I-01 to I-08)
-- [ ] **Wave 3**: gates and boot (B-01 to B-11)
+- [ ] **Wave 3**: gates and boot (B-01 to B-12)
 
 ---
 
@@ -38,6 +38,8 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | The label `host-finding` does not exist in the GitHub repository (read 2026-12-27 on the labels page: 11 labels, none with that name). `.github/workflows/host-finding-intake.yml` runs its job only for an issue that has the label | Open; `S2`; human step H1 of the plan | KI-066-1 |
 | `scripts/submodule_purity.py` prints "clean" and exits 0 when `git status` fails. Measured 2026-12-27 in a throwaway host with an untracked file in `.agents`: exit 2 with a valid git configuration, exit 0 with a broken one | Open; `S2`; unit S-05 | KI-066-2 |
 | The `Procedures` section of three `SKILL.md` files holds only the two template items (`Define step-by-step logic here`, `Document I/O contracts`): `python-quality-auditor`, `env-shielding-auditor`, `topology-monitor`. Read 2026-12-27 at Phase 4.2 | Open; `S3`; destination appendix 065 (unit B-10 adds the row) | KI-066-3 |
+| `skills/env-shielding-auditor/scripts/env_shielding_auditor.py` scans with its own `SECRET_PATTERNS`, so the forms that unit S-08 adds to `hooks/on_commit.py` do not reach it (finding RV-66-8) | Open; `S3`; destination appendix 065 (unit B-10 adds the row) | KI-066-4 |
+| The two `git log` calls of `scripts/session_state.py` (`require_released`) run the `gpg.program` of the repository configuration when it sets `log.showSignature` and the commit has a signature. Measured 2026-12-27 in a throwaway repository: `git log` runs it; `git log --no-show-signature` and `git rev-list` do not. No hook calls that function | Open; `S2`; unit S-12 | KI-066-5 |
 
 ---
 
