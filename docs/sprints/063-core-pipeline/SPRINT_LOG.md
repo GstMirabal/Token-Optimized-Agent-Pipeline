@@ -100,6 +100,6 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: Phase 6, execution; next unit P-01
+**Next Phase**: Phase 6, execution; next unit P-02, which waits for a human decision: `v2.4.1` adds the write tool `update_issue_status` in the default toolset and no `permissions.deny` entry covers it
 
 *Certified under conventional commit standard: feat(scope): message #063*
