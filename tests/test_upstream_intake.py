@@ -56,10 +56,26 @@ def _nucleus(tmp_path: Path, *entries: dict[str, Any]) -> Path:
     return root
 
 
-def test_no_hosts_file_is_healthy(tmp_path: Path) -> None:
+NO_HOST_LINE = "intake queue (channel A): \u26a0\ufe0f no host registered: host queue NOT read"
+
+
+def test_no_hosts_file_is_healthy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     lines, healthy = upstream_intake.intake_lines(tmp_path)
     assert healthy
-    assert lines == ["intake queue (channel A): no .upstream_hosts.json registered"]
+    assert lines == [NO_HOST_LINE]
+    monkeypatch.setattr(upstream_intake, "agents_root", lambda: tmp_path)
+    monkeypatch.setattr(sys, "argv", ["upstream_intake.py"])
+    assert upstream_intake.main() == 0
+    assert capsys.readouterr().out.splitlines() == [NO_HOST_LINE]
+
+
+def test_empty_hosts_list_says_queue_not_read(tmp_path: Path) -> None:
+    (tmp_path / ".upstream_hosts.json").write_text('{"hosts": []}', encoding="utf-8")
+    lines, healthy = upstream_intake.intake_lines(tmp_path)
+    assert healthy
+    assert lines == [NO_HOST_LINE]
 
 
 def test_pending_entry_prints_structured_fields_only(tmp_path: Path) -> None:
@@ -163,6 +179,7 @@ def test_entry_outside_the_channel_a_queue_is_not_counted(
 def test_empty_queue_says_none_pending(tmp_path: Path) -> None:
     lines, _ = upstream_intake.intake_lines(_nucleus(tmp_path))
     assert lines[1:] == ["- (none pending)"]
+    assert "no host registered" not in "\n".join(lines)
 
 
 def test_absent_outbox_is_unhealthy_and_reported(tmp_path: Path) -> None:
