@@ -100,6 +100,6 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: Phase 6, execution; next unit A-01
+**Next Phase**: Phase 6, execution; next unit A-02, after the human decides the questions Q-A to Q-G of `docs/audits/HARNESS_PORTABILITY_AUDIT.md` section 8
 
 *Certified under conventional commit standard: feat(scope): message #063*
