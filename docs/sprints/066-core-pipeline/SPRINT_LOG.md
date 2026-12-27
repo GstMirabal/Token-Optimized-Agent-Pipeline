@@ -21,7 +21,8 @@ Tracking of atomic goals achieved during the session.
     - `[x]` Branch `ai-sprint/066` created from `main` at `d8feaa60`; the four commits of `deploy-notes/063` cherry-picked (`c858bf3d`, `1f4c538c`, `bad74fcd`, `4c737e63`)
     - `[x]` `session_state.py open-sprint --id 66`
     - `[x]` Intake: channel A holds no entry without a verdict; channel B has 0 open issues (read on the public issues page)
-    - `[ ]` Phase 4 assignments and rule audit
+    - `[x]` Phase 4.1 and 4.2: `agent_assignment.md` and `skill_assignment.md`; the plan corrected with their findings
+    - `[ ]` Phase 4.3 rule audit
     - `[ ]` Human approval of the plan
 - [ ] **Wave 1**: hooks (S-01 to S-10)
 - [ ] **Wave 2**: installer (I-01 to I-08)
@@ -36,6 +37,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | :--- | :--- | :--- |
 | The label `host-finding` does not exist in the GitHub repository (read 2026-12-27 on the labels page: 11 labels, none with that name). `.github/workflows/host-finding-intake.yml` runs its job only for an issue that has the label | Open; `S2`; human step H1 of the plan | KI-066-1 |
 | `scripts/submodule_purity.py` prints "clean" and exits 0 when `git status` fails. Measured 2026-12-27 in a throwaway host with an untracked file in `.agents`: exit 2 with a valid git configuration, exit 0 with a broken one | Open; `S2`; unit S-05 | KI-066-2 |
+| The `Procedures` section of three `SKILL.md` files holds only the two template items (`Define step-by-step logic here`, `Document I/O contracts`): `python-quality-auditor`, `env-shielding-auditor`, `topology-monitor`. Read 2026-12-27 at Phase 4.2 | Open; `S3`; destination appendix 065 (unit B-10 adds the row) | KI-066-3 |
 
 ---
 
