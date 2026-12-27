@@ -65,9 +65,9 @@ Status: ⏳ pending, ✅ committed (short SHA). No `Depends on` column: units ru
 | P-04 | `rules/project_topology.md` | modify (D10) | medium | `rule_validator` | sonnet | medium | 7867 | | ✅ 1f3d27df |
 | P-05 | `agents.md` | modify (D10) | medium | `rule_validator` | sonnet | medium | 7867 | | ✅ 1d940c57 |
 | P-06 | `scripts/verify_references.py` | modify (D10) | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ 4f4ecac4 |
-| P-07 | `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| P-08 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| P-09 | `workflows/repository_hardening_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
+| P-07 | `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 7c39c8f1 |
+| P-08 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 8b1a84d1 |
+| P-09 | `workflows/repository_hardening_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ 5a0f9e10 |
 | A-01 | `docs/audits/HARNESS_PORTABILITY_AUDIT.md` | create (D11) | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 | A-02 | `docs/decisions/ADR-0042-harness-distribution.md` | create (D12) | high | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 | C-01 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `orchestrator` | sonnet | medium | 2798 | | ⏳ |
