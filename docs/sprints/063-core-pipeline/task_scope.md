@@ -52,7 +52,7 @@ Status: ⏳ pending, ✅ committed (short SHA). No `Depends on` column: units ru
 | H-05 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify (D4) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 3c5f2914 |
 | H-06 | `scripts/upstream_intake.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ 9e9d8a55 |
 | H-07 | `workflows/pipeline_workflow.md` | modify (D5) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ d2249660 |
-| I-01 | `scripts/install.py` | modify (row 11) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| I-01 | `scripts/merge_json.py` | modify (row 11) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | I-02 | `scripts/install.py` | modify (row 12) | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | I-03 | `scripts/check_remediation_chain.py` | modify (row 13) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | I-04 | `scripts/graph_first_guard.py` | modify (row 14) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
@@ -79,7 +79,7 @@ One subject per unit; a file claimed by two units is taken in series and is lock
 
 | Shared file or chain | Order |
 | :--- | :--- |
-| `scripts/install.py` | S-11, I-01, I-02 |
+| `scripts/install.py` | S-11, I-02 |
 | `hooks/on_commit.py` | S-10, I-05, I-06 |
 | safe write helper | S-03 before S-04, S-05, S-06; S-04 before S-11, S-11 before S-05 |
 | battery condition | H-02 with H-07 (one dispatch, K-1) |
@@ -95,7 +95,8 @@ Dependents: `python3 scripts/graph_query.py dependents <file>` (exit 0; exit 2, 
 | Units | Graph dependents (tests omitted when paired) | Paired test | Also pins or breaks |
 | :--- | :--- | :--- | :--- |
 | H-07 | none | none | `test_cursor_phase1.py`, `test_gate_row_wording.py`; regenerates `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` |
-| S-11, I-01, I-02 | `session_start.py`, `session_state.py` | `tests/test_install.py` | `tests/test_hook_writes.py` if a write call changes; `test_install_permission.py`, `test_install_nucleus_sandbox.py`, `test_install_with_env_render.py` |
+| I-01 | `install.py` | `tests/test_merge_json.py`, `tests/test_install.py` | `test_mcp_template.py`, `test_template_sandbox.py` |
+| S-11, I-02 | `session_start.py`, `session_state.py` | `tests/test_install.py` | `tests/test_hook_writes.py` if a write call changes; `test_install_permission.py`, `test_install_nucleus_sandbox.py`, `test_install_with_env_render.py` |
 | S-10, I-05, I-06 | `on_commit_msg.py`, `upstream_outbox.py`, `test_code_craft_gates.py` | `tests/test_on_commit.py` | `tests/test_code_craft_gates.py`, `tests/test_template_sandbox.py`; `tests/test_hook_writes.py` if a write call changes |
 | S-03 | `on_commit.py`, `state_mirror.py`, `telemetry.py`, `install.py`, `persist_session_context.py`, `session_state.py` | `tests/test_safe_write.py` | `tests/test_hook_writes.py`, `test_install.py`, `test_session_state.py` |
 | S-04 | `bridge_state.py`, `install.py`, `session_start.py` | `tests/test_cursor_adapter.py` | `tests/test_hook_writes.py` (RV-63-12), `test_mcp_template.py` |

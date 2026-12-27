@@ -55,7 +55,7 @@ whole suite is `make verify`.
 | H-05 | none; DOC, `python3 scripts/check_host_terms.py` (`RA-15`) | N/A | P1: no packaging skill |
 | H-06 | OMNI; PY with `tests/test_upstream_intake.py` | N/A | P1: OMNI for reading only |
 | H-07 | none; DOC, `python3 scripts/map_workflows.py` | N/A | P1: no packaging skill |
-| I-01 | OMNI; PY with `tests/test_install.py` | N/A | P1: OMNI for reading only |
+| I-01 | OMNI; PY with `tests/test_merge_json.py` and `tests/test_install.py` | N/A | P1: OMNI for reading only |
 | I-02 | OMNI; PY with `tests/test_install.py` | N/A | P1: OMNI for reading only |
 | I-03 | OMNI; PY with `tests/test_check_remediation_chain.py` | N/A | P1: OMNI for reading only |
 | I-04 | OMNI; PY with `tests/test_graph_first_guard.py` | N/A | P1: OMNI for reading only |

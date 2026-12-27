@@ -59,7 +59,7 @@ profile, so every row below carries `N/A`.
 
 | # | Target | Operation | Mode | Assignee | Destination | Ruleset file |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| I-01 | `scripts/install.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| I-01 | `scripts/merge_json.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | I-02 | `scripts/install.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | I-03 | `scripts/check_remediation_chain.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | I-04 | `scripts/graph_first_guard.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
@@ -128,7 +128,7 @@ row. Every unit not listed is dispatched alone, so the 36 units take 30 dispatch
 | K-2 | C-01, C-02 | `orchestrator` | Disjoint files; dispatched last; the main session commits one unit at a time |
 
 Serial order on shared files (`agents.md §2 no_interference`): `scripts/install.py`
-S-11, I-01, I-02; `hooks/on_commit.py` S-10, I-05, I-06.
+S-11, I-02; `hooks/on_commit.py` S-10, I-05, I-06.
 
 ## Candidates
 

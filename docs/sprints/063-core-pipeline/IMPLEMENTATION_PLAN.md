@@ -106,7 +106,7 @@ Cada commit `fix(` lleva el test nombrado en su misma fila. Las filas que compar
 
 | # | File | Operation | Risk | Assignee (proposed) |
 | :--- | :--- | :--- | :--- | :--- |
-| I-01 | `scripts/install.py` | modify — fila 11: `merge_into` llama a `prune_deprecated_hooks`; test en `tests/test_install.py` a través del instalador; después de S-11 | medium | `implementer_agent` |
+| I-01 | `scripts/merge_json.py` | modify — fila 11: `prune_shipped_hooks` retira los comandos de `DEPRECATED_HOOK_COMMANDS` también en los eventos que la plantilla no define; test en `tests/test_merge_json.py` y en `tests/test_install.py` a través del instalador. Cambiada por el humano el 2026-12-27: llamar a `prune_deprecated_hooks` desde `merge_into` hace fallar reinstalaciones que en la base funcionan, como la de `"hooks": null` | medium | `implementer_agent` |
 | I-02 | `scripts/install.py` | modify — fila 12: `_append_to_host_file` añade el salto de línea que falta, también para `@agents.md` en el núcleo; test en `tests/test_install.py`; después de I-01 | low | `implementer_agent` |
 | I-03 | `scripts/check_remediation_chain.py` | modify — fila 13: los nombres se leen con `-z`, no del texto del diff; su llamada a git lleva las dos opciones de D13; test en `tests/test_check_remediation_chain.py` con nombre simple, espacio, acento, comilla y un nombre NFD con el valor `true` en el repositorio, y una aserción de que la llamada lleva las dos opciones | medium | `implementer_agent` |
 | I-04 | `scripts/graph_first_guard.py` | modify — fila 14: busca el grafo también en la raíz del proyecto (`CLAUDE_PROJECT_DIR`): el núcleo ejecuta una copia instalada sin `cd`; test en `tests/test_graph_first_guard.py`. La fila lo llama recordatorio, pero el hook sale con `2` y bloquea | medium | `implementer_agent` |
@@ -252,6 +252,8 @@ Puntos de suspensión: después de S, después de H e I, y después de P.
 | `KI-063-10` (`S2`): `bridge_stale` de `scripts/bridge_state.py` lanza `PermissionError`, en vez de dar un aviso, si el `.cursor` de un host no tiene permiso de búsqueda | D14: apéndice 066, que escribe C-01 |
 | `KI-063-11` (`S2`): el boot del núcleo actualiza `.bridge_claude.lock` y dice `content fresh` sin comparar `.claude/settings.json` con `claude/settings.hooks.json` | D14: apéndice 066, que escribe C-01 (humano, 2026-12-27) |
 | `KI-063-12` (`S3`): `scripts/loop_guard.py`, `scripts/session_start.py`, `scripts/cursor_adapter.py` y `scripts/install.py` importan el `hooks/safe_write.py` del host si su raíz está en `PYTHONPATH` y su `hooks/` tiene `__init__.py` | D14: apéndice 066, que escribe C-01 (humano, 2026-12-27) |
+| `KI-063-13` (`S2`): `scripts/check_graph_usage.py` detiene el cierre por búsquedas anteriores al registro del hook | D14: apéndice 066, que escribe C-01 (humano, 2026-12-27). Excepción humana: las 17 transcripciones medidas en `7d1bfcb1`, con búsquedas anteriores a 2026-12-27T06:47:43Z, no detienen el cierre del Sprint 063; otra infracción sí |
+| `KI-063-14` (`S3`): dos avisos de `scripts/session_probe.py` proponen `graphify update .`, que `agents.md` prohíbe | D14: apéndice 066, que escribe C-01 (humano, 2026-12-27) |
 | Rotación de la clave de firma (fila 4) | D1: apéndice 064, que escribe C-01 |
 | Implementar U3 a U6 | D8: apéndice 064, que escribe C-01 |
 | Implementar ADR-0042 en Codex y Cursor | Apéndice 064, filas 1 y 2 |
