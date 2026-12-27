@@ -2,7 +2,7 @@
 
 **Canonical path**: `docs/sprints/066-core-pipeline/IMPLEMENTATION_PLAN.md`
 **Branch**: `ai-sprint/066` · **Base**: `main` at `d8feaa60`
-**Status**: `EXECUTING` (approved by the human on 2026-12-27). Enmienda 1 (D14, B-13 a B-16): pendiente de auditoría y de aprobación humana; ninguna de esas unidades se ejecuta antes
+**Status**: `EXECUTING` (approved by the human on 2026-12-27). Enmienda 1 (D14, B-13 a B-19): pendiente de auditoría y de aprobación humana; ninguna de esas unidades se ejecuta antes
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
 > Phase 3, and **committed before Phase 5 approves it**: `agents.md §2 triple_lock`
@@ -35,7 +35,7 @@ Mediciones del 2026-12-27 sobre `d8feaa60`, en repositorios desechables. El resu
    `H-STATE-1`) ya tienen veredicto del Sprint 063 en `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md`. Canal B:
    cola vacía, 0 issues abiertos, leído en la página pública de issues.
 5. **Intake de un segundo host, 2026-12-27, con la oleada 1 empezada**: 20 hallazgos, con su veredicto en la sección
-   `Sprint 066 intake` del mismo registro. Cinco son gates que aprueban en silencio (`S1`) y entran aquí (B-13 a B-15).
+   `Sprint 066 intake` del mismo registro. Cinco son gates que aprueban en silencio (`S1`) y entran aquí (B-13 a B-15). La auditoría halló el primero también en `scripts/check_sprint_refs.py` (B-17).
 
 El sprint termina cuando los siete `S0` están cerrados con un test que falla en la base, y cada defecto
 menor está cerrado o tiene un destino escrito.
@@ -50,7 +50,7 @@ Las diez formas de secreto a las que se refieren D5, `Tests` y el criterio de ab
 
 | ID | Decision | Rejected alternative and why | Check |
 | :--- | :--- | :--- | :--- |
-| D1 | Alcance: las 15 filas del apéndice 066 más `KI-066-1` y `KI-066-2`; `KI-066-3` a `KI-066-5` salen al apéndice 065. Tres oleadas, cada una con sus dos gates: hooks, instalador, gates y boot | Dos sprints: la parte de seguridad ya bloquea el despliegue, y las filas 7, 11, 13 y 14 estorban a los gates de este mismo sprint | `python3 scripts/check_task_scope.py --current-sprint` → exit 0 |
+| D1 | Alcance: las 15 filas del apéndice 066 más `KI-066-1` y `KI-066-2`; `KI-066-3` a `KI-066-6` salen al apéndice 065. Tres oleadas, cada una con sus dos gates: hooks, instalador, gates y boot | Dos sprints: la parte de seguridad ya bloquea el despliegue, y las filas 7, 11, 13 y 14 estorban a los gates de este mismo sprint | `python3 scripts/check_task_scope.py --current-sprint` → exit 0 |
 | D2 | `KI-062-39` se cierra en el hook: `hooks/git_data.py` consulta el repositorio con un directorio git temporal sin su configuración (borrador del 063, reglas 1 a 7). Así el cierre no depende de quién escribió los archivos plantados | Rechazar layouts de `.git`: las rondas 1 y 2 del 063 hallaron layouts que lo evitan. Medir más el sandbox: solo dice quién puede escribir los archivos, y el programa se ejecuta igual | Tests de S-02 y S-03 → exit 0 |
 | D3 | `scripts/submodule_purity.py` usa el mismo aislamiento, aplicado a `.agents`, y un fallo de `git` sale con 2. Lee de la configuración real `core.filemode`, `core.ignorecase`, `core.symlinks` y `core.autocrlf`, los pasa como valores y copia `info/exclude`. Cambia la regla 5 del borrador, que lo dejaba fuera | Aislar sin esos valores: con `core.filemode=false` o una entrada en `info/exclude`, la consulta aislada ve cambios que no existen y el hook rechazaría cada commit del host (RV-66-4). Medir si el agente puede escribir el directorio git de `.agents`: el defecto está en ejecutar lo que nombra su configuración | Tests de S-05, uno por valor → exit 0 |
 | D4 | `hooks/on_push.py` compara la historia guardada: `git --no-replace-objects -c core.commitGraph=false`, con `GIT_GRAFT_FILE` en el dispositivo nulo | Rechazar el push si existe `.git/info/grafts` o un `refs/replace`: bloquea usos legítimos de ambos | Tests de S-06 → exit 0 |
@@ -63,7 +63,7 @@ Las diez formas de secreto a las que se refieren D5, `Tests` y el criterio de ab
 | D11 | El boot del núcleo compara `.claude/settings.json` con lo que el instalador escribiría. Si falta algo, sigue el camino de reinstalación que ya existe, que en el sandbox imprime un aviso | Comparar los archivos enteros: el humano puede tener claves propias | Tests de B-03 → exit 0 |
 | D12 | `scripts/upstream_outbox.py`, que revisa el texto antes de publicarlo en un issue, conserva sus dos patrones sin filtros y añade el detector del hook con sus filtros, llamado sin ruta: las formas de `secret_forms_for(None)`, que incluyen la de D5. Un hallazgo que la marca eximiría en un commit cuenta aquí como hallazgo | Dejar solo sus dos patrones: la forma de D5 no protegería los issues públicos (RV-66-8). Cambiarlos por el detector: sus filtros dejarían pasar lo que hoy se rechaza | Tests de S-11 → exit 0 |
 | D13 | La enumeración que exige `RA-19` tras un `S0` se repite en B-12: cada llamada a `git` y cada escritura de los módulos que alcanza un hook. Medido: `status`, `diff` y `ls-files` ejecutan `core.fsmonitor`, y `log` ejecuta `gpg.program` si `log.showSignature` está activo y el commit lleva firma. Las llamadas a `git log` y `git show -s` que ningún hook ejecuta quedan en `KI-066-5`, con destino en el apéndice 065 | Limitarse a las vías medidas: lo prohíbe `RA-19`. Corregir aquí solo `session_state.py`: deja las demás llamadas con el mismo defecto (RV-66-20) | B-12 lista cada llamada con su resultado. Si un hook ejecuta una de `KI-066-5`, o aparece un `S0`, su corrección entra en este sprint salvo decisión humana |
-| D14 | Tres controles dejan de aprobar en silencio. `check_task_scope.py` lee ids con uno o más dígitos, con el mismo patrón para el plan y para `task_scope.md`. `check_gate_log.py` admite una columna `Unit` en la tabla de gates: si está, las rondas, las notas y los hallazgos se juzgan por gate y unidad, las tablas `Remediation notes` y `Gate findings` deben llevarla también, y una celda `Unit` vacía es un aviso; si no está, todo queda como hoy. Un id de hallazgo se compara entero. `check_fix_reproduces.py` acepta una reproducción solo si el informe junit del padre se lee y tiene al menos un test con `failure`; si no, `WRONG_FAILURE` | Leer la unidad del texto de `Notes`: no tiene forma fija. Exigir la columna siempre: rechazaría los registros ya escritos. Un veredicto nuevo para el padre sin tests: `WRONG_FAILURE` ya dice que el fallo no es el del defecto | Tests de B-13, B-14 y B-15 → exit 0 |
+| D14 | Cuatro controles dejan de aprobar en silencio. **Ids de unidad**: `check_task_scope.py` (`PLAN_ROW`) y `check_sprint_refs.py` (`UNIT`, `UNIT_ID`) leen una letra, un guion, uno o más dígitos y una letra final opcional; los ids de `task_scope.md` siguen sin filtro, como hoy. **Unidades en el registro de gates**: `check_gate_log.py` admite una columna `Unit` en la tabla de gates, situada después de `Verdict`; antes de `Verdict` es un aviso, porque la detección de filas comentadas lee las tres primeras celdas. Si está, las rondas y las notas se juzgan por gate y unidad, y los hallazgos por unidad y ronda, porque su tabla no tiene gate; `Remediation notes` y `Gate findings` deben llevarla también, y son avisos una celda `Unit` vacía y un id repetido en `Gate findings`. Si no está, esas reglas quedan como hoy. **Ids de hallazgo**: se comparan enteros, con la columna y sin ella. **Reproducción**: `check_fix_reproduces.py` la acepta solo si el informe junit del padre se lee y tiene al menos un test con `failure`; si no, `WRONG_FAILURE` | Leer la unidad del texto de `Notes`: no tiene forma fija. Exigir la columna siempre: rechazaría los registros ya escritos. Filtrar los ids de `task_scope.md`: dejaría de avisar de uno con otra forma (RV-66-33). Un veredicto nuevo para el padre sin tests: `WRONG_FAILURE` ya dice que el fallo no es el del defecto | Tests de B-13, B-14, B-15 y B-17 → exit 0 |
 
 ---
 
@@ -71,7 +71,7 @@ Las diez formas de secreto a las que se refieren D5, `Tests` y el criterio de ab
 
 Una fila es un commit. Las unidades que cambian el mismo archivo van en serie. Orden obligatorio además de ese:
 S-02 antes de S-03 y S-05; I-01 e I-02 antes de I-03; I-03 antes de I-08; I-06 antes de B-08; H2, B-09 y B-11
-en ese orden; B-08 antes de B-11; S-08 antes de S-11; B-01 antes de B-05; B-14 antes de B-16; B-12 después de todas las demás salvo B-10,
+en ese orden; B-08 antes de B-11; S-08 antes de S-11; B-01 antes de B-05; B-14 antes de B-16, B-18 y B-19; B-12 después de todas las demás salvo B-10,
 que es la última.
 
 ### Oleada 1 — hooks
@@ -117,12 +117,15 @@ que es la última.
 | B-07 | `workflows/start_workflow.md` | modify: la fila `read_graph` nombra `scripts/graph_update.py`; la sesión principal regenera `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` con `scripts/map_workflows.py`. Hecho cuando `map_workflows.py --check` sale con 0 y la fila no contiene `graphify update` (`KI-063-14`) | low | `doc_orchestrator` |
 | B-08 | `scripts/check_graph_usage.py` | modify: usa la fecha de I-06; paired `tests/test_check_graph_usage.py` (`KI-063-13`) | medium | `implementer_agent` |
 | B-09 | `docs/sprints/066-core-pipeline/HOOK_PAYLOAD_RECORD.md` | create: los datos que guarda H2, sin contenido de prompts. Hecho cuando tiene los campos de la sesión principal y los de un subagente, y los tres booleanos del subagente | low | `doc_orchestrator` |
-| B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify: al cierre, estado de las 15 filas del apéndice 066 y una fila en el 065 por cada uno de `KI-066-3`, `KI-066-4` y `KI-066-5`, y por cada defecto de la sección `Sprint 066 intake` del registro de hosts con destino en el 065 (los que llevan `merge-into` comparten fila). Hecho cuando cada fila del 066 nombra su commit o su destino y el 065 tiene todas esas filas | low | `doc_orchestrator` |
+| B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify: al cierre, estado de las 15 filas del apéndice 066 y una fila en el 065 por cada uno de `KI-066-3` a `KI-066-6`, y por cada defecto de la sección `Sprint 066 intake` del registro de hosts con destino en el 065 (los que llevan `merge-into` comparten fila). Hecho cuando cada fila del 066 nombra su commit o su destino y el 065 tiene todas esas filas | low | `doc_orchestrator` |
 | B-11 | `scripts/graph_first_guard.py` | modify: D10, después de B-09; paired `tests/test_graph_first_guard.py` (`KI-063-16`) | medium | `implementer_agent` |
 | B-13 | `scripts/check_task_scope.py` | modify: D14; paired `tests/test_check_task_scope.py` (`S117-task-scope-one-digit-ids`) | medium | `implementer_agent` |
 | B-14 | `scripts/check_gate_log.py` | modify: D14; paired `tests/test_check_gate_log.py` (`S117-gate-round-sequence-per-unit`, `S116-M6` y la parte 1 de `S117-gate-findings-id-tail-and-threshold`) | high | `implementer_agent` |
 | B-15 | `scripts/check_fix_reproduces.py` | modify: D14; paired `tests/test_check_fix_reproduces.py` (`S116-N2`) | medium | `implementer_agent` |
-| B-16 | `rules/qa_and_testing.md` | modify: la columna `Unit` de D14 en la sección 4 (tabla de gates, `Remediation notes` y `Gate findings`), después de B-14. Hecho cuando la regla dice lo que B-14 comprueba y `verify_references.py` sale con 0 | low | `doc_orchestrator` |
+| B-17 | `scripts/check_sprint_refs.py` | modify: ids de unidad de D14; paired `tests/test_check_sprint_refs.py` (RV-66-32) | medium | `implementer_agent` |
+| B-16 | `rules/qa_and_testing.md` | modify: la columna `Unit` de D14 en la sección 4 (tabla de gates, `Remediation notes` y `Gate findings`), y que el número de un id de hallazgo es único entre las unidades de una misma ronda. Hecho cuando la regla dice lo que B-14 comprueba y `verify_references.py` sale con 0 | low | `doc_orchestrator` |
+| B-18 | `workflows/pipeline_workflow.md` | modify: la fila de la Phase 7 nombra la columna `Unit` opcional y dice que las rondas van de 1 a n por gate, o por gate y unidad si está la columna; la sesión principal regenera `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md`. Hecho cuando `map_workflows.py --check` sale con 0 | low | `doc_orchestrator` |
+| B-19 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify: explica la columna `Unit` opcional junto a las tres tablas, sin cambiar sus cabeceras. Hecho cuando `tests/test_check_gate_log.py` pasa y un registro creado de la plantilla sale con 0 en `check_gate_log.py` | low | `doc_orchestrator` |
 | B-12 | `docs/sprints/066-core-pipeline/SANDBOX_ENUMERATION.md` | create: D13, antes de B-10. `implementer_agent` mide con un script en repositorios desechables, sin commit, y `doc_orchestrator` escribe el registro con su salida. Hecho cuando cada llamada a `git` y cada escritura de los módulos que alcanza un hook tiene su fila y su resultado | medium | `doc_orchestrator` |
 
 ### Pasos humanos
@@ -158,8 +161,8 @@ que es la última.
 | Field | Value | Reproduce |
 | :--- | :--- | :--- |
 | Delegation | `native` | `docs/active_state.json` `delegation_mode` |
-| Work units | 36 | Filas de las tablas Work: S 12, I 8, B 16 |
-| Subagents dispatched | hasta 36 de ejecución, más las Phases 2 a 4 y dos gates por oleada | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
+| Work units | 39 | Filas de las tablas Work: S 12, I 8, B 19 |
+| Subagents dispatched | hasta 39 de ejecución, más las Phases 2 a 4 y dos gates por oleada | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
 | Prior session ratio | 2.7 en esta sesión, con 218340 tokens de contexto | `python3 scripts/session_cost.py --bound` |
 
 La sesión se suspende al menos al final de cada oleada; `task_scope.md` fija los puntos.
@@ -194,6 +197,8 @@ La sesión se suspende al menos al final de cada oleada; `task_scope.md` fija lo
 | La guarda del grafo juzga al subagente por su propio transcript (B-11) | **Yes** | unverified en esta sesión: Gate 2 del 063 midió exit 0 con el transcript principal y exit 2 con el del subagente (`KI-063-16`) |
 | Un id de unidad con uno o tres dígitos se lee del plan (B-13) | **Yes** | Función `plan_findings` → `A-1` y `A-100`, en los dos archivos, salen como ausentes; con `A-2` solo en el plan y `A-01` en los dos, ningún aviso |
 | Las rondas y las notas se cuentan por unidad (B-14) | **Yes** | Funciones `round_findings` y `remediation_findings` → dos unidades con ronda 1 dan un aviso; una unidad sin su ronda 2 no da ninguno si otra la tiene; una sola nota vale para dos unidades |
+| Una unidad `A-1` que falta en `agent_assignment.md` se detecta (B-17) | **Yes** | medido por la auditoría (RV-66-32): `unit_findings` con `A-1` y `A-01` en el plan y solo `A-01` en los otros dos archivos → ningún aviso |
+| Una fila de gate comentada se detecta con la columna `Unit`, y la columna antes de `Verdict` es un aviso (B-14) | **No** — protección: la base no conoce la columna | medido por la auditoría (RV-66-34): con `Unit` después de `Verdict` la fila comentada se detecta; antes, no |
 | Un id de hallazgo se lee entero (B-14) | **Yes** | Función `finding_row_findings` → `QA-B1-A15-1`, listado en su tabla, sale como `A15-1` sin fila |
 | Un registro sin columna `Unit` se juzga como hoy (B-14) | **No** — protección de los registros existentes | Los tests actuales de `tests/test_check_gate_log.py`; unverified en esta sesión |
 | Una ejecución del padre sin ningún test no cuenta como reproducción (B-15) | **Yes** | Función `judge` en un repositorio desechable → `OK` con un test que solo comprueba `True`; control en el que el padre sí lo ejecuta, `PASSES_ON_PARENT` |
@@ -222,9 +227,11 @@ La sesión se suspende al menos al final de cada oleada; `task_scope.md` fija lo
 | `docs/sprints/066-core-pipeline/HOOK_PAYLOAD_RECORD.md` | Nuevo (B-09) |
 | `docs/sprints/066-core-pipeline/SANDBOX_ENUMERATION.md` | Nuevo (B-12) |
 | `workflows/start_workflow.md` | Fila `read_graph` (B-07) |
-| `rules/qa_and_testing.md` | Columna `Unit` (B-16) |
-| `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | Sección `Sprint 066 intake`; al cierre, el commit de cada unidad |
-| `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` | Regenerado con B-07 |
+| `rules/qa_and_testing.md` | Columna `Unit` e ids de hallazgo (B-16) |
+| `workflows/pipeline_workflow.md` | Fila de la Phase 7 (B-18) |
+| `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | Columna `Unit` opcional (B-19) |
+| `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | Sección `Sprint 066 intake`, ya escrita. El commit de cada unidad queda en `CHANGELOG.md`, con `host:<id>` |
+| `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` | Regenerado con B-07 y B-18 |
 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | Estado de las filas del apéndice 066 y filas nuevas en el 065 (B-10) |
 | `README.md` | Recuento de scripts, si `check_readme_counts.py` lo pide |
 | `CHANGELOG.md` | Entrada `[Unreleased]` en el cierre |
@@ -239,6 +246,7 @@ La sesión se suspende al menos al final de cada oleada; `task_scope.md` fija lo
 | Escrituras que I-01 encuentre en otros scripts que el instalador llama | Se anotan como `KI` con destino en el apéndice 064 |
 | Codex y Cursor | Apéndice 064, el sprint siguiente |
 | Los demás hallazgos del segundo host con destino en el 065, y la parte 2 de `S117-gate-findings-id-tail-and-threshold` (reglas que empiezan en un número de sprint del núcleo) | No son gates que aprueban en silencio, o piden una decisión de diseño que afecta a varios controles. Apéndice 065; B-10 añade las filas |
+| `KI-066-6`: en un host, `scripts/sync_agents_pin.py` no puede comprobar desde el sandbox si hay una versión nueva y no lo dice | No aprueba nada peligroso y el humano puede ejecutarlo en su terminal. Apéndice 065 (decisión humana del 2026-12-27); B-10 añade la fila |
 | `KI-066-5`: las llamadas a `git log` y `git show -s` que ningún hook ejecuta | Se ejecutan en la shell del agente o del humano, no en un hook (leído en los hooks de la plantilla; B-12 lo comprueba). Apéndice 065; B-10 añade la fila |
 | `KI-066-4`: `env_shielding_auditor.py` tiene sus propios patrones y no detecta las formas de D5 | Lo que se commitea lo protege el hook. Apéndice 065; B-10 añade la fila |
 | `KI-066-3`: tres `SKILL.md` sin procedimiento escrito | Ninguna unidad usa esas skills. Apéndice 065; B-10 añade la fila |
