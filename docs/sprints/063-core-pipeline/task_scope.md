@@ -1161,3 +1161,4 @@ Human decision, 2026-12-27: revert I-05 and I-06, with destination appendix 066 
 | QG1-8 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | R1-1 and R1-3: destinations in appendices 063, 064 and 066 | main session | ✅ `fb8deec1` |
 | QG1-9 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | R1-3: `KI-062-32` and `KI-062-33` open again | main session | ✅ `9929a1e6` |
 | QG1-10 | `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` | R1-3: abort criterion 1 applied | main session | ✅ `5e9ae3e4` |
+| QG2-1 | `docs/audits/HARNESS_PORTABILITY_AUDIT.md` | R2-1: row X1 cites `block()` by name | main session | ✅ `cebe4b2f` |
