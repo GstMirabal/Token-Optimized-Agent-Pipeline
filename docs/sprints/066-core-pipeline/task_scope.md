@@ -20,7 +20,8 @@ Orders that the table order holds: S-02 before S-03 and S-05; I-01 and I-02 befo
 I-03 before I-08; I-06 before B-08; B-08 before B-11; human step H2 before B-09, B-09
 before B-11; B-01 before B-05 (finding RV-66-11); S-08 before S-11; B-12 after every unit but B-10;
 B-10 last, because it records the state of the other rows. S-11, S-12 and B-12 entered
-the plan after audit round 1.
+the plan after audit round 1; S-12 changed its subject after audit round 2 (RV-66-20,
+RV-66-21).
 
 ## Work
 
@@ -39,7 +40,7 @@ the plan after audit round 1.
 | S-09 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-10 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-11 | `scripts/upstream_outbox.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| S-12 | `scripts/session_state.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
+| S-12 | `hooks/state_mirror.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | yes | ⏳ |
 
 ### Wave 2 — installer
 
@@ -78,12 +79,12 @@ One structural subject per unit; units that share a subject run in table order.
 | Span | Sum of `Est. cost` |
 | :--- | :--- |
 | S-01 to S-07 (suspend) | 238640 |
-| S-08 to S-12 (suspend, end of wave 1) | 106608 |
+| S-08 to S-12 (suspend, end of wave 1) | 101224 |
 | I-01 to I-02 (suspend) | 181558 |
 | I-03 to I-08 (suspend, end of wave 2) | 218147 |
 | B-01 to B-11, without B-10 (suspend) | 172040 |
 | B-12 and B-10 (suspend, end of wave 3) | 118152 |
-| Total of the 32 units | 1035145 |
+| Total of the 32 units | 1029761 |
 
 The sum covers execution units only, not the gates or the closeout.
 
@@ -106,7 +107,7 @@ Command: `python3 scripts/graph_query.py dependents <file>`, run on 2026-12-27.
 | B-06 | `scripts/session_probe.py` | `tests/test_session_probe.py`, `tests/test_session_protocol.py` |
 | B-08 | `scripts/check_graph_usage.py` | `tests/test_check_graph_usage.py` |
 | B-11 | `scripts/graph_first_guard.py` | `scripts/check_graph_usage.py`, `tests/test_graph_first_guard.py` |
-| S-12 | `scripts/session_state.py` | `scripts/session_probe.py`, `tests/test_session_protocol.py`, `tests/test_session_state.py` |
+| S-12 | `hooks/state_mirror.py` | `hooks/on_commit.py`, `scripts/persist_session_context.py`, `scripts/session_state.py` |
 | S-11 | `scripts/upstream_outbox.py` | `scripts/upstream_intake.py`, `tests/test_upstream_outbox.py` |
 | S-01, S-02, I-01, B-07, B-09, B-10, B-12 | test file, new module, documents | not queried: a new file or a document |
 
@@ -162,3 +163,65 @@ run, the seven installer link cases, and the 063 prototype.
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-1 (S1), RV-66-2 to RV-66-16 (S2), RV-66-17 and RV-66-18 (S3); highest S1; next round 2
+
+## Audit round 2
+
+Diff audited, clause (a): `git diff 7a78bc53..HEAD -- docs/sprints/066-core-pipeline/`
+(HEAD `33dc4729`). `git diff --stat` of that range shows 5 files, 222 insertions and
+34 deletions; `git log --oneline 7a78bc53..HEAD` shows 5 commits, all `docs(...)`.
+The range includes round 1 of this file and the rows S-11, S-12, B-12, D12 and D13.
+
+Measurements used scripts and throwaway repositories under the session temporary
+directory and `venv_skillopt/bin/python -I`. No test file and not the whole suite ran.
+
+### Status of the round 1 findings
+
+All 18 are closed by the text that `git diff 7a78bc53..HEAD` shows. Where the new
+text opens a further defect, it has its own id below.
+
+| Id | Closed by | Note |
+| :--- | :--- | :--- |
+| RV-66-1 | I-02 permission argument, I-04 done-criterion | |
+| RV-66-2 | D7 (requirements 2 to 7 of the draft) | |
+| RV-66-3 | D7 action and exit codes | |
+| RV-66-4 | D3 values and `info/exclude` | |
+| RV-66-5 | S-03 import order and `PYTHONPATH` test | Sibling gap: RV-66-21 |
+| RV-66-6 | Ten forms listed under `Design` | |
+| RV-66-7 | D5 `.md` exemption. A reading of D5 with the filters of the hook over `git ls-files`: 5 marked lines in `.md`, 0 in other files (measured); 9 of the 10 forms match | |
+| RV-66-8 | D12, row S-11, `KI-066-4` | Open detail: RV-66-24 |
+| RV-66-9 | D6 union mechanism | Coverage claim: RV-66-22 |
+| RV-66-10 | S-01 limit 5 s, delay 1 s (read, not run) | |
+| RV-66-11 | B-01 insertion point, B-01 before B-05 | |
+| RV-66-12 | B-02 subject `scripts/session_start.py` | |
+| RV-66-13 | D9 later bound, exit 2 on a future date, printed date | |
+| RV-66-14 | D13, row B-12 | Execution: RV-66-19 |
+| RV-66-15 | Done-criteria of I-01, I-02, B-07, B-09, B-10 | RV-66-23, RV-66-25 |
+| RV-66-16 | H2 booleans | |
+| RV-66-17 | S-02 commit cases | Typo: RV-66-26 |
+| RV-66-18 | B-03 fixture sentence | |
+
+### New findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-19 | S2 | Plan row B-12, D13 (`IMPLEMENTATION_PLAN.md:63,119`); `agents/doc_orchestrator.md` row `bash_scope` | B-12 is done when each `git` call and write has its result, and D13 states measured results. The assignee `doc_orchestrator` may run only `graph_query.py` and `git ls-files` (read). No plan row and no `skill_assignment.md` row names who runs the measurements | B-12 states that the lead session, or `implementer_agent`, runs a measurement script in throwaway repositories and `doc_orchestrator` writes the record from its output |
+| RV-66-20 | S2 | Plan row S-12, D13; `KI-066-5`; `scripts/detect_drift.py:169,218`, `scripts/session_probe.py:105`, `scripts/upstream_outbox.py:643,646`, `scripts/check_graph_usage.py:302` | With `log.showSignature` and a signed commit, `git log -1 --format=%s`, `git log --oneline`, `git log --format=%H -- <file>` and `git show -s` run `gpg.program`; `git log --no-show-signature` and `git rev-list` do not (measured). S-12 and `KI-066-5` name only the two calls of `session_state.py`. `detect_drift.py`, `upstream_outbox.py` and `session_state.py` are in `reached_modules()` of `tests/test_hook_writes.py` (measured), so B-12 will list calls that no unit fixes (`RA-19`, closing only the measured vector) | One unit per further script, or a `KI` row for each with its destination and the human decision |
+| RV-66-21 | S2 | Plan rows S-05, S-03; `scripts/submodule_purity.py:65`; `hooks/state_mirror.py:19-20` | S-05 makes `submodule_purity.py` import `hooks.git_data`; the script puts only `scripts/` on `sys.path` (read), and the row requires neither a framework-first import nor a `PYTHONPATH` test, so a host `hooks/` package can supply the isolation module. `state_mirror.py`, run with `PYTHONPATH` on a host root that holds `hooks/`, loads the host `safe_write.py` (measured); no unit and no `KI` covers it. `escape` for `state_mirror.py`: round 1 read the `on_commit.py` imports only | S-05 gains the sentence of S-03 and its test; `state_mirror.py` gets a unit or a `KI` row |
+| RV-66-22 | S2 | Plan D6 (`IMPLEMENTATION_PLAN.md:56`) | D6 states that an unknown table never passes in silence. `PACKAGE_NAME` names no package in the line `    "requests[socks]>=2",`; adding `"evilpkg[x]>=1"` and `"other"` to `tool.uv.constraint-dependencies` yields only `other` (measured). A change that adds only the entry with extras passes with no name | Replace the claim with the residue: in a table outside the list, an entry that the line rule cannot name passes, as in `v4.45.0` |
+| RV-66-23 | S2 | Plan row I-01 (`IMPLEMENTATION_PLAN.md:95`), D8 | The done-criterion is a row per call that the census recognises. The census counts no `safe_write` call (`test_the_check_passes_a_read`, read), so the writes at `scripts/install.py:177,780,819` can be omitted and I-01 still passes; D8 and requirement 1 of the draft ask for every write, delete and link | The done-criterion also lists each `safe_write` write or delete call and each program that the script starts which writes |
+| RV-66-24 | S2 | Plan D12, rows S-08, S-11 | D12 says the outbox uses the same forms as the hook. The hook selects forms by path and filters each match; the outbox applies bare patterns to markdown text that has no path. `YAML_SECRET` without filters matches `password: see the rule`, and `find_hardcoded_secret` does not (measured). The plan states neither which forms nor whether the filters apply | D12 names the forms (`secret_forms_for(None)` plus the D5 form) and states whether the filters of the hook apply |
+| RV-66-25 | S3 | Plan row B-09, H2 (`IMPLEMENTATION_PLAN.md:116`) | B-09 asks for the three booleans for the main session, where no `agent_id` exists, so the first two have no defined value | B-09: the three booleans for the subagent; fields only for the main session |
+| RV-66-26 | S3 | Plan row S-02 (`IMPLEMENTATION_PLAN.md:79`) | The fix removed " y": "los casos del prototipo un blob ausente" (`git diff`) | Write "los casos del prototipo, un blob ausente" |
+| RV-66-27 | S3 | Plan `Context` item 3 and D1 (`IMPLEMENTATION_PLAN.md:51`); `SPRINT_LOG.md` row `KI-066-4` | D1 scopes `KI-066-1` and `KI-066-2`, and row S-12 fixes `KI-066-5`. `KI-066-4` is labelled `S3`, and it records finding RV-66-8 of severity `S2` (read). Both have a destination, so neither changes the work | D1 adds `KI-066-5`; relabel `KI-066-4` to `S2` |
+
+No Work row of this file was changed: the rows transcribe the plan and
+`agent_assignment.md` as they stand.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-19 to RV-66-24 (S2), RV-66-25 to RV-66-27 (S3); highest S2; next round 3
