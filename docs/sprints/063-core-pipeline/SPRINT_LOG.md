@@ -30,7 +30,9 @@ Tracking of atomic goals achieved during the session.
 - [x] **Phase 3, Roadmap Drafting** (2026-12-26)
     - `[x]` Branch `ai-sprint/063` created and sprint 63 opened with `session_state.py open-sprint`.
     - `[x]` Plan extracted with `extract_plan.py`.
-- [ ] **Phase 4, Assignment and rule audit**
+- [x] **Phase 4, Assignment and rule audit** (2026-12-27)
+    - `[x]` `agent_assignment.md` and `skill_assignment.md` written; `check_forge_ladder.py` exit 0.
+    - `[x]` `task_scope.md` audited in 20 rounds; round 20 opened no `S0`-`S2` in the plan. RV-63-89 (`S3`) waits for the human decision of Phase 5.
 - [ ] **Phase 5, Approval Gate**
 - [ ] **Phase 6, Execution**
 - [ ] **Phase 7, Quality Gate**
@@ -52,6 +54,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | `scripts/install.py` writes outside the project through a linked `.claude` or `.claude/skills`, and `remove_retired_skills` deletes through it (audit round 9) | Open; `S0`; destination appendix 066 (D15), with KI-063-6 | KI-063-7 |
 | `scripts/install.py` writes outside the project through a linked `.mcp.json` or `.claude/settings.json` (audit finding RV-63-4; measured again in round 10) | Open; `S0`; destination appendix 066 (D15; human decision 2026-12-26: unit S-08 left the sprint), with KI-063-6 | KI-063-8 |
 | `test_a_child_process_past_the_time_limit_is_killed` of `tests/test_on_commit.py` fails at times in the whole suite: the fake `git` has not written `git.pid` when its 0.5 s limit ends (audit round 17: 2 of 5 runs, one of them on the base) | Open; `S2`; destination appendix 066 (D14) | KI-063-9 |
+| `bridge_stale` of `scripts/bridge_state.py` raises `PermissionError` when a host `.cursor`, or the folder it links to, has no search permission, so the boot bridge step gives no advisory; nothing is written (audit finding RV-63-90: measured on `_bridge_triage` at the base; the whole boot was not run) | Open; `S2`; destination appendix 066 (D14) | KI-063-10 |
 
 ---
 
@@ -90,6 +93,6 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: Phase 4, assignment and rule audit
+**Next Phase**: Phase 5, approval gate
 
 *Certified under conventional commit standard: feat(scope): message #063*

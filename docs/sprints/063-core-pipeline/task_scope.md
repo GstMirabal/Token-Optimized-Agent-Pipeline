@@ -1,6 +1,6 @@
 # Task Scope — Sprint 063 (core-pipeline)
 
-Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D15, `## Abort criterion` 1-3), amended after audit rounds 1 to 19 (S-09, S-02 and S-08 left the sprint; S-10 and S-11 entered it), base `6889f52f`.
+Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D15, `## Abort criterion` 1-3), amended after audit rounds 1 to 20 (S-09, S-02 and S-08 left the sprint; S-10 and S-11 entered it), base `6889f52f`.
 Staffing authority: `agent_assignment.md`. `skill_assignment.md` was read: it adds no Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`, enforced by `scripts/check_task_scope.py`.
 Mode: `claude_code`, `delegation_mode: native`. Model, Effort, `Est. cost` and `Suspend after` are required (sprint 63).
@@ -1075,3 +1075,61 @@ The row says twelve cases and lists four paths in three states. The paragraph th
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-63-87 (S2), RV-63-88 (S3); highest S2; next round 20
+
+## Audit round 20
+
+Second round since the `re-plan` decision that followed round 18.
+
+### Scope audited
+
+`git diff 008b00ff HEAD -- docs/sprints/063-core-pipeline/` (HEAD `16a5f72a`): the test list and the behavior clause of row S-05, the header line of this file and the round 19 record. `git diff --stat 008b00ff HEAD` lists only `IMPLEMENTATION_PLAN.md` and this file. `git diff --stat 6889f52f HEAD -- scripts hooks tests claude` is empty. The measurements ran on two clones of this repository checked out at `6889f52f` under `$TMPDIR/r20v`; on one of them S-03, S-04, S-11 and S-05 were implemented with the throwaway scripts of round 16 and the root `mkdir` in the write helper. The 16 cases of this round were written from the row text of HEAD (not in the repository).
+
+### Round 19 findings
+
+| Id | Disposition | Evidence |
+| :--- | :--- | :--- |
+| RV-63-87 | closed | The row lists a link to a file for each of the four paths, and the behavior clause states `Path.is_symlink()` without regard to the target. Wrong form Q (`is_symlink() and not is_file()`) fails the four link-to-file cases. The 16 cases and the linked lock pass on the implementation (17 passed) and all 17 fail on base |
+| RV-63-88 | closed | The row says "un archivo que la instalación borraría", so a file such as `x.txt` no longer satisfies the case. With `x.mdc` under `rules/`, `x.md` under `commands/` and `agents/`, and `rules/x.mdc` for `.cursor`, `_cursor_prunable_files` lists the file in all four cases, and wrong form M (the link check runs only when the count finds nothing) fails those four. Residue: RV-63-89 |
+
+The behavior clause added by the main session was measured. Wrong forms F (`is_symlink() and is_dir()`) fails 8 of the 16 cases, G (only `.cursor` and `rules/`) 8, H (only dangling links) 12, P (for `.cursor`, only dangling) 3, M 4 and Q 4. A link to itself, which no listed case holds, gets the notice on the implementation for each of the four paths (on base the install exits 1 and the boot stops with 2). No contradiction was found with D3: its rejected alternative is `is_symlink()` as the protection of a write, and here the call only chooses an advisory, while the writes stay in `safe_write` (S-04). S-04 and S-11 are unchanged by the clause, which applies to a host only, as before.
+
+### New findings
+
+| Id | Severity | Place | Evidence | Consequence | Proposed change |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| RV-63-89 | S3 | S-05 row (test list): "un archivo que la instalación borraría" | S-05 runs after S-04, whose row says that a `Refused` neither writes nor deletes through that path. Measured on the implementation: `install.py --target cursor` with the foreign file behind a linked `.cursor`, `rules/`, `commands/` or `agents/` exits 4 and keeps the file. The install of that tree deletes no such file; the file meant is one that the count `_cursor_prunable_files` lists (and that the base install deletes) | Wording. No wrong form was found that this phrase lets pass, and the file that fits the intended reading is the same one | "como enlace a una carpeta con un archivo que `_cursor_prunable_files` lista". Measured: the files of the four passing cases are the ones that the function returns |
+
+### Routed to appendix 066
+
+Meets D14: `scripts/bridge_state.py` and `scripts/session_start.py` hold the behavior at base, no plan row introduces it, and no row claims to close it. S-05 speaks of links and of what `_cursor_withheld_note` returns, and this failure happens before that function is called, with or without a link. This entry does not count in the round result line. It takes the next free KI number of the sprint; this round does not cite one, because it edits only this file.
+
+| Id | Severity | Defect | Measurement | Proposed change |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-63-90 | S2 | A host `.cursor` directory without search permission ends the boot bridge step in a `PermissionError` instead of an advisory: `bridge_stale` calls `is_dir()` on its members outside any handler | `_bridge_triage(fw, "cursor")` after `chmod 000 .cursor`: `raised PermissionError` on base and on the implementation. The same for `.cursor` linked to a folder of mode 000 or 600. `run_boot` calls the triage with no handler (read, not run). Nothing is written | A KI with destination appendix 066 (row C-01, "una por cada otro KI que derive D14"): catch the error in the triage and return an advisory |
+
+### Cross-references
+
+D3, S-03, S-04, S-11 and S-05 agree. `grep` over the sprint files found no other statement of the number of S-05 cases outside the earlier audit records. The header of this file ("audit rounds 1 to 19") agrees with the records. The counts of the round 19 record were reproduced (below).
+
+### Claims reproduced
+
+- "16 cases and the linked lock pass on the implementation and all 17 fail on base; F fails 8, G 8, H 12, P 3, M 4 and Q 4": reproduced with the tests of this round.
+- `tests/test_session_start.py`, `tests/test_hook_writes.py`, `tests/test_cursor_adapter.py`, `tests/test_install.py` and `tests/test_safe_write.py` on the implementation, without the tests of this round: 210 passed, 2 skipped, 1 failed. The failure is `test_hook_writes_go_through_the_helper_or_are_reviewed`, the census entry that round 19 explains (the throwaway implementation does not move it as S-04 requires).
+
+### Not measured
+
+The whole suite (the diff changes only one plan row), Windows, Linux, the Cursor agent sandbox, a file flag such as `uchg`, a link to a FIFO or a socket, a link swapped in during a run, `run_boot` with the unreadable directory, and units other than S-03, S-04, S-11 and S-05.
+
+### Round record
+
+| Command | Exit |
+| :--- | :--- |
+| `git diff 008b00ff HEAD -- docs/sprints/063-core-pipeline/` | 0 |
+| `git diff --stat 008b00ff HEAD` | 0 |
+| `git diff --stat 6889f52f HEAD -- scripts hooks tests claude` | 0 |
+| `sh $TMPDIR/r20v/run.sh` (base, implementation, 17 tests, probes, six wrong forms, row suites) | 0 |
+| `sh $TMPDIR/r20v/extra.sh` (files listed by the count; unreadable directory without a link) | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-63-89 (S3); highest S3; next human approval
