@@ -9,7 +9,7 @@ that were not, and each of those states its own provenance.
 Genericized per `RA-15`: no host project name, no absolute paths, no host
 business logic. Where a measurement is quoted it is a count, not an identity.
 
-**Nine sections, and the differences are load-bearing.**
+**Ten sections, and the differences are load-bearing.**
 
 | Section | What it holds | Reproduction status |
 | :--- | :--- | :--- |
@@ -22,6 +22,7 @@ business logic. Where a measurement is quoted it is a count, not an identity.
 | *Reported by host H1 — 2026-10-22 triage* | One verdict per item of a host report against `v4.38.0`, the first triage of the Sprint 058 upstream channel | Verdicts human-confirmed 2026-10-22; items CONFIRMED in code at `v4.39.0` are named in the section, the rest are each reproduced at the start of the unit that takes them |
 | *Reported by a host — 2026-11-01* | `F-116-N1` and `F-116-N2`, from one free-form message outside the outbox schema, accepted directly by the human | Both reproduced in the nucleus; both closed by Sprint 059 (2026-11-09) |
 | *Reported by a host — Sprint 063 intake* | Four findings from the channel A outbox, one verdict row each | Measured against `v4.45.0` (`6889f52f`) in a throwaway host; `H-GRAPH-2` no longer reproduced; the three `accept` fixes are on `ai-sprint/063`, not released |
+| *Reported by a host — Sprint 066 intake* | Twenty findings from the channel A outbox of a second host, one verdict row each | Measured on `ai-sprint/066` over `v4.46.0` (`d8feaa60`), except the rows that say otherwise; two rows have no verdict yet |
 
 A finding carried forward on the strength of an old record is exactly the defect
 several of these findings are about — which is why *Inherited from host sprint
@@ -2251,6 +2252,33 @@ These entries arrived through the channel A outbox; the ids are the host's and t
 | `H-GRAPH-2` | `scripts/graph_query.py` | The query reads the wrong graph in a host without `--root` | `python3 .agents/scripts/graph_query.py impact backend/a.py` without `--root`: exit 0, correct answer; no longer reproduced | merge-into:`RV-62-68` | Fixed in `2e907e3e` (Sprint 062) |
 | `H-GRAPH-3` | `scripts/check_graph_usage.py` | A search that the graph-first hook blocked counts as a violation | `check_graph_usage.first_violation` with a blocked search followed by a query returned a violation; control with the query first: `None`. Exit code: n/a (function call) | accept | Fixed in `7d1bfcb1` (H-03) |
 | `H-STATE-1` | `scripts/session_state.py` | `open-sprint` keeps the previous sprint's `slug` | `python3 .agents/scripts/session_state.py open-sprint --id 3`: exit 0, `slug` kept the old value | accept | Fixed in `b8a24d18` (H-04) |
+
+## Reported by a host — Sprint 066 intake (channel A, measured against `v4.46.0`)
+
+These entries arrived on 2026-12-27 through the channel A outbox of a host that the nucleus had not registered in `.upstream_hosts.json` until that day; the ids are the host's and the text is genericized per `RA-15`. The nucleus main session measured them that day by calling the named functions or running the named commands on throwaway repositories.
+
+| Id | Artifact | Defect, in brief | Measurement | Verdict | Where it stands |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `S117-task-scope-one-digit-ids` | `scripts/check_task_scope.py` | Plan unit ids that do not have two digits are not read | `plan_findings`: `A-1` and `A-100`, in both files, reported as absent from the plan; plan `A-01`, `A-2` and scope `A-01`: no finding | accept | Sprint 066 unit B-13 |
+| `S117-gate-round-sequence-per-unit` | `scripts/check_gate_log.py` | Rounds are counted over the whole log, not per unit | `round_findings`: two units with round 1 each, one finding; rounds 1 and 3 of one unit with round 2 of another, no finding | accept | Sprint 066 units B-14 and B-16 |
+| `S116-M6` | `scripts/check_gate_log.py` | One notes row satisfies the gate rows of every unit | `remediation_findings`: two units at round 2 with no notes, 2 findings; with one notes row, 0 | accept | Sprint 066 units B-14 and B-16 |
+| `S117-gate-findings-id-tail-and-threshold` | `scripts/check_gate_log.py` | (1) The tail of a longer finding id is read as the id. (2) Rules start at a nucleus sprint number compared with the host's own sprint id | (1) `finding_row_findings`: `QA-B1-A15-1`, listed in its table, reported as missing `A15-1`. (2) `NOTES_FROM`, `FINDINGS_FROM` and `ROUNDS_FROM` (read) | accept | (1) Sprint 066 unit B-14. (2) Appendix 065 (unit B-10 of Sprint 066 adds the row) |
+| `S116-N2` | `scripts/check_fix_reproduces.py` | A parent run that executes no test counts as a reproduction | Throwaway repository whose parent ends with exit 1 before collection: verdict `OK` for a test that asserts `True`; control where the parent runs the test: `PASSES_ON_PARENT` | accept | Sprint 066 unit B-15 |
+| `S116-N2-R` | `scripts/check_fix_reproduces.py` | A `fix(` commit whose test a later commit repaired stays a violation | `check_fix_reproduces.py --range` on a fix with a broken test and a later `test(` repair: exit 2, `FAILS_AT_COMMIT` | accept | Appendix 065 (unit B-10 of Sprint 066 adds the row) |
+| `S117-fails-at-commit-unrepairable` | `scripts/check_fix_reproduces.py` | Same defect, seen on a pushed commit | The measurement of `S116-N2-R` | merge-into:`S116-N2-R` | Appendix 065 (unit B-10 of Sprint 066 adds the row) |
+| `S116-R6-vitest-root` | `scripts/check_fix_reproduces.py` | The vitest replay needs `node_modules` at the repository root | `vitest_problem` on a repository whose package is in a subdirectory: `no node_modules` | accept | Appendix 065 (unit B-10 of Sprint 066 adds the row) |
+| `S117-vitest-replay-subdir-package` | `scripts/check_fix_reproduces.py` | Same defect, with the working directory of the run | The measurement of `S116-R6-vitest-root` | merge-into:`S116-R6-vitest-root` | Appendix 065 (unit B-10 of Sprint 066 adds the row) |
+| `S116-QA-T1b-R3-1` | `scripts/check_gate_log.py` | No check that the notes hold every command of the gate | `remediation_findings` with one notes row whose command is `true`: no finding | accept | Appendix 065 (unit B-10 of Sprint 066 adds the row) |
+| `S116-R7-scope` | `rules/qa_and_testing.md` | The stop rule counts labels per sprint and stops one block | `grep -n "in one sprint" rules/qa_and_testing.md`: lines 67 and 68 | accept | Appendix 065 (unit B-10 of Sprint 066 adds the row) |
+| `S116-P5` | `workflows/pipeline_workflow.md` | Phase 5 does not say that an IDE completion or a generic continue phrase is not the approval | `grep -niE "implement the plan\|ship it\|generic continue\|plan-completion" workflows/pipeline_workflow.md`: exit 1. The part on naming one `Sprint_ID` is already in Phase 5 | accept | Appendix 065 (unit B-10 of Sprint 066 adds the row) |
+| `S116-reconcile-ledger-only` | `workflows/reconciliation_workflow.md` | The workflow does not say that the ledger commit may touch only the exempt files | Read: Phase 3 (`rebuild_ledger`) names no such limit | accept | Appendix 065 (unit B-10 of Sprint 066 adds the row) |
+| `S117-merge-keeps-retired-key` | `scripts/merge_json.py` | Retired scalar keys stay in the host settings | `merge` of the current template over `defaultMode: auto` and `disableAutoMode: disable`: both stay, and the template ships neither | accept | Appendix 065 (unit B-10 of Sprint 066 adds the row) |
+| `S116-M5` | `scripts/merge_json.py` | A retired hook in an event that the template lacks is not removed | `merge` over a `SubagentStop` entry of the retired command: removed, and an unrelated entry stays; no longer reproduced | merge-into:`KI-057-4` | Fixed in `5ff477b0` |
+| `S117-denyread-blinds-meters` | `claude/settings.hooks.json` | The sandbox template hides the transcripts that the meters read | Read: `allowRead` holds `{{PROJECT_TRANSCRIPT_DIR}}`; `session_cost.py --bound` prints `OK` in a sandboxed nucleus session. Not measured in the reporting host | reject | Already in the template since `v4.43.0` (`99ad61a5`) |
+| `S116-squash-orphans-cited-shas` | `workflows/deployment_workflow.md` | A squash merge orphans the cited SHAs | `git merge-base --is-ancestor <sha> origin/main` over the SHAs of `CHANGELOG.md`: every one of `v4.44.0`, `v4.45.0` and `v4.46.0` passes | reject | Already fixed: merge commit since Sprint 061 (`RA-08`, `cfbbef16`) |
+| `S117-nucleus-changelog-orphan-shas` | `workflows/deployment_workflow.md` | The nucleus changelog cites SHAs that no clone resolves | Same command: 157 of 157 SHAs of `v4.42.0`, 104 of 105 of `v4.41.0` and 224 of 225 of `v4.43.0` do not resolve on `main` | merge-into:`S116-squash-orphans-cited-shas` | No new section is affected; the three sealed sections stay as they are |
+| `S117-mcp-create-pr-interactive-form` | `docs/guides/GITHUB_ACCESS_GUIDE.md` | The GitHub MCP tool shows a form in place of opening the pull request | Not measured: the nucleus uses the broker, not that server | none yet | Appendix 065 (unit B-10 of Sprint 066 adds the row): measure first |
+| `S117-quality-audit-tree-sitter-segfault` | `scripts/quality_audit.py` | The process ends with SIGSEGV on JS/TS files | Not measured; the host did not reproduce it either | none yet | Appendix 065 (unit B-10 of Sprint 066 adds the row): measure first |
 
 ## How to work this file
 
