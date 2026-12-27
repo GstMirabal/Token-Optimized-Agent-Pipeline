@@ -1929,7 +1929,7 @@ Mode set of Sprint 061: abort criterion 1 of the plan would have moved mode `app
 
 ## Appendix — Sprint 063, proposed
 
-Items routed to this sprint by two decisions: D1 of Sprint 061 (with the `## Out of scope` table of `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`) and D1 of Sprint 062 (with the `## Out of scope` table of `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md`). Order of the rows is the order of work. State measured on 2026-12-27: the units named in the State column have landed on branch `ai-sprint/063`. The gate verdicts are in `docs/sprints/063-core-pipeline/SPRINT_LOG.md`. On that date the branch is not merged or deployed.
+Items routed to this sprint by two decisions: D1 of Sprint 061 (with the `## Out of scope` table of `docs/sprints/061-core-pipeline/IMPLEMENTATION_PLAN.md`) and D1 of Sprint 062 (with the `## Out of scope` table of `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md`). Order of the rows is the order of work. State measured on 2026-12-27: the units named in the State column have landed on branch `ai-sprint/063`. The gate verdicts are in `docs/sprints/063-core-pipeline/SPRINT_LOG.md`. `v4.46.0` was deployed on 2026-12-27 (merge commit `d8feaa60`).
 
 | # | Item | Origin | State |
 | :--- | :--- | :--- | :--- |
