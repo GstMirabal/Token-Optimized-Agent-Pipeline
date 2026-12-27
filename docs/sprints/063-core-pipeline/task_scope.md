@@ -56,8 +56,8 @@ Status: ⏳ pending, ✅ committed (short SHA). No `Depends on` column: units ru
 | I-02 | `scripts/install.py` | modify (row 12) | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ 26cdd87a |
 | I-03 | `scripts/check_remediation_chain.py` | modify (row 13) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ a40f17bf |
 | I-04 | `scripts/graph_first_guard.py` | modify (row 14) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 4dd90dc4 |
-| I-05 | `hooks/on_commit.py` | modify (row 7, D7) | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ 4860e3c9 |
-| I-06 | `hooks/on_commit.py` | modify (row 8, D7) | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ c8e8bfc4 |
+| I-05 | `hooks/on_commit.py` | modify (row 7, D7) | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ 4860e3c9, reverted ba06b7aa |
+| I-06 | `hooks/on_commit.py` | modify (row 8, D7) | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ c8e8bfc4, reverted e7a5bb17 |
 | I-07 | `workflows/start_workflow.md` | modify (row 6) | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ a1d6025f |
 | P-01 | `docs/decisions/ADR-0041-harness-policy.md` | create (D8, D9), with the `Amended by ADR-0041` lines of `ADR-0019` and `ADR-0023` | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ e78405d3 |
 | P-02 | `config/github_mcp.json` | modify (D9) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ eafbc4ea |
@@ -1144,3 +1144,20 @@ The human approved the plan at `575331fb` with these points of the approval requ
 - The effect of D3 on read-only files of `.cursor/` and on bridge locks.
 - RV-63-89 (`S3`): applied without another round.
 - `KI-063-9` and `KI-063-10` (`S2`): appendix 066.
+
+## Quality Gate remediation
+
+Human decision, 2026-12-27: revert I-05 and I-06, with destination appendix 066 and not 064. R1-4, R1-5 and R1-6 (`S3`) are not changed.
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| QG1-1 | `hooks/on_commit.py` | R1-3: revert I-06, built on I-05, with its tests in `tests/test_on_commit.py`; abort criterion 1 | main session | ✅ `e7a5bb17` |
+| QG1-2 | `hooks/on_commit.py` | R1-3: revert I-05, with its tests in `tests/test_on_commit.py`; abort criterion 1 | main session | ✅ `ba06b7aa` |
+| QG1-3 | `rules/project_topology.md` | R1-2: section 4, `gh` row | main session | ✅ `13476205` |
+| QG1-4 | `agents/devops_agent.md` | R1-2: row `secret_sovereignty` | main session | ✅ `27378aa2` |
+| QG1-5 | `docs/architecture/GITHUB_BROKER_BLUEPRINT.md` | R1-2: row Claim limit | main session | ✅ `212121ef` |
+| QG1-6 | `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` | R1-2: the sentence on enumerated boundary claims is deleted | main session | ✅ `b3b622d5` |
+| QG1-7 | `docs/audits/HARNESS_PORTABILITY_AUDIT.md` | R1-1: an id of section 6 on each `not measured` line; rows N17 to N23 | main session | ✅ `1745e8d9` |
+| QG1-8 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | R1-1 and R1-3: destinations in appendices 063, 064 and 066 | main session | ✅ `fb8deec1` |
+| QG1-9 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | R1-3: `KI-062-32` and `KI-062-33` open again | main session | ✅ `9929a1e6` |
+| QG1-10 | `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` | R1-3: abort criterion 1 applied | main session | ✅ `5e9ae3e4` |
