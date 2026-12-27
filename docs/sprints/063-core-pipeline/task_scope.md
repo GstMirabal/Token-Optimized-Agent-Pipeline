@@ -36,8 +36,8 @@ Status: ⏳ pending, ✅ committed (short SHA). No `Depends on` column: units ru
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| N-01 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | cherry-pick `492950ee`, `d023f3e9` | low | `git_sync_agent` | haiku | low | 2798 | | ⏳ |
-| N-02 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | cherry-pick `770c83f8` | low | `git_sync_agent` | haiku | low | 2798 | | ⏳ |
+| N-01 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | cherry-pick `492950ee`, `d023f3e9` | low | `git_sync_agent` | haiku | low | 2798 | | ✅ 1ff0b9bf, 0f9792ae |
+| N-02 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | cherry-pick `770c83f8` | low | `git_sync_agent` | haiku | low | 2798 | | ✅ 71cb47ec |
 | S-10 | `hooks/on_commit.py` | modify (D13) | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | S-03 | `hooks/safe_write.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | S-04 | `scripts/cursor_adapter.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | yes | ⏳ |
