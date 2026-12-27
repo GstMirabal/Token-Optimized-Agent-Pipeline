@@ -37,7 +37,22 @@ Tracking of atomic goals achieved during the session.
     - `[x]` The human approved the plan at `575331fb`; the decision is in `task_scope.md`, after audit round 20.
 - [x] **Phase 6, Execution** (2026-12-27; the 36 units of `task_scope.md` have a commit; I-05 and I-06 are reverted in Phase 7)
 - [x] **Phase 7, Quality Gate** (2026-12-27; Gate 1 round 2 and Gate 2 round 1, both `RECORD`)
-- [ ] **Phase 8, Sprint Closeout**
+- [x] **Phase 8, Sprint Closeout** (2026-12-27)
+    - `[x]` Artifacts: `CHANGELOG.md` (`96cb9ac4`), `MODEL_LEDGER.md` (`658c2fdd`), `PHASE_REGISTER.md` (`71b0c462`), `graph_stats.json` (`6902b99a`), plan results (`da7883c8`).
+    - `[x]` `noise_purge`: removed the empty `docs/sprints/063-core-pipeline/.claude/.cc-writes`; the root `.claude/worktrees` and `.claude/.cc-writes` belong to the harness and stay.
+    - `[x]` `rules_optimization` skipped: skillopt stack absent (`ModuleNotFoundError: No module named 'scripts.train'`).
+    - `[x]` `docs_freshness_gate`: exit 0 (WARN: no `graph_stats.json` for 024, 025, 051; `code_containers` not declared).
+    - `[x]` `readme_counts`: exit 0. `repo_docs_check`: the four documents exist; the sprint adds no vendored content and changes no reporting channel or contribution gate.
+    - `[x]` `host_term_scan`: `check_host_terms.py` exit 0, `ok` (0 findings in 983 files, 4 terms derived).
+    - `[x]` `prompt_count_advisory`: exit 0 (277 tool uses, 269 decided by config, 5 other, 3 without decision, session `3603ecd9`).
+    - `[x]` `double_gate_evidence`: the five required artifacts exist; QA round 2 and Tester round 1 `RECORD`; `check_task_scope.py` and `check_gate_log.py` exit 0.
+    - `[x]` `plan_closure_gate`: `check_plan_closure.py` exit 0.
+    - `[x]` `unit_cost_compare` (advisory): first run exit 2, the unit SHAs had no backticks (`84028401`); then exit 0 (total fresh 4028355, overhead 6802660).
+    - `[x]` `graph_usage_check`: exit 2, `guard: registered`, 19 transcripts, all in the two human exceptions of KI-063-13; the lines are in `PHASE_REGISTER.md`.
+    - `[x]` `heuristic_pulse_gate`: the human confirmed on 2026-12-27 the routing: `nucleus` for KI-063-3 to KI-063-16, KI-062-32 and KI-062-33 (appendix 066); `discard` for KI-063-1, KI-063-2 and the one telemetry entry; no `host` survivor, so `memory_index.json` gets `last_update` and `sprint_id` only.
+    - `[x]` `memory_wipe`: `memory/telemetry/raw_errors.json` and `proposals.md` deleted after that confirmation, `memory/` removed.
+    - `[x]` `platform_recheck`: `session_probe.py --force-platform` exit 0.
+    - `[x]` `branch_audit`: exit 2 on `deploy-notes/062` only, because the sandbox denies the `gh` configuration; `git cherry -v ai-sprint/063 deploy-notes/062` marks its three commits `-`, so the deployment merge integrates it.
 
 ---
 
@@ -161,6 +176,6 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: Phase 8, Sprint Closeout; both gates are closed with `RECORD`; pending before it: the human decision on the two transcripts of T1-1
+**Next Phase**: `workflows/deployment_workflow.md`; the human decides the merge and the deployment
 
 *Certified under conventional commit standard: feat(scope): message #063*
