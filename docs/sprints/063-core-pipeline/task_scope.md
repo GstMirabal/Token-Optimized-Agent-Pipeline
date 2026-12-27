@@ -64,7 +64,7 @@ Status: ⏳ pending, ✅ committed (short SHA). No `Depends on` column: units ru
 | P-03 | `config/model_tiers.json` | modify (row 5) | low | `implementer_agent` | sonnet | medium | 4613 | | ✅ bf9801a1 |
 | P-04 | `rules/project_topology.md` | modify (D10) | medium | `rule_validator` | sonnet | medium | 7867 | | ✅ 1f3d27df |
 | P-05 | `agents.md` | modify (D10) | medium | `rule_validator` | sonnet | medium | 7867 | | ✅ 1d940c57 |
-| P-06 | `scripts/verify_references.py` | modify (D10) | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| P-06 | `scripts/verify_references.py` | modify (D10) | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ 4f4ecac4 |
 | P-07 | `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | P-08 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | P-09 | `workflows/repository_hardening_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
