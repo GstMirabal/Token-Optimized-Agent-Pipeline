@@ -1162,3 +1162,6 @@ Human decision, 2026-12-27: revert I-05 and I-06, with destination appendix 066 
 | QG1-9 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | R1-3: `KI-062-32` and `KI-062-33` open again | main session | ✅ `9929a1e6` |
 | QG1-10 | `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` | R1-3: abort criterion 1 applied | main session | ✅ `5e9ae3e4` |
 | QG2-1 | `docs/audits/HARNESS_PORTABILITY_AUDIT.md` | R2-1: row X1 cites `block()` by name | main session | ✅ `cebe4b2f` |
+| QG2-2 | `docs/decisions/ADR-0041-harness-policy.md` | R2-2: section 2.2 amends `ADR-0025` | main session | ✅ `0ecb87d1` |
+| QG2-3 | `docs/decisions/ADR-0025-github-app-broker.md` | R2-2: `Amended by ADR-0041` on three clauses | main session | ✅ `f92b4581` |
+| QG2-4 | `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` | R2-2: D8 and documentary impact | main session | ✅ `db196385` |
