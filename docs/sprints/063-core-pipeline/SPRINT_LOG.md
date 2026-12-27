@@ -32,8 +32,9 @@ Tracking of atomic goals achieved during the session.
     - `[x]` Plan extracted with `extract_plan.py`.
 - [x] **Phase 4, Assignment and rule audit** (2026-12-27)
     - `[x]` `agent_assignment.md` and `skill_assignment.md` written; `check_forge_ladder.py` exit 0.
-    - `[x]` `task_scope.md` audited in 20 rounds; round 20 opened no `S0`-`S2` in the plan. RV-63-89 (`S3`) waits for the human decision of Phase 5.
-- [ ] **Phase 5, Approval Gate**
+    - `[x]` `task_scope.md` audited in 20 rounds; round 20 opened no `S0`-`S2` in the plan. RV-63-89 (`S3`) applied after the approval, by human decision.
+- [x] **Phase 5, Approval Gate** (2026-12-27)
+    - `[x]` The human approved the plan at `575331fb`; the decision is in `task_scope.md`, after audit round 20.
 - [ ] **Phase 6, Execution**
 - [ ] **Phase 7, Quality Gate**
 - [ ] **Phase 8, Sprint Closeout**
@@ -93,6 +94,6 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: Phase 5, approval gate
+**Next Phase**: Phase 6, execution
 
 *Certified under conventional commit standard: feat(scope): message #063*

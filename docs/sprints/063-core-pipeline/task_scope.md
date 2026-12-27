@@ -1133,3 +1133,13 @@ The whole suite (the diff changes only one plan row), Windows, Linux, the Cursor
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-63-89 (S3); highest S3; next human approval
+
+**Human decision**: 2026-12-27; approval
+
+The human approved the plan at `575331fb` with these points of the approval request:
+
+- An exception to the open-`S0` rule of `rules/qa_and_testing.md` section 4 (D14): Sprint 063 may merge and deploy with `KI-062-39` and `KI-063-3` to `KI-063-8` open. The merge and the deployment are asked for separately.
+- Sprint order 063, 066, 064 (D2).
+- The effect of D3 on read-only files of `.cursor/` and on bridge locks.
+- RV-63-89 (`S3`): applied without another round.
+- `KI-063-9` and `KI-063-10` (`S2`): appendix 066.
