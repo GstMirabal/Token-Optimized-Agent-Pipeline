@@ -505,3 +505,33 @@ def test_on_windows_host_files_are_still_written(
 
     assert install.REFUSED_HOST_FILES == []
     assert all((tmp_path / f).is_file() for f in HOST_FILES)
+
+
+def test_reinstall_removes_the_retired_hook_of_an_event_the_template_lacks(
+    bridge, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """KI-062-45: a host installed at v4.40.0 loses the retired `SubagentStop` hook."""
+    def entry(command: str) -> dict:
+        return {"hooks": [{"type": "command", "command": command}]}
+
+    retired = ("if [ -f .agents/scripts/check_role_artifact.py ]; then "
+               "python3 .agents/scripts/check_role_artifact.py --from-hook; fi")
+    (tmp_path / ".git").mkdir()
+    settings = tmp_path / ".claude" / "settings.json"
+    settings.parent.mkdir()
+    settings.write_text(json.dumps({"hooks": {
+        "SubagentStop": [entry(retired), entry("python3 my_stop.py")],
+        "Notification": [entry("python3 my_notice.py")],
+    }}))
+    monkeypatch.setattr(bridge.sys, "argv", ["install.py", "--target", "claude"])
+    monkeypatch.setattr(bridge, "advise_user_sandbox", lambda: None)
+
+    assert bridge.main() == 0
+
+    first = settings.read_text()
+    hooks = json.loads(first)["hooks"]
+    assert hooks["SubagentStop"] == [entry("python3 my_stop.py")]
+    assert hooks["Notification"] == [entry("python3 my_notice.py")]
+
+    assert bridge.main() == 0
+    assert settings.read_text() == first

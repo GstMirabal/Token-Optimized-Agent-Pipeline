@@ -18,7 +18,9 @@ where it isolates nothing.
 Hook entries are a second exception (`prune_shipped_hooks`): for each event the
 template defines, a host hook entry whose `command` is one the template ships
 for that event, or is in DEPRECATED_HOOK_COMMANDS, is removed and the template's
-matcher is appended once. Host hook entries with any other command are kept.
+matcher is appended once. In an event the template does not define, only an entry
+whose `command` is in DEPRECATED_HOOK_COMMANDS is removed. Host hook entries with
+any other command are kept.
 """
 import copy
 import json
@@ -295,7 +297,14 @@ def _drop_commands(matchers: list, commands: set[str]) -> list:
         if not isinstance(hooks, list):
             kept.append(matcher)
             continue
-        left = [h for h in hooks if not (isinstance(h, dict) and h.get("command") in commands)]
+        left = [
+            h for h in hooks
+            if not (isinstance(h, dict) and isinstance(h.get("command"), str)
+                    and h["command"] in commands)
+        ]
+        if len(left) == len(hooks):
+            kept.append(matcher)
+            continue
         if left:
             kept.append({**matcher, "hooks": left})
     return kept
@@ -304,12 +313,13 @@ def _drop_commands(matchers: list, commands: set[str]) -> list:
 def prune_shipped_hooks(dest: dict, template: dict) -> None:
     """Remove from the host the hook entries the template re-adds, in place.
 
-    For each `hooks.<event>` the template defines, a host hook entry is removed
-    when its `command` is exactly one the template ships for that event or a
-    member of DEPRECATED_HOOK_COMMANDS; matchers left empty and events left
-    empty are dropped. Entries with any other command, and events the template
-    does not define, are untouched. The tree merge then appends the template
-    matchers once, so a changed matcher shape does not leave the old one beside it.
+    In every `hooks.<event>` of the host, a hook entry is removed when its
+    `command` is exactly a member of DEPRECATED_HOOK_COMMANDS or one the template
+    ships for that event; matchers and events that the removal emptied are
+    dropped. An event with no such command is left as found. The tree merge then
+    appends the template matchers once, so a changed matcher shape does not leave
+    the old one beside it. Nothing is removed when the template or the host has
+    no `hooks` mapping.
 
     Args:
         dest: Destination settings dict, mutated in place.
@@ -319,12 +329,16 @@ def prune_shipped_hooks(dest: dict, template: dict) -> None:
     host = dest.get("hooks")
     if not isinstance(shipped, dict) or not isinstance(host, dict):
         return
-    for event, matchers in shipped.items():
-        if not isinstance(host.get(event), list):
+    for event, matchers in list(host.items()):
+        if not isinstance(matchers, list):
             continue
-        host[event] = _drop_commands(
-            host[event], _hook_commands(matchers) | DEPRECATED_HOOK_COMMANDS)
-        if not host[event]:
+        left = _drop_commands(
+            matchers, _hook_commands(shipped.get(event)) | DEPRECATED_HOOK_COMMANDS)
+        if left == matchers:
+            continue
+        if left:
+            host[event] = left
+        else:
             del host[event]
 
 
@@ -423,7 +437,8 @@ def merge(
     Retired template values are pruned from dest first (`prune_retired_values`),
     so every caller, including `install.merge_into`, upgrades on re-install.
     Hook entries whose command the template ships for the same event are then
-    removed from dest (`prune_shipped_hooks`) so the tree merge appends them once.
+    removed from dest (`prune_shipped_hooks`) so the tree merge appends them once;
+    retired hook commands are removed from every event.
     Template-defined MCP servers then replace their host entries whole, and
     retired ones are removed (`sync_template_mcp_servers`); each notice is
     printed to stderr.
