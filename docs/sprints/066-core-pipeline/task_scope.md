@@ -18,7 +18,7 @@ and `tests/test_hook_writes.py` where the row names the census (`jurisdictional_
 
 Orders that the table order holds: S-02 before S-03 and S-05; I-01 and I-02 before I-03;
 I-03 before I-08; I-06 before B-08; B-08 before B-11; human step H2 before B-09, B-09
-before B-11; B-01 before B-05 (finding RV-66-11); S-08 before S-11; B-12 after every unit but B-10;
+before B-11; B-01 before B-05 (finding RV-66-11); S-08 before S-11; B-14 before B-16; B-12 after every unit but B-10;
 B-10 last, because it records the state of the other rows. S-11, S-12 and B-12 entered
 the plan after audit round 1; S-12 changed its subject after audit round 2 (RV-66-20,
 RV-66-21).
@@ -29,7 +29,7 @@ RV-66-21).
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| S-01 | `tests/test_on_commit.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| S-01 | `tests/test_on_commit.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ 8fc6fdd2 |
 | S-02 | `hooks/git_data.py` | create | high | `implementer_agent` | sonnet | medium | 15109 | | ⏳ |
 | S-03 | `hooks/on_commit.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | S-04 | `scripts/check_remediation_chain.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
@@ -69,6 +69,10 @@ RV-66-21).
 | B-08 | `scripts/check_graph_usage.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | B-09 | `docs/sprints/066-core-pipeline/HOOK_PAYLOAD_RECORD.md` | create | low | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 | B-11 | `scripts/graph_first_guard.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
+| B-13 | `scripts/check_task_scope.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| B-14 | `scripts/check_gate_log.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
+| B-15 | `scripts/check_fix_reproduces.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| B-16 | `rules/qa_and_testing.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | B-12 | `docs/sprints/066-core-pipeline/SANDBOX_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 | B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
 
@@ -83,8 +87,8 @@ One structural subject per unit; units that share a subject run in table order.
 | I-01 to I-02 (suspend) | 181558 |
 | I-03 to I-08 (suspend, end of wave 2) | 218147 |
 | B-01 to B-11, without B-10 (suspend) | 172040 |
-| B-12 and B-10 (suspend, end of wave 3) | 118152 |
-| Total of the 32 units | 1029761 |
+| B-13 to B-16, B-12 and B-10 (suspend, end of wave 3) | 207356 |
+| Total of the 36 units | 1118965 |
 
 The sum covers execution units only, not the gates or the closeout.
 
@@ -109,7 +113,10 @@ Command: `python3 scripts/graph_query.py dependents <file>`, run on 2026-12-27.
 | B-11 | `scripts/graph_first_guard.py` | `scripts/check_graph_usage.py`, `tests/test_graph_first_guard.py` |
 | S-12 | `hooks/state_mirror.py` | `hooks/on_commit.py`, `scripts/persist_session_context.py`, `scripts/session_state.py` |
 | S-11 | `scripts/upstream_outbox.py` | `scripts/upstream_intake.py`, `tests/test_upstream_outbox.py` |
-| S-01, S-02, I-01, B-07, B-09, B-10, B-12 | test file, new module, documents | not queried: a new file or a document |
+| B-13 | `scripts/check_task_scope.py` | `scripts/audit_cursor_era.py`, `scripts/check_gate_log.py`, `scripts/check_role_artifact.py`, `scripts/check_sprint_refs.py`, `scripts/model_ledger.py`, `scripts/unit_cost.py` |
+| B-14 | `scripts/check_gate_log.py` | `scripts/audit_cursor_era.py`, `scripts/check_plan_closure.py`, `scripts/check_role_artifact.py`, `scripts/model_ledger.py` |
+| B-15 | `scripts/check_fix_reproduces.py` | `tests/test_check_fix_reproduces.py` |
+| S-01, S-02, I-01, B-07, B-09, B-10, B-12, B-16 | test file, new module, documents | not queried: a new file or a document |
 
 The graph lists no `tests/test_install*.py` under `scripts/install.py`; those files
 exist and `skill_assignment.md` names them for I-03 to I-06. The list is therefore not complete.
@@ -285,3 +292,8 @@ All 9 are closed by the text that `git diff 33dc4729..HEAD` shows.
 
 The approval includes the deferral of `KI-066-4` and `KI-066-5` to appendix 065 and
 the application of RV-66-28 to RV-66-31 without another round.
+
+**Human decision**: 2026-12-27; re-plan
+
+Amendment 1: the human accepted adding the gate defects of the second host's intake (plan D14).
+It adds B-13 to B-16 and changes B-10. The units of waves 1 and 2 keep their approval.
