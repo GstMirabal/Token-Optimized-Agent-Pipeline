@@ -450,6 +450,51 @@ def test_a_linked_lock_is_not_written_through(install, tmp_path: Path) -> None:
     assert install.REFUSED_HOST_FILES == [tmp_path / ".bridge_claude.lock"]
 
 
+def _tree(root: Path) -> dict[str, bytes | None]:
+    """Map every entry under `root` to its content (None for a directory)."""
+    return {str(p.relative_to(root)): p.read_bytes() if p.is_file() else None
+            for p in root.rglob("*")}
+
+
+def _assert_linked_rules_are_refused(
+    install, root: Path, outside: Path, monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Run `main --target cursor` over `root` with `.cursor/rules` linked to `outside`."""
+    (outside / "foreign.mdc").write_text("not ours\n")
+    before = _tree(outside)
+    (root / ".git").mkdir()
+    (root / ".cursor").mkdir()
+    (root / ".cursor" / "rules").symlink_to(outside)
+    monkeypatch.setattr(install.sys, "argv", ["install.py", "--target", "cursor"])
+    monkeypatch.setattr(install, "advise_user_sandbox", lambda: None)
+
+    assert install.main() == install.HOST_FILE_REFUSED
+
+    hooks = root / ".git" / "hooks"
+    assert all((hooks / name).is_file() for name in ("commit-msg", "pre-commit", "pre-push"))
+    assert list(install.AGENTS_DIR.glob(".bridge_*.lock")) == []
+    refused = [ln for ln in capsys.readouterr().out.splitlines() if "Not written" in ln]
+    assert len(refused) == 1 and f"{root / '.cursor' / 'rules'} " in refused[0]
+    assert _tree(outside) == before
+
+
+def test_host_install_refuses_a_linked_cursor_rules_directory(
+    bridge, tmp_path: Path, tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+) -> None:
+    _assert_linked_rules_are_refused(
+        bridge, tmp_path, tmp_path_factory.mktemp("outside"), monkeypatch, capsys)
+
+
+def test_nucleus_install_refuses_a_linked_cursor_rules_directory(
+    install, tmp_path: Path, tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+) -> None:
+    _assert_linked_rules_are_refused(
+        install, tmp_path, tmp_path_factory.mktemp("outside"), monkeypatch, capsys)
+
+
 def test_on_windows_host_files_are_still_written(
     install, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
