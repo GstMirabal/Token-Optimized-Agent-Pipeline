@@ -62,7 +62,6 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | The two findings of `_probe_work_graph` in `scripts/session_probe.py` propose `graphify update .`, which `agents.md` row `graph_sync` prohibits (noticed in H-01) | Open; `S3`; destination appendix 066 (D14; human decision 2026-12-27) | KI-063-14 |
 | `scripts/check_remediation_chain.py` exits 2 with `git blame ... no such path` when a `fix(` commit of the range changes a submodule pin, so Gate 1 of a host judges nothing. Measured 2026-12-27 in a throwaway repository, before and after I-03. Run from a subdirectory of the repository it also exits 2 (reported by the I-03 implementer) | Open; `S2`, appendix 066 (human, 2026-12-27) | KI-063-15 |
 | The graph-first hook refuses a tree search of a subagent that already queried the graph. Measured 2026-12-27 in the transcripts of session `d744c874`: two of 11 subagents were refused 53 s and 4 s after the result of their own `graph_query.py` call. The cause is not measured; the likely one is that the hook receives the transcript of the main session, which held no query then | Open; `S2`, appendix 066 (human, 2026-12-27) | KI-063-16 |
-| `tests/test_on_commit.py::test_a_child_process_past_the_time_limit_is_killed` failed once in each of two implementer runs of 2026-12-27 (`git.pid` not written) and passed in the next run of each. The cause is not measured; the likely one is that the 0.5 s limit ends before the fake `git` writes its pid on a loaded computer | Open; severity and destination not decided (proposed: `S3`, appendix 066) | KI-063-17 |
 
 ---
 
@@ -101,6 +100,6 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: Phase 6, execution; next unit I-06
+**Next Phase**: Phase 6, execution; next unit P-01
 
 *Certified under conventional commit standard: feat(scope): message #063*

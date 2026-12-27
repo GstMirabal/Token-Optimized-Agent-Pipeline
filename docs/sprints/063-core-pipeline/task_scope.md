@@ -57,7 +57,7 @@ Status: ⏳ pending, ✅ committed (short SHA). No `Depends on` column: units ru
 | I-03 | `scripts/check_remediation_chain.py` | modify (row 13) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ a40f17bf |
 | I-04 | `scripts/graph_first_guard.py` | modify (row 14) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 4dd90dc4 |
 | I-05 | `hooks/on_commit.py` | modify (row 7, D7) | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ 4860e3c9 |
-| I-06 | `hooks/on_commit.py` | modify (row 8, D7) | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
+| I-06 | `hooks/on_commit.py` | modify (row 8, D7) | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ c8e8bfc4 |
 | I-07 | `workflows/start_workflow.md` | modify (row 6) | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ a1d6025f |
 | P-01 | `docs/decisions/ADR-0041-harness-policy.md` | create (D8, D9) | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 | P-02 | `config/github_mcp.json` | modify (D9) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
