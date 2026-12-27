@@ -2076,16 +2076,16 @@ def test_a_refused_anchor_skips_the_chain_check_without_showing_it(tmp_path, sha
 
 SHORT_LIMIT_DRIVER = (
     "import sys; sys.path.insert(0, sys.argv[1]); from hooks import on_commit; "
-    "on_commit.TIME_LIMIT_SECONDS = 0.5; on_commit.main()"
+    "on_commit.TIME_LIMIT_SECONDS = float(sys.argv[2]); on_commit.main()"
 )
 
 
 def _run_with_short_limit(
-    cwd: Path, payload: str, env: dict[str, str]
+    cwd: Path, payload: str, env: dict[str, str], limit: float = 0.5
 ) -> subprocess.CompletedProcess[str]:
-    """Runs the hook as a real process whose time limit is half a second."""
+    """Runs the hook as a real process whose time limit is ``limit`` seconds."""
     return subprocess.run(
-        [sys.executable, "-B", "-c", SHORT_LIMIT_DRIVER, str(HOOKS_DIR.parent)],
+        [sys.executable, "-B", "-c", SHORT_LIMIT_DRIVER, str(HOOKS_DIR.parent), str(limit)],
         cwd=cwd, input=payload, env={**os.environ, **env},
         capture_output=True, text=True, check=False, timeout=30,
     )
@@ -2101,11 +2101,12 @@ def test_a_match_past_the_time_limit_exits_2(tmp_path):
 def test_a_child_process_past_the_time_limit_is_killed(tmp_path):
     fake = tmp_path / "git"
     pid_file = tmp_path / "git.pid"
-    fake.write_text(f'#!/bin/sh\necho $$ > "{pid_file}"\nexec /bin/sleep 20\n')
+    # The 1 s delay stands for a slow start on a loaded machine (KI-063-9).
+    fake.write_text(f'#!/bin/sh\n/bin/sleep 1\necho $$ > "{pid_file}"\nexec /bin/sleep 20\n')
     fake.chmod(0o755)
     path = f"{tmp_path}{os.pathsep}{os.environ['PATH']}"
 
-    result = _run_with_short_limit(tmp_path, "", {"PATH": path})
+    result = _run_with_short_limit(tmp_path, "", {"PATH": path}, limit=5)
 
     assert result.returncode == 2, result.stdout + result.stderr
     assert "time limit" in result.stderr
