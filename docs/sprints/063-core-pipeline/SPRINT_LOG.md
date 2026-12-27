@@ -84,7 +84,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | 1 | R1-6 | S3 | `agents/qa_agent.md:22`; `workflows/pipeline_workflow.md`, Phase 7 row | `git diff --quiet <base>..HEAD -- .agents` exits 0 on a changed pin when `.gitmodules` sets `ignore = all` |
 | 1 | R1-7 | S3 | `docs/sprints/063-core-pipeline/SPRINT_LOG.md:103` | The `Next Phase` line named Phase 6 as next while Phase 6 is ticked; corrected with this transcription |
 | 2 | R2-1 | S2 | `docs/audits/HARNESS_PORTABILITY_AUDIT.md:96` | `sed -n 1828p hooks/on_commit.py` prints `def main() -> None:`; the row cited that line for `block()`, which the revert of I-05 and I-06 moved to 1628. Fixed in QG2-1 |
-| 2 | R2-2 | S2 | `docs/decisions/ADR-0025-github-app-broker.md:28`, `:62`, `:87` | `grep -n "RA-19" docs/decisions/ADR-0025-github-app-broker.md`: boundary claims limited to an enumeration, against `rules/project_topology.md:113`. Pending: human decision, an `Accepted` ADR |
+| 2 | R2-2 | S2 | `docs/decisions/ADR-0025-github-app-broker.md:28`, `:62`, `:87` | `grep -n "RA-19" docs/decisions/ADR-0025-github-app-broker.md`: boundary claims limited to an enumeration, against `rules/project_topology.md:113`. Fixed in QG2-2 to QG2-4: `ADR-0041` amends `ADR-0025` (human decision 2026-12-27) |
 | 2 | R2-3 | S3 | `docs/roadmaps/core/pipeline/021-030-program-queue.md`, appendix 064 | Rows 1 to 3 hold more than ADR-0042 section 3.1 and the intro does not say so; N23 has no destination |
 | 2 | R2-4 | S3 | `docs/audits/HARNESS_PORTABILITY_AUDIT.md`, rows N20 and N21 | The entry types omit `Write` and the bare tool names of `permissions.deny` |
 | 2 | R2-5 | S3 | `docs/audits/HARNESS_PORTABILITY_AUDIT.md` section 8, Q-G | The id ranges omit N13, N15, N17, N18, N20 and N21 |
@@ -128,6 +128,6 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: Phase 7, Gate 2 (Tester) round 1; pending: the human decision on R2-2
+**Next Phase**: Phase 7, Gate 2 (Tester) round 1
 
 *Certified under conventional commit standard: feat(scope): message #063*
