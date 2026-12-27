@@ -28,6 +28,7 @@ Tracking of atomic goals achieved during the session.
     - `[ ]` Plan amendment 1 (D14, B-13 to B-19): audit rounds 1 and 2 opened RV-66-32 to RV-66-48, corrected; round 3 and human approval pending
 - [ ] **Wave 1**: hooks (S-01 to S-12)
     - `[x]` S-01 `8fc6fdd2`
+    - `[x]` S-02 `055d1d2e`
 - [ ] **Wave 2**: installer (I-01 to I-08)
 - [ ] **Wave 3**: gates and boot (B-01 to B-19)
 
