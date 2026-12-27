@@ -1,0 +1,9 @@
+{
+  "nodes": 15095,
+  "edges": 26969,
+  "communities": 1007,
+  "source": "graphify-out/graph.json",
+  "sprint": 63,
+  "built_at_commit": "3755f681",
+  "note": "Counts from make graphify-rebuild (AST, no LLM) at HEAD 3755f681 with the close documents uncommitted. Previous snapshot is Sprint 062's (14660/25987/984). graph_reconcile.py: 90 tracked files unmapped."
+}
