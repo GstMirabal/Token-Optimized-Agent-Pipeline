@@ -36,7 +36,7 @@ Tracking of atomic goals achieved during the session.
 - [x] **Phase 5, Approval Gate** (2026-12-27)
     - `[x]` The human approved the plan at `575331fb`; the decision is in `task_scope.md`, after audit round 20.
 - [x] **Phase 6, Execution** (2026-12-27; the 36 units of `task_scope.md` have a commit; I-05 and I-06 are reverted in Phase 7)
-- [ ] **Phase 7, Quality Gate**
+- [x] **Phase 7, Quality Gate** (2026-12-27; Gate 1 round 2 and Gate 2 round 1, both `RECORD`)
 - [ ] **Phase 8, Sprint Closeout**
 
 ---
@@ -55,13 +55,13 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | `scripts/install.py` writes outside the project through a linked `.claude` or `.claude/skills`, and `remove_retired_skills` deletes through it (audit round 9) | Open; `S0`; destination appendix 066 (D15), with KI-063-6 | KI-063-7 |
 | `scripts/install.py` writes outside the project through a linked `.mcp.json` or `.claude/settings.json` (audit finding RV-63-4; measured again in round 10) | Open; `S0`; destination appendix 066 (D15; human decision 2026-12-26: unit S-08 left the sprint), with KI-063-6 | KI-063-8 |
 | `test_a_child_process_past_the_time_limit_is_killed` of `tests/test_on_commit.py` fails at times in the whole suite: the fake `git` has not written `git.pid` when its 0.5 s limit ends (audit round 17: 2 of 5 runs, one of them on the base). Seen again 2026-12-27 at `a67f922c`: `make verify` exit 2 with this test alone red, then exit 0 on the next two runs | Open; `S2`; destination appendix 066 (D14) | KI-063-9 |
-| `bridge_stale` of `scripts/bridge_state.py` raises `PermissionError` when a host `.cursor`, or the folder it links to, has no search permission, so the boot bridge step gives no advisory; nothing is written (audit finding RV-63-90: measured on `_bridge_triage` at the base; the whole boot was not run) | Open; `S2`; destination appendix 066 (D14) | KI-063-10 |
+| `bridge_stale` of `scripts/bridge_state.py` raises `PermissionError` when a host `.cursor`, or the folder it links to, has no search permission, so the boot bridge step gives no advisory; nothing is written (audit finding RV-63-90: measured on `_bridge_triage` at the base). Gate 2 ran the whole boot with `.cursor` at mode 000: `session_start.py --boot --tool cursor` ends in a `PermissionError` traceback, exit 1, at the base and at `0a12afd3` | Open; `S2`; destination appendix 066 (D14) | KI-063-10 |
 | In the nucleus, the boot refreshes `.bridge_claude.lock` and prints `content fresh` without comparing `.claude/settings.json` with `claude/settings.hooks.json`: `bridge_stale` of `scripts/bridge_state.py` checks only the links of the `claude` target. Measured 2026-12-27, after such a boot: `.claude/settings.json` still allowed `skills.sh` and lacked seven `permissions.deny` entries of the template (two for `~/.config/agents-github`, five `mcp__github__` tools) until the human ran `python3 scripts/install.py --target claude` | Open; `S2`; destination appendix 066 (D14; human decision 2026-12-27); workaround: run that command outside the sandbox after each release, then restart Claude Code | KI-063-11 |
 | `scripts/loop_guard.py`, `scripts/session_start.py`, `scripts/cursor_adapter.py` and `scripts/install.py` import a host module `hooks/safe_write.py` in place of the framework's when the host root is in `PYTHONPATH` and the host `hooks/` holds an `__init__.py`: they add the framework root at the end of `sys.path`. Measured 2026-12-27 in a throwaway host at `b44b1146`; with `PYTHONPATH` unset the framework module is used | Open; `S3`; destination appendix 066 (D14; human decision 2026-12-27) | KI-063-12 |
 | `scripts/check_graph_usage.py --current-sprint` decides `guard: registered` from the settings at audit time, so searches made before the hook was registered stop the close (`workflows/close_workflow.md` row `graph_usage_check`). Measured 2026-12-27 at `7d1bfcb1`: exit 2, 17 transcripts of this sprint, the last search at 06:40:45Z; `.claude/settings.json` has mtime 06:47:43Z and the first refusal of the hook is at 06:48:06Z | Open; `S2`; destination appendix 066 (D14; human decision 2026-12-27). Human exception of the same date: these 17 transcripts, whose searches are earlier than 2026-12-27T06:47:43Z, do not stop the close of Sprint 063; any other violation does | KI-063-13 |
 | The two findings of `_probe_work_graph` in `scripts/session_probe.py` propose `graphify update .`, which `agents.md` row `graph_sync` prohibits (noticed in H-01) | Open; `S3`; destination appendix 066 (D14; human decision 2026-12-27) | KI-063-14 |
 | `scripts/check_remediation_chain.py` exits 2 with `git blame ... no such path` when a `fix(` commit of the range changes a submodule pin, so Gate 1 of a host judges nothing. Measured 2026-12-27 in a throwaway repository, before and after I-03. Run from a subdirectory of the repository it also exits 2 (reported by the I-03 implementer) | Open; `S2`, appendix 066 (human, 2026-12-27) | KI-063-15 |
-| The graph-first hook refuses a tree search of a subagent that already queried the graph. Measured 2026-12-27 in the transcripts of session `d744c874`: two of 11 subagents were refused 53 s and 4 s after the result of their own `graph_query.py` call. The cause is not measured; the likely one is that the hook receives the transcript of the main session, which held no query then | Open; `S2`, appendix 066 (human, 2026-12-27) | KI-063-16 |
+| The graph-first hook refuses a tree search of a subagent that already queried the graph. Measured 2026-12-27 in the transcripts of session `d744c874`: two of 11 subagents were refused 53 s and 4 s after the result of their own `graph_query.py` call. The cause is not measured; the likely one is that the hook receives the transcript of the main session, which held no query then. The reverse also happens (T1-1): the hook lets a subagent search that did not query, when the main session did. Gate 2 gave the guard both transcripts cut at the time of the search: exit 0 with the one of the main session, exit 2 with the one of the subagent. The payload of the live hook was not captured | Open; `S2`, appendix 066 (human, 2026-12-27) | KI-063-16 |
 
 ---
 
@@ -71,6 +71,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | QA Agent (Gate 1) | 1 | REJECTED | charter | S2 | Range `6889f52f..a67f922c`. Fix replay exit 0 (15 `fix(` commits), chains: 1, graph battery exit 0, `make verify` exit 0 (3618 passed). R1-1 and R1-3 charter, R1-2 instructing; R1-4 to R1-7 S3. R1-3 is in unit I-05: abort criterion 1 of the plan applies. |
 | QA Agent (Gate 1) | 2 | RECORD | testifying | S2 | Judged `95e7d7fa`; diff since `a67f922c`. R1-1, R1-2 and R1-3 fixed. Fix replay exit 0, chains: 1, graph battery exit 0, `make verify` exit 0 (3444 passed, 2 skipped). New: R2-1 and R2-2 (S2), R2-3 to R2-8 (S3). |
+| Tester Agent (Gate 2) | 1 | RECORD | testifying | S2 | Judged `0a12afd3`; code equal at `24423be7`. `make verify` exit 0 (3444 passed, 2 skipped); no regression; 21 mutations caught. `check_graph_usage.py --current-sprint` exit 2: T1-1 (S2). T1-2 and T1-3 are S3. |
 
 ### Gate findings
 
@@ -91,6 +92,9 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | 2 | R2-6 | S3 | `docs/roadmaps/core/pipeline/021-030-program-queue.md:1973` | Row order is work order, and row 15 is done with rows 3 and 4 |
 | 2 | R2-7 | S3 | `workflows/repository_hardening_workflow.md:167` | A block dated 2026-11-24 says that the broker is not installed or measured |
 | 2 | R2-8 | S3 | `docs/sprints/063-core-pipeline/SPRINT_LOG.md`, Remediation notes | No row for `check_gate_log.py`, `check_sprint_refs.py` and `graph_query.py impact` |
+| 1 | T1-1 | S2 | `scripts/graph_first_guard.py:262` | `python3 scripts/check_graph_usage.py --current-sprint`: exit 2, 19 transcripts; 17 are in the exception of KI-063-13. The other two searched with the hook registered: `d744c874`/`agent-ab121e44a8632f020` (2026-12-27T11:05:27Z) and `3603ecd9`/`agent-abcd68c1ac8dcbba5` (2026-12-27T18:00:54Z). Also at the base. Recorded in KI-063-16; the human decision on the two is pending |
+| 1 | T1-2 | S3 | `hooks/safe_write.py:256` | `install.py --target cursor` with `.cursor/rules` at mode 555: exit 1 as at the base, and the message names the temporary file without its directory |
+| 1 | T1-3 | S3 | `docs/sprints/063-core-pipeline/SPRINT_LOG.md`, KI-063-10 | The whole boot was not run in that entry; corrected with this transcription |
 
 ### Remediation notes
 
@@ -128,6 +132,6 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: Phase 7, Gate 2 (Tester) round 1
+**Next Phase**: Phase 8, Sprint Closeout; both gates are closed with `RECORD`; pending before it: the human decision on the two transcripts of T1-1
 
 *Certified under conventional commit standard: feat(scope): message #063*
