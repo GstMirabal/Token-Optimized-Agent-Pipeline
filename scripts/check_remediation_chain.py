@@ -4,11 +4,15 @@ A `fix(` commit (subject starting `fix(` or `fix:`) is a link when a line it
 removes or modifies was introduced by another `fix(` commit of the same range.
 Links form chains: fix A <- fix B <- fix C is one chain. Attribution is
 `git blame --porcelain` on the commit's first parent over the removed line
-ranges of `git diff -U0 --no-renames`; a hunk with no removed lines (a pure
-addition) has nothing to blame and is skipped, as are root commits. Only
-commits inside the range count: a correction of a line from a `fix(` outside it
-is not a link. A deleted or renamed file is blamed at its old path in the
-parent, so neither crashes the scan.
+ranges. The old-side paths come from a `-z` listing of the commit's changes
+(`git diff-tree --no-renames`, added paths excluded), and the ranges from the
+`-U0` hunk headers of a diff limited to one path, so no file name is parsed
+from diff text. A hunk with no removed lines (a pure addition) has nothing to
+blame and is skipped, as are root commits. Only commits inside the range count:
+a correction of a line from a `fix(` outside it is not a link. A deleted or
+renamed file is blamed at its old path in the parent, so neither crashes the
+scan. Every git call reads the objects as stored (`--no-replace-objects`) and
+takes names unrewritten (`core.precomposeUnicode=false`).
 
 The count of chains is the signal, not the commit count: one chain is a normal
 remediation, a second chain means remediation is not converging
@@ -29,6 +33,7 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -36,16 +41,38 @@ import sys
 FIX_RE = re.compile(r"^fix(\([^)]*\))?!?:|^fix\(", re.IGNORECASE)
 HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+")
 BLAME_RE = re.compile(r"^([0-9a-f]{40}|[0-9a-f]{64}) \d+ \d+")
-OLD_PATH_RE = re.compile(r"^--- a/(.+)$")
 # A full object name: SHA-1 has 40 digits, SHA-256 has 64.
 COMMIT_ID_RE = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+# The start of every git call, as in `hooks/on_commit.py`: `git replace` would
+# hand this check other content than the commit stores, and
+# `core.precomposeUnicode` would rewrite an NFD name given to git.
+GIT_COMMAND = ("git", "--no-replace-objects", "-c", "core.precomposeUnicode=false")
+
+
+def _git_bytes(*args: str) -> bytes:
+    """Run git and return stdout as git wrote it.
+
+    Args:
+        *args: Arguments after the `GIT_COMMAND` prefix.
+
+    Returns:
+        Standard output.
+
+    Raises:
+        RuntimeError: When git exits non-zero.
+    """
+    proc = subprocess.run([*GIT_COMMAND, *args], capture_output=True, check=False)
+    if proc.returncode != 0:
+        error = proc.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(f"git {' '.join(args)}: {error}")
+    return proc.stdout
 
 
 def _git(*args: str) -> str:
-    """Run git and return stdout.
+    """Run git and return stdout as text.
 
     Args:
-        *args: Arguments after `git`.
+        *args: Arguments after the `GIT_COMMAND` prefix.
 
     Returns:
         Standard output, undecodable bytes replaced and no line end translated,
@@ -54,11 +81,7 @@ def _git(*args: str) -> str:
     Raises:
         RuntimeError: When git exits non-zero.
     """
-    proc = subprocess.run(["git", *args], capture_output=True, check=False)
-    if proc.returncode != 0:
-        error = proc.stderr.decode("utf-8", errors="replace").strip()
-        raise RuntimeError(f"git {' '.join(args)}: {error}")
-    return proc.stdout.decode("utf-8", errors="replace")
+    return _git_bytes(*args).decode("utf-8", errors="replace")
 
 
 def range_commits(rng: str) -> list[tuple[str, str, str]]:
@@ -102,22 +125,41 @@ def removed_ranges(parent: str, sha: str) -> list[tuple[str, int, int]]:
 
     Returns:
         Tuples of (old path, first line, last line), pure additions excluded.
+        A path is decoded with `os.fsdecode`, so it goes back to git with the
+        same bytes.
+
+    Raises:
+        RuntimeError: When git exits non-zero.
     """
-    diff = _git("diff", "-U0", "--no-renames", parent, sha)
     found: list[tuple[str, int, int]] = []
-    path = ""
-    for line in diff.split("\n"):
-        old = OLD_PATH_RE.match(line)
-        if old:
-            path = old.group(1)
-            continue
-        if line.startswith("--- /dev/null"):
-            path = ""
-            continue
-        span = _removed_span(line)
-        if span and path:
-            found.append((path, *span))
+    for path in _old_paths(parent, sha):
+        # `top,literal`: the name is relative to the repository root and no
+        # character of it is a pattern. `--no-literal-pathspecs` keeps an
+        # inherited GIT_LITERAL_PATHSPECS from reading that prefix as a name.
+        diff = _git("--no-literal-pathspecs", "diff-tree", "-r", "-p", "-U0",
+                    "--no-renames", parent, sha, "--", f":(top,literal){path}")
+        spans = map(_removed_span, diff.split("\n"))
+        found.extend((path, *span) for span in spans if span)
     return found
+
+
+def _old_paths(parent: str, sha: str) -> list[str]:
+    """List the paths of `parent` that a commit changes or deletes.
+
+    Args:
+        parent: Parent commit id.
+        sha: The commit id.
+
+    Returns:
+        The paths relative to the repository root; added paths are left out,
+        because they hold no line to blame.
+
+    Raises:
+        RuntimeError: When git exits non-zero.
+    """
+    out = _git_bytes("diff-tree", "-r", "-z", "--name-only", "--no-renames",
+                     "--diff-filter=a", parent, sha)
+    return [path for path in os.fsdecode(out).split("\0") if path]
 
 
 def _removed_span(line: str) -> tuple[int, int] | None:
@@ -149,9 +191,9 @@ def blamed_commits(parent: str, path: str, first: int, last: int) -> set[str]:
     Returns:
         Full commit ids.
     """
-    out = _git(
-        "blame", "--porcelain", "-L", f"{first},{last}", parent, "--", path
-    )
+    # `--no-textconv`: the line numbers come from a diff of the stored content.
+    out = _git("blame", "--porcelain", "--no-textconv",
+               "-L", f"{first},{last}", parent, "--", path)
     return {m.group(1) for m in map(BLAME_RE.match, out.split("\n")) if m}
 
 

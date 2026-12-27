@@ -237,3 +237,167 @@ def test_a_sha256_repository_gets_its_chains(tmp_path: Path) -> None:
 
     assert r.returncode == 0, r.stderr
     assert "chains: 1" in r.stdout
+
+
+# Unit I-03: names come from a `-z` listing, and git calls carry the D13 options.
+
+GIT_PREFIX = ["git", "--no-replace-objects", "-c", "core.precomposeUnicode=false"]
+NFC_NAME = "caf\u00e9.py"
+NFD_NAME = "cafe\u0301.py"
+
+
+@pytest.fixture()
+def chain_module(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.syspath_prepend(str(CHECK.parent))
+    import check_remediation_chain
+
+    return check_remediation_chain
+
+
+def _commit_all(repo: Path, files: dict[str, str], subject: str) -> str:
+    """Write and commit several files, keeping each name byte for byte."""
+    for name, text in files.items():
+        (repo / name).write_text(text)
+    _git(repo, "-c", "core.precomposeUnicode=false", "add", "-A")
+    _git(repo, "commit", "-q", "-m", subject)
+    return _git(repo, "rev-parse", "HEAD")
+
+
+@pytest.mark.parametrize("name", [
+    "plain.py", "with space.py", NFC_NAME, 'quo"te.py', NFD_NAME,
+], ids=["plain", "space", "accent-nfc", "quote", "nfd"])
+def test_a_chain_is_found_whatever_the_file_name(repo: Path, name: str) -> None:
+    _git(repo, "config", "core.precomposeUnicode", "true")
+    base = _git(repo, "rev-parse", "HEAD")
+    _commit_all(repo, {name: "1\n2\n"}, "fix(a): first")
+    _commit_all(repo, {name: "1\n2b\n"}, "fix(a): second")
+    # The name the index holds is the one written, so NFD cannot pass as NFC.
+    listed = _git(repo, "-c", "core.precomposeUnicode=false", "ls-files", "-z")
+    assert name in listed.split("\0")
+
+    r = _run(repo, f"{base}..HEAD")
+
+    assert r.returncode == 0, r.stderr
+    assert "chains: 1" in r.stdout
+
+
+def test_removed_ranges_names_every_changed_file_exactly(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, chain_module
+) -> None:
+    names = [NFC_NAME, "plain.py", 'quo"te.py', "with space.py"]
+    parent = _commit_all(repo, {n: "1\n2\n3\n" for n in names}, "feat: add")
+    files = {n: "1\n2b\n3\n" for n in names}
+    files["added.py"] = "new\n"
+    sha = _commit_all(repo, files, "feat: change")
+    monkeypatch.chdir(repo)
+
+    found = chain_module.removed_ranges(parent, sha)
+
+    assert found == [(n, 2, 2) for n in names]
+
+
+def test_a_removed_line_that_looks_like_a_header_is_content(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, chain_module
+) -> None:
+    parent = _commit_all(repo, {"q.sql": "-- a/x\nkeep\nold\n"}, "feat: add")
+    sha = _commit_all(repo, {"q.sql": "-- b\nkeep\nnew\n"}, "feat: change")
+    monkeypatch.chdir(repo)
+
+    found = chain_module.removed_ranges(parent, sha)
+
+    assert found == [("q.sql", 1, 1), ("q.sql", 3, 3)]
+
+
+def test_a_name_is_never_read_as_a_pattern(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, chain_module
+) -> None:
+    lines = [f"{i}\n" for i in range(1, 6)]
+    # One changed line number per file, so a borrowed hunk is visible.
+    changed = {"*.py": 1, ":x": 2, "a1.py": 3, "a[1].py": 4}
+    parent = _commit_all(repo, {n: "".join(lines) for n in changed}, "feat: add")
+    files = {
+        n: "".join("new\n" if i == at else text for i, text in enumerate(lines, 1))
+        for n, at in changed.items()
+    }
+    sha = _commit_all(repo, files, "feat: change")
+    monkeypatch.chdir(repo)
+
+    found = chain_module.removed_ranges(parent, sha)
+
+    assert found == [(n, at, at) for n, at in changed.items()]
+
+
+def _plumbing_commit(repo: Path, name: bytes, text: bytes, subject: str) -> None:
+    """Commit one file through the index only; APFS refuses a non-UTF-8 name."""
+    blob = subprocess.run(
+        ["git", "hash-object", "-w", "--stdin"],
+        cwd=repo, input=text, capture_output=True, check=True,
+    ).stdout.strip()
+    subprocess.run(
+        ["git", "update-index", "-z", "--index-info"], cwd=repo,
+        input=b"100644 " + blob + b"\t" + name + b"\0", check=True,
+    )
+    _git(repo, "commit", "-q", "-m", subject)
+
+
+def test_a_name_that_is_not_utf8_reaches_git_unchanged(repo: Path) -> None:
+    base = _git(repo, "rev-parse", "HEAD")
+    _plumbing_commit(repo, b"caf\xe9.py", b"1\n2\n", "fix(a): first")
+    _plumbing_commit(repo, b"caf\xe9.py", b"1\n2b\n", "fix(a): second")
+
+    r = _run(repo, f"{base}..HEAD")
+
+    assert r.returncode == 0, r.stderr
+    assert "chains: 1" in r.stdout
+
+
+def test_every_git_call_carries_the_two_options(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, chain_module
+) -> None:
+    base = _git(repo, "rev-parse", "HEAD")
+    _commit(repo, "a.txt", "1\n2\n", "fix(a): first")
+    _commit(repo, "a.txt", "1\n2b\n", "fix(a): second")
+    calls: list[list[str]] = []
+    real_run = subprocess.run
+
+    def record(command: list[str], **kwargs: object) -> object:
+        calls.append(command)
+        return real_run(command, **kwargs)
+
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr(chain_module.subprocess, "run", record)
+
+    assert chain_module.main(["--range", f"{base}..HEAD"]) == 0
+
+    assert any("blame" in command for command in calls)
+    assert [c for c in calls if c[: len(GIT_PREFIX)] != GIT_PREFIX] == []
+
+
+def test_a_replaced_commit_is_read_as_stored(repo: Path) -> None:
+    base = _git(repo, "rev-parse", "HEAD")
+    _commit(repo, "a.txt", "1\n2\n", "fix(a): first")
+    second = _commit(repo, "a.txt", "1\n2b\n", "fix(a): second")
+    other = _git(repo, "commit-tree", f"{second}^{{tree}}", "-p", f"{second}^",
+                 "-m", "chore: disguise")
+    _git(repo, "replace", second, other)
+
+    r = _run(repo, f"{base}..HEAD")
+
+    assert r.returncode == 0, r.stderr
+    assert "chains: 1" in r.stdout
+
+
+def test_a_textconv_driver_does_not_shift_the_line_numbers(repo: Path) -> None:
+    """The ranges are stored line numbers, so blame must count the same lines."""
+    _git(repo, "config", "diff.pad.textconv", "sh -c 'echo; echo; cat \"$1\"' -")
+    _commit(repo, ".gitattributes", "*.txt diff=pad\n", "chore: attributes")
+    # Lines 1 and 2 predate the fixes: a shift by two lands on them.
+    _commit(repo, "a.txt", "1\n2\n", "chore: lines")
+    base = _git(repo, "rev-parse", "HEAD")
+    _commit(repo, "a.txt", "1\n2\n3\n", "fix(a): first")
+    _commit(repo, "a.txt", "1\n2\n3b\n", "fix(a): second")
+
+    r = _run(repo, f"{base}..HEAD")
+
+    assert r.returncode == 0, r.stderr
+    assert "chains: 1" in r.stdout
