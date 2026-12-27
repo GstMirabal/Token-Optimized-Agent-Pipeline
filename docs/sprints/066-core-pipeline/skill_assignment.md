@@ -77,6 +77,9 @@ first command of the plan table `Verification`, and `make verify`.
 | B-14 | OMNI; PY with `tests/test_check_gate_log.py` | N/A | P1: OMNI for reading only |
 | B-15 | OMNI; PY with `tests/test_check_fix_reproduces.py` | N/A | P1: OMNI for reading only |
 | B-16 | none; DOC | N/A | P1: no packaging skill |
+| B-17 | OMNI; PY with `tests/test_check_sprint_refs.py` | N/A | P1: OMNI for reading only |
+| B-18 | none; DOC; `scripts/map_workflows.py` run by the main session | N/A | P1: no packaging skill |
+| B-19 | none; DOC | N/A | P1: no packaging skill |
 
 ---
 
