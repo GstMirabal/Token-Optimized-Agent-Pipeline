@@ -35,7 +35,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` `task_scope.md` audited in 20 rounds; round 20 opened no `S0`-`S2` in the plan. RV-63-89 (`S3`) applied after the approval, by human decision.
 - [x] **Phase 5, Approval Gate** (2026-12-27)
     - `[x]` The human approved the plan at `575331fb`; the decision is in `task_scope.md`, after audit round 20.
-- [x] **Phase 6, Execution** (2026-12-27; the 36 units of `task_scope.md` have a commit)
+- [x] **Phase 6, Execution** (2026-12-27; the 36 units of `task_scope.md` have a commit; I-05 and I-06 are reverted in Phase 7)
 - [ ] **Phase 7, Quality Gate**
 - [ ] **Phase 8, Sprint Closeout**
 
@@ -87,6 +87,16 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 
 | Gate | Round | Command | Exit |
 | :--- | :--- | :--- | :--- |
+| QA Agent (Gate 1) | 1 | `python3 scripts/check_fix_reproduces.py --range 6889f52f..HEAD` | 0 |
+| QA Agent (Gate 1) | 1 | `python3 scripts/check_remediation_chain.py --range 6889f52f..HEAD` | 0 |
+| QA Agent (Gate 1) | 1 | `python3 scripts/graph_battery.py` | 0 |
+| QA Agent (Gate 1) | 1 | `venv_skillopt/bin/python -m ruff check --no-cache .` | 0 |
+| QA Agent (Gate 1) | 1 | `venv_skillopt/bin/python scripts/quality_audit.py .` | 0 |
+| QA Agent (Gate 1) | 1 | `python3 scripts/verify_references.py` | 0 |
+| QA Agent (Gate 1) | 1 | `python3 scripts/check_host_terms.py` | 0 |
+| QA Agent (Gate 1) | 1 | `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| QA Agent (Gate 1) | 1 | `bash tests/test_installer.sh` | 0 |
+| QA Agent (Gate 1) | 1 | `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider <file>`, one job per test file, 5 at a time, `tests/test_on_commit.py` in 4 parts, in place of `make verify`: 109 jobs, 3444 passed, 2 skipped | 0 |
 
 ---
 
@@ -94,6 +104,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 
 | Criterion | Command | Exit | Observation |
 | :--- | :--- | :--- | :--- |
+| 1, dependency gate | `git diff --quiet e6b96f8a HEAD -- hooks/on_commit.py tests/test_on_commit.py` | 0 | Met: R1-3 (`S2`) is in I-05. I-06 (`e7a5bb17`) and I-05 (`ba06b7aa`) are reverted, and both files equal their state after S-10. Destination appendix 066 row 15 (human decision 2026-12-27) |
 
 ---
 
@@ -108,6 +119,6 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: Phase 7, Gate 1 round 1 is `REJECTED`; next the human decision on abort criterion 1 (I-05 and I-06), then the remediation of R1-1 and R1-2 and Gate 1 round 2
+**Next Phase**: Phase 7, Gate 1 round 2 with a fresh agent, over the diff since `a67f922c` and the fixes of R1-1 to R1-3 (rows QG1-1 to QG1-10 of `task_scope.md`)
 
 *Certified under conventional commit standard: feat(scope): message #063*
