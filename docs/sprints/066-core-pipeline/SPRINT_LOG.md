@@ -24,9 +24,12 @@ Tracking of atomic goals achieved during the session.
     - `[x]` Phase 4.1 and 4.2: `agent_assignment.md` and `skill_assignment.md`; the plan corrected with their findings
     - `[x]` Phase 4.3 rule audit: round 1 opened RV-66-1 to RV-66-18, round 2 RV-66-19 to RV-66-27 and round 3 RV-66-28 to RV-66-31, all `S3` (`task_scope.md`); the loop closed, the four `S3` go to the human with the approval request
     - `[x]` Human approval of the plan, 2026-12-27: `KI-066-4` and `KI-066-5` deferred to appendix 065, RV-66-28 to RV-66-31 applied without another round
+    - `[x]` Intake of a second host, 2026-12-27: 20 findings of channel A, verdicts in `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md`; the boot had not listed them because the host was not in `.upstream_hosts.json`
+    - `[ ]` Plan amendment 1 (D14, B-13 to B-16): audit and human approval
 - [ ] **Wave 1**: hooks (S-01 to S-12)
+    - `[x]` S-01 `8fc6fdd2`
 - [ ] **Wave 2**: installer (I-01 to I-08)
-- [ ] **Wave 3**: gates and boot (B-01 to B-12)
+- [ ] **Wave 3**: gates and boot (B-01 to B-16)
 
 ---
 
