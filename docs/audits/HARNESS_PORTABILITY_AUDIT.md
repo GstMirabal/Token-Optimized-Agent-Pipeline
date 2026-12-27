@@ -18,7 +18,7 @@ This report is the evidence for ADR-0042, which the human decides. It states wha
 | :--- | :--- |
 | `measured` | Run on this machine on 2026-12-27 |
 | `documented` | A vendor page says so. Not run |
-| `not measured` | Neither run nor stated by a page that was read. Section 6 gives the criterion that closes it. `not measured (derived)` is an inference from other evidence |
+| `not measured` | Neither run nor stated by a page that was read. The id `N1` to `N23` on the same line names the row of section 6 that gives the criterion that closes it. `not measured (derived)` is an inference from other evidence |
 
 A citation of a repository file (ids `L1` to `L11`) states what the file contains. It does not state how a harness behaves.
 
@@ -36,7 +36,7 @@ No agent session was run in Cursor or Codex (E1).
 | :--- | :--- |
 | Cursor | `https://cursor.com/docs/hooks`, `/docs/plugins`, `/docs/agent/security` and `/docs/reference/sandbox` redirect to `https://docs.grok.com/build/agents-window/...` (title "SpaceXSI Docs") |
 | Cursor naming on those pages | The product is "Grok Build", with two surfaces: "Agents Window" (uses `.cursor/`) and "Terminal UI" (uses `.grok/`, command `grok`). `cursor-agent` is called "legacy CLI" |
-| Effect on this report | Whether app `3.21.16` behaves as the "Agents Window" pages say is `not measured`. This applies to every `documented` Cursor statement below |
+| Effect on this report | Whether app `3.21.16` behaves as the "Agents Window" pages say is `not measured` (N6). This applies to every `documented` Cursor statement below |
 | Codex | `developers.openai.com/codex/...` moved to `https://learn.chatgpt.com/docs/...` |
 | Cursor changelog | ADR-0041 U5 leaves its source undecided |
 
@@ -46,13 +46,13 @@ No agent session was run in Cursor or Codex (E1).
 
 | # | Finding, most consequential first | Label | Ids |
 | :--- | :--- | :--- | :--- |
-| 1 | On this evidence a plugin alone does not close `F-055-N1`: its hooks and MCP servers still run outside the sandbox | not measured (derived) | C4, F1 |
+| 1 | On this evidence a plugin alone does not close `F-055-N1`: its hooks and MCP servers still run outside the sandbox | not measured (derived, N14) | C4, F1 |
 | 2 | A Claude Code plugin carries no permissions, sandbox settings, `CLAUDE.md` import or git hooks. `scripts/install.py` would remain for them | documented | C4, L2 |
-| 3 | The graph-first guard exits `0` on tool name `Shell`, which Cursor documents for shell calls. The name Cursor passes to a third-party hook is not measured | measured (guard); documented (Cursor) | R3, R2 |
+| 3 | The graph-first guard exits `0` on tool name `Shell`, which Cursor documents for shell calls. The name Cursor passes to a third-party hook is not measured (N7) | measured (guard); documented (Cursor) | R3, R2 |
 | 4 | The Cursor constitution rule gives a file mention, and Cursor documents that a mention does not inline the file | documented | R7, L3 |
 | 5 | Cursor documents that it loads the hooks of `.claude/settings.json`, so a host with the Claude bridge would already run them | documented | R2 |
 | 6 | Codex hooks cover the 6 events of the template with the same exit `2` blocking form, but each hook needs a trust step and a changed hook is skipped until trusted again | documented | X1 |
-| 7 | Codex and Cursor document discovery of `.agents/skills`, which would include `skills/graphify`, a skill the Claude bridge deliberately does not link | not measured (derived) | X3, R5, L2 |
+| 7 | Codex and Cursor document discovery of `.agents/skills`, which would include `skills/graphify`, a skill the Claude bridge deliberately does not link | not measured (derived, N4, N10) | X3, R5, L2 |
 | 8 | No agent session was run in Codex or Cursor, so their behaviour in this report is documented or derived | measured (absence) | E1 |
 
 ---
@@ -65,21 +65,21 @@ Ids resolve in section 3.2.
 
 | Control | What the framework needs | Claude Code | Codex | Cursor |
 | :--- | :--- | :--- | :--- | :--- |
-| Always-loaded instructions | `agents.md` in context every session (L2) | documented: `CLAUDE.md` `@` import works (C3) | documented: reads `AGENTS.md`, 32 KiB default cap (X2). `@` expansion not measured | documented: the rule gives a mention, content not inlined (R7). `AGENTS.md` supported (R7) |
-| On-demand rules | Load a rule at its trigger (L5) | documented: `.claude/rules/*.md` with `paths` (C3). Framework uses its own table (L5) | not measured | `.mdc` files with `globs` are written (L3). documented: `.cursor/rules` (R7). Loading by glob not measured |
-| Commands | The `commands/*.md` protocols invocable (L2) | Linked into `.claude/commands/agents/` (L2). documented: plugin command `/<plugin>:<file>` (C4) | not measured (X8 lists none) | Rendered to `.cursor/commands` (L3). documented: plugins carry commands (R10). Execution not measured |
-| Skills | The `skills/*/SKILL.md` set discoverable (L2) | Linked into `.claude/skills` (L2). documented: plugin skills (C4) | documented: `.agents/skills` scan (X3). Host path match not measured (derived) | documented: `.agents/skills`, `.claude/skills` and others (R5). Adapter writes none (R4) |
-| Subagents and read-only gates | Gate profiles that cannot write (L3) | documented: plugin agents ignore `permissionMode`, `hooks`, `mcpServers`, `initialPrompt` (C4). Effect of `tools:` not measured in this unit | documented: `.codex/agents/*.toml`; permissions inherited, no per-agent override (X5) | documented: `.cursor/agents` with `readonly` (R6). Adapter sets it (L3) |
+| Always-loaded instructions | `agents.md` in context every session (L2) | documented: `CLAUDE.md` `@` import works (C3) | documented: reads `AGENTS.md`, 32 KiB default cap (X2). `@` expansion not measured (N2) | documented: the rule gives a mention, content not inlined (R7). `AGENTS.md` supported (R7) |
+| On-demand rules | Load a rule at its trigger (L5) | documented: `.claude/rules/*.md` with `paths` (C3). Framework uses its own table (L5) | not measured (N17) | `.mdc` files with `globs` are written (L3). documented: `.cursor/rules` (R7). Loading by glob not measured (N9) |
+| Commands | The `commands/*.md` protocols invocable (L2) | Linked into `.claude/commands/agents/` (L2). documented: plugin command `/<plugin>:<file>` (C4) | not measured (X8 lists none; N17) | Rendered to `.cursor/commands` (L3). documented: plugins carry commands (R10). Execution not measured (N18) |
+| Skills | The `skills/*/SKILL.md` set discoverable (L2) | Linked into `.claude/skills` (L2). documented: plugin skills (C4) | documented: `.agents/skills` scan (X3). Host path match not measured (derived, N4) | documented: `.agents/skills`, `.claude/skills` and others (R5). Adapter writes none (R4) |
+| Subagents and read-only gates | Gate profiles that cannot write (L3) | documented: plugin agents ignore `permissionMode`, `hooks`, `mcpServers`, `initialPrompt` (C4). Effect of `tools:` not measured (N19) | documented: `.codex/agents/*.toml`; permissions inherited, no per-agent override (X5) | documented: `.cursor/agents` with `readonly` (R6). Adapter sets it (L3) |
 | Blocking hook before a tool call | Exit `2` blocks (`RA-11`) | documented (C1). measured: `graph_first_guard.py` refused a recursive grep (C1) | documented: exit `2` plus stderr reason; `"ask"` unsupported (X1) | documented: exit `2` blocks; other failures proceed unless `failClosed: true` (R1) |
 | Session and compaction hooks | `SessionStart`, `Stop`, `PreCompact`, `PostCompact`, `SessionEnd` (L1) | documented: all exist (C1) | documented: all exist; `SessionEnd` 1 s default, 3 s maximum (X1) | documented: no post-compact event (R1); `PostCompact` not mapped (R2) |
-| Permission deny rules | The `permissions.deny` list (L1) | documented: permission rules limit Read/Edit/Write (C2) | documented: command rules, experimental, for Bash entries (X6). Other entries not measured | not measured. `.cursorignore` blocks file access (R8). The adapter writes no permissions (R4) |
+| Permission deny rules | The `permissions.deny` list (L1) | documented: permission rules limit Read/Edit/Write (C2) | documented: command rules, experimental, for Bash entries (X6). Other entries not measured (N20) | not measured (N21). `.cursorignore` blocks file access (R8). The adapter writes no permissions (R4) |
 | Sandbox filesystem and network | The `sandbox` block, as defence additional to U1 (L1) | documented: the vendor states "Bash sandboxing isn't a security boundary." (C2) | documented: OS sandbox, network off by default, domain allowlist needs `features.network_proxy`, MCP not filtered (X4) | documented: `.cursor/sandbox.json`; run modes are "best-effort guardrails" (R8) |
 | Protection of `.agents` | Agent cannot edit the framework copy (L1) | Template declares `Edit(/.agents/**)` and `denyWrite` `./.agents` (L1) | documented: `.agents` read-only in `workspace-write` (X4) | documented: `.agents` not in the protected list read (R8) |
 | `.env` read block | No read of `.env` (`RA-09`) | Template declares `Read(/.env)`, `Read(/**/.env*)`, `denyRead` (L1); tool effect documented (C2) | documented: possible with permission profiles, beta (X4) | documented: `.cursorignore` (R8). No read-deny field in the sandbox fields read |
 | MCP registration | `graphify` and GitHub servers registered (L4, L9) | `graphify` merged into `.mcp.json` (L2). GitHub not in the template (L4) | documented: `config.toml` `mcp_servers`, trusted project (X7). No installer target (L2) | documented: `.cursor/mcp.json` (R9). Adapter overwrites it (L3). GitHub not registered (R9) |
 | Git hooks | `pre-commit`, `commit-msg`, `pre-push` (G1) | Installed by `install.py` (G1) | Harness-independent (G1). Commit may need approval outside the sandbox (X4, documented) | Installed for `--target cursor` (G1) |
-| Plugin packaging | One versioned unit (C4) | documented (C4); measured: `plugin validate` exit `0` (C5) | documented (X8); IDE extension lacks plugins | documented (R10); individual install from a repository marketplace not measured |
-| Hook trust step | Hooks active after install, with no silent skip (L1) | documented: plugin needs one install per clone (C4). Hook trust prompt not measured | documented: trusted project and per-hook hash trust (X1) | documented, two passages disagree (R1) |
+| Plugin packaging | One versioned unit (C4) | documented (C4); measured: `plugin validate` exit `0` (C5) | documented (X8); IDE extension lacks plugins | documented (R10); individual install from a repository marketplace not measured (N12) |
+| Hook trust step | Hooks active after install, with no silent skip (L1) | documented: plugin needs one install per clone (C4). Hook trust prompt not measured (N22) | documented: trusted project and per-hook hash trust (X1) | documented, two passages disagree (R1) |
 
 ### 3.2 Evidence table
 
@@ -141,10 +141,10 @@ ADR-0041 U6 asks whether a harness already does what the framework implements it
 | `CLAUDE.md` import (`add_claude_import`, `scripts/install.py:689`) | Direct `AGENTS.md` reading (documented, C3) | Works when a host already has a `CLAUDE.md`. Reaches a file under `.agents/`, which is not read as `AGENTS.md`. Also imports profile rules | keep: both conditions of native reading fail in such a host |
 | Skill links (`scripts/install.py:1197`) | `.agents/skills` discovery in Codex and Cursor (documented, X3, R5) | Claude links: the installer states Claude Code does not read inside a submodule. Excludes `graphify` and removes retired links | keep: the links serve Claude Code; no Codex or Cursor skill copy exists to remove (R4) |
 | `.cursor/agents` rendering (`scripts/cursor_adapter.py:454`) | `.claude/agents` compatibility (documented, R6) | Derives `readonly` from `tools:`. `tools:` is not in the Cursor field list | keep: read-only gates would be lost (derived) |
-| No Cursor hook renderer (`scripts/cursor_adapter.py` writes none) | Third-party hook loading (documented, R2) | Nothing is implemented. Native loading leaves two gaps: `PostCompact` unmapped, guard ignores `Shell` (R3) | candidate: the native loading may replace a renderer that was never written; not measured |
-| Symlink install plus `scripts/sync_agents_pin.py` | Plugin install, marketplace `#<tag>` pin, `version` (documented, C4) | Verifies the SSH signature of a tag against the pinned `config/allowed_signers`, refuses a dirty tree, reports moved tags (L6) | keep: no signature check is stated on the pages read (not measured) |
+| No Cursor hook renderer (`scripts/cursor_adapter.py` writes none) | Third-party hook loading (documented, R2) | Nothing is implemented. Native loading leaves two gaps: `PostCompact` unmapped, guard ignores `Shell` (R3) | candidate: the native loading may replace a renderer that was never written; not measured (N7, N8) |
+| Symlink install plus `scripts/sync_agents_pin.py` | Plugin install, marketplace `#<tag>` pin, `version` (documented, C4) | Verifies the SSH signature of a tag against the pinned `config/allowed_signers`, refuses a dirty tree, reports moved tags (L6) | keep: no signature check is stated on the pages read (not measured, N23) |
 | Size limit on `agents.md` (`scripts/verify_references.py:64`) | `/doctor prompt-audit`, v2.1.283+ (documented, C3) | Fails a build on a byte count | keep: a deterministic exit code; the native command was not run |
-| Manual prompt audit (`docs/audits/PROMPT_AUDIT_REPORT-060.md`) and `precision_audit` step (`workflows/audit_workflow.md`) | `/doctor prompt-audit` (documented, C3) | `precision_audit` runs a SkillOpt rules-consistency pass on human authorization | candidate: overlap in purpose; depth of the native audit not measured |
+| Manual prompt audit (`docs/audits/PROMPT_AUDIT_REPORT-060.md`) and `precision_audit` step (`workflows/audit_workflow.md`) | `/doctor prompt-audit` (documented, C3) | `precision_audit` runs a SkillOpt rules-consistency pass on human authorization | candidate: overlap in purpose; depth of the native audit not measured (N16) |
 
 ---
 
@@ -179,15 +179,15 @@ Injection means the current method: `scripts/install.py` links or writes files i
 | Harness | Plugin | Injection |
 | :--- | :--- | :--- |
 | Claude Code | documented (C4); prototype validated, not installed or run (C5) | `--target claude` (L2) |
-| Codex | documented: root `plugin.json` or `.codex-plugin/plugin.json`; skills, `.mcp.json`, `hooks/hooks.json`; marketplace at `$REPO_ROOT/.agents/plugins/marketplace.json`, enabled in `.codex/config.toml`; `codex plugin marketplace add owner/repo --ref <ref>`; plugin hooks receive `CLAUDE_PLUGIN_ROOT` and need trust; no IDE extension support. Agents, commands and instruction files: not measured (X8) | No target. `--target` takes `claude`, `cursor`, `both` (L2) |
+| Codex | documented: root `plugin.json` or `.codex-plugin/plugin.json`; skills, `.mcp.json`, `hooks/hooks.json`; marketplace at `$REPO_ROOT/.agents/plugins/marketplace.json`, enabled in `.codex/config.toml`; `codex plugin marketplace add owner/repo --ref <ref>`; plugin hooks receive `CLAUDE_PLUGIN_ROOT` and need trust; no IDE extension support. Agents, commands and instruction files: not measured (X8, N5) | No target. `--target` takes `claude`, `cursor`, `both` (L2) |
 | Cursor | documented: `.cursor-plugin/plugin.json` with rules, skills, agents, commands, MCP servers, hooks; the open "Agent Plugins" format carries skills and MCP only; team marketplaces need a paid plan (R10) | `--target cursor`: commands, rules, agents, `mcp.json` (R4) |
 
 ### 5.5 Naming change
 
 | Name | With a Claude Code plugin | With injection |
 | :--- | :--- | :--- |
-| Command | `/<plugin>:<file>`. A plugin named `agents` would keep `/agents:audit` (not measured, derived, C5) | `/agents:<file>` |
-| Agent | `<plugin>:<name>`: `qa-agent` becomes `agents:qa-agent` (not measured, derived, C5) | `qa-agent` |
+| Command | `/<plugin>:<file>`. A plugin named `agents` would keep `/agents:audit` (not measured, derived, C5, N14) | `/agents:<file>` |
+| Agent | `<plugin>:<name>`: `qa-agent` becomes `agents:qa-agent` (not measured, derived, C5, N14) | `qa-agent` |
 | MCP tool | `mcp__plugin_<plugin>_<server>__<tool>` (documented, C4) | `mcp__<server>__<tool>` |
 
 The prototype used the name `agents-framework` (C5).
@@ -199,7 +199,7 @@ The prototype used the name `agents-framework` (C5).
 | `permissions.deny` and `sandbox` merge | No manifest field | C4, L2 |
 | `CLAUDE.md` import | Not loaded from a plugin root | C4, L2 |
 | Git hooks | Not a plugin component | C4, G1 |
-| `.cursor/` rendering and any Codex setup | A Claude Code plugin does not produce them (not measured, derived) | R4 |
+| `.cursor/` rendering and any Codex setup | A Claude Code plugin does not produce them (not measured, derived, N14) | R4 |
 
 ### 5.7 Prototype result (C5, `measured`)
 
@@ -214,7 +214,7 @@ The prototype used the name `agents-framework` (C5).
 
 ### 5.8 `F-055-N1` under a Claude Code plugin
 
-Every cell in the last column is `not measured (derived)`. The finding stays unticked in its register (F1).
+Every cell in the last column is `not measured (derived)` (N14). The finding stays unticked in its register (F1).
 
 | Row | Vector (short) | Recorded status (F1) | What a plugin would change |
 | :--- | :--- | :--- | :--- |
@@ -249,9 +249,16 @@ Every cell in the last column is `not measured (derived)`. The finding stays unt
 | N11 | `.claude/agents` alone loses the read-only restriction in Cursor | A gate agent attempts an edit | Cursor session, scratch host |
 | N12 | Individual install from a Cursor repository marketplace | One install by an individual account | Cursor session |
 | N13 | The graph-first guard finds a prior query in a Codex or Cursor transcript. It parses `tool_use` blocks (`scripts/graph_first_guard.py:180`); another format would make each tree search denied (derived) | A query followed by a search is allowed | Codex install, Cursor session |
-| N14 | Claude Code plugin: installed hooks run from the cache; agents appear; `F-055-N1` rows | Criterion of section 5.8 | Scratch host |
+| N14 | Claude Code plugin: installed hooks run from the cache; agents and commands appear under the names of section 5.5; no `.cursor/` or `.codex/` file is written; `F-055-N1` rows | Criterion of section 5.8, plus the agent list, the command list and `git status` of that scratch host | Scratch host |
 | N15 | `session_end_hook.py` finishes within the Codex `SessionEnd` limit of 3 s | Timed run under Codex | Codex install |
 | N16 | Depth of `/doctor prompt-audit` | One run compared with the findings of the 060 audit (L11) | Claude Code session |
+| N17 | Codex loads a rule at its trigger, and offers user commands, without a plugin | For each of the two: the vendor page that states the mechanism and one session that shows it (marker string of a rule visible after its trigger; a framework command run by name), or the record that no page read states one | Codex install |
+| N18 | Cursor runs a file of `.cursor/commands` | One framework command run by name in a session | Cursor session, scratch host |
+| N19 | `tools:` of a gate profile removes the write tools in Claude Code | A gate agent lists its tools and attempts an edit | Claude Code session |
+| N20 | Codex has a counterpart for the `permissions.deny` entries that are not Bash entries | One attempt per entry type (`Read`, `Edit`, `mcp__`) in a trusted project | Codex install |
+| N21 | Cursor has a counterpart for the `permissions.deny` entries | One attempt per entry type (`Read`, `Edit`, `Bash`, `mcp__`) in a session | Cursor session, scratch host |
+| N22 | Claude Code asks for trust before it runs the hooks of a new clone | First session in a fresh clone of a scratch host | Claude Code session, scratch host |
+| N23 | A Claude Code plugin install verifies the signature of the tag it pins | The vendor page that states it, or one install from a tag with no valid signature | Scratch marketplace |
 
 ---
 
@@ -261,9 +268,9 @@ Every cell in the last column is `not measured (derived)`. The finding stays unt
 | :--- | :--- | :--- | :--- |
 | `graph_first_guard.py` exits `0` for tool name `Shell` (measured, R3) | `SHELL_TOOLS = ("Bash", "bash")` at `scripts/graph_first_guard.py:62`. `hooks/on_commit.py` reads only `tool_input.command`, so it does not depend on the name (L10) | destination: appendix 064, decided by ADR-0042 | ADR-0041 U3; `rules/graphify.md` query-first |
 | The constitution is not guaranteed in context in Cursor (documented, R7) | `00-constitution.mdc` holds only a sentence with `@agents.md` or `@.agents/agents.md` (`scripts/cursor_adapter.py:399`) | destination: appendix 064, decided by ADR-0042 | ADR-0041 U3 |
-| Skills may be discovered twice in Cursor when `.claude/skills` links exist (not measured, derived, R5, R6) | Cursor documents both `.agents/skills/` and `.claude/skills/`. The `.cursor/agents` and `.claude/agents` pair resolves by name, `.cursor/` wins (documented, R6) | destination: appendix 064, decided by ADR-0042 | ADR-0041 U6 |
-| Native `.agents/skills` discovery would expose `skills/graphify` (not measured, derived, X3, R5) | The exclusion is an installer link rule for Claude Code only (`scripts/install.py:92`) | destination: appendix 064, decided by ADR-0042 | ADR-0041 U1 |
-| Host skills path for Codex is a layout coincidence (not measured, derived, X3) | The submodule sits at `.agents/`, so `.agents/skills/<name>/SKILL.md` is the scanned path | destination: appendix 064, decided by ADR-0042 | ADR-0041 U6 |
+| Skills may be discovered twice in Cursor when `.claude/skills` links exist (not measured, derived, R5, R6, N10) | Cursor documents both `.agents/skills/` and `.claude/skills/`. The `.cursor/agents` and `.claude/agents` pair resolves by name, `.cursor/` wins (documented, R6) | destination: appendix 064, decided by ADR-0042 | ADR-0041 U6 |
+| Native `.agents/skills` discovery would expose `skills/graphify` (not measured, derived, X3, R5, N4, N10) | The exclusion is an installer link rule for Claude Code only (`scripts/install.py:92`) | destination: appendix 064, decided by ADR-0042 | ADR-0041 U1 |
+| Host skills path for Codex is a layout coincidence (not measured, derived, X3, N4) | The submodule sits at `.agents/`, so `.agents/skills/<name>/SKILL.md` is the scanned path | destination: appendix 064, decided by ADR-0042 | ADR-0041 U6 |
 
 ---
 
