@@ -1977,10 +1977,7 @@ def test_a_package_added_to_a_lock_file_is_refused(
         pytest.param("_libgcc_mutex=0.1=main", "_libgcc_mutex", id="underscore"),
         pytest.param("blas=*=openblas", "blas", id="star"),
         pytest.param("requests >= 2", "requests", id="spaced_operator"),
-        pytest.param("--hash=sha256:aa", "--hash", id="first_hash"),
-        pytest.param("--index-url=https://h.invalid/s", "--index-url", id="option"),
         pytest.param("Note: read this", "Note", id="prose"),
-        pytest.param("Flask==1", "Flask", id="change_of_case"),
     ],
 )
 def test_a_line_with_a_name_and_operator_is_refused(tmp_path, monkeypatch, line, name):
@@ -1994,12 +1991,6 @@ def test_a_line_with_a_name_and_operator_is_refused(tmp_path, monkeypatch, line,
 @pytest.mark.parametrize(
     "line",
     [
-        "requests",
-        "requests @ https://h.invalid/r.tar.gz",
-        "requests!=2",
-        "requests[socks]>=2",
-        'requests; python_version<"3"',
-        "requests (>=2)",
         "git+https://h.invalid/o/r.git@v1",
     ],
 )
@@ -2029,10 +2020,10 @@ def test_an_indented_line_is_named(tmp_path, monkeypatch):
         pytest.param('flask>=0; os_name=="x"\n', id="same_name_again"),
     ],
 )
-def test_a_further_line_of_a_declared_name_is_an_addition(tmp_path, monkeypatch, added):
+def test_a_further_line_of_a_declared_name_adds_nothing(tmp_path, monkeypatch, added):
     assert _new_after(
         tmp_path, monkeypatch, "requirements.txt", "flask==1\n", "flask==1\n" + added
-    ) == {"flask"}
+    ) == set()
 
 
 def test_every_manifest_of_a_change_is_read(tmp_path, monkeypatch):
@@ -2520,3 +2511,237 @@ def test_a_package_json_name_and_a_toml_name_stay_apart(
     tmp_path, monkeypatch, before, after, names
 ):
     assert _new_of_change(tmp_path, monkeypatch, before, after) == names
+
+
+# --- Requirements files are read by the PEP 508 shape (I-06, D7) ------------
+
+
+def _new_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, line: str,
+    name: str = "requirements.txt",
+) -> set[str]:
+    """Returns the new names when `line` is added below `flask==1` in `name`."""
+    return _new_after(tmp_path, monkeypatch, name, "flask==1\n", f"flask==1\n{line}\n")
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "requests",
+        "  requests  ",
+        "requests[socks]",
+        "requests [ socks, security ] >= 2",
+        "requests===2",
+        "requests==2",
+        "requests~=2.0",
+        "requests!=2",
+        "requests<=2",
+        "requests>=2",
+        "requests<3",
+        "requests>1",
+        "requests[socks]>=2",
+        'requests; python_version<"3"',
+        'requests;python_version<"3"',
+        "requests (>=2)",
+        "requests(>=2)",
+        "requests @ https://h.invalid/r.tar.gz",
+        "requests@https://h.invalid/r.tar.gz",
+        "requests --hash=sha256:aa",
+        "requests \\",
+        "requests # note",
+        "requests\t# note",
+    ],
+)
+def test_each_pep_508_shape_is_named(tmp_path, monkeypatch, line):
+    assert _new_line(tmp_path, monkeypatch, line) == {"requests"}
+
+
+def test_a_package_named_by_an_archive_url_is_a_package(tmp_path, monkeypatch):
+    assert _new_line(tmp_path, monkeypatch, "foo @ https://h.invalid/foo.whl") == {"foo"}
+
+
+@pytest.mark.parametrize(
+    "suffix",
+    [".whl", ".zip", ".tar.gz", ".tgz", ".tar", ".tar.bz2", ".tbz", ".tar.xz",
+     ".txz", ".tlz", ".tar.lz", ".tar.lzma", ".TAR.GZ"],
+)
+@pytest.mark.parametrize("tail", ["", "[extra]", '; os_name=="x"', " # note"])
+def test_a_local_archive_is_not_a_package(tmp_path, monkeypatch, suffix, tail):
+    assert _new_line(tmp_path, monkeypatch, f"foo-1.0{suffix}{tail}") == set()
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "-e common",
+        "-e common[dev]",
+        "-r other.txt",
+        "  --hash=sha256:aa",
+        "--index-url=https://h.invalid/s",
+        "- requests",
+        "# requests",
+        "requests#note",
+        "wheels/common",
+        "./common",
+        "git+https://h.invalid/o/r.git@v1",
+    ],
+)
+def test_a_line_without_a_requirement_shape_adds_nothing(tmp_path, monkeypatch, line):
+    assert _new_line(tmp_path, monkeypatch, line) == set()
+
+
+@pytest.mark.parametrize(
+    "line,name",
+    [
+        pytest.param("numpy=1.26", "numpy", id="conda"),
+        pytest.param("numpy=1.26=py39_0", "numpy", id="conda_build"),
+        pytest.param("conda-forge::numpy=1.26", "conda-forge", id="channel"),
+        pytest.param("_libgcc_mutex=0.1=main", "_libgcc_mutex", id="underscore"),
+        pytest.param("blas=*=openblas", "blas", id="star"),
+        pytest.param('"requests"', "requests", id="quoted"),
+        pytest.param("https://h.invalid/x", "https", id="url"),
+        pytest.param("requests--hash=x y", "requests--hash", id="option_without_space"),
+        pytest.param("Note: read this", "Note", id="prose_with_colon"),
+    ],
+)
+def test_another_line_keeps_the_line_rule(tmp_path, monkeypatch, line, name):
+    assert _new_line(tmp_path, monkeypatch, line) == {name}
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "requirements.txt",
+        "requirements-dev.in",
+        "dev_requirements.pip",
+        "requirements.TXT",
+        "requirements/base.txt",
+        "a/requirements/b/base.In",
+    ],
+)
+def test_a_requirements_file_reads_a_bare_name(tmp_path, monkeypatch, name):
+    assert _new_line(tmp_path, monkeypatch, "requests", name) == {"requests"}
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "docs/requirements.md",
+        "my-requirements/notes.txt",
+        "requirements.d/notes.txt",
+        "requirements.yml",
+        "requirements",
+        "requirements/uv.lock",
+        "requirements/Pipfile.lock",
+        "requirements/.gitignore",
+        "bin/install-requirements",
+    ],
+)
+def test_another_manifest_does_not_read_a_bare_name(tmp_path, monkeypatch, name):
+    assert _new_line(tmp_path, monkeypatch, "requests", name) == set()
+
+
+def test_the_directory_name_is_compared_exactly(tmp_path, monkeypatch):
+    """`REQUIREMENTS/x.txt` is no manifest; asked anyway, the line rule reads it."""
+    assert _new_line(tmp_path, monkeypatch, "requests", "REQUIREMENTS/x.txt") == set()
+
+
+@pytest.mark.parametrize(
+    "before,after",
+    [
+        pytest.param({"requirements.txt": "flask==1\n"},
+                     {"requirements.txt": "flask==2\n"}, id="bump"),
+        pytest.param({"requirements.txt": "flask\n"},
+                     {"requirements.txt": "flask>=2\n"}, id="pin_a_bare_name"),
+        pytest.param({"requirements.txt": "flask\nclick\n"},
+                     {"requirements.txt": "click\nflask\n"}, id="reorder"),
+        pytest.param({"requirements.txt": "flask\nclick\n"},
+                     {"requirements.txt": "click\n"}, id="removal"),
+        pytest.param({"requirements.txt": "Flask_Login\n"},
+                     {"requirements.txt": "flask-login\n"}, id="spelling"),
+        pytest.param({"requirements.txt": "flask\n"},
+                     {"requirements.txt": "flask\nFlask==1\n"}, id="second_spelling"),
+        pytest.param({"requirements.txt": "flask\n"},
+                     {"requirements.txt": "", "requirements/base.in": "flask\n"},
+                     id="between_requirements_files"),
+        pytest.param({"requirements.txt": "flask\n"},
+                     {"requirements.txt": "",
+                      "pyproject.toml": '[project]\ndependencies = ["flask"]\n'},
+                     id="to_pyproject"),
+        pytest.param({"pyproject.toml": '[project]\ndependencies = ["flask"]\n'},
+                     {"pyproject.toml": "[project]\ndependencies = []\n",
+                      "requirements.txt": "flask\n"}, id="from_pyproject"),
+        pytest.param({"requirements.txt": "numpy==1.26\n"},
+                     {"requirements.txt": "numpy=1.26\n"}, id="to_conda"),
+        pytest.param({"requirements.txt": "numpy=1.26\n"},
+                     {"requirements.txt": "numpy==1.26\n"}, id="from_conda"),
+        pytest.param({"requirements.txt": "flask\n"},
+                     {"requirements.txt": "flask>=1\n", "requirements.yml": "flask==1\n"},
+                     id="declared_name_in_another_manifest"),
+    ],
+)
+def test_maintenance_of_requirements_adds_nothing(tmp_path, monkeypatch, before, after):
+    assert _new_of_change(tmp_path, monkeypatch, before, after) == set()
+
+
+@pytest.mark.parametrize(
+    "before,after",
+    [
+        pytest.param(
+            {"requirements.txt": "redis\n",
+             "package.json": _package_json("dependencies", "")},
+            {"requirements.txt": "redis>=1\n",
+             "package.json": _package_json("dependencies", '"redis": "^4"')},
+            id="npm_name_that_requirements_declare"),
+        pytest.param(
+            {"requirements.txt": "",
+             "package.json": _package_json("scripts", '"build": "vite"')},
+            {"requirements.txt": "build\n",
+             "package.json": _package_json("scripts", '"build": "vite"', "2")},
+            id="python_name_that_a_package_json_script_spells"),
+        pytest.param(
+            {"requirements.txt": "",
+             "package.json": _package_json("dependencies", '"build": "1"')},
+            {"requirements.txt": "build\n",
+             "package.json": _package_json("dependencies", "")},
+            id="npm_to_requirements"),
+        pytest.param(
+            {"requirements.txt": "build\n",
+             "package.json": _package_json("dependencies", "")},
+            {"requirements.txt": "",
+             "package.json": _package_json("dependencies", '"build": "1"')},
+            id="requirements_to_npm"),
+    ],
+)
+def test_a_package_json_name_and_a_requirement_stay_apart(
+    tmp_path, monkeypatch, before, after
+):
+    name = "redis" if "redis" in before["requirements.txt"] else "build"
+    assert _new_of_change(tmp_path, monkeypatch, before, after) == {name}
+
+
+HASHED = ("flask==1 \\\n    --hash=sha256:aa \\\n    --hash=sha256:bb\n"
+          "click==1 \\\n    --hash=sha256:cc\n")
+
+
+def test_a_hash_pinned_file_gaining_one_package_names_it(tmp_path, monkeypatch):
+    after = HASHED + "requests==2 \\\n    --hash=sha256:dd\n"
+    assert _new_after(
+        tmp_path, monkeypatch, "requirements.txt", HASHED, after
+    ) == {"requests"}
+
+
+def test_crlf_line_ends_are_read(tmp_path, monkeypatch):
+    assert _new_after(
+        tmp_path, monkeypatch, "requirements.txt",
+        "flask\r\n", "flask\r\nrequests\r\n",
+    ) == {"requests"}
+
+
+def test_a_bare_requirement_needs_a_dependency_line(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_bytes(repo, "requirements.txt", b"requests\n")
+    audit = on_commit.audit_dependency_justification
+    assert audit("feat(x): y #063", ["requirements.txt"]) is not None
+    assert audit("feat(x): y #063\n\nDependency: requests \u2014 HTTP client",
+                 ["requirements.txt"]) is None
