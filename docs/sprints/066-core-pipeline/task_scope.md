@@ -18,7 +18,7 @@ and `tests/test_hook_writes.py` where the row names the census (`jurisdictional_
 
 Orders that the table order holds: S-02 before S-03 and S-05; I-01 and I-02 before I-03;
 I-03 before I-08; I-06 before B-08; B-08 before B-11; human step H2 before B-09, B-09
-before B-11; B-01 before B-05 (finding RV-66-11); S-08 before S-11; B-14 before B-16; B-12 after every unit but B-10;
+before B-11; B-01 before B-05 (finding RV-66-11); S-08 before S-11; B-14 before B-16, B-18 and B-19; B-12 after every unit but B-10;
 B-10 last, because it records the state of the other rows. S-11, S-12 and B-12 entered
 the plan after audit round 1; S-12 changed its subject after audit round 2 (RV-66-20,
 RV-66-21).
@@ -29,7 +29,7 @@ RV-66-21).
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| S-01 | `tests/test_on_commit.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ 8fc6fdd2 |
+| S-01 | `tests/test_on_commit.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `8fc6fdd2` |
 | S-02 | `hooks/git_data.py` | create | high | `implementer_agent` | sonnet | medium | 15109 | | ⏳ |
 | S-03 | `hooks/on_commit.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | S-04 | `scripts/check_remediation_chain.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
@@ -72,7 +72,10 @@ RV-66-21).
 | B-13 | `scripts/check_task_scope.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | B-14 | `scripts/check_gate_log.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | B-15 | `scripts/check_fix_reproduces.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| B-17 | `scripts/check_sprint_refs.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | B-16 | `rules/qa_and_testing.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| B-18 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| B-19 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | B-12 | `docs/sprints/066-core-pipeline/SANDBOX_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 | B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
 
@@ -87,8 +90,8 @@ One structural subject per unit; units that share a subject run in table order.
 | I-01 to I-02 (suspend) | 181558 |
 | I-03 to I-08 (suspend, end of wave 2) | 218147 |
 | B-01 to B-11, without B-10 (suspend) | 172040 |
-| B-13 to B-16, B-12 and B-10 (suspend, end of wave 3) | 207356 |
-| Total of the 36 units | 1118965 |
+| B-13 to B-19, B-12 and B-10 (suspend, end of wave 3) | 223053 |
+| Total of the 39 units | 1134662 |
 
 The sum covers execution units only, not the gates or the closeout.
 
@@ -115,8 +118,9 @@ Command: `python3 scripts/graph_query.py dependents <file>`, run on 2026-12-27.
 | S-11 | `scripts/upstream_outbox.py` | `scripts/upstream_intake.py`, `tests/test_upstream_outbox.py` |
 | B-13 | `scripts/check_task_scope.py` | `scripts/audit_cursor_era.py`, `scripts/check_gate_log.py`, `scripts/check_role_artifact.py`, `scripts/check_sprint_refs.py`, `scripts/model_ledger.py`, `scripts/unit_cost.py` |
 | B-14 | `scripts/check_gate_log.py` | `scripts/audit_cursor_era.py`, `scripts/check_plan_closure.py`, `scripts/check_role_artifact.py`, `scripts/model_ledger.py` |
+| B-17 | `scripts/check_sprint_refs.py` | none |
 | B-15 | `scripts/check_fix_reproduces.py` | `tests/test_check_fix_reproduces.py` |
-| S-01, S-02, I-01, B-07, B-09, B-10, B-12, B-16 | test file, new module, documents | not queried: a new file or a document |
+| S-01, S-02, I-01, B-07, B-09, B-10, B-12, B-16, B-18, B-19 | test file, new module, documents | not queried: a new file or a document |
 
 The graph lists no `tests/test_install*.py` under `scripts/install.py`; those files
 exist and `skill_assignment.md` names them for I-03 to I-06. The list is therefore not complete.
@@ -296,4 +300,54 @@ the application of RV-66-28 to RV-66-31 without another round.
 **Human decision**: 2026-12-27; re-plan
 
 Amendment 1: the human accepted adding the gate defects of the second host's intake (plan D14).
-It adds B-13 to B-16 and changes B-10. The units of waves 1 and 2 keep their approval.
+It adds B-13 to B-16 and changes B-10; its audit round 1 adds B-17 to B-19. The units of waves 1 and 2 keep their approval.
+
+## Amendment 1, audit round 1
+
+Diff audited, clause (a): `git diff 8fc6fdd2..3c6e0410` (HEAD `3c6e0410`). `git diff --stat`
+of that range shows 6 files, 81 insertions and 14 deletions; `git log --oneline 8fc6fdd2..3c6e0410`
+shows 6 commits, all `docs(...)`. `git status --porcelain` shows the untracked `hooks/git_data.py`
+and `tests/test_git_data.py` of another agent; they are outside this round.
+
+Measurements used scripts and throwaway repositories under the session temporary directory and
+`venv_skillopt/bin/python -I`. No test file and not the whole suite ran. The outbox of the host
+was not read.
+
+### Findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-32 | S1 | D14, row B-13; `scripts/check_sprint_refs.py:61,64` | `UNIT` and `UNIT_ID` read two-digit ids only. `unit_findings` with a plan holding `A-1` and `A-01`, and `task_scope.md` and `agent_assignment.md` holding `A-01` only, returns `[]` (measured). `done_units` returns nothing for a committed `A-1`, so the SHA check of a known-issue row skips it (measured). After B-13 `check_task_scope.py` reports the `task_scope.md` side; no check reports the `agent_assignment.md` side. The intake row `S117-task-scope-one-digit-ids`, `Out of scope` and the `KI` rows do not name it | A unit for `scripts/check_sprint_refs.py` with its paired test, both patterns reading `[A-Z]-[0-9]+[a-z]?`; or a `KI` row with a destination and the human decision |
+| RV-66-33 | S2 | D14, "con el mismo patrón para el plan y para `task_scope.md`" | `task_scope.md` ids are not filtered by a pattern today: a Work row `QG1-1` absent from the plan is reported (measured with `plan_findings`). Applying one pattern to that side drops an id that does not match, and the check passes | D14 states that `PLAN_ROW` widens to the new form and that the `task_scope.md` ids stay unfiltered |
+| RV-66-34 | S2 | D14, row B-14, `Tests`; `scripts/check_gate_log.py` `_is_gate_row` | D14 fixes no position for the `Unit` column. `_is_gate_row` reads gate, round and verdict from cells 1 to 3. With `Unit` first, after `Gate` or after `Round`, a commented-out `REJECTED` row is not detected; after `Verdict` it is (measured with `_commented_rows`). No `Tests` row covers it | D14 and B-16 place `Unit` after `Verdict`, or B-14 reads a commented row by its header; add the `Tests` row |
+| RV-66-35 | S2 | D14, "las rondas, las notas y los hallazgos se juzgan por gate y unidad" | The `Gate findings` table is `Round, ID, Severity, File:line, Check` (`SPRINT_LOG_TEMPLATE.md:79`): it has no gate, and `_missing_row_finding` matches the round alone (read). With the `Unit` column a row can be matched to a unit, not to a gate | D14 says findings are judged by unit and round, or names how the gate of a findings row is read |
+| RV-66-36 | S2 | D14, row B-16; `workflows/pipeline_workflow.md:25` (id rule) | A gate finding takes its id from the gate and the round. With rounds counted per unit, two units each have a round 1, so the first finding of each gets the same id; `check_sprint_refs.py` keeps one id per spelling and accepts a citation that the row of the other unit satisfies (measured with `cited`, read in `id_findings`) | B-16 states that the number of a finding id is unique across the units of one gate round, or that the id names the unit |
+| RV-66-37 | S2 | Rows B-14, B-16, `Documentary impact`; `workflows/pipeline_workflow.md:25`; `SPRINT_LOG_TEMPLATE.md:69-99` | Phase 7 states the gate table without `Unit`, the notes table as `Gate, Round, Command, Exit`, and that a gate whose rounds "are not 1 to n, each once" is rejected. After B-14 the last statement is false for a log with `Unit`. The template shows neither the column nor the per-unit notes rule. No unit changes either file | One unit per file, after B-14 |
+| RV-66-38 | S2 | `Documentary impact`, row `UPSTREAM_FINDINGS_FROM_HOSTS.md` | The row says each unit's commit is written there at close. No Work row has that file as subject: B-10 changes the roadmap only. Sprint 063 used unit H-05 for this file (read) | Add a unit for that file, or remove the close-time commit from the row and state where it is recorded |
+| RV-66-39 | S2 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md`, section `Sprint 066 intake` | `pipeline_workflow.md` Phase 1: one verdict per entry, `accept`, `merge` or `reject`, and an `accept` names the command run and its exit code. Two rows read `none yet`. Accepted rows state no exit code (function calls without `n/a`, `S116-R7-scope`), and `S116-reconcile-ledger-only` is accepted on a reading with no command | Give the two rows a verdict after measuring, or record the human decision that defers them; add the command and exit code, or `n/a (function call)`, to each `accept` |
+| RV-66-40 | S3 | D14 | "Si no está, todo queda como hoy" and "Un id de hallazgo se compara entero" conflict for a log without `Unit`. Reading the whole id changes no row of the logs of sprints 060 to 066 (measured) | Write that the whole-id comparison applies with and without the column |
+| RV-66-41 | S3 | `task_scope.md`, row S-01 | The Status is `✅ 8fc6fdd2` without backticks; `done_units` of `check_sprint_refs.py` takes backticked SHAs only (read), so its SHA check skips the row | Write the SHA between backticks |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| Intake `S117-task-scope-one-digit-ids`, `S117-gate-round-sequence-per-unit`, `S116-M6`, the `S116-QA-T1b` row, `S116-R6-vitest-root` | Each stated result reproduced by calling the named function (2 findings to 0 for `S116-M6`) |
+| Intake `S117-gate-findings-id-tail-and-threshold` part 1 | The tail reading also passes in silence: a note citing `QA-B1-A15-1` is satisfied by a row `A15-1` (measured) |
+| Intake `S116-N2`, `S116-N2-R` | A parent ending with exit 1 before collection gives `OK` for a test that asserts `True`; control `PASSES_ON_PARENT`; the repaired-later case gives exit 2, `FAILS_AT_COMMIT` (measured) |
+| D14 for `check_fix_reproduces.py` | A strict `xfail` that passes writes `<failure>` in junit, so it stays a reproduction (measured). Only `tests/test_check_fix_reproduces.py` depends on the script (graph) |
+| Intake `S116-P5`, `S117-merge-keeps-retired-key`, `S117-denyread-blinds-meters` | `grep` exit 1; `merge` keeps both keys; the template holds `{{PROJECT_TRANSCRIPT_DIR}}`. `session_cost.py` was not run |
+| Intake SHA rows | On the local ref `origin/main`: 0 unresolved SHAs in the 4.44.0 to 4.46.0 sections; 157/157, 104/105 and 224/225 unresolved for 4.42.0, 4.41.0 and 4.43.0; `5ff477b0`, `99ad61a5`, `cfbbef16` are ancestors |
+| Scripts that import the two changed gates | `check_role_artifact.py`, `model_ledger.py`, `audit_cursor_era.py` and `check_plan_closure.py` read columns by name or use the comment stripper only. `check_role_artifact.py` unpacks two values from `_verdict_rows`: B-14 keeps that shape or changes the file |
+| Existing records under B-13 | `plan_findings` returns no finding for sprints 060 to 063 and 066 today, and every id there has two digits |
+| `RA-15`, plan audit | `check_host_terms.py` exit 0 with 0 findings; `audit_plan.py` exit 0 |
+| Work rows B-13 to B-16, sums, order, dependents | Rows match the plan and `agent_assignment.md`; 207356 and 1118965 add up; the three paired test files are tracked. No Work row was changed |
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-32 (S1), RV-66-33 to RV-66-39 (S2), RV-66-40 and RV-66-41 (S3); highest S1; next round 2
