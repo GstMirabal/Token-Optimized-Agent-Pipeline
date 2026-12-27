@@ -70,8 +70,8 @@ Status: ⏳ pending, ✅ committed (short SHA). No `Depends on` column: units ru
 | P-09 | `workflows/repository_hardening_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ 5a0f9e10 |
 | A-01 | `docs/audits/HARNESS_PORTABILITY_AUDIT.md` | create (D11) | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ 719990a8 |
 | A-02 | `docs/decisions/ADR-0042-harness-distribution.md` | create (D12) | high | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ 24526f75 |
-| C-01 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| C-02 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | modify | low | `orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| C-01 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `orchestrator` | sonnet | medium | 2798 | | ✅ 86c9a215 |
+| C-02 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | modify | low | `orchestrator` | sonnet | medium | 2798 | | ✅ 6caa3925 |
 
 ## Jurisdiction and ordering
 

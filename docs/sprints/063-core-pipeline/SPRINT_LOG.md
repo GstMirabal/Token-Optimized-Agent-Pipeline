@@ -35,7 +35,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` `task_scope.md` audited in 20 rounds; round 20 opened no `S0`-`S2` in the plan. RV-63-89 (`S3`) applied after the approval, by human decision.
 - [x] **Phase 5, Approval Gate** (2026-12-27)
     - `[x]` The human approved the plan at `575331fb`; the decision is in `task_scope.md`, after audit round 20.
-- [ ] **Phase 6, Execution**
+- [x] **Phase 6, Execution** (2026-12-27; the 36 units of `task_scope.md` have a commit)
 - [ ] **Phase 7, Quality Gate**
 - [ ] **Phase 8, Sprint Closeout**
 
@@ -46,8 +46,8 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 
 | Friction Point | Resolution / Workaround | KI ID |
 | :--- | :--- | :--- |
-| The secret scan of `hooks/on_commit.py` passes a staged secret in a file whose name is NFD when `core.precomposeUnicode` is `true` (audit findings RV-63-30 and RV-63-40) | Open; unit S-10 of the plan | KI-063-1 |
-| The secret scan of `hooks/on_commit.py` reads the replacement that `git replace` sets for a staged blob, and the commit records the original (audit finding RV-63-45) | Open; unit S-10 of the plan | KI-063-2 |
+| The secret scan of `hooks/on_commit.py` passes a staged secret in a file whose name is NFD when `core.precomposeUnicode` is `true` (audit findings RV-63-30 and RV-63-40) | Closed by S-10 (`e6b96f8a`) | KI-063-1 |
+| The secret scan of `hooks/on_commit.py` reads the replacement that `git replace` sets for a staged blob, and the commit records the original (audit finding RV-63-45) | Closed by S-10 (`e6b96f8a`) | KI-063-2 |
 | The secret scan of `hooks/on_commit.py` passes literal secrets in common assignment forms, such as `const apiKey = "..."` and a JSON `"api_key"` key (audit round 7) | Open; `S0`; destination appendix 066 (D14) | KI-063-3 |
 | The forbidden file names of `hooks/on_commit.py` are compared with case, so `server.PEM` passes (audit round 7) | Open; `S0`; destination appendix 066 (D14) | KI-063-4 |
 | After `git replace --graft`, or with a line in `.git/info/grafts`, the force-push guard of `hooks/on_push.py` passes a push that rewrites `main` (audit finding RV-63-51) | Open; `S0`; destination appendix 066 (D14; human decision 2026-12-26) | KI-063-5 |
@@ -100,6 +100,6 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: Phase 6, execution; next unit C-01 (with C-02, dispatch K-2); C-01 also writes the eight rows of ADR-0042 section 3.1
+**Next Phase**: Phase 6, execution; the 36 units have a commit; next Phase 7, `make verify` and Gate 1
 
 *Certified under conventional commit standard: feat(scope): message #063*
