@@ -2,7 +2,7 @@
 
 **Canonical path**: `docs/sprints/066-core-pipeline/IMPLEMENTATION_PLAN.md`
 **Branch**: `ai-sprint/066` · **Base**: `main` at `d8feaa60`
-**Status**: `DRAFT` → `APPROVED` → `EXECUTING` → `CLOSED`
+**Status**: `EXECUTING` (approved by the human on 2026-12-27)
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
 > Phase 3, and **committed before Phase 5 approves it**: `agents.md §2 triple_lock`
@@ -59,8 +59,8 @@ Las diez formas de secreto a las que se refieren D5, `Tests` y el criterio de ab
 | D9 | El instalador guarda en `.agent_state/` la fecha en que registra el hook del grafo por primera vez, y no la cambia al reinstalar. `check_graph_usage.py` juzga desde la más tardía entre esa fecha y su límite actual, sale con 2 si la fecha es futura e imprime la que usó. Sin fecha, juzga como hoy. Residuo declarado: el agente puede escribir ese archivo, y la fecha impresa es lo que permite verlo en el cierre | Usar la fecha de `.claude/settings.json`: cada reinstalación perdonaría las búsquedas anteriores | Tests de I-06 y B-08 → exit 0 |
 | D10 | En un subagente, la guarda del grafo lee `<sesión>/subagents/agent-<agent_id>.jsonl`. La documentación de Claude Code dice que un hook recibe `agent_id` dentro de un subagente y que `transcript_path` es el de la sesión principal. Si ese archivo falta, deniega | Buscar la consulta en los dos transcripts: deja pasar al subagente que no consultó | Payload real capturado (H2) y tests de B-11 → exit 0 |
 | D11 | El boot del núcleo compara `.claude/settings.json` con lo que el instalador escribiría. Si falta algo, sigue el camino de reinstalación que ya existe, que en el sandbox imprime un aviso | Comparar los archivos enteros: el humano puede tener claves propias | Tests de B-03 → exit 0 |
-| D12 | `scripts/upstream_outbox.py`, que revisa el texto antes de publicarlo en un issue, conserva sus dos patrones sin filtros y añade el detector del hook con sus filtros, llamado sin ruta: las formas de `secret_forms_for(None)`, que incluyen la de D5. Una línea con la marca que exime un secreto en un commit cuenta aquí como hallazgo | Dejar solo sus dos patrones: la forma de D5 no protegería los issues públicos (RV-66-8). Cambiarlos por el detector: sus filtros dejarían pasar lo que hoy se rechaza | Tests de S-11 → exit 0 |
-| D13 | La enumeración que exige `RA-19` tras un `S0` se repite en B-12: cada llamada a `git` y cada escritura de los módulos que alcanza un hook. Medido: `status`, `diff` y `ls-files` ejecutan `core.fsmonitor`, y `log` ejecuta `gpg.program` si `log.showSignature` está activo y el commit lleva firma. Las llamadas a `git log` de los scripts que ningún hook ejecuta quedan en `KI-066-5`, con destino en el apéndice 065 | Limitarse a las vías medidas: lo prohíbe `RA-19`. Corregir aquí solo `session_state.py`: deja las demás llamadas con el mismo defecto (RV-66-20) | B-12 lista cada llamada con su resultado. Si un hook ejecuta una de `KI-066-5`, o aparece un `S0`, su corrección entra en este sprint salvo decisión humana |
+| D12 | `scripts/upstream_outbox.py`, que revisa el texto antes de publicarlo en un issue, conserva sus dos patrones sin filtros y añade el detector del hook con sus filtros, llamado sin ruta: las formas de `secret_forms_for(None)`, que incluyen la de D5. Un hallazgo que la marca eximiría en un commit cuenta aquí como hallazgo | Dejar solo sus dos patrones: la forma de D5 no protegería los issues públicos (RV-66-8). Cambiarlos por el detector: sus filtros dejarían pasar lo que hoy se rechaza | Tests de S-11 → exit 0 |
+| D13 | La enumeración que exige `RA-19` tras un `S0` se repite en B-12: cada llamada a `git` y cada escritura de los módulos que alcanza un hook. Medido: `status`, `diff` y `ls-files` ejecutan `core.fsmonitor`, y `log` ejecuta `gpg.program` si `log.showSignature` está activo y el commit lleva firma. Las llamadas a `git log` y `git show -s` que ningún hook ejecuta quedan en `KI-066-5`, con destino en el apéndice 065 | Limitarse a las vías medidas: lo prohíbe `RA-19`. Corregir aquí solo `session_state.py`: deja las demás llamadas con el mismo defecto (RV-66-20) | B-12 lista cada llamada con su resultado. Si un hook ejecuta una de `KI-066-5`, o aparece un `S0`, su corrección entra en este sprint salvo decisión humana |
 
 ---
 
@@ -114,7 +114,7 @@ que es la última.
 | B-07 | `workflows/start_workflow.md` | modify: la fila `read_graph` nombra `scripts/graph_update.py`; la sesión principal regenera `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` con `scripts/map_workflows.py`. Hecho cuando `map_workflows.py --check` sale con 0 y la fila no contiene `graphify update` (`KI-063-14`) | low | `doc_orchestrator` |
 | B-08 | `scripts/check_graph_usage.py` | modify: usa la fecha de I-06; paired `tests/test_check_graph_usage.py` (`KI-063-13`) | medium | `implementer_agent` |
 | B-09 | `docs/sprints/066-core-pipeline/HOOK_PAYLOAD_RECORD.md` | create: los datos que guarda H2, sin contenido de prompts. Hecho cuando tiene los campos de la sesión principal y los de un subagente, y los tres booleanos del subagente | low | `doc_orchestrator` |
-| B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify: al cierre, estado de las 15 filas del apéndice 066 y una fila en el 065 por cada uno de `KI-066-3`, `KI-066-4` y `KI-066-5`. Hecho cuando cada fila del 066 nombra su commit o su destino | low | `doc_orchestrator` |
+| B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify: al cierre, estado de las 15 filas del apéndice 066 y una fila en el 065 por cada uno de `KI-066-3`, `KI-066-4` y `KI-066-5`. Hecho cuando cada fila del 066 nombra su commit o su destino y el 065 tiene las tres filas | low | `doc_orchestrator` |
 | B-11 | `scripts/graph_first_guard.py` | modify: D10, después de B-09; paired `tests/test_graph_first_guard.py` (`KI-063-16`) | medium | `implementer_agent` |
 | B-12 | `docs/sprints/066-core-pipeline/SANDBOX_ENUMERATION.md` | create: D13, antes de B-10. `implementer_agent` mide con un script en repositorios desechables, sin commit, y `doc_orchestrator` escribe el registro con su salida. Hecho cuando cada llamada a `git` y cada escritura de los módulos que alcanza un hook tiene su fila y su resultado | medium | `doc_orchestrator` |
 
@@ -169,6 +169,7 @@ La sesión se suspende al menos al final de cada oleada; `task_scope.md` fija lo
 | La comprobación de cadenas acepta un cambio de pin y un subdirectorio (S-04) | **Yes** | `check_remediation_chain.py --range <base>..HEAD` → exit 2 en los dos casos, `no such path`; control sin ellos, exit 0 |
 | Un programa nombrado por la configuración de `.agents` no se ejecuta (S-05) | **Yes** | `python3 .agents/scripts/submodule_purity.py` con `core.fsmonitor` plantado → el programa se ejecuta |
 | `submodule_purity.py` no aprueba cuando git falla (S-05) | **Yes** | La misma orden, con un archivo ajeno y la configuración rota → exit 0, "clean"; control sin romperla, exit 2 |
+| `submodule_purity.py` no carga un módulo del host (S-05) | **No** — protección: S-05 añade el import | medido por la auditoría (RV-66-31): en la base el script no carga ningún módulo `hooks` |
 | El push que reescribe `main` se rechaza con `replace` y con `grafts` (S-06) | **Yes** | `hooks/on_push.py` → exit 0 en los dos; control, exit 1. Con D4, `merge-base` da 1 en los dos y 0 en un avance normal |
 | `server.PEM`, `x.KEY`, `Secrets.json`, `CREDENTIALS.JSON` y `prod.ENV` se rechazan (S-07) | **Yes** | Función `is_forbidden_secret_file` → False en los cinco; control `server.pem`, True |
 | Las formas comunes de un secreto se detectan (S-08) | **Yes** | Función `find_hardcoded_secret` → no detecta ninguna de las diez formas probadas; control `API_KEY = "..."`, detectada. Prototipo de D5: nueve de las diez; falta `cfg["api_key"]` |
@@ -210,7 +211,7 @@ La sesión se suspende al menos al final de cada oleada; `task_scope.md` fija lo
 | `docs/sprints/066-core-pipeline/SANDBOX_ENUMERATION.md` | Nuevo (B-12) |
 | `workflows/start_workflow.md` | Fila `read_graph` (B-07) |
 | `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` | Regenerado con B-07 |
-| `docs/roadmaps/core/pipeline/021-030-program-queue.md` | Estado de las filas del apéndice 066 y fila nueva en el 065 (B-10) |
+| `docs/roadmaps/core/pipeline/021-030-program-queue.md` | Estado de las filas del apéndice 066 y tres filas nuevas en el 065 (B-10) |
 | `README.md` | Recuento de scripts, si `check_readme_counts.py` lo pide |
 | `CHANGELOG.md` | Entrada `[Unreleased]` en el cierre |
 
@@ -223,7 +224,7 @@ La sesión se suspende al menos al final de cada oleada; `task_scope.md` fija lo
 | `F-055-N1`: puntos de ejecución fuera del sandbox que el agente puede escribir | Sigue abierto en `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md`. D2 y D3 quitan una vía y no lo cierran |
 | Escrituras que I-01 encuentre en otros scripts que el instalador llama | Se anotan como `KI` con destino en el apéndice 064 |
 | Codex y Cursor | Apéndice 064, el sprint siguiente |
-| `KI-066-5`: las llamadas a `git log` y `git show -s` de scripts que ningún hook ejecuta | Se ejecutan en la shell del agente o del humano, no en un hook (leído en los hooks de la plantilla; B-12 lo comprueba). Apéndice 065; B-10 añade la fila |
+| `KI-066-5`: las llamadas a `git log` y `git show -s` que ningún hook ejecuta | Se ejecutan en la shell del agente o del humano, no en un hook (leído en los hooks de la plantilla; B-12 lo comprueba). Apéndice 065; B-10 añade la fila |
 | `KI-066-4`: `env_shielding_auditor.py` tiene sus propios patrones y no detecta las formas de D5 | Lo que se commitea lo protege el hook. Apéndice 065; B-10 añade la fila |
 | `KI-066-3`: tres `SKILL.md` sin procedimiento escrito | Ninguna unidad usa esas skills. Apéndice 065; B-10 añade la fila |
 
