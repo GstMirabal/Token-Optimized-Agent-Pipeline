@@ -47,7 +47,7 @@ Status: ⏳ pending, ✅ committed (short SHA). No `Depends on` column: units ru
 | S-07 | `docs/sprints/063-core-pipeline/SANDBOX_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | yes | ✅ 9ae87869 |
 | H-01 | `scripts/session_probe.py` | modify (D5) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 71127d31 |
 | H-02 | `agents/qa_agent.md` | modify (D5) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 7deffdc4 |
-| H-03 | `scripts/check_graph_usage.py` | modify (D6) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| H-03 | `scripts/check_graph_usage.py` | modify (D6) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 7d1bfcb1 |
 | H-04 | `scripts/session_state.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | H-05 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify (D4) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | H-06 | `scripts/upstream_intake.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |

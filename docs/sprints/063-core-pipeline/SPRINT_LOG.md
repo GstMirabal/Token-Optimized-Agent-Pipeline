@@ -58,6 +58,8 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | `bridge_stale` of `scripts/bridge_state.py` raises `PermissionError` when a host `.cursor`, or the folder it links to, has no search permission, so the boot bridge step gives no advisory; nothing is written (audit finding RV-63-90: measured on `_bridge_triage` at the base; the whole boot was not run) | Open; `S2`; destination appendix 066 (D14) | KI-063-10 |
 | In the nucleus, the boot refreshes `.bridge_claude.lock` and prints `content fresh` without comparing `.claude/settings.json` with `claude/settings.hooks.json`: `bridge_stale` of `scripts/bridge_state.py` checks only the links of the `claude` target. Measured 2026-12-27, after such a boot: `.claude/settings.json` still allowed `skills.sh` and lacked seven `permissions.deny` entries of the template (two for `~/.config/agents-github`, five `mcp__github__` tools) until the human ran `python3 scripts/install.py --target claude` | Open; `S2`; destination appendix 066 (D14; human decision 2026-12-27); workaround: run that command outside the sandbox after each release, then restart Claude Code | KI-063-11 |
 | `scripts/loop_guard.py`, `scripts/session_start.py`, `scripts/cursor_adapter.py` and `scripts/install.py` import a host module `hooks/safe_write.py` in place of the framework's when the host root is in `PYTHONPATH` and the host `hooks/` holds an `__init__.py`: they add the framework root at the end of `sys.path`. Measured 2026-12-27 in a throwaway host at `b44b1146`; with `PYTHONPATH` unset the framework module is used | Open; `S3`; destination appendix 066 (D14; human decision 2026-12-27) | KI-063-12 |
+| `scripts/check_graph_usage.py --current-sprint` decides `guard: registered` from the settings at audit time, so searches made before the hook was registered stop the close (`workflows/close_workflow.md` row `graph_usage_check`). Measured 2026-12-27 at `7d1bfcb1`: exit 2, 17 transcripts of this sprint, the last search at 06:40:45Z; `.claude/settings.json` has mtime 06:47:43Z and the first refusal of the hook is at 06:48:06Z | Open; severity and destination not decided (proposed: `S2`, appendix 066, and a human exception for the close of Sprint 063) | KI-063-13 |
+| The two findings of `_probe_work_graph` in `scripts/session_probe.py` propose `graphify update .`, which `agents.md` row `graph_sync` prohibits (noticed in H-01) | Open; severity and destination not decided (proposed: `S3`, appendix 066) | KI-063-14 |
 
 ---
 
@@ -96,6 +98,6 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: Phase 6, execution; next unit H-03
+**Next Phase**: Phase 6, execution; next unit H-04
 
 *Certified under conventional commit standard: feat(scope): message #063*
