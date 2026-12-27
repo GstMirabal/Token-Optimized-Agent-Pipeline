@@ -46,19 +46,19 @@ Status: ⏳ pending, ✅ committed (short SHA). No `Depends on` column: units ru
 | S-06 | `scripts/loop_guard.py` | modify (D3) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 38e34738 |
 | S-07 | `docs/sprints/063-core-pipeline/SANDBOX_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | yes | ✅ 9ae87869 |
 | H-01 | `scripts/session_probe.py` | modify (D5) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 71127d31 |
-| H-02 | `agents/qa_agent.md` | modify (D5) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| H-02 | `agents/qa_agent.md` | modify (D5) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 7deffdc4 |
 | H-03 | `scripts/check_graph_usage.py` | modify (D6) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | H-04 | `scripts/session_state.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | H-05 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify (D4) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | H-06 | `scripts/upstream_intake.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| H-07 | `workflows/pipeline_workflow.md` | modify (D5) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| H-07 | `workflows/pipeline_workflow.md` | modify (D5) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ d2249660 |
 | I-01 | `scripts/install.py` | modify (row 11) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | I-02 | `scripts/install.py` | modify (row 12) | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | I-03 | `scripts/check_remediation_chain.py` | modify (row 13) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | I-04 | `scripts/graph_first_guard.py` | modify (row 14) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | I-05 | `hooks/on_commit.py` | modify (row 7, D7) | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | I-06 | `hooks/on_commit.py` | modify (row 8, D7) | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
-| I-07 | `workflows/start_workflow.md` | modify (row 6) | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
+| I-07 | `workflows/start_workflow.md` | modify (row 6) | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ a1d6025f |
 | P-01 | `docs/decisions/ADR-0041-harness-policy.md` | create (D8, D9) | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 | P-02 | `config/github_mcp.json` | modify (D9) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | P-03 | `config/model_tiers.json` | modify (row 5) | low | `implementer_agent` | sonnet | medium | 4613 | | ⏳ |
