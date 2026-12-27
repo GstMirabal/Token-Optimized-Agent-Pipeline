@@ -1,8 +1,8 @@
 {
   "server": "github/github-mcp-server",
-  "version": "v2.3.0",
-  "checksums_file": "github-mcp-server_2.3.0_checksums.txt",
-  "checksums_sha256": "4fe27608425f45d788cfad9f80b922c713f29c6fa7544aa17df71b2188dee349",
+  "version": "v2.4.1",
+  "checksums_file": "github-mcp-server_2.4.1_checksums.txt",
+  "checksums_sha256": "4c61becacfb51e2cb18a913d09ab58e277919926a7f157d6160d099c99f1d66c",
   "install_dir": "~/.config/agents-github",
   "toolsets": "default,governance,actions",
   "tools": [
