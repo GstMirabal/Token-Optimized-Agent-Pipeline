@@ -58,9 +58,9 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | `bridge_stale` of `scripts/bridge_state.py` raises `PermissionError` when a host `.cursor`, or the folder it links to, has no search permission, so the boot bridge step gives no advisory; nothing is written (audit finding RV-63-90: measured on `_bridge_triage` at the base). Gate 2 ran the whole boot with `.cursor` at mode 000: `session_start.py --boot --tool cursor` ends in a `PermissionError` traceback, exit 1, at the base and at `0a12afd3` | Open; `S2`; destination appendix 066 (D14) | KI-063-10 |
 | In the nucleus, the boot refreshes `.bridge_claude.lock` and prints `content fresh` without comparing `.claude/settings.json` with `claude/settings.hooks.json`: `bridge_stale` of `scripts/bridge_state.py` checks only the links of the `claude` target. Measured 2026-12-27, after such a boot: `.claude/settings.json` still allowed `skills.sh` and lacked seven `permissions.deny` entries of the template (two for `~/.config/agents-github`, five `mcp__github__` tools) until the human ran `python3 scripts/install.py --target claude` | Open; `S2`; destination appendix 066 (D14; human decision 2026-12-27); workaround: run that command outside the sandbox after each release, then restart Claude Code | KI-063-11 |
 | `scripts/loop_guard.py`, `scripts/session_start.py`, `scripts/cursor_adapter.py` and `scripts/install.py` import a host module `hooks/safe_write.py` in place of the framework's when the host root is in `PYTHONPATH` and the host `hooks/` holds an `__init__.py`: they add the framework root at the end of `sys.path`. Measured 2026-12-27 in a throwaway host at `b44b1146`; with `PYTHONPATH` unset the framework module is used | Open; `S3`; destination appendix 066 (D14; human decision 2026-12-27) | KI-063-12 |
-| `scripts/check_graph_usage.py --current-sprint` decides `guard: registered` from the settings at audit time, so searches made before the hook was registered stop the close (`workflows/close_workflow.md` row `graph_usage_check`). Measured 2026-12-27 at `7d1bfcb1`: exit 2, 17 transcripts of this sprint, the last search at 06:40:45Z; `.claude/settings.json` has mtime 06:47:43Z and the first refusal of the hook is at 06:48:06Z | Open; `S2`; destination appendix 066 (D14; human decision 2026-12-27). Human exception of the same date: these 17 transcripts, whose searches are earlier than 2026-12-27T06:47:43Z, do not stop the close of Sprint 063; any other violation does | KI-063-13 |
-| The two findings of `_probe_work_graph` in `scripts/session_probe.py` propose `graphify update .`, which `agents.md` row `graph_sync` prohibits (noticed in H-01) | Open; `S3`; destination appendix 066 (D14; human decision 2026-12-27) | KI-063-14 |
-| `scripts/check_remediation_chain.py` exits 2 with `git blame ... no such path` when a `fix(` commit of the range changes a submodule pin, so Gate 1 of a host judges nothing. Measured 2026-12-27 in a throwaway repository, before and after I-03. Run from a subdirectory of the repository it also exits 2 (reported by the I-03 implementer) | Open; `S2`, appendix 066 (human, 2026-12-27) | KI-063-15 |
+| `scripts/check_graph_usage.py --current-sprint` decides `guard: registered` from the settings at audit time, so searches made before the hook was registered stop the close (`workflows/close_workflow.md` row `graph_usage_check`). Measured 2026-12-27 at `7d1bfcb1`: exit 2, 17 transcripts of this sprint, the last search at 06:40:45Z; `.claude/settings.json` has mtime 06:47:43Z and the first refusal of the hook is at 06:48:06Z | Open; `S2`; destination appendix 066 (D14; human decision 2026-12-27). Human exception of the same date: these 17 transcripts, whose searches are earlier than 2026-12-27T06:47:43Z, do not stop the close of Sprint 063; any other violation does. Second human exception, 2026-12-27, after Gate 2 (T1-1): it adds exactly two transcripts, `d744c874`/`agent-ab121e44a8632f020` and `3603ecd9`/`agent-abcd68c1ac8dcbba5` | KI-063-13 |
+| The two findings of `_probe_work_graph` in `scripts/session_probe.py` propose `graphify update .`, which `agents.md` row `graph_sync` prohibits (noticed in H-01, `71127d31`) | Open; `S3`; destination appendix 066 (D14; human decision 2026-12-27) | KI-063-14 |
+| `scripts/check_remediation_chain.py` exits 2 with `git blame ... no such path` when a `fix(` commit of the range changes a submodule pin, so Gate 1 of a host judges nothing. Measured 2026-12-27 in a throwaway repository, before and after I-03 (`a40f17bf`). Run from a subdirectory of the repository it also exits 2 (reported by the I-03 implementer) | Open; `S2`, appendix 066 (human, 2026-12-27) | KI-063-15 |
 | The graph-first hook refuses a tree search of a subagent that already queried the graph. Measured 2026-12-27 in the transcripts of session `d744c874`: two of 11 subagents were refused 53 s and 4 s after the result of their own `graph_query.py` call. The cause is not measured; the likely one is that the hook receives the transcript of the main session, which held no query then. The reverse also happens (T1-1): the hook lets a subagent search that did not query, when the main session did. Gate 2 gave the guard both transcripts cut at the time of the search: exit 0 with the one of the main session, exit 2 with the one of the subagent. The payload of the live hook was not captured | Open; `S2`, appendix 066 (human, 2026-12-27) | KI-063-16 |
 
 ---
@@ -92,7 +92,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | 2 | R2-6 | S3 | `docs/roadmaps/core/pipeline/021-030-program-queue.md:1973` | Row order is work order, and row 15 is done with rows 3 and 4 |
 | 2 | R2-7 | S3 | `workflows/repository_hardening_workflow.md:167` | A block dated 2026-11-24 says that the broker is not installed or measured |
 | 2 | R2-8 | S3 | `docs/sprints/063-core-pipeline/SPRINT_LOG.md`, Remediation notes | No row for `check_gate_log.py`, `check_sprint_refs.py` and `graph_query.py impact` |
-| 1 | T1-1 | S2 | `scripts/graph_first_guard.py:262` | `python3 scripts/check_graph_usage.py --current-sprint`: exit 2, 19 transcripts; 17 are in the exception of KI-063-13. The other two searched with the hook registered: `d744c874`/`agent-ab121e44a8632f020` (2026-12-27T11:05:27Z) and `3603ecd9`/`agent-abcd68c1ac8dcbba5` (2026-12-27T18:00:54Z). Also at the base. Recorded in KI-063-16; the human decision on the two is pending |
+| 1 | T1-1 | S2 | `scripts/graph_first_guard.py:262` | `python3 scripts/check_graph_usage.py --current-sprint`: exit 2, 19 transcripts; 17 are in the exception of KI-063-13. The other two searched with the hook registered: `d744c874`/`agent-ab121e44a8632f020` (2026-12-27T11:05:27Z) and `3603ecd9`/`agent-abcd68c1ac8dcbba5` (2026-12-27T18:00:54Z). Also at the base. Recorded in KI-063-16; the human added the two to the exception of KI-063-13 on 2026-12-27 |
 | 1 | T1-2 | S3 | `hooks/safe_write.py:256` | `install.py --target cursor` with `.cursor/rules` at mode 555: exit 1 as at the base, and the message names the temporary file without its directory |
 | 1 | T1-3 | S3 | `docs/sprints/063-core-pipeline/SPRINT_LOG.md`, KI-063-10 | The whole boot was not run in that entry; corrected with this transcription |
 
@@ -117,7 +117,9 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 
 | Criterion | Command | Exit | Observation |
 | :--- | :--- | :--- | :--- |
-| 1, dependency gate | `git diff --quiet e6b96f8a HEAD -- hooks/on_commit.py tests/test_on_commit.py` | 0 | Met: R1-3 (`S2`) is in I-05. I-06 (`e7a5bb17`) and I-05 (`ba06b7aa`) are reverted, and both files equal their state after S-10. Destination appendix 066 row 15 (human decision 2026-12-27) |
+| 1 | `git diff --quiet e6b96f8a HEAD -- hooks/on_commit.py tests/test_on_commit.py` | 0 | Met: R1-3 (`S2`) is in I-05. I-06 (`e7a5bb17`) and I-05 (`ba06b7aa`) are reverted, and both files equal their state after S-10. Destination appendix 066 row 15 (human decision 2026-12-27) |
+| 2 | `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider tests/test_install_github_mcp.py tests/test_mcp_template.py` | 0 | Not met: P-02 landed (`eafbc4ea`), pin `v2.4.1`. Gate 2 compared the pinned checksum with the digest of the GitHub release API: equal. The binary was not downloaded in Phase 7 |
+| 3 | `test -f docs/decisions/ADR-0042-harness-distribution.md` | 0 | Not met: A-01 allowed the decision and A-02 landed (`24526f75`) |
 
 ---
 
@@ -125,6 +127,33 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 
 | Section | Row | Check | Result |
 | :--- | :--- | :--- | :--- |
+| Tests | 1 | Secret in a file with an NFD name (S-10) | Refused, exit 2; the base lets the commit pass (Gate 2, real `git commit`) |
+| Tests | 2 | Secret in a blob behind `git replace` (S-10) | Refused, exit 2; the base lets the commit pass (Gate 2) |
+| Tests | 3 | Remediation chain through an NFD name (I-03) | Exit 0, `chains: 1`, on a set of 12 odd names (Gate 2) |
+| Tests | 4 | Cursor install through a link in `.cursor/` (S-03, S-04, S-11) | Exit 4, target untouched, git hooks installed, no lock (Gate 2, host and nucleus) |
+| Tests | 5 | Bridge lock through a link (S-05) | Boot exit 0, target kept, the message names the lock (Gate 2) |
+| Tests | 6 | `loop_guard.py start` through a link (S-06) | Exit 2, target kept (Gate 2) |
+| Tests | 7 | Boot reports the missing submodule graph (H-01) | Reported; the printed command creates the graph and the notice goes away (Gate 2) |
+| Tests | 8 | A refused search is not a violation (H-03) | `tests/test_check_graph_usage.py` passes; the fix replay fails on the parent. Not run end to end on the base in Phase 7 |
+| Tests | 9 | `open-sprint` drops the old `slug` (H-04) | Removed; it stays at the base (Gate 2) |
+| Tests | 10 | `graph_query.py` reads the graph of the host (`H-GRAPH-2`) | Exit 0 in a host without `--root` (Gate 2) |
+| Tests | 11 | Boot says that the queue was not read (H-06) | Prints `no host registered: host queue NOT read` (Gate 2) |
+| Tests | 12 | Reinstall drops the old `SubagentStop` hook (I-01) | Removed on upgrade; the hooks of the host stay (Gate 2) |
+| Tests | 13 | Import on its own line (I-02) | Own line; the base glues it to the last line (Gate 2) |
+| Tests | 14 | File names are read correctly (I-03) | 12 of 12 names right (Gate 2) |
+| Tests | 15 | Graph guard in a subdirectory (I-04) | Exit 2 in the subdirectory; exit 0 at the base (Gate 2) |
+| Tests | 16 | Dependencies in `pyproject.toml` (I-05) | Not delivered: reverted by `ba06b7aa` under abort criterion 1. `KI-062-33` stays open, appendix 066 row 15 |
+| Tests | 17 | Dependencies in requirements files (I-06) | Not delivered: reverted by `e7a5bb17` under abort criterion 1. `KI-062-32` stays open, appendix 066 row 15 |
+| Tests | 18 | Size limit of `agents.md` (P-05, P-06) | 19958 bytes; `tests/test_verify_references.py` passes |
+| Tests | 19 | Full suite | `make verify` exit 0; 3444 passed, 2 skipped (Gate 2, `0a12afd3`) |
+| Verification | 1 | `make verify` | Exit 0 at `0a12afd3` (Gate 2). One earlier run at `a67f922c` exited 2 on KI-063-9 alone |
+| Verification | 2 | Full suite with `FILTER_REPO_BIN` | 3444 passed, 2 skipped, exit 0 in each of 109 parallel jobs |
+| Verification | 3 | `rg` for `write_text` and `.unlink(` in three scripts | No output, exit 1 |
+| Verification | 4 | `rg -c "ADR-0041 U[3-6]"` on the program queue | 4 |
+| Verification | 5 | `rg -n "SwitchMode" agents.md` | No output, exit 1 |
+| Verification | 6 | `rg -n "v2\.3\.0"` on four directories | No output, exit 1 |
+| Verification | 7 | `wc -c agents.md` | 19958 |
+| Verification | 8 | `python3 scripts/graph_battery.py` | Exit 0, 14 cases, 0 inverted edges |
 
 ---
 
