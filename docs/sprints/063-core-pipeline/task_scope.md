@@ -36,42 +36,42 @@ Status: ⏳ pending, ✅ committed (short SHA). No `Depends on` column: units ru
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| N-01 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | cherry-pick `492950ee`, `d023f3e9` | low | `git_sync_agent` | haiku | low | 2798 | | ✅ 1ff0b9bf, 0f9792ae |
-| N-02 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | cherry-pick `770c83f8` | low | `git_sync_agent` | haiku | low | 2798 | | ✅ 71cb47ec |
-| S-10 | `hooks/on_commit.py` | modify (D13) | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ e6b96f8a |
-| S-03 | `hooks/safe_write.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ 2dd3c643 |
-| S-04 | `scripts/cursor_adapter.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | yes | ✅ efc13bb6 |
-| S-11 | `scripts/install.py` | modify (D3) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 51e21a2c |
-| S-05 | `scripts/session_start.py` | modify (D3) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 8f02ec24 |
-| S-06 | `scripts/loop_guard.py` | modify (D3) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 38e34738 |
-| S-07 | `docs/sprints/063-core-pipeline/SANDBOX_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | yes | ✅ 9ae87869 |
-| H-01 | `scripts/session_probe.py` | modify (D5) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 71127d31 |
-| H-02 | `agents/qa_agent.md` | modify (D5) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 7deffdc4 |
-| H-03 | `scripts/check_graph_usage.py` | modify (D6) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 7d1bfcb1 |
-| H-04 | `scripts/session_state.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ b8a24d18 |
-| H-05 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify (D4) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 3c5f2914 |
-| H-06 | `scripts/upstream_intake.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ 9e9d8a55 |
-| H-07 | `workflows/pipeline_workflow.md` | modify (D5) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ d2249660 |
-| I-01 | `scripts/merge_json.py` | modify (row 11) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 5ff477b0 |
-| I-02 | `scripts/install.py` | modify (row 12) | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ 26cdd87a |
-| I-03 | `scripts/check_remediation_chain.py` | modify (row 13) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ a40f17bf |
-| I-04 | `scripts/graph_first_guard.py` | modify (row 14) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 4dd90dc4 |
-| I-05 | `hooks/on_commit.py` | modify (row 7, D7) | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ 4860e3c9, reverted ba06b7aa |
-| I-06 | `hooks/on_commit.py` | modify (row 8, D7) | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ c8e8bfc4, reverted e7a5bb17 |
-| I-07 | `workflows/start_workflow.md` | modify (row 6) | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ a1d6025f |
-| P-01 | `docs/decisions/ADR-0041-harness-policy.md` | create (D8, D9), with the `Amended by ADR-0041` lines of `ADR-0019` and `ADR-0023` | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ e78405d3 |
-| P-02 | `config/github_mcp.json` | modify (D9) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ eafbc4ea |
-| P-03 | `config/model_tiers.json` | modify (row 5) | low | `implementer_agent` | sonnet | medium | 4613 | | ✅ bf9801a1 |
-| P-04 | `rules/project_topology.md` | modify (D10) | medium | `rule_validator` | sonnet | medium | 7867 | | ✅ 1f3d27df |
-| P-05 | `agents.md` | modify (D10) | medium | `rule_validator` | sonnet | medium | 7867 | | ✅ 1d940c57 |
-| P-06 | `scripts/verify_references.py` | modify (D10) | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ 4f4ecac4 |
-| P-07 | `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 7c39c8f1 |
-| P-08 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 8b1a84d1 |
-| P-09 | `workflows/repository_hardening_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ 5a0f9e10 |
-| A-01 | `docs/audits/HARNESS_PORTABILITY_AUDIT.md` | create (D11) | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ 719990a8 |
-| A-02 | `docs/decisions/ADR-0042-harness-distribution.md` | create (D12) | high | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ 24526f75 |
-| C-01 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `orchestrator` | sonnet | medium | 2798 | | ✅ 86c9a215 |
-| C-02 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | modify | low | `orchestrator` | sonnet | medium | 2798 | | ✅ 6caa3925 |
+| N-01 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | cherry-pick `492950ee`, `d023f3e9` | low | `git_sync_agent` | haiku | low | 2798 | | ✅ `1ff0b9bf`, `0f9792ae` |
+| N-02 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | cherry-pick `770c83f8` | low | `git_sync_agent` | haiku | low | 2798 | | ✅ `71cb47ec` |
+| S-10 | `hooks/on_commit.py` | modify (D13) | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `e6b96f8a` |
+| S-03 | `hooks/safe_write.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `2dd3c643` |
+| S-04 | `scripts/cursor_adapter.py` | modify (D3) | high | `implementer_agent` | sonnet | medium | 66204 | yes | ✅ `efc13bb6` |
+| S-11 | `scripts/install.py` | modify (D3) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `51e21a2c` |
+| S-05 | `scripts/session_start.py` | modify (D3) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `8f02ec24` |
+| S-06 | `scripts/loop_guard.py` | modify (D3) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `38e34738` |
+| S-07 | `docs/sprints/063-core-pipeline/SANDBOX_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | yes | ✅ `9ae87869` |
+| H-01 | `scripts/session_probe.py` | modify (D5) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `71127d31` |
+| H-02 | `agents/qa_agent.md` | modify (D5) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `7deffdc4` |
+| H-03 | `scripts/check_graph_usage.py` | modify (D6) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `7d1bfcb1` |
+| H-04 | `scripts/session_state.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `b8a24d18` |
+| H-05 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify (D4) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `3c5f2914` |
+| H-06 | `scripts/upstream_intake.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `9e9d8a55` |
+| H-07 | `workflows/pipeline_workflow.md` | modify (D5) | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `d2249660` |
+| I-01 | `scripts/merge_json.py` | modify (row 11) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `5ff477b0` |
+| I-02 | `scripts/install.py` | modify (row 12) | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `26cdd87a` |
+| I-03 | `scripts/check_remediation_chain.py` | modify (row 13) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `a40f17bf` |
+| I-04 | `scripts/graph_first_guard.py` | modify (row 14) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `4dd90dc4` |
+| I-05 | `hooks/on_commit.py` | modify (row 7, D7) | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `4860e3c9`, reverted `ba06b7aa` |
+| I-06 | `hooks/on_commit.py` | modify (row 8, D7) | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `c8e8bfc4`, reverted `e7a5bb17` |
+| I-07 | `workflows/start_workflow.md` | modify (row 6) | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ `a1d6025f` |
+| P-01 | `docs/decisions/ADR-0041-harness-policy.md` | create (D8, D9), with the `Amended by ADR-0041` lines of `ADR-0019` and `ADR-0023` | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ `e78405d3` |
+| P-02 | `config/github_mcp.json` | modify (D9) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `eafbc4ea` |
+| P-03 | `config/model_tiers.json` | modify (row 5) | low | `implementer_agent` | sonnet | medium | 4613 | | ✅ `bf9801a1` |
+| P-04 | `rules/project_topology.md` | modify (D10) | medium | `rule_validator` | sonnet | medium | 7867 | | ✅ `1f3d27df` |
+| P-05 | `agents.md` | modify (D10) | medium | `rule_validator` | sonnet | medium | 7867 | | ✅ `1d940c57` |
+| P-06 | `scripts/verify_references.py` | modify (D10) | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `4f4ecac4` |
+| P-07 | `docs/architecture/GITHUB_ACCESS_BLUEPRINT.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `7c39c8f1` |
+| P-08 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `8b1a84d1` |
+| P-09 | `workflows/repository_hardening_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ `5a0f9e10` |
+| A-01 | `docs/audits/HARNESS_PORTABILITY_AUDIT.md` | create (D11) | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ `719990a8` |
+| A-02 | `docs/decisions/ADR-0042-harness-distribution.md` | create (D12) | high | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ `24526f75` |
+| C-01 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `orchestrator` | sonnet | medium | 2798 | | ✅ `86c9a215` |
+| C-02 | `docs/sprints/062-core-pipeline/SPRINT_LOG.md` | modify | low | `orchestrator` | sonnet | medium | 2798 | | ✅ `6caa3925` |
 
 ## Jurisdiction and ordering
 
