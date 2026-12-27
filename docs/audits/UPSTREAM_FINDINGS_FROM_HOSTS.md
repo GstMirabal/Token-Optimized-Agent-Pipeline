@@ -9,7 +9,7 @@ that were not, and each of those states its own provenance.
 Genericized per `RA-15`: no host project name, no absolute paths, no host
 business logic. Where a measurement is quoted it is a count, not an identity.
 
-**Seven sections, and the differences are load-bearing.**
+**Nine sections, and the differences are load-bearing.**
 
 | Section | What it holds | Reproduction status |
 | :--- | :--- | :--- |
@@ -20,6 +20,8 @@ business logic. Where a measurement is quoted it is a count, not an identity.
 | *Reported by a host — Sprint 054 intake* | Ten findings a host handed over on 2026-10-04: nine open, one (`F-103-N1`) closed on re-measurement | Each reproduced in the nucleus against `v4.36.0` (`e3d7bc2`) by Sprint 054 Phase 1, **except `F-115-N2`**, which is host-reported and not re-measured in the nucleus sandbox (its entry says so) |
 | *Found by Sprint 055 QA Gate 1 round 4* | `F-055-N1`, measured on a host fixture by the nucleus's own gate | Measured by that gate; open |
 | *Reported by host H1 — 2026-10-22 triage* | One verdict per item of a host report against `v4.38.0`, the first triage of the Sprint 058 upstream channel | Verdicts human-confirmed 2026-10-22; items CONFIRMED in code at `v4.39.0` are named in the section, the rest are each reproduced at the start of the unit that takes them |
+| *Reported by a host — 2026-11-01* | `F-116-N1` and `F-116-N2`, from one free-form message outside the outbox schema, accepted directly by the human | Both reproduced in the nucleus; both closed by Sprint 059 (2026-11-09) |
+| *Reported by a host — Sprint 063 intake* | Four findings from the channel A outbox, one verdict row each | Measured against `v4.45.0` (`6889f52f`) in a throwaway host; `H-GRAPH-2` no longer reproduced; the three `accept` fixes are on `ai-sprint/063`, not released |
 
 A finding carried forward on the strength of an old record is exactly the defect
 several of these findings are about — which is why *Inherited from host sprint
@@ -2238,6 +2240,17 @@ assigned by the nucleus. Genericized per `RA-15`: no host name, paths or session
   scripts/session_cost.py`: `workflows/pipeline_workflow.md:24` (Phase 6 row, "Cost
   bound, per unit": `run python3 scripts/session_cost.py --bound`, declared as the
   `RA-16` in-session invoker); the implementation is `scripts/session_cost.py:429`.
+
+## Reported by a host — Sprint 063 intake (channel A, measured against `v4.45.0`)
+
+These entries arrived through the channel A outbox; the ids are the host's and the text is genericized per `RA-15`. The nucleus main session measured them on 2026-12-26 at `6889f52f` (release `v4.45.0`) in a throwaway host, a new repository with the nucleus as its `.agents` submodule; `backend/a.py` is a file of that throwaway host, not of the reporting host. The Sprint 063 fixes are on branch `ai-sprint/063` and are not released yet.
+
+| Id | Artifact | Defect, in brief | Command and exit code at base | Verdict | Where it stands |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `H-GRAPH-1` | `scripts/session_probe.py` | The boot does not report a missing submodule graph | In a host with its own graph, `session_probe.probe_graph()` returned `None` (function call, no exit code); `python3 .agents/scripts/graph_battery.py` exit 2, `graph missing` | accept | Fixed in `71127d31` (H-01); the related Gate 1 condition for hosts is in `7deffdc4` (H-02) and `d2249660` (H-07) |
+| `H-GRAPH-2` | `scripts/graph_query.py` | The query reads the wrong graph in a host without `--root` | `python3 .agents/scripts/graph_query.py impact backend/a.py` without `--root`: exit 0, correct answer; no longer reproduced | merge-into:`RV-62-68` | Fixed in `2e907e3e` (Sprint 062) |
+| `H-GRAPH-3` | `scripts/check_graph_usage.py` | A search that the graph-first hook blocked counts as a violation | `check_graph_usage.first_violation` with a blocked search followed by a query returned a violation; control with the query first: `None`. Exit code: n/a (function call) | accept | Fixed in `7d1bfcb1` (H-03) |
+| `H-STATE-1` | `scripts/session_state.py` | `open-sprint` keeps the previous sprint's `slug` | `python3 .agents/scripts/session_state.py open-sprint --id 3`: exit 0, `slug` kept the old value | accept | Fixed in `b8a24d18` (H-04) |
 
 ## How to work this file
 
