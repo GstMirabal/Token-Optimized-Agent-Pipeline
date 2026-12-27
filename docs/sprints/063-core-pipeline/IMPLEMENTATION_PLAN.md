@@ -250,6 +250,7 @@ Puntos de suspensión: después de S, después de H e I, y después de P.
 | `KI-063-8`: `scripts/install.py` escribe fuera del proyecto por un `.mcp.json` o un `.claude/settings.json` enlazado | D15: apéndice 066, que escribe C-01, con `KI-063-6` |
 | `KI-063-9` (`S2`): `test_a_child_process_past_the_time_limit_is_killed` de `tests/test_on_commit.py` falla a veces en la suite completa, sin cambios en el código | D14: apéndice 066, que escribe C-01 |
 | `KI-063-10` (`S2`): `bridge_stale` de `scripts/bridge_state.py` lanza `PermissionError`, en vez de dar un aviso, si el `.cursor` de un host no tiene permiso de búsqueda | D14: apéndice 066, que escribe C-01 |
+| `KI-063-11` (`S2`): el boot del núcleo actualiza `.bridge_claude.lock` y dice `content fresh` sin comparar `.claude/settings.json` con `claude/settings.hooks.json` | D14: apéndice 066, que escribe C-01 (humano, 2026-12-27) |
 | Rotación de la clave de firma (fila 4) | D1: apéndice 064, que escribe C-01 |
 | Implementar U3 a U6 | D8: apéndice 064, que escribe C-01 |
 | Implementar ADR-0042 en Codex y Cursor | Apéndice 064, filas 1 y 2 |
