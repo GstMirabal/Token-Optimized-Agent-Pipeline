@@ -40,7 +40,7 @@ In the `Mode` column, `sequential` marks a unit that appears in `## Execution or
 | S-09 | `hooks/on_commit.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-10 | `hooks/on_commit.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-11 | `scripts/upstream_outbox.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
-| S-12 | `scripts/session_state.py` | modify | ruleset | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| S-12 | `hooks/state_mirror.py` | modify | ruleset | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 
 ### Wave 2 — installer
 
@@ -70,7 +70,7 @@ In the `Mode` column, `sequential` marks a unit that appears in `## Execution or
 | B-09 | `docs/sprints/066-core-pipeline/HOOK_PAYLOAD_RECORD.md` | create | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | B-11 | `scripts/graph_first_guard.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
-| B-12 | `docs/sprints/066-core-pipeline/SANDBOX_ENUMERATION.md` | create | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| B-12 | `docs/sprints/066-core-pipeline/SANDBOX_ENUMERATION.md` | create | sequential | `doc_orchestrator`; `implementer_agent` runs the measurement script first, no commit | N/A | `agents/doc_orchestrator.md` |
 
 ## Phase 7 gates and Phase 8
 
