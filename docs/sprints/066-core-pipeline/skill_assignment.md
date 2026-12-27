@@ -52,7 +52,7 @@ first command of the plan table `Verification`, and `make verify`.
 | S-09 | OMNI; PY with `tests/test_on_commit.py`; `git show 4860e3c9` | N/A | P1: OMNI for reading only |
 | S-10 | OMNI; PY with `tests/test_on_commit.py`; `git show c8e8bfc4` | N/A | P1: OMNI for reading only |
 | S-11 | OMNI; PY with `tests/test_upstream_outbox.py` | N/A | P1: OMNI for reading only |
-| S-12 | OMNI; PY with `tests/test_session_state.py` | N/A | P1: OMNI for reading only |
+| S-12 | none; PY with `tests/test_state_mirror.py` | N/A | P1: no packaging skill |
 | I-01 | OMNI on `scripts/install.py`; DOC; the call list of `tests/test_hook_writes.py`; requirement 1 of `docs/sprints/063-core-pipeline/INSTALLER_LINK_WRITES_DRAFT.md` | N/A | P1: OMNI for reading only |
 | I-02 | OMNI; PY with `tests/test_safe_write.py`, `tests/test_hook_writes.py` | N/A | P1: OMNI for reading only |
 | I-03 | OMNI; PY with `tests/test_install_links.py` (new), `tests/test_install.py`, `tests/test_install_nucleus_sandbox.py`, `tests/test_install_permission.py`, `tests/test_install_with_env_render.py`, `tests/test_hook_writes.py` | N/A | P1: OMNI for reading only |
@@ -72,7 +72,7 @@ first command of the plan table `Verification`, and `make verify`.
 | B-09 | none; DOC; the field names saved by human step H2 | N/A | P1: no packaging skill |
 | B-10 | none; DOC | N/A | P1: no packaging skill |
 | B-11 | OMNI; PY with `tests/test_graph_first_guard.py`; `docs/sprints/066-core-pipeline/HOOK_PAYLOAD_RECORD.md` (B-09) | N/A | P1: OMNI for reading only |
-| B-12 | OMNI on the hook modules; DOC; the module list and call list of `tests/test_hook_writes.py` | N/A | P1: OMNI for reading only |
+| B-12 | OMNI on the hook modules; a measurement script in throwaway repositories, run by `implementer_agent`; DOC; the module list and call list of `tests/test_hook_writes.py` | N/A | P1: OMNI for reading only |
 
 ---
 
