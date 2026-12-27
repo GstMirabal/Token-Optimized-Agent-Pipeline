@@ -61,7 +61,7 @@ Status: ⏳ pending, ✅ committed (short SHA). No `Depends on` column: units ru
 | I-07 | `workflows/start_workflow.md` | modify (row 6) | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ a1d6025f |
 | P-01 | `docs/decisions/ADR-0041-harness-policy.md` | create (D8, D9), with the `Amended by ADR-0041` lines of `ADR-0019` and `ADR-0023` | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ e78405d3 |
 | P-02 | `config/github_mcp.json` | modify (D9) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ eafbc4ea |
-| P-03 | `config/model_tiers.json` | modify (row 5) | low | `implementer_agent` | sonnet | medium | 4613 | | ⏳ |
+| P-03 | `config/model_tiers.json` | modify (row 5) | low | `implementer_agent` | sonnet | medium | 4613 | | ✅ bf9801a1 |
 | P-04 | `rules/project_topology.md` | modify (D10) | medium | `rule_validator` | sonnet | medium | 7867 | | ⏳ |
 | P-05 | `agents.md` | modify (D10) | medium | `rule_validator` | sonnet | medium | 7867 | | ⏳ |
 | P-06 | `scripts/verify_references.py` | modify (D10) | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |

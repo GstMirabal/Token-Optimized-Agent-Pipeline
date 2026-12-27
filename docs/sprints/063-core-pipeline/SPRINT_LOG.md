@@ -100,6 +100,6 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: Phase 6, execution; next unit P-03
+**Next Phase**: Phase 6, execution; next unit P-04
 
 *Certified under conventional commit standard: feat(scope): message #063*
