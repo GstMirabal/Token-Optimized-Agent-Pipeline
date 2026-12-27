@@ -302,3 +302,66 @@ def test_example_project_profile_fixture_matches_the_primary_cascade_rung(
         encoding="utf-8"
     )
     assert "alwaysApply: false" in rendered
+
+
+# --- D3: no write or delete through a linked directory ----------------------
+
+
+def _tree(directory: Path) -> dict[str, bytes]:
+    """Every entry below ``directory``, with the content of the files."""
+    return {
+        path.relative_to(directory).as_posix(): path.read_bytes() if path.is_file() else b""
+        for path in directory.rglob("*")
+    }
+
+
+def test_install_refuses_a_linked_rules_directory_and_writes_the_rest(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    host = tmp_path / "host"
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "foreign.mdc").write_text("mine\n", encoding="utf-8")
+    (outside / ca.CHAT_TITLE_RULE).write_text("mine too\n", encoding="utf-8")
+    (host / ".cursor").mkdir(parents=True)
+    (host / ".cursor" / "rules").symlink_to(outside)
+    before = _tree(outside)
+
+    refused = ca.install_cursor_bridge(host, nucleus=True)
+
+    assert _tree(outside) == before
+    assert refused == [host / ".cursor" / "rules"]
+    assert (host / ".cursor" / "mcp.json").is_file()
+    assert (host / ".cursor" / "commands" / "start.md").is_file()
+    assert (host / ".cursor" / "agents" / "principal-agent.md").is_file()
+    assert "Cursor bridge written" not in capsys.readouterr().out
+
+
+def test_install_creates_nothing_behind_a_linked_cursor_directory(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    host = tmp_path / "host"
+    host.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (host / ".cursor").symlink_to(outside)
+
+    refused = ca.install_cursor_bridge(host, nucleus=True)
+
+    assert _tree(outside) == {}
+    assert refused == [host / ".cursor"]
+    assert "Cursor bridge written" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("linked", [".cursor", ".cursor/rules"])
+def test_install_returns_a_dangling_link_as_refused(tmp_path: Path, linked: str) -> None:
+    host = tmp_path / "host"
+    link = host / linked
+    link.parent.mkdir(parents=True)
+    link.symlink_to(tmp_path / "absent")
+
+    refused = ca.install_cursor_bridge(host, nucleus=True)
+
+    assert refused == [link]
+    assert link.is_symlink()
+    assert not (tmp_path / "absent").exists()

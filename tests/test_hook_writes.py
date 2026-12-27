@@ -51,22 +51,7 @@ WRITERS = {
 # closed by QG8; SANDBOX_ENUMERATION.md holds what each one writes. A new entry
 # means a new write site of a hook: use the helper, or review it here.
 REVIEWED: dict[tuple[str, str, str], int] = {
-    ("scripts/cursor_adapter.py", "_prune_dir", ".unlink"): 1,
-    ("scripts/cursor_adapter.py", "_write_agents", ".mkdir"): 1,
-    ("scripts/cursor_adapter.py", "_write_agents", ".write_text"): 1,
-    ("scripts/cursor_adapter.py", "_write_chat_title_rule", ".mkdir"): 1,
-    ("scripts/cursor_adapter.py", "_write_chat_title_rule", ".write_text"): 1,
-    ("scripts/cursor_adapter.py", "_write_commands", ".mkdir"): 1,
-    ("scripts/cursor_adapter.py", "_write_commands", ".write_text"): 1,
-    ("scripts/cursor_adapter.py", "_write_constitution", ".mkdir"): 1,
-    ("scripts/cursor_adapter.py", "_write_constitution", ".write_text"): 1,
-    ("scripts/cursor_adapter.py", "_write_mcp", ".mkdir"): 1,
-    ("scripts/cursor_adapter.py", "_write_mcp", ".write_text"): 1,
-    ("scripts/cursor_adapter.py", "_write_profile_rules", ".mkdir"): 1,
-    ("scripts/cursor_adapter.py", "_write_profile_rules", ".write_text"): 1,
-    ("scripts/cursor_adapter.py", "_write_rules", ".mkdir"): 1,
-    ("scripts/cursor_adapter.py", "_write_rules", ".write_text"): 1,
-    ("scripts/cursor_adapter.py", "install_cursor_bridge", ".mkdir"): 1,
+    ("scripts/cursor_adapter.py", "_put", ".mkdir"): 1,
     ("scripts/github_broker.py", "private_repo", ".mkdir"): 1,
     ("scripts/github_broker.py", "private_repo", ".write_text"): 1,
     ("scripts/github_broker.py", "private_repo", "tempfile.TemporaryDirectory"): 1,
