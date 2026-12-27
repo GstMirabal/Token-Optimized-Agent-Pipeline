@@ -9,7 +9,7 @@
 | :--- | :--- |
 | **Active Layer** | core |
 | **Strategic Goal** | Close the seven published `S0` defects and the gate and boot defects of appendix 066 |
-| **Intelligence State** | Plan drafted, not approved |
+| **Intelligence State** | Plan approved, wave 1 in execution |
 | **Start Time** | 2026-12-27 |
 
 ---
@@ -17,13 +17,13 @@
 ## 🏁 Sprint Progression
 Tracking of atomic goals achieved during the session.
 
-- [ ] **Planning**
+- [x] **Planning**
     - `[x]` Branch `ai-sprint/066` created from `main` at `d8feaa60`; the four commits of `deploy-notes/063` cherry-picked (`c858bf3d`, `1f4c538c`, `bad74fcd`, `4c737e63`)
     - `[x]` `session_state.py open-sprint --id 66`
     - `[x]` Intake: channel A holds no entry without a verdict; channel B has 0 open issues (read on the public issues page)
     - `[x]` Phase 4.1 and 4.2: `agent_assignment.md` and `skill_assignment.md`; the plan corrected with their findings
     - `[x]` Phase 4.3 rule audit: round 1 opened RV-66-1 to RV-66-18, round 2 RV-66-19 to RV-66-27 and round 3 RV-66-28 to RV-66-31, all `S3` (`task_scope.md`); the loop closed, the four `S3` go to the human with the approval request
-    - `[ ]` Human approval of the plan
+    - `[x]` Human approval of the plan, 2026-12-27: `KI-066-4` and `KI-066-5` deferred to appendix 065, RV-66-28 to RV-66-31 applied without another round
 - [ ] **Wave 1**: hooks (S-01 to S-12)
 - [ ] **Wave 2**: installer (I-01 to I-08)
 - [ ] **Wave 3**: gates and boot (B-01 to B-12)
