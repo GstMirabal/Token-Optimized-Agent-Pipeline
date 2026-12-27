@@ -55,7 +55,7 @@ Status: ⏳ pending, ✅ committed (short SHA). No `Depends on` column: units ru
 | I-01 | `scripts/merge_json.py` | modify (row 11) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 5ff477b0 |
 | I-02 | `scripts/install.py` | modify (row 12) | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ 26cdd87a |
 | I-03 | `scripts/check_remediation_chain.py` | modify (row 13) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ a40f17bf |
-| I-04 | `scripts/graph_first_guard.py` | modify (row 14) | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| I-04 | `scripts/graph_first_guard.py` | modify (row 14) | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 4dd90dc4 |
 | I-05 | `hooks/on_commit.py` | modify (row 7, D7) | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | I-06 | `hooks/on_commit.py` | modify (row 8, D7) | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | I-07 | `workflows/start_workflow.md` | modify (row 6) | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ a1d6025f |
