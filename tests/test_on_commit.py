@@ -1,12 +1,15 @@
 """Tests for hooks/on_commit.py — the PreToolUse gate that can block real
 commits/pushes. Covers the RA-12 push guard, commit message validation, the
 Three-File Skill Standard audit, and the hardcoded-secret scan (F-086-S2)."""
+import ast
 import codecs
+import inspect
 import json
 import os
 import signal
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -289,15 +292,18 @@ def test_a_failing_index_query_still_audits_the_skill(tmp_path, monkeypatch, cap
     repo = _committed_skill(tmp_path, monkeypatch)
     _git(repo, "rm", "-q", "-r", "skills/old")
     real_run = subprocess.run
+    reached = []
 
     def _run(args, **kwargs):
-        if args[:2] == ["git", "ls-files"]:
+        if "ls-files" in args:
+            reached.append(args)
             raise subprocess.CalledProcessError(128, args)
         return real_run(args, **kwargs)
 
     monkeypatch.setattr(on_commit.subprocess, "run", _run)
     assert not on_commit.audit_three_file_standard()
     assert "skills/old: index query failed" in capsys.readouterr().out
+    assert reached
 
 
 # --- The audit judges the index, not the disk (KI-062-07) -------------------
@@ -451,15 +457,18 @@ def test_a_failing_blob_read_does_not_pass_the_skill(tmp_path, monkeypatch, caps
     (repo / "skills/old/notes.md").write_text("changed\n")
     _git(repo, "add", "skills/old/notes.md")
     real_run = subprocess.run
+    reached = []
 
     def _run(args, **kwargs):
-        if args[:2] == ["git", "show"]:
+        if "show" in args:
+            reached.append(args)
             raise subprocess.CalledProcessError(128, args)
         return real_run(args, **kwargs)
 
     monkeypatch.setattr(on_commit.subprocess, "run", _run)
     assert not on_commit.audit_three_file_standard()
     assert "skills/old: index query failed" in capsys.readouterr().out
+    assert reached
 
 
 # --- A failing staged-file list refuses the commit (KI-062-08) --------------
@@ -1367,9 +1376,11 @@ def test_a_failing_index_entry_query_is_refused(tmp_path, monkeypatch):
     _git(repo, "add", "config.py")
     _drop_staged_blob(repo, "config.py")
     real_run = subprocess.run
+    reached = []
 
     def _run(args, **kwargs):
-        if args[:2] == ["git", "ls-files"]:
+        if "ls-files" in args:
+            reached.append(args)
             raise subprocess.CalledProcessError(128, args)
         return real_run(args, **kwargs)
 
@@ -1377,6 +1388,7 @@ def test_a_failing_index_entry_query_is_refused(tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as refusal:
         on_commit.audit_secret_shielding()
     assert refusal.value.code == 2
+    assert reached
 
 
 @pytest.mark.parametrize(
@@ -2132,3 +2144,132 @@ def test_a_platform_without_sigalrm_runs_the_gates(monkeypatch):
     on_commit.main()
 
     assert ran == [True]
+
+
+# --- Git reads what the commit stores (KI-063-1, KI-063-2) ------------------
+
+NFD_NAME = "cafe\u0301.py"
+PRECOMPOSE = "core.precomposeUnicode"
+INHERITED_TRUE = {
+    "count": {
+        "GIT_CONFIG_COUNT": "1",
+        "GIT_CONFIG_KEY_0": PRECOMPOSE,
+        "GIT_CONFIG_VALUE_0": "true",
+    },
+    "parameters": {"GIT_CONFIG_PARAMETERS": f"'{PRECOMPOSE}=true'"},
+}
+
+
+def _staged_secret_in_head_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, precompose: str
+) -> Path:
+    """Stages a secret in a file that `HEAD` already holds under `name`.
+
+    Args:
+        tmp_path: Directory that becomes the repository root.
+        monkeypatch: Fixture used to isolate git and change directory.
+        name: File name, committed byte for byte as given.
+        precompose: Value of `core.precomposeUnicode` once the file is in `HEAD`.
+
+    Returns:
+        The repository root.
+    """
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "config", PRECOMPOSE, "false")
+    _commit_bytes(repo, name, b"x = 1\n")
+    _git(repo, "config", PRECOMPOSE, precompose)
+    (repo / name).write_text(f"SECRET_KEY = '{LIVE}'\n")
+    _git(repo, "add", "-u")
+    return repo
+
+
+def _assert_secret_refused(repo: Path) -> None:
+    """Runs the native hook and requires the refusal of the secret scan."""
+    result = _pre_commit(repo)
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "Hardcoded secret" in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("name", "precompose"),
+    [
+        pytest.param(NFD_NAME, "true", id="nfd_true"),
+        pytest.param(NFD_NAME, "false", id="nfd_false"),
+        pytest.param("cafe.py", "true", id="ascii_control"),
+    ],
+)
+def test_a_secret_in_a_file_already_in_head_is_refused(
+    tmp_path, monkeypatch, name, precompose
+):
+    _assert_secret_refused(
+        _staged_secret_in_head_file(tmp_path, monkeypatch, name, precompose)
+    )
+
+
+@pytest.mark.parametrize("source", sorted(INHERITED_TRUE))
+def test_an_inherited_precompose_value_does_not_hide_a_secret(
+    tmp_path, monkeypatch, source
+):
+    repo = _staged_secret_in_head_file(tmp_path, monkeypatch, NFD_NAME, "false")
+    for key, value in INHERITED_TRUE[source].items():
+        monkeypatch.setenv(key, value)
+    _assert_secret_refused(repo)
+
+
+def _object_id(repo: Path, revision: str) -> str:
+    """Returns the object id that one revision names."""
+    return subprocess.run(
+        ["git", "rev-parse", revision], cwd=repo,
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()
+
+
+def test_a_replaced_staged_blob_does_not_hide_a_secret(tmp_path, monkeypatch):
+    monkeypatch.delenv("GIT_NO_REPLACE_OBJECTS", raising=False)
+    repo = _staged_secret_in_head_file(tmp_path, monkeypatch, "config.py", "false")
+    _git(repo, "replace", _object_id(repo, ":config.py"),
+         _object_id(repo, "HEAD:config.py"))
+    _assert_secret_refused(repo)
+
+
+def test_every_git_call_of_the_hook_carries_both_options(tmp_path, monkeypatch):
+    _committed_skill(tmp_path, monkeypatch)
+    real_run = subprocess.run
+    calls = []
+
+    def _run(args, **kwargs):
+        calls.append(list(args))
+        return real_run(args, **kwargs)
+
+    monkeypatch.setattr(on_commit.subprocess, "run", _run)
+    on_commit.get_staged_files()
+    on_commit._has_indexed_files(Path("skills/old"))
+    on_commit._index_modes("skills/old")
+    on_commit._staged_blob("skills/old/notes.md")
+    on_commit._has_staged_blob("skills/old/notes.md")
+    on_commit._git_bytes("rev-parse", "HEAD")
+    on_commit._current_branch()
+    expected = ["git", "--no-replace-objects", "-c", "core.precomposeUnicode=false"]
+    assert len(calls) == 7
+    assert [call[:4] for call in calls] == [expected] * 7
+
+
+def test_the_hook_starts_processes_only_at_the_reviewed_sites():
+    """A new `subprocess.` use fails here until the test above covers it.
+
+    It sees only attribute access on the name `subprocess` followed by a call.
+    """
+    tree = ast.parse(inspect.getsource(on_commit))
+    sites = Counter(
+        function.name
+        for function in ast.walk(tree) if isinstance(function, ast.FunctionDef)
+        for node in ast.walk(function)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+        and getattr(node.func.value, "id", None) == "subprocess"
+    )
+    git_sites = (
+        "get_staged_files", "_has_indexed_files", "_index_modes", "_staged_blob",
+        "_has_staged_blob", "_git_bytes", "_current_branch",
+    )
+    python_sites = ("audit_submodule_purity", "warn_remediation_chain")
+    assert sites == Counter(git_sites + python_sites)
