@@ -1,6 +1,6 @@
 # Task Scope — Sprint 063 (core-pipeline)
 
-Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D15, `## Abort criterion` 1-3), amended after audit rounds 1 to 17 (S-09, S-02 and S-08 left the sprint; S-10 and S-11 entered it), base `6889f52f`.
+Source: `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md` (`## Work`, `## Design` D1-D15, `## Abort criterion` 1-3), amended after audit rounds 1 to 18 (S-09, S-02 and S-08 left the sprint; S-10 and S-11 entered it), base `6889f52f`.
 Staffing authority: `agent_assignment.md`. `skill_assignment.md` was read: it adds no Work row.
 Phase 4.3 of `workflows/pipeline_workflow.md`, enforced by `scripts/check_task_scope.py`.
 Mode: `claude_code`, `delegation_mode: native`. Model, Effort, `Est. cost` and `Suspend after` are required (sprint 63).
@@ -1023,3 +1023,7 @@ The seven cases of S-05 are four dangling links and three linked folders, as the
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-63-85 (S2), RV-63-86 (S2); highest S2; next re-plan with human
+
+**Human decision**: 2026-12-27; re-plan
+
+The human approved the proposed change of round 18: the S-05 test list becomes the full product of four paths and three link states (12 cases). The design, the units and their order do not change. Round 19 audits the diff of this correction.
