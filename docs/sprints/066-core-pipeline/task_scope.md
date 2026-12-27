@@ -413,3 +413,56 @@ No Work row of this file was changed.
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-42 (S1), RV-66-43 to RV-66-45 (S2), RV-66-46 to RV-66-48 (S3); highest S1; next round 3
+
+## Amendment 1, audit round 3
+
+Diff audited, clause (a): `git diff 5c99423c..896141bc`. `git diff --stat` of that range shows
+4 files, 71 insertions and 7 deletions; `git log --oneline 5c99423c..896141bc` shows 4 commits,
+all `docs(...)`.
+
+Measurements used scripts under the session temporary directory and `venv_skillopt/bin/python -I`,
+with the widened patterns patched in memory. No test file ran. `hooks/git_data.py` and
+`tests/test_git_data.py` were left out.
+
+### Status of the round 2 findings
+
+All 7 are closed by the text that `git diff 5c99423c..896141bc` shows.
+
+| Id | Closed by | Note |
+| :--- | :--- | :--- |
+| RV-66-42 | D14, row B-17, one `Tests` row: the `agent_assignment.md` mirror ends at the next `## ` heading | Re-measured: unbounded, 6 false findings in 062 and 4 in 063; bounded, none in 059 to 063 and 066. The other mirror keeps the same defect: RV-66-49 |
+| RV-66-43 | Done-criteria of B-18 and B-19 | Both false today: `grep -c 'Unit\b'` gives 0 in `pipeline_workflow.md`, and the template lines that `grep` lists for `Unit` and its three tables hold no `Unit` |
+| RV-66-44 | D14: exit 0 on the parent stays `PASSES_ON_PARENT` | The sentence does not name two other rules: RV-66-50 |
+| RV-66-45 | One `Tests` row with the three cases | |
+| RV-66-46 | `Out of scope` row `KI-066-6` | `sync_agents_pin.py:214` read |
+| RV-66-47 | Row `S117-task-scope-one-digit-ids` names B-13 and B-17 | |
+| RV-66-48 | D14: the table that holds `Gate` and `Verdict` | The tables with `Unit` first in 023 and 026 hold no `Gate` (measured) |
+
+### New findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-49 | S2 | D14, row B-17; `scripts/check_sprint_refs.py:139` | The `task_scope.md` mirror runs from `## Work` to `## Jurisdiction`, and to the end of the file without that heading (sprints 056, 058, 060 and 061 have none). Copies of 056 and 058 in a temporary directory named `099-...`: `unit_findings` gives 0 findings today and 9 with the widened `UNIT` (`task_scope.md: unit F-1 is not in the plan`; `F-n` are audit findings under `## Rule audit`). The real directories are below `FROM_SPRINT`, so no record checked today changes; a record of that shape with a number from 59 on would be rejected | D14 and B-17: both mirrors end at the next `## ` heading, with a test that holds an `F-1` row under a later heading. With that end, the records of 056, 058 to 063 and 066 have no extra and no missing unit (measured) |
+| RV-66-50 | S3 | D14, "Reproducción" | `judge_pytest` today also gives `WRONG_FAILURE` for a setup `error` on the parent and for an exit other than 1. D14 says "como hoy" only for exit 0, and then "acepta ... solo si" there is a `failure`, which can be read as replacing those two rules | Add that the `error` rule and the exit-1 rule stay, and that the `failure` rule is added to them |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| Commented gate rows with `Unit` after `Verdict` | `_is_gate_row` reads the first three cells (read) |
+| `Tests` row for `K-1`: "la base no lee ids de un dígito" | `UNIT` is `[A-Z]-\d{2}[a-z]?` (read) |
+| B-19, "las tres tablas" | The template holds the gate table, `Gate findings` and `Remediation notes` (read) |
+| `SPRINT_LOG.md`, "rounds 1 and 2 opened RV-66-32 to RV-66-48" | Matches the two round result lines above |
+| `python3 skills/token-saver-auditor/scripts/audit_plan.py` on the plan | Exit 0 |
+
+No Work row of this file was changed. Rounds 1, 2 and 3 of amendment 1 follow the
+`**Human decision**:` line with `re-plan` and each opened an `S0`-`S2`, so clause (c) stops the loop.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-49 (S2), RV-66-50 (S3); highest S2; next re-plan with human
