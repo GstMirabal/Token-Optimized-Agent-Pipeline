@@ -1319,22 +1319,6 @@ TOML_DEPENDENCY_TABLES: tuple[tuple[tuple[str, ...], type], ...] = (
 # URL, a parenthesis or white space starts.
 REQUIREMENT_NAME = re.compile(r"\s*([^\[<>=!~;@(\s]+)")
 
-REQUIREMENTS_SUFFIXES = (".txt", ".in", ".pip")
-# A line of a requirements file in the PEP 508 shape: a name, optional extras,
-# then the end of the line (a continuation backslash included), an operator,
-# `;`, `@`, `(`, or a `--` option or a comment behind white space. No two
-# neighbouring repetitions can take the same characters, so a match is linear.
-REQUIREMENT_LINE = re.compile(
-    r"\s*(?P<name>[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)"
-    r"(?:\s*\[[A-Za-z0-9._,\s-]*\])?\s*"
-    r"(?P<after>===|==|~=|!=|<=|>=|<|>|;|@|\(|(?<=\s)(?:--|#)|(?:\\\s*)?$)"
-)
-# The archive suffixes pip 26.0.1 lists (`ARCHIVE_EXTENSIONS`).
-ARCHIVE_SUFFIXES = (
-    ".whl", ".zip", ".tar", ".tar.gz", ".tgz", ".tar.bz2", ".tbz",
-    ".tar.xz", ".txz", ".tlz", ".tar.lz", ".tar.lzma",
-)
-
 
 def _is_manifest(path: str) -> bool:
     """Tells whether a path declares dependencies of this project."""
@@ -1440,40 +1424,6 @@ def _normalised(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
-def _split_requirements(path: str, text: str) -> tuple[set[str], list[str]]:
-    """Separates what a manifest declares by name from the lines left over.
-
-    Args:
-        path: Staged manifest path.
-        text: One side of that manifest.
-
-    Returns:
-        The names of the PEP 508 shaped lines, as spelled, and the lines that
-        the line rule has to judge. A file that is no requirements file gives
-        no name and all its lines. In a requirements file, a line that starts
-        with `-` is in neither; a local archive is among the lines left over.
-    """
-    file = Path(path)
-    lines = text.splitlines()
-    if not (file.suffix.lower() in REQUIREMENTS_SUFFIXES
-            and ("requirements" in file.name or "requirements" in file.parts[:-1])):
-        return set(), lines
-    names: set[str] = set()
-    others: list[str] = []
-    for line in lines:
-        if line.lstrip().startswith("-"):
-            continue
-        match = REQUIREMENT_LINE.match(line)
-        # An archive that is no `name @ URL` line goes to the line rule, which
-        # does not name a file name that no operator follows.
-        if match and (match["after"] == "@"
-                      or not match["name"].lower().endswith(ARCHIVE_SUFFIXES)):
-            names.add(match["name"])
-        else:
-            others.append(line)
-    return names, others
-
-
 def _toml_documents(path: str, base: str, staged: str) -> tuple[dict, dict] | None:
     """Parses both sides of a `pyproject.toml`.
 
@@ -1540,35 +1490,25 @@ def newly_added_dependencies(manifests: list[str]) -> set[str]:
     sides parse (an absent side is empty and parses). Only the tables of
     `TOML_DEPENDENCY_TABLES` are read: strings in arrays, and keys in the
     Poetry tables except `python`. Other entries and values of another type
-    are skipped.
+    are skipped. A name read there is new when its PEP 503 form is declared
+    neither in those tables of any base side nor by a line, before the change,
+    of a staged manifest that the line rule judges and whose base name is not
+    `package.json`: that file lists npm packages, not Python ones.
 
-    A requirements file has a `.txt`, `.in` or `.pip` suffix, in any case, and
-    `requirements` in its name or a parent directory named `requirements`.
-    Each of its lines goes one way. A line that starts with `-`, after white
-    space, is ignored. A line of the `REQUIREMENT_LINE` shape declares its
-    name, unless the name ends in a suffix of `ARCHIVE_SUFFIXES` and no `@`
-    follows. Any other line goes to the line rule.
+    The line rule judges every other manifest, and both sides of a
+    `pyproject.toml` when one side does not parse or `tomllib` is missing
+    (Python older than 3.11). A line that those files, taken together, hold
+    more often after the change than before it is added; the opposite is
+    removed. `PACKAGE_NAME` names a line, and the result is the names of the
+    added lines minus the names of the removed lines, and minus the names that
+    a base TOML table declared. A name that a base TOML table declared stays
+    when it names a line that the `package.json` files, taken together, hold
+    more often after the change. The base and staged contents are compared, not
+    the diff text. A base that cannot be decoded counts as empty.
 
-    A name read from a TOML table or a requirement shape is new when its PEP
-    503 form is declared in neither way by any base side, nor named by the
-    line rule in a line, before the change, of a staged manifest whose base
-    name is not `package.json`: that file lists npm packages, not Python ones.
-
-    The line rule judges every other manifest, the lines left over from a
-    requirements file, and both sides of a `pyproject.toml` when one side does
-    not parse or `tomllib` is missing (Python older than 3.11). A line that
-    those files, taken together, hold more often after the change than before
-    it is added; the opposite is removed. `PACKAGE_NAME` names a line, and the
-    result is the names of the added lines minus the names of the removed
-    lines, and minus the names that a base TOML table or requirement shape
-    declared. Such a declared name stays when it names a line that the
-    `package.json` files, taken together, hold more often after the change.
-    The base and staged contents are compared, not the diff text. A base that
-    cannot be decoded counts as empty.
-
-    The line rule names a line only when its leading word (letters, digits,
-    `_.@/-`), alone or in double quotes, is followed, after optional white
-    space, by one of `: = > < ~ ^ "`.
+    A line is named only when its leading word (letters, digits, `_.@/-`),
+    alone or in double quotes, is followed, after optional white space, by
+    one of `: = > < ~ ^ "`.
 
     Silent passes of the TOML reading: a table outside the list, such as
     `tool.uv.constraint-dependencies` or the `extra-dependencies` of a Hatch
@@ -1576,33 +1516,20 @@ def newly_added_dependencies(manifests: list[str]) -> set[str]:
     marker, URL or source of a declared name. A file that falls back has the
     silent passes of the line rule instead.
 
-    Silent passes of a requirements file: a line that starts with `-`, so also
-    `-e git+...#egg=name` and whatever a file named by `-r` holds outside the
-    staged manifests; a `git+...` address; a path such as `./pkg`, `/opt/pkg`
-    or `pkg/dir`; a local archive; a new version, extra, marker or URL of a
-    declared name.
-
-    Silent passes of the line rule: a line that is a bare name, is
-    `name @ URL`, uses `!=`, or has extras, a marker or a parenthesis right
+    Silent passes of the line rule: a requirements line that is a bare name,
+    is `name @ URL`, uses `!=`, or has extras, a marker or a parenthesis right
     after the name; a `git+...` address; a line whose name a removed line also
     has, so in a `key = value` or lock format a new value under a removed key
-    is not seen. A TOML or requirement name that a line of another staged
-    manifest, one not named `package.json`, spells before the change is not
-    new.
-
-    False refusals of a requirements file: a line with one word, such as prose
-    or a local directory without `./` or `/`, is a name; so is the name in
-    `name @ file:...`; a word followed by `(`, `;`, an operator, or by white
-    space and `#` or `--`, as in `Note (draft)`. The line rule names an
-    `https://...` address `https`, and a `C:\\...` path `C`.
+    is not seen. A TOML name that a line of another staged manifest, one not
+    named `package.json`, spells before the change is not new.
 
     False refusals of the line rule: any line so shaped counts, a dependency
-    or not. Examples: prose such as `Note: read this`, or a new conda pin
-    spelled with another case than the removed one. False refusals of both
-    readings: a name moved in from a line that neither reads, such as a
-    `requests[socks]` line of a `setup.cfg`. False refusals of the TOML
-    reading: an extra that names its own project, as `me[web]`, and the first
-    editable `-e` entry of a PDM group, which is named `-e`, are new.
+    or not. Examples: a `--hash=` line when the change removes none, a new
+    `--index-url=...` line, a change of the case of a name, prose such as
+    `Note: read this`. False refusals of the TOML reading: a name moved in
+    from a line that the line rule does not name, a bare requirement for one,
+    an extra that names its own project, as `me[web]`, and the first editable
+    `-e` entry of a PDM group, which is named `-e`, are new.
 
     Args:
         manifests: Staged manifest paths.
@@ -1618,9 +1545,8 @@ def newly_added_dependencies(manifests: list[str]) -> set[str]:
     after: Counter[str] = Counter()
     npm_before: Counter[str] = Counter()  # The `package.json` part of `before`.
     npm_after: Counter[str] = Counter()  # The `package.json` part of `after`.
-    # TOML tables and requirement shapes: base names normalised, staged as spelled.
-    declared: set[str] = set()
-    listed: set[str] = set()
+    declared: set[str] = set()  # Normalised names of the base TOML tables.
+    listed: set[str] = set()  # Names of the staged TOML tables, as spelled.
     for path, old_id, new_id in _staged_manifest_sides(manifests):
         staged_text = _staged_manifest_text(path, new_id)
         if staged_text is None:
@@ -1628,17 +1554,14 @@ def newly_added_dependencies(manifests: list[str]) -> set[str]:
         base_text = _manifest_text(old_id) or ""
         documents = _toml_documents(path, base_text, staged_text)
         if documents is None:
-            base_names, base_lines = _split_requirements(path, base_text)
-            staged_names, staged_lines = _split_requirements(path, staged_text)
-            after.update(staged_lines)
-            before.update(base_lines)
+            after.update(staged_text.splitlines())
+            before.update(base_text.splitlines())
             is_npm = Path(path).name == "package.json"
-            npm_after.update(staged_lines if is_npm else [])
-            npm_before.update(base_lines if is_npm else [])
-        else:
-            base_names, staged_names = map(_toml_names, documents)
-        declared.update(map(_normalised, base_names))
-        listed.update(staged_names)
+            npm_after.update(staged_text.splitlines() if is_npm else [])
+            npm_before.update(base_text.splitlines() if is_npm else [])
+            continue
+        declared.update(map(_normalised, _toml_names(documents[0])))
+        listed.update(_toml_names(documents[1]))
     added = _package_names(after - before) - _package_names(before - after)
     npm_added = _package_names(npm_after - npm_before)
     known = declared.union(map(_normalised, _package_names(before - npm_before)))
