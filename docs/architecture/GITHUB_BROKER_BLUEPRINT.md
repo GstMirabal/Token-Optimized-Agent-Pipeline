@@ -116,7 +116,7 @@ Flow 3 — First bootstrap, or a fix on `main` with no signed tag: as Flow 2, wi
 | Install provenance | The installer runs from a fresh clone that the sandbox cannot write and reads a signed tag or a human-named `main` commit via `git show`, so no agent-writable content is executed (`RA-19` (3), `H-011`) |
 | Registration scope | In the nucleus: local scope, `claude mcp add --scope local` from the root of the nucleus checkout, after `claude mcp remove agents-broker -s user` (`ADR-0040` section 2.4). Until the human reinstalls the broker, the registration is at user scope; the human runs both commands at that reinstallation (D12). Project `.mcp.json` and `claude/mcp.json` never carry the server (`F-055-N1`) |
 | Dependencies | Python standard library, `openssl`, `git`; no third-party package |
-| Claim limit | Boundary claims cover only the set M1-M5 enumerates (`RA-19`) |
+| Claim limit | The measurements M1-M5 cover only the paths and probes they enumerate (`ADR-0041` U2) |
 
 ## 6. Non-negotiable Constraints
 | Constraint | Verification |
