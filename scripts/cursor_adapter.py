@@ -21,17 +21,28 @@ Subagent files under ``.cursor/agents/`` follow the Cursor contract
 ``readonly``, ``is_background``. ``model`` is always ``inherit`` — Task
 applies ``config/model_tiers.json`` (ADR-0010). Claude-only keys
 (``tools``, ``tier``) are not copied.
+
+Every file under ``.cursor/`` is written and deleted through
+``hooks/safe_write.py``, with the project root as the trusted directory: a
+linked ``.cursor/``, subdirectory or destination file is refused and listed for
+the caller. The Windows exception of ``safe_write`` applies: links are followed
+there.
 """
 from __future__ import annotations
 
 import hashlib
 import json
-from pathlib import Path
+import sys
+from pathlib import Path, PurePath
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 AGENTS_DIR = SCRIPT_DIR.parent
 RULE_TRIGGERS_PATH = AGENTS_DIR / "config" / "rule_triggers.json"
 MCP_TEMPLATE = AGENTS_DIR / "claude" / "mcp.json"
+
+sys.path.append(str(AGENTS_DIR))
+from hooks import safe_write
+
 CONSTITUTION_RULE = "00-constitution.mdc"
 CHAT_TITLE_RULE = "01-chat-title.mdc"
 # Keys emitted in rule frontmatter; keep in sync with the module docstring.
@@ -43,6 +54,48 @@ CURSOR_AGENT_FRONTMATTER_KEYS = (
     "readonly",
     "is_background",
 )
+# Paths refused since `install_cursor_bridge` last cleared it, each once.
+_REFUSED: list[Path] = []
+
+
+def _record_refusal(root: Path, relative: PurePath) -> None:
+    """Adds to `_REFUSED` what stopped a write or delete of `root / relative`.
+
+    That is the first component below ``root`` that is a symbolic link or, where
+    a directory is needed, is not one; otherwise the destination itself.
+
+    Args:
+        root: Project root the path starts from.
+        relative: Path the operation was refused for.
+    """
+    blocked = root
+    for part in relative.parts:
+        blocked = blocked / part
+        if blocked.is_symlink() or (blocked.exists() and not blocked.is_dir()):
+            break
+    if blocked not in _REFUSED:
+        _REFUSED.append(blocked)
+
+
+def _put(cursor_dir: Path, relative: str, text: str) -> None:
+    """Writes one file of the mirror, or records why it was refused.
+
+    Args:
+        cursor_dir: The ``.cursor/`` directory; its parent is the project root,
+            created when absent.
+        relative: Destination below ``cursor_dir``.
+        text: Whole new content.
+
+    Raises:
+        OSError: The file cannot be written for a reason other than a refusal.
+    """
+    root = cursor_dir.parent
+    root.mkdir(parents=True, exist_ok=True)
+    target = PurePath(cursor_dir.name) / relative
+    try:
+        safe_write.replace_bytes(target, text.encode("utf-8"), root=root)
+    except safe_write.Refused:
+        _record_refusal(root, target)
 
 
 def _load_rule_triggers() -> dict[str, dict]:
@@ -143,12 +196,10 @@ def commands_stale(host_dir: Path, *, nucleus: bool) -> bool:
 
 def _write_commands(cursor_dir: Path, *, nucleus: bool) -> set[str]:
     """Upsert command mirrors; return the set of expected filenames."""
-    commands_dir = cursor_dir / "commands"
-    commands_dir.mkdir(parents=True, exist_ok=True)
     expected: set[str] = set()
     for src in sorted((AGENTS_DIR / "commands").glob("*.md")):
         text = expected_cursor_command_text(src.read_text(encoding="utf-8"), nucleus=nucleus)
-        (commands_dir / src.name).write_text(text, encoding="utf-8")
+        _put(cursor_dir, f"commands/{src.name}", text)
         expected.add(src.name)
     return expected
 
@@ -156,9 +207,16 @@ def _write_commands(cursor_dir: Path, *, nucleus: bool) -> set[str]:
 def _prune_dir(directory: Path, *, expected_names: set[str], suffix: str) -> None:
     """Delete files under ``directory`` whose names are not in ``expected_names``.
 
-    Only unlinks regular files with ``suffix``. Does not remove ``directory``
+    Only deletes entries that are files (a link to a file included: the link
+    goes, its target stays) with ``suffix``. Does not remove ``directory``
     itself — Cursor's agent sandbox denies ``rmtree`` on ``.cursor/`` while
     still allowing per-file write/unlink (Sprint 040).
+
+    Args:
+        directory: A subdirectory of ``.cursor/``; two levels up is the project
+            root handed to ``safe_write``. A refused delete is recorded.
+        expected_names: File names to keep.
+        suffix: Only files with this suffix are candidates.
     """
     if not directory.is_dir():
         return
@@ -168,13 +226,25 @@ def _prune_dir(directory: Path, *, expected_names: set[str], suffix: str) -> Non
         if path.suffix != suffix:
             continue
         if path.name not in expected_names:
-            path.unlink()
+            _delete(path)
+
+
+def _delete(path: Path) -> None:
+    """Deletes ``<root>/.cursor/<sub>/<name>``, or records why it was refused.
+
+    Args:
+        path: File of the mirror; the third parent is the project root.
+    """
+    root = path.parents[2]
+    relative = path.relative_to(root)
+    try:
+        safe_write.delete_file(relative, root=root)
+    except safe_write.Refused:
+        _record_refusal(root, relative)
 
 
 def _write_rules(cursor_dir: Path) -> set[str]:
     """Upsert rule ``.mdc`` files; return expected filenames (excl. constitution)."""
-    rules_dir = cursor_dir / "rules"
-    rules_dir.mkdir(parents=True, exist_ok=True)
     triggers = _load_rule_triggers()
     expected: set[str] = set()
     for src in sorted((AGENTS_DIR / "rules").glob("*.md")):
@@ -196,7 +266,7 @@ def _write_rules(cursor_dir: Path) -> set[str]:
             + "---\n"
         )
         name = f"{src.stem}.mdc"
-        (rules_dir / name).write_text(frontmatter + body, encoding="utf-8")
+        _put(cursor_dir, f"rules/{name}", frontmatter + body)
         expected.add(name)
     return expected
 
@@ -290,8 +360,6 @@ def _write_profile_rules(cursor_dir: Path, profile_dir: Path) -> set[str]:
     rules_src = profile_dir / "rules"
     if not rules_src.is_dir():
         return set()
-    rules_dir = cursor_dir / "rules"
-    rules_dir.mkdir(parents=True, exist_ok=True)
     triggers = _load_profile_rule_triggers(profile_dir)
     expected: set[str] = set()
     for src in sorted(rules_src.glob("*.md")):
@@ -311,7 +379,7 @@ def _write_profile_rules(cursor_dir: Path, profile_dir: Path) -> set[str]:
             + "---\n"
         )
         name = f"{src.stem}.mdc"
-        (rules_dir / name).write_text(frontmatter + body, encoding="utf-8")
+        _put(cursor_dir, f"rules/{name}", frontmatter + body)
         expected.add(name)
     return expected
 
@@ -329,8 +397,6 @@ def _profile_skill_names(profile_dir: Path) -> list[str]:
 
 
 def _write_constitution(cursor_dir: Path, *, nucleus: bool) -> None:
-    rules_dir = cursor_dir / "rules"
-    rules_dir.mkdir(parents=True, exist_ok=True)
     import_line = _constitution_import(nucleus=nucleus)
     text = (
         "---\n"
@@ -338,13 +404,11 @@ def _write_constitution(cursor_dir: Path, *, nucleus: bool) -> None:
         "---\n\n"
         f"Follow the framework constitution at {import_line} for every session.\n"
     )
-    (rules_dir / CONSTITUTION_RULE).write_text(text, encoding="utf-8")
+    _put(cursor_dir, f"rules/{CONSTITUTION_RULE}", text)
 
 
 def _write_chat_title_rule(cursor_dir: Path) -> None:
     """Emit the standing chat-tab rule. Regenerated on every Cursor install."""
-    rules_dir = cursor_dir / "rules"
-    rules_dir.mkdir(parents=True, exist_ok=True)
     text = (
         "---\n"
         "description: Rename the chat tab to the git branches that acted in this conversation\n"
@@ -363,7 +427,7 @@ def _write_chat_title_rule(cursor_dir: Path) -> None:
         "Do not put `main` in the title unless this conversation committed to "
         "`main`. Confirm the current name with `git branch --show-current`.\n"
     )
-    (rules_dir / CHAT_TITLE_RULE).write_text(text, encoding="utf-8")
+    _put(cursor_dir, f"rules/{CHAT_TITLE_RULE}", text)
 
 
 def _split_frontmatter(text: str) -> tuple[dict[str, str], str]:
@@ -452,15 +516,13 @@ def _write_agents(cursor_dir: Path, *, agents_src: Path | None = None) -> set[st
             bridge needs. A profile pack's ``agents/`` is rendered through a
             second call with this override (`D2`).
     """
-    dest = cursor_dir / "agents"
-    dest.mkdir(parents=True, exist_ok=True)
     src_root = agents_src if agents_src is not None else AGENTS_DIR / "agents"
     expected: set[str] = set()
     for src in sorted(src_root.glob("*.md")):
         rendered = _cursor_agent_document(src.read_text(encoding="utf-8"))
         name = _split_frontmatter(rendered)[0]["name"]
         filename = f"{name}.md"
-        (dest / filename).write_text(rendered, encoding="utf-8")
+        _put(cursor_dir, f"agents/{filename}", rendered)
         expected.add(filename)
     return expected
 
@@ -489,15 +551,14 @@ def _rewrite_mcp_config(data: dict, *, nucleus: bool) -> dict:
 
 
 def _write_mcp(cursor_dir: Path, *, nucleus: bool) -> None:
-    cursor_dir.mkdir(parents=True, exist_ok=True)
     data = json.loads(MCP_TEMPLATE.read_text(encoding="utf-8"))
     data = _rewrite_mcp_config(data, nucleus=nucleus)
-    (cursor_dir / "mcp.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    _put(cursor_dir, "mcp.json", json.dumps(data, indent=2) + "\n")
 
 
 def install_cursor_bridge(
     host_dir: Path, *, nucleus: bool, profile_dir: Path | None = None
-) -> None:
+) -> list[Path]:
     """Materialize ``.cursor/`` for ``host_dir`` (nucleus or host checkout).
 
     Happy path is **incremental**: upsert files and prune orphans. Does **not**
@@ -516,6 +577,15 @@ def install_cursor_bridge(
             ``skills/`` has no Cursor destination in this bridge and is named
             on stdout, never dropped without a trace.
 
+    Returns:
+        list[Path]: What was refused, empty when the whole mirror was handled.
+            Each item is ``host_dir`` joined with the path of the component that
+            stopped a write or delete: ``.cursor``, one of its subdirectories
+            (a link, or not a directory) or a single destination file (a link or
+            not a regular file). Each appears once, in order of first refusal;
+            nothing is written or deleted through it, and the rest of the mirror
+            is written.
+
     Raises:
         PermissionError: Re-raised with a stable prefix
             ``bridge: permission denied on .cursor`` when a write/unlink fails.
@@ -524,8 +594,8 @@ def install_cursor_bridge(
             frontmatter (`D3`).
     """
     cursor_dir = host_dir / ".cursor"
+    _REFUSED.clear()
     try:
-        cursor_dir.mkdir(parents=True, exist_ok=True)
         command_names = _write_commands(cursor_dir, nucleus=nucleus)
         rule_names = _write_rules(cursor_dir)
         _write_constitution(cursor_dir, nucleus=nucleus)
@@ -543,7 +613,8 @@ def install_cursor_bridge(
         raise PermissionError(
             f"bridge: permission denied on .cursor ({exc})"
         ) from exc
-    print(f"✅ Cursor bridge written under {cursor_dir}")
+    if not _REFUSED:
+        print(f"✅ Cursor bridge written under {cursor_dir}")
     if profile_dir is not None:
         skipped = _profile_skill_names(profile_dir)
         if skipped:
@@ -551,3 +622,4 @@ def install_cursor_bridge(
                 "⚠️  Cursor bridge has no skills/ destination — not mirrored: "
                 + ", ".join(skipped)
             )
+    return list(_REFUSED)

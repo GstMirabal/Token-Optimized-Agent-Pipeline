@@ -13,12 +13,12 @@ arc42-lite (`rules/documentation_standard.md §5`) — Reference only. This docu
 Status of the files in the Sprint 061 file index (end of document): every one exists at Sprint 061 closeout (`git ls-files` lists each); the commit that landed it is named next to it (units G-02..G-16, Sprint 061 `IMPLEMENTATION_PLAN.md`). Changes of Sprint 062 are marked `Sprint 062`; its unit ids are separate from the Sprint 061 ids of the same number. Measured facts cite `docs/sprints/061-core-pipeline/GITHUB_ACCESS_MEASUREMENT.md`.
 
 ## 1. Introduction & Goals
-This module gives a host project access to GitHub (read files, pull requests, workflow logs, merge) through the official `github/github-mcp-server` binary, pinned to `v2.3.0` and verified by sha256, installed in `~/.config/agents-github/` and registered per project with `claude mcp add --scope local`. The user chooses one of two modes: `app` (recommended) or `builtin`. In a host the branch push is a human step: the agent prepares `git push origin <branch>` and the human runs it outside the sandbox (D3). The neighbouring module `GITHUB_BROKER` (`docs/architecture/GITHUB_BROKER_BLUEPRINT.md`) is nucleus-only, with no end date (`ADR-0040` D10).
+This module gives a host project access to GitHub (read files, pull requests, workflow logs, merge) through the official `github/github-mcp-server` binary, pinned to the version in `config/github_mcp.json` and verified by sha256, installed in `~/.config/agents-github/` and registered per project with `claude mcp add --scope local`. The user chooses one of two modes: `app` (recommended) or `builtin`. In a host the branch push is a human step: the agent prepares `git push origin <branch>` and the human runs it outside the sandbox (D3). The neighbouring module `GITHUB_BROKER` (`docs/architecture/GITHUB_BROKER_BLUEPRINT.md`) is nucleus-only, with no end date (`ADR-0040` D10).
 
 ## 2. Context & Scope
 | Aspect | Value |
 | :--- | :--- |
-| **Upstream dependencies** | Release archive and `github-mcp-server_<v>_checksums.txt` of `github/github-mcp-server` `v2.3.0`; the `claude` CLI (`claude mcp add`); the user's GitHub account and, in mode `app`, the user's own GitHub App; `claude/settings.hooks.json` template installed by `scripts/install.py` |
+| **Upstream dependencies** | Release archive and `github-mcp-server_<v>_checksums.txt` of `github/github-mcp-server`, at the version pinned in `config/github_mcp.json`; the `claude` CLI (`claude mcp add`); the user's GitHub account and, in mode `app`, the user's own GitHub App; `claude/settings.hooks.json` template installed by `scripts/install.py` |
 | **Downstream consumers** | Host sessions (devops operations, `workflows/deployment_workflow.md` host branch); `agents/devops_agent.md`; `workflows/repository_hardening_workflow.md` (posture check invoker) |
 | **Out of scope** | The broker (`scripts/github_broker.py`) as the host path; applying rulesets (needs `Administration`, human step in the web UI) |
 
@@ -58,7 +58,7 @@ Contracts (formal interfaces this module exposes):
 No `docs/contracts/GITHUB_ACCESS_CONTRACT.md` exists; the three interfaces above are defined in their own files.
 
 Data model (summary only):
-- Pinned release: version `v2.3.0` plus the sha256 of its checksums file, stored in `config/github_mcp.json`.
+- Pinned release: the version and the sha256 of its checksums file, both stored in `config/github_mcp.json`.
 - Tool allowlist: names passed to `--tools`; excludes `push_files`, `delete_file`, `create_repository`. Includes `repository_ruleset_read` (D6) and `get_job_logs` (D14).
 - Mode record: per mode, the arguments given to `claude mcp add`.
 - Local registration: entry `github` in `~/.claude.json` (scope `Local config`), holding the client secret in mode `app`.
@@ -115,7 +115,7 @@ Nucleus: this module's server is not part of the nucleus path (`ADR-0040`, amend
 | Client secret never a script argument; never written to disk by the installer | `tests/test_install_github_mcp.py` (G-04, `cf90dfa`) |
 | Template denies Write and Edit on `~/.config/agents-github/` (G-01 measured both open on template `v4.43.0`; Bash closed) | `rg -n "agents-github" claude/settings.hooks.json` exits `0`; in a host with the new template Write and Edit return a literal rejection (G-05 done criterion; otherwise measured at acceptance) |
 | Posture check exits `2` on a missing `main` or tag rule, `bypass_actors` not admitted (section 4, posture check), `403` plan error without a valid accepted-risk ADR, or any unparsable or missing input | `venv_skillopt/bin/python -m pytest -q tests/test_check_github_posture.py` exits `0` (G-06, `42381db`; Sprint 062 G-23, `49cf6b6f`) |
-| `delete_branch_on_merge` is not checked by any script (no v2.3.0 tool exposes it) | Human web step in `workflows/repository_hardening_workflow.md` (G-07) |
+| `delete_branch_on_merge` is not checked by any script (no tool of the server pinned in `config/github_mcp.json` names this setting in its schema, measured 2026-12-27) | Human web step in `workflows/repository_hardening_workflow.md` (G-07) |
 
 ### 6.1 Measured vectors (Sprint 061, 2026-12-17)
 | Measurement | Verdict | Consequence for this module |

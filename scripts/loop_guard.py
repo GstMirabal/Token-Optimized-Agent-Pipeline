@@ -32,7 +32,9 @@ from the anchor's ``current_sprint.path``. Same flag as the sibling checks
 
 Exit codes:
     0 — the loop may continue
-    2 — a binding stop was reached, or the loop state is untrustworthy
+    2 — a binding stop was reached, the loop state is untrustworthy, or it could
+        not be written (a link in the anchor's path, a missing ``docs/``, or any
+        other OS error)
 """
 
 import argparse
@@ -42,6 +44,10 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+
+# Appended, not inserted: the script's own directory stays first on the path.
+sys.path.append(str(Path(__file__).resolve().parent.parent))
+from hooks import safe_write
 
 ACTIVE_STATE = Path("docs/active_state.json")
 TASK_SCOPE_NAME = "task_scope.md"
@@ -61,8 +67,34 @@ def load_state() -> dict:
         return {}
 
 
-def save_state(state: dict) -> None:
-    ACTIVE_STATE.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
+def save_state(state: dict) -> bool:
+    """Writes the state anchor without following a link.
+
+    Args:
+        state: The whole anchor content.
+
+    Returns:
+        bool: True when written; False, after saying why on stderr, when not.
+    """
+    data = (json.dumps(state, indent=2) + "\n").encode("utf-8")
+    parent = ACTIVE_STATE.parent
+    # `replace_bytes` creates missing directories; this script never has.
+    if not parent.exists() and not parent.is_symlink():
+        print(f"❌ Could not write {ACTIVE_STATE}: there is no {parent}/ directory "
+              f"here. Run from the project root.", file=sys.stderr)
+        return False
+    try:
+        safe_write.replace_bytes(ACTIVE_STATE, data, ".")
+    except safe_write.Refused as exc:
+        print(f"❌ Refused to write {ACTIVE_STATE}: {exc}. Delete the link or "
+              f"replace it with a regular file (a linked directory, with a real "
+              f"directory).", file=sys.stderr)
+        return False
+    except OSError as exc:
+        print(f"❌ Could not write {ACTIVE_STATE}: {exc}. The loop state is not "
+              f"recorded, so the loop must stop.", file=sys.stderr)
+        return False
+    return True
 
 
 def head_sha() -> str:
@@ -136,7 +168,8 @@ def start(max_iterations: int, success_condition: str,
         "stagnant_iterations": 0,
         "last_updated": now(),
     }
-    save_state(state)
+    if not save_state(state):
+        return 2
     print(f"✅ Loop armed: max {max_iterations} iterations, success = {success_condition}")
     return 0
 
@@ -176,7 +209,8 @@ def check(sprint_dir: str | None = None) -> int:
         "last_updated": now(),
     })
     state["loop"] = loop
-    save_state(state)
+    if not save_state(state):
+        return 2
 
     if stagnant >= 2:
         print(f"❌ No progress for {stagnant} consecutive iterations: no new commit "

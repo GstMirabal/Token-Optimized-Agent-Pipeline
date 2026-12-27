@@ -1,25 +1,29 @@
-"""Read and atomically replace a project file without following a symbolic link.
+"""Read, atomically replace and delete a project file without following a link.
 
 The hooks run outside the agent sandbox, and the agent can plant a link inside
 the project. A plain ``open`` or ``shutil.copy2`` then lets the agent choose
 which file is written, or whose content is copied to a place it can read.
 
-Every component below ``root`` is opened relative to the descriptor of its
-parent with ``O_NOFOLLOW``, so a link swapped in during the call is refused and
-never followed. ``root`` itself is trusted and may be a link.
+Every component that is opened below ``root`` is opened relative to the
+descriptor of its parent with ``O_NOFOLLOW``, so a link swapped in during the
+call is refused and never followed. A delete does not open the last component:
+it removes that name from the descriptor of its parent, so a link there is
+deleted and its target is left. ``root`` itself is trusted and may be a link.
 
 A platform without ``dir_fd`` support or ``O_NOFOLLOW`` is refused: nothing is
-read or written there. Native Windows is the one exception: the Claude Code
-sandbox does not exist there, so there is no boundary for a link to cross, and
-the framework's basic tools must work. There both functions use plain file
-operations, which **follow links** and protect nothing.
+read, written or deleted there. Native Windows is the one exception: the Claude
+Code sandbox does not exist there, so there is no boundary for a link to cross,
+and the framework's basic tools must work. There the three public functions use
+plain file operations, which **follow links** and protect nothing; a delete
+follows a linked directory, and deletes a link in the last component itself.
 
 A replaced file keeps its permission bits; a new file gets 0644 less the umask.
 Its owner, group and extended attributes are those of a new file.
 
 invoked_by: hooks/state_mirror.py, hooks/telemetry.py, hooks/on_commit.py,
 scripts/session_state.py, scripts/persist_session_context.py,
-scripts/install.py.
+scripts/install.py, scripts/cursor_adapter.py, scripts/session_start.py,
+scripts/loop_guard.py.
 """
 
 from __future__ import annotations
@@ -45,7 +49,7 @@ DIRECTORY = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | NOFOLLOW | NONBLOCK
 
 
 class Refused(OSError):
-    """The path is not one this module reads or writes; nothing was touched."""
+    """The path is not one this module reads, writes or deletes; it was left as is."""
 
 
 def _open_entry(name: str, flags: int, dir_fd: int, shown: PurePath) -> int:
@@ -109,6 +113,19 @@ def _plain_replace(relative: PurePath, data: bytes, root: str | Path) -> None:
     _refuse_directory(target, relative)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(data)
+
+
+def _plain_delete(relative: PurePath, root: str | Path) -> bool:
+    """Deletes with an ordinary unlink (Windows rule)."""
+    _require_below_root(relative)
+    target = Path(root) / relative
+    if not target.is_symlink():
+        _refuse_directory(target, relative)
+    try:
+        target.unlink()
+    except FileNotFoundError:
+        return False
+    return True
 
 
 @contextmanager
@@ -243,3 +260,66 @@ def replace_bytes(path: str | Path, data: bytes, root: str | Path = ".") -> None
         except BaseException:
             os.unlink(temporary, dir_fd=dir_fd)
             raise
+
+
+def _is_directory(name: str, dir_fd: int) -> bool:
+    """Tells whether the entry itself, not a link's target, is a directory."""
+    try:
+        info = os.stat(name, dir_fd=dir_fd, follow_symlinks=False)
+    except FileNotFoundError:
+        return False
+    return stat.S_ISDIR(info.st_mode)
+
+
+def _unlink_entry(relative: PurePath, dir_fd: int) -> bool:
+    """Removes the last component of `relative` from its parent's descriptor.
+
+    Raises:
+        Refused: The entry is a directory, also one that took the name during
+            the call (the unlink then fails with EPERM or EISDIR, by platform).
+        OSError: The entry cannot be removed.
+    """
+    refusal = f"{relative}: a directory, not a file or a link"
+    if _is_directory(relative.name, dir_fd):
+        raise Refused(refusal)
+    try:
+        os.unlink(relative.name, dir_fd=dir_fd)
+    except FileNotFoundError:
+        return False
+    except OSError as exc:
+        if not _is_directory(relative.name, dir_fd):
+            raise
+        raise Refused(refusal) from exc
+    return True
+
+
+def delete_file(path: str | Path, root: str | Path = ".") -> bool:
+    """Deletes a file or a link below `root` without following a link.
+
+    A link in the last component is deleted and its target is left, whether the
+    target is a file, a directory or absent. Any other entry that is not a
+    directory is deleted too: a hard link loses only this name. No directory is
+    created or removed.
+
+    Args:
+        path: Path below `root`.
+        root: Trusted directory the walk starts from.
+
+    Returns:
+        True when the entry was deleted, False when it or a directory of the
+        path was absent.
+
+    Raises:
+        Refused: The platform is not supported, the path leaves `root`, a
+            directory of the path is a symbolic link or not a directory, or the
+            path holds a directory.
+        OSError: The entry cannot be deleted.
+    """
+    relative = PurePath(path)
+    if _is_plain_platform():
+        return _plain_delete(relative, root)
+    try:
+        with _parent(relative, root, create=False) as dir_fd:
+            return _unlink_entry(relative, dir_fd)
+    except FileNotFoundError:
+        return False

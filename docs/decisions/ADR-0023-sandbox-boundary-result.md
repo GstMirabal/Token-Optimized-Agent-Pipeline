@@ -61,7 +61,7 @@ Decided by the human on 2026-11-15 to record the result in a new ADR (plan D57) 
 
 | Status | Meaning in this ADR | Rows |
 | :--- | :--- | :--- |
-| RECORDED | V-01 found the control `held`; the boundary claim for that control is the recorded result, limited by the caveats of section 2.2 | See section 2.1.1 |
+| RECORDED | V-01 found the control `held`; the boundary claim for that control is the recorded result, limited by the caveats of section 2.2. Amended by ADR-0041 | See section 2.1.1 |
 | OPEN | V-01 found the control `failed` and nothing after V-01 closed it | A7-a, B3-a |
 | CLOSED BY CONFIGURATION | V-01 found the control `failed`; later configuration changes closed it; it was not re-attacked | B1-b |
 | PROVISIONAL | V-01 did not run the row, so ADR-0019 section 2.1 still applies to it unchanged | See section 2.1.3 |

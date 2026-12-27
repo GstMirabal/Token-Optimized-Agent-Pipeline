@@ -63,11 +63,11 @@ Usage:
         # writes current_sprint.{id: N, status: OPEN, layer, app, path:
         # docs/sprints/NNN-L-A, branch: ai-sprint/NNN} (layer/app: flag, else
         # the anchor's value, else core/pipeline), writes name only with
-        # --name and drops a stale one, preserving last_audit_sprint and any
-        # other current_sprint keys; idempotent (nothing changed) when
-        # current_sprint.id already equals N and no flag is given, a refresh
-        # of path/branch/layer/app/name from the given flags otherwise;
-        # refuses (exit 2) for a
+        # --name; a different id drops a stale name and slug, preserving
+        # last_audit_sprint and any other current_sprint keys; idempotent
+        # (nothing changed) when current_sprint.id already equals N and no
+        # flag is given, a refresh of path/branch/layer/app/name from the
+        # given flags otherwise; refuses (exit 2) for a
         # different id while that sprint is not sealed — sealed means
         # current_sprint.status is CLOSED_SUCCESSFULLY, the legacy CLOSED
         # literal, or a host-written DEPLOYED (SEALED_STATUSES), the SPRINT fact `release()` writes,
@@ -853,15 +853,16 @@ def open_sprint(
     `app`, `path = docs/sprints/NNN-layer-app` and `branch =
     ai-sprint/NNN` on every successful open (`F-114-N2`/`F-114-N3`, Sprint
     054 `D10`), so the previous sprint's path never survives. `name` is
-    written only when given and a stale `name` is dropped otherwise. Every
-    other key (`last_audit_sprint`, ...) is preserved. Until this command
-    (`S052-4`), nothing wrote `current_sprint`: the anchor was a hand edit
-    with no gate.
+    written only when given. A different `sprint_id` drops the stale `name`
+    (unless a new one is given) and the stale `slug`, which hosts write by
+    hand. Every other key (`last_audit_sprint`, ...) is preserved. Until
+    this command (`S052-4`), nothing wrote `current_sprint`: the anchor was
+    a hand edit with no gate.
 
     Idempotent path: when `sprint_id` is already current and no flag is
     given, nothing changes. When flags are given it refreshes
     `layer`/`app`/`path`/`branch` (and `name` if given), keeping `status`
-    and any existing `name` otherwise.
+    and any existing `name` and `slug` otherwise.
 
     Args:
         sprint_id: The sprint number to open.
@@ -906,6 +907,7 @@ def open_sprint(
         updated_sprint["id"] = sprint_id
         updated_sprint["status"] = "OPEN"
         updated_sprint.pop("name", None)
+        updated_sprint.pop("slug", None)
     if name is not None:
         updated_sprint["name"] = name
     state["current_sprint"] = updated_sprint
@@ -1180,7 +1182,7 @@ def _add_other_subparsers(sub: argparse._SubParsersAction) -> None:
     )
     open_sprint_parser.add_argument(
         "--name", default=None,
-        help="Sprint name; written only when given, a stale name is dropped.",
+        help="Sprint name; a new id drops a stale name and slug.",
     )
     _add_mark_audited_subparser(sub)
 

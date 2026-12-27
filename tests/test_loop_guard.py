@@ -206,3 +206,95 @@ def test_check_with_a_missing_sprint_dir_exits_2(repo):
     armed loop advanced, exit 0, instead of stopping on a file that is not there."""
     lg.start(5, "tests pass")
     assert _cli(repo, "check", "--sprint-dir", "docs/sprints/059-typo") == 2
+
+
+# --- KI-062-40: the anchor is never written through a link ---------------------
+
+ANCHOR = "docs/active_state.json"
+ARM = ("start", "--max-iterations", "2", "--success", "x")
+ARMED = json.dumps({"loop": {"iteration": 0, "max_iterations": 5,
+                             "success_condition": "x"}}).encode()
+
+
+def _run(repo: Path, *args: str) -> subprocess.CompletedProcess:
+    """`_cli` with the output: another directory, so the import is exercised."""
+    return subprocess.run(
+        [sys.executable, str(Path(lg.__file__).resolve()), *args],
+        cwd=repo, capture_output=True, text=True, check=False,
+    )
+
+
+def _assert_refused(result: subprocess.CompletedProcess) -> None:
+    assert result.returncode == 2
+    assert ANCHOR in result.stderr
+    assert "Delete the link" in result.stderr
+    assert "regular file" in result.stderr
+    assert "Traceback" not in result.stderr
+    assert result.stdout == ""
+
+
+@pytest.mark.parametrize("args", [ARM, ("check",)], ids=["start", "check"])
+def test_a_linked_anchor_is_refused_and_its_target_kept(repo, tmp_path_factory, args):
+    target = tmp_path_factory.mktemp("outside") / "victim.json"
+    target.write_bytes(ARMED)
+    (repo / ANCHOR).unlink()
+    (repo / ANCHOR).symlink_to(target)
+    _assert_refused(_run(repo, *args))
+    assert target.read_bytes() == ARMED
+    assert (repo / ANCHOR).is_symlink()
+
+
+@pytest.mark.parametrize("args", [ARM, ("check",)], ids=["start", "check"])
+def test_a_linked_docs_directory_is_refused_and_its_target_kept(
+        repo, tmp_path_factory, args):
+    outside = tmp_path_factory.mktemp("outside")
+    (outside / "active_state.json").write_bytes(ARMED)
+    (repo / ANCHOR).unlink()
+    (repo / "docs").rmdir()
+    (repo / "docs").symlink_to(outside, target_is_directory=True)
+    _assert_refused(_run(repo, *args))
+    assert (outside / "active_state.json").read_bytes() == ARMED
+    assert [entry.name for entry in outside.iterdir()] == ["active_state.json"]
+
+
+def test_a_dangling_anchor_link_creates_nothing_at_its_target(repo, tmp_path_factory):
+    target = tmp_path_factory.mktemp("outside") / "absent.json"
+    (repo / ANCHOR).unlink()
+    (repo / ANCHOR).symlink_to(target)
+    _assert_refused(_run(repo, *ARM))
+    assert not target.exists()
+
+
+def test_a_missing_docs_directory_stops_and_is_not_created(repo):
+    (repo / ANCHOR).unlink()
+    (repo / "docs").rmdir()
+    result = _run(repo, *ARM)
+    assert result.returncode == 2
+    assert ANCHOR in result.stderr
+    assert "Traceback" not in result.stderr
+    assert result.stdout == ""
+    assert not (repo / "docs").exists()
+
+
+@pytest.mark.parametrize("command", ["start", "check"])
+def test_a_failed_write_stops_without_a_success_message(
+        repo, monkeypatch, capsys, command):
+    (repo / ANCHOR).write_bytes(ARMED)
+
+    def full_disk(*args, **kwargs):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(lg.safe_write, "replace_bytes", full_disk)
+    code = lg.start(2, "x") if command == "start" else lg.check()
+    output = capsys.readouterr()
+    assert code == 2
+    assert ANCHOR in output.err
+    assert "No space left on device" in output.err
+    assert output.out == ""
+
+
+def test_the_anchor_keeps_its_json_format(repo):
+    lg.start(2, "é")
+    written = (repo / ANCHOR).read_bytes()
+    expected = json.dumps(json.loads(written), indent=2) + "\n"
+    assert written == expected.encode("utf-8")

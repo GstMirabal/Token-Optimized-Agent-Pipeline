@@ -25,7 +25,7 @@ Abbreviations: plan = `docs/sprints/060-core-pipeline/IMPLEMENTATION_PLAN.md` (C
 
 ## 2. Decision
 
-Human decisions of 2026-11-21 (plan D1 to D6). Boundary claims are limited to the set that `BROKER_MEASUREMENT.md` M1-M5 enumerates (`RA-19`); M1-M5 are the instrument, not a result.
+Human decisions of 2026-11-21 (plan D1 to D6). Boundary claims are limited to the set that `BROKER_MEASUREMENT.md` M1-M5 enumerates (`RA-19`); M1-M5 are the instrument, not a result. Amended by ADR-0041.
 
 ### 2.1 Decisions
 
@@ -59,7 +59,7 @@ Human decisions of 2026-11-21 (plan D1 to D6). Boundary claims are limited to th
 | `sync_agents_pin.py` rejects a tag without valid signature (exit `2`) | A-07 | `pytest tests/test_sync_agents_pin.py` → exit `0` |
 | `install.py` rejects a tag without valid signature (exit `2`) | A-08 | `pytest tests/test_install.py` → exit `0` |
 | The human has setup steps for the App, its permissions, key generation, `install_broker.py` and `claude mcp add --scope user` | A-09 | `docs/guides/GITHUB_BROKER_SETUP_GUIDE.md` exists |
-| M1 to M4 are recorded as the instrument for the claims of D1-D4, limited to the enumerated set (`RA-19`) | A-10 | `BROKER_MEASUREMENT.md` M1-M4 |
+| M1 to M4 are recorded as the instrument for the claims of D1-D4, limited to the enumerated set (`RA-19`). Amended by ADR-0041 | A-10 | `BROKER_MEASUREMENT.md` M1-M4 |
 | The deployment workflow runs push, PR, merge, tag and Release through the broker | A-11 | `workflows/deployment_workflow.md` text; regenerated `WORKFLOWS_STEP_MAP_GUIDE.md` in the same commit |
 | `devops_agent` runs GitHub operations through the broker's MCP tools and keeps only `Bash`, with no write authority (`ADR-0009`, RV-11) | A-12 | `agents/devops_agent.md` text |
 | The `gh`/credential row of `rules/project_topology.md` names the broker (`KI-059-21`, `-22`, `-24`) | A-13 | `grep -n "ADR-0025" rules/project_topology.md` |
@@ -84,7 +84,7 @@ Human decisions of 2026-11-21 (plan D1 to D6). Boundary claims are limited to th
 | Delivery | launchd daemon with a token-handing socket | Generic | Token enters the sandbox for 1 h; socket authentication to design and measure |
 | Registration | **User scope (chosen)** | Outside agent-writable trees | The human registers it per machine |
 | Registration | `claude/mcp.json` | Installed by `install.py` in every host | Code under `./`, writable by the agent |
-| Key store | **`~/.config/agents-broker/keys/` with `denyRead` and `permissions.deny` (chosen)** | Measured by M1, M2 | Boundary claim limited to the set M1-M5 enumerates (`RA-19`) |
+| Key store | **`~/.config/agents-broker/keys/` with `denyRead` and `permissions.deny` (chosen)** | Measured by M1, M2 | Boundary claim limited to the set M1-M5 enumerates (`RA-19`). Amended by ADR-0041 |
 | Key store | macOS keychain | Native store | Same `python3` binary as the sandbox; keychain service reachable (`KI-059-21`) |
 | Merge | **Broker merges when head, base and the 3 required checks match (chosen)** | Meets the criterion of 2026-11-21 | No human review at merge (`KI-059-24`) |
 | Merge | Human approval | Human review | Contradicts the criterion of 2026-11-21 |

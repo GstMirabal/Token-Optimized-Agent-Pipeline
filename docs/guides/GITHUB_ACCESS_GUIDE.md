@@ -104,7 +104,7 @@ Applying a ruleset needs the `Administration` permission, which the MCP token do
 | Item | Measured limit (D6) |
 | :--- | :--- |
 | Private repository on a GitHub Free account | The rulesets API answers `403`; the workflow lists the three ways out |
-| `delete_branch_on_merge` | No tool of `github-mcp-server` `v2.3.0` reads it; verify it in the web settings |
+| `delete_branch_on_merge` | No tool of the server pinned in `config/github_mcp.json` names this setting in its schema (measured 2026-12-27); verify it in the web settings |
 
 ### 4.5 The branch push
 

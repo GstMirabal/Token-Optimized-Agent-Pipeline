@@ -54,6 +54,12 @@ from hooks.telemetry import log_error
 
 logger = logging.getLogger(__name__)
 
+# The start of every git call of this module. `git replace` would hand the gates
+# other content than the commit stores, and `core.precomposeUnicode` would
+# rewrite an NFD name given to git so that the index no longer holds it. Command
+# options, not environment variables: an inherited `git -c` overrides those.
+GIT_COMMAND = ("git", "--no-replace-objects", "-c", "core.precomposeUnicode=false")
+
 def get_staged_files(no_renames: bool = False) -> list[str]:
     """Retrieves the list of files staged for the current commit.
 
@@ -69,7 +75,7 @@ def get_staged_files(no_renames: bool = False) -> list[str]:
             list would pass every audit (`RA-11`).
     """
     # `diff.relative` would list only the files under the current directory.
-    command = ["git", "-c", "diff.relative=false",
+    command = [*GIT_COMMAND, "-c", "diff.relative=false",
                "diff", "--cached", "--name-only", "-z"]
     if no_renames:
         command.append("--no-renames")
@@ -116,7 +122,7 @@ def _has_indexed_files(skill_path: Path) -> bool:
     """
     try:
         result = subprocess.run(
-            ["git", "ls-files", "--", f":(top,literal){skill_path.as_posix()}"],
+            [*GIT_COMMAND, "ls-files", "--", f":(top,literal){skill_path.as_posix()}"],
             capture_output=True,
             text=True,
             check=True
@@ -141,7 +147,7 @@ def _index_modes(path: str) -> dict[str, str]:
         The index mode of every entry found, keyed by path.
     """
     result = subprocess.run(
-        ["git", "ls-files", "-s", "-z", "--full-name", "--",
+        [*GIT_COMMAND, "ls-files", "-s", "-z", "--full-name", "--",
          f":(top,literal){path}"],
         capture_output=True,
         check=True
@@ -159,7 +165,7 @@ def _staged_blob(path: str) -> bytes:
     # The explicit stage 0 keeps a path such as `2:name` from being read as
     # stage 2 of `name`.
     return subprocess.run(
-        ["git", "show", f":0:{path}"], capture_output=True, check=True
+        [*GIT_COMMAND, "show", f":0:{path}"], capture_output=True, check=True
     ).stdout
 
 
@@ -178,7 +184,7 @@ def _has_staged_blob(path: str) -> bool:
         OSError: git cannot be run.
     """
     result = subprocess.run(
-        ["git", "ls-files", "-s", "-z", "--full-name", "--",
+        [*GIT_COMMAND, "ls-files", "-s", "-z", "--full-name", "--",
          f":(top,literal){path}"],
         capture_output=True,
         check=True
@@ -1308,7 +1314,7 @@ def _git_bytes(*args: str) -> bytes:
         SystemExit: With code 2 when git fails, because an empty answer would
             pass the audit (`RA-11`).
     """
-    result = subprocess.run(["git", *args], capture_output=True, check=False)
+    result = subprocess.run([*GIT_COMMAND, *args], capture_output=True, check=False)
     if result.returncode != 0:
         error = result.stderr.decode("utf-8", errors="replace").strip()
         block(f"Cannot diff the staged manifests, commit refused: {error}")
@@ -1486,7 +1492,7 @@ def _current_branch() -> str | None:
     dependency on `scripts/`, and the check is one `git` call either way.
     """
     result = subprocess.run(
-        ["git", "symbolic-ref", "--quiet", "--short", "HEAD"],
+        [*GIT_COMMAND, "symbolic-ref", "--quiet", "--short", "HEAD"],
         capture_output=True, text=True, check=False,
     )
     return result.stdout.strip() if result.returncode == 0 else None

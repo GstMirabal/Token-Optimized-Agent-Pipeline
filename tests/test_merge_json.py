@@ -538,3 +538,89 @@ class TestRetiredHttpMcpServer:
         result = merge(dest, _real_mcp_template())
         assert set(result["mcpServers"]) == {"host-server", "graphify"}
         assert result["mcpServers"]["host-server"] == own
+
+
+def _retired_stop_command() -> str:
+    """Return the retired `SubagentStop` command (KI-062-45).
+
+    Returns:
+        The member of DEPRECATED_HOOK_COMMANDS that runs check_role_artifact.py.
+    """
+    return next(c for c in merge_json.DEPRECATED_HOOK_COMMANDS if "check_role_artifact" in c)
+
+
+def _hook(command: object) -> dict:
+    """Return one `command` hook entry.
+
+    Args:
+        command: The `command` value, of any JSON kind.
+
+    Returns:
+        The hook entry.
+    """
+    return {"type": "command", "command": command}
+
+
+class TestRetiredHooksInEventsTheTemplateLacks:
+    """A retired command leaves an event the template does not define (KI-062-45)."""
+
+    RETIRED: ClassVar[str] = _retired_stop_command()
+    OWN: ClassVar[dict] = _hook("python3 my_own_stop_hook.py")
+
+    def test_template_does_not_define_the_event(self) -> None:
+        assert "SubagentStop" not in _real_settings_template()["hooks"]
+
+    @pytest.mark.parametrize(("before", "after"), [
+        ([{"hooks": [_hook(RETIRED), OWN]}], [{"hooks": [OWN]}]),
+        ([{"matcher": "A", "hooks": [_hook(RETIRED)]}, {"matcher": "B", "hooks": [OWN]}],
+         [{"matcher": "B", "hooks": [OWN]}]),
+        ([{"matcher": "B", "hooks": []}, "x", None, {"hooks": [_hook(RETIRED), "s", _hook(["x"])]}],
+         [{"matcher": "B", "hooks": []}, "x", None, {"hooks": ["s", _hook(["x"])]}]),
+        ([{"matcher": "Bash"}, {"hooks": [_hook(RETIRED), _hook({"a": 1})]}],
+         [{"matcher": "Bash"}, {"hooks": [_hook({"a": 1})]}]),
+    ], ids=["host hook kept", "emptied matcher", "mixed entries", "dict command"])
+    def test_only_the_retired_command_is_removed(self, before: list, after: list) -> None:
+        merged = merge({"hooks": {"SubagentStop": copy.deepcopy(before)}}, _real_settings_template())
+        assert merged["hooks"]["SubagentStop"] == after
+
+    def test_an_emptied_event_is_dropped(self) -> None:
+        dest = {"hooks": {"SubagentStop": [{"hooks": [_hook(self.RETIRED)]}]}}
+        assert "SubagentStop" not in merge(dest, _real_settings_template())["hooks"]
+
+    @pytest.mark.parametrize("value", [
+        [],
+        [{"matcher": "Bash"}],
+        [{"matcher": "B", "hooks": []}],
+        [{"matcher": "B", "hooks": "x"}],
+        ["x"],
+        [None],
+        [{"hooks": ["python3 x.py"]}],
+        [{"hooks": [_hook(["x"])]}],
+        [{"hooks": [_hook({"a": "b"})]}],
+        "x",
+        None,
+        {"a": 1},
+    ])
+    def test_event_without_a_retired_command_is_left_as_found(self, value: object) -> None:
+        merged = merge({"hooks": {"HostEvent": copy.deepcopy(value)}}, _real_settings_template())
+        assert merged["hooks"]["HostEvent"] == value
+
+    @pytest.mark.parametrize("hooks", [[], None, "x"])
+    def test_non_mapping_hooks_is_left_as_found(self, hooks: object) -> None:
+        merged = merge({"hooks": copy.deepcopy(hooks)}, _real_settings_template())
+        assert merged["hooks"] == hooks
+
+    def test_template_without_hooks_removes_nothing(self) -> None:
+        value = [{"hooks": [_hook(self.RETIRED)]}]
+        merged = merge({"hooks": {"SubagentStop": copy.deepcopy(value)}}, _real_mcp_template())
+        assert merged["hooks"]["SubagentStop"] == value
+
+    @pytest.mark.parametrize("entry", [
+        {"matcher": "B", "hooks": []},
+        {"matcher": "B", "hooks": [_hook(["x"])]},
+        {"matcher": "B", "hooks": [_hook({"a": "b"})]},
+    ], ids=["empty hooks", "list command", "dict command"])
+    def test_template_event_keeps_entries_that_hold_no_shipped_command(self, entry: dict) -> None:
+        """In a template event: an empty matcher stays; a non-string command does not raise."""
+        merged = merge({"hooks": {"Stop": [copy.deepcopy(entry)]}}, _real_settings_template())
+        assert entry in merged["hooks"]["Stop"]

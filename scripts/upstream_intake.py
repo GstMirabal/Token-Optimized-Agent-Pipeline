@@ -33,6 +33,10 @@ instruction (``agents.md §4``).
 An entry is pending when its ``channel`` is ``A`` and its ``status`` starts
 with ``drafted`` or ``sent:``. Triaged, shipped and rejected entries are done.
 
+With no host registered (no ``.upstream_hosts.json``, or an empty ``hosts``
+list) no outbox is read, and the only line says so; it does not report an empty
+queue.
+
 invoked_by: scripts/session_start.py.
 
 **Per-host wall-clock budget (QA5-1).** The work of one host (resolving its
@@ -55,7 +59,7 @@ child reports it as a bounded identifier the parent re-validates. The child's
 stdout and stderr are never echoed, because they can quote host text.
 
 Exit codes:
-    0 — the queue was listed, or no ``.upstream_hosts.json`` exists
+    0 — the queue was listed, or no host is registered (no queue was read)
     2 — ``.upstream_hosts.json`` is malformed, or a listed outbox could not be
         read or processed (a fault in the child, the nucleus's own code
         included), or exceeded its budget (each is reported, and the other
@@ -393,7 +397,7 @@ def intake_lines(root: Path) -> tuple[list[str], bool]:
         # The type name only: the message of an unexpected error can quote host text.
         return [f"intake queue (channel A): {HOSTS_FILE} unreadable ({type(exc).__name__})"], False
     if not hosts:
-        return [f"intake queue (channel A): no {HOSTS_FILE} registered"], True
+        return ["intake queue (channel A): ⚠️ no host registered: host queue NOT read"], True
     lines = ["intake queue (channel A): id | status | channel | nucleus_artifact"]
     healthy = True
     for host in hosts:

@@ -24,6 +24,14 @@ audit time, not at call time, in both directions: a file renamed or deleted
 after the call gives `search`, and a file created after the call gives `other`.
 A transcript with a text search and no graph query before it is a violation.
 
+**Blocked calls.** A call that `graph_first_guard.py` refused never ran, so it
+is skipped and the scan continues. It is refused when a `tool_result` with its
+`tool_use_id` has `is_error` `true` and a text that STARTS WITH
+`PreToolUse:<tool name> hook error: [command hook <number>]: graph-first: `.
+Limit: the check trusts the text Claude Code writes in the transcript, and that
+format was observed in one sample on 2026-12-27. If the format changes, a
+blocked search counts as a violation again (fail-closed).
+
 **Unreadable lines.** Without `--current-sprint` an unreadable line exits `2`.
 Under `--current-sprint` a transcript whose readable lines carry no sprint branch
 is skipped; in a transcript of the branch an unreadable last line (a transcript
@@ -53,6 +61,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from collections.abc import Iterator
@@ -66,6 +75,7 @@ from session_cost import PROJECTS, project_slug
 
 SCRIPT_REL = "scripts/check_graph_usage.py"
 GUARD_SCRIPT = "graph_first_guard.py"
+REFUSAL = r"PreToolUse:{tool} hook error: \[command hook \d+\]: graph-first: "
 
 
 def parse_timestamp(text: str) -> datetime:
@@ -115,24 +125,83 @@ def read_entries(path: Path) -> tuple[list[dict], list[tuple[bool, Exception]]]:
     return entries, errors
 
 
-def tool_calls(entry: dict) -> Iterator[tuple[str, dict, str]]:
-    """Yield `(tool name, tool input, cwd)` for each tool call of an entry.
+def blocks_of(entry: dict, kind: str) -> Iterator[dict]:
+    """Yield the content blocks of one type in an entry.
 
     Args:
         entry: One transcript entry.
+        kind: Block `type`, such as `tool_use`.
+
+    Yields:
+        dict: Each matching block; a malformed entry yields nothing.
+    """
+    message = entry.get("message")
+    content = message.get("content") if isinstance(message, dict) else None
+    for block in content if isinstance(content, list) else []:
+        if isinstance(block, dict) and block.get("type") == kind:
+            yield block
+
+
+def result_text(content: object) -> str:
+    """Return the text of a `tool_result` content.
+
+    Args:
+        content: A string, or a list of `{"type": "text", "text": ...}` blocks.
+
+    Returns:
+        str: The text, or `""` for any other shape.
+    """
+    if isinstance(content, str):
+        return content
+    if not isinstance(content, list):
+        return ""
+    parts = [b.get("text") for b in content if isinstance(b, dict) and b.get("type") == "text"]
+    if len(parts) != len(content) or not all(isinstance(part, str) for part in parts):
+        return ""
+    return "".join(parts)
+
+
+def blocked_ids(entries: list[dict]) -> set[str]:
+    """Collect the ids of the calls that the graph-first hook refused.
+
+    Args:
+        entries: Transcript entries; a result follows its call in a later entry.
+
+    Returns:
+        set[str]: `tool_use_id` of each refused call.
+    """
+    names = {
+        block["id"]: str(block.get("name"))
+        for entry in entries
+        for block in blocks_of(entry, "tool_use")
+        if isinstance(block.get("id"), str)
+    }
+    blocked: set[str] = set()
+    for block in (b for entry in entries for b in blocks_of(entry, "tool_result")):
+        call_id = block.get("tool_use_id")
+        if block.get("is_error") is not True or not isinstance(call_id, str) or call_id not in names:
+            continue
+        if re.match(REFUSAL.format(tool=re.escape(names[call_id])), result_text(block.get("content"))):
+            blocked.add(call_id)
+    return blocked
+
+
+def tool_calls(entry: dict, blocked: set[str]) -> Iterator[tuple[str, dict, str]]:
+    """Yield `(tool name, tool input, cwd)` for each tool call of an entry that ran.
+
+    Args:
+        entry: One transcript entry.
+        blocked: Ids of refused calls, which are left out.
 
     Yields:
         tuple[str, dict, str]: Tool name, its input object (empty when the
             input is not an object) and the entry's `cwd` (`.` when absent).
     """
-    message = entry.get("message")
-    content = message.get("content") if isinstance(message, dict) else None
-    if not isinstance(content, list):
-        return
     cwd = entry.get("cwd")
     cwd = cwd if isinstance(cwd, str) and cwd else "."
-    for block in content:
-        if not isinstance(block, dict) or block.get("type") != "tool_use":
+    for block in blocks_of(entry, "tool_use"):
+        call_id = block.get("id")
+        if isinstance(call_id, str) and call_id in blocked:
             continue
         tool_input = block.get("input")
         yield str(block.get("name")), tool_input if isinstance(tool_input, dict) else {}, cwd
@@ -166,12 +235,14 @@ def first_violation(entries: list[dict], bound: datetime | None) -> tuple[str, s
 
     Returns:
         tuple[str, str] | None: `(tool name, timestamp)` of the first text
-            search made before any graph query, or `None`.
+            search made before any graph query, or `None`. Refused calls are
+            neither searches nor queries.
     """
+    blocked = blocked_ids(entries)
     for entry in entries:
         if not after_bound(entry, bound):
             continue
-        kinds = [(classify(name, tool_input, cwd), name) for name, tool_input, cwd in tool_calls(entry)]
+        kinds = [(classify(name, tool_input, cwd), name) for name, tool_input, cwd in tool_calls(entry, blocked)]
         decisive = next(((kind, name) for kind, name in kinds if kind != "other"), None)
         if decisive is None:
             continue

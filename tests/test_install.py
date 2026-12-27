@@ -450,6 +450,51 @@ def test_a_linked_lock_is_not_written_through(install, tmp_path: Path) -> None:
     assert install.REFUSED_HOST_FILES == [tmp_path / ".bridge_claude.lock"]
 
 
+def _tree(root: Path) -> dict[str, bytes | None]:
+    """Map every entry under `root` to its content (None for a directory)."""
+    return {str(p.relative_to(root)): p.read_bytes() if p.is_file() else None
+            for p in root.rglob("*")}
+
+
+def _assert_linked_rules_are_refused(
+    install, root: Path, outside: Path, monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Run `main --target cursor` over `root` with `.cursor/rules` linked to `outside`."""
+    (outside / "foreign.mdc").write_text("not ours\n")
+    before = _tree(outside)
+    (root / ".git").mkdir()
+    (root / ".cursor").mkdir()
+    (root / ".cursor" / "rules").symlink_to(outside)
+    monkeypatch.setattr(install.sys, "argv", ["install.py", "--target", "cursor"])
+    monkeypatch.setattr(install, "advise_user_sandbox", lambda: None)
+
+    assert install.main() == install.HOST_FILE_REFUSED
+
+    hooks = root / ".git" / "hooks"
+    assert all((hooks / name).is_file() for name in ("commit-msg", "pre-commit", "pre-push"))
+    assert list(install.AGENTS_DIR.glob(".bridge_*.lock")) == []
+    refused = [ln for ln in capsys.readouterr().out.splitlines() if "Not written" in ln]
+    assert len(refused) == 1 and f"{root / '.cursor' / 'rules'} " in refused[0]
+    assert _tree(outside) == before
+
+
+def test_host_install_refuses_a_linked_cursor_rules_directory(
+    bridge, tmp_path: Path, tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+) -> None:
+    _assert_linked_rules_are_refused(
+        bridge, tmp_path, tmp_path_factory.mktemp("outside"), monkeypatch, capsys)
+
+
+def test_nucleus_install_refuses_a_linked_cursor_rules_directory(
+    install, tmp_path: Path, tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+) -> None:
+    _assert_linked_rules_are_refused(
+        install, tmp_path, tmp_path_factory.mktemp("outside"), monkeypatch, capsys)
+
+
 def test_on_windows_host_files_are_still_written(
     install, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -460,3 +505,90 @@ def test_on_windows_host_files_are_still_written(
 
     assert install.REFUSED_HOST_FILES == []
     assert all((tmp_path / f).is_file() for f in HOST_FILES)
+
+
+def test_reinstall_removes_the_retired_hook_of_an_event_the_template_lacks(
+    bridge, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """KI-062-45: a host installed at v4.40.0 loses the retired `SubagentStop` hook."""
+    def entry(command: str) -> dict:
+        return {"hooks": [{"type": "command", "command": command}]}
+
+    retired = ("if [ -f .agents/scripts/check_role_artifact.py ]; then "
+               "python3 .agents/scripts/check_role_artifact.py --from-hook; fi")
+    (tmp_path / ".git").mkdir()
+    settings = tmp_path / ".claude" / "settings.json"
+    settings.parent.mkdir()
+    settings.write_text(json.dumps({"hooks": {
+        "SubagentStop": [entry(retired), entry("python3 my_stop.py")],
+        "Notification": [entry("python3 my_notice.py")],
+    }}))
+    monkeypatch.setattr(bridge.sys, "argv", ["install.py", "--target", "claude"])
+    monkeypatch.setattr(bridge, "advise_user_sandbox", lambda: None)
+
+    assert bridge.main() == 0
+
+    first = settings.read_text()
+    hooks = json.loads(first)["hooks"]
+    assert hooks["SubagentStop"] == [entry("python3 my_stop.py")]
+    assert hooks["Notification"] == [entry("python3 my_notice.py")]
+
+    assert bridge.main() == 0
+    assert settings.read_text() == first
+
+
+# --- appending to a host file that lacks its final line break (KI-062-43) ----
+
+GITIGNORE_HEADER = (b"\n# .agents Claude/Cursor bridge + graphify output "
+                    b"(regenerated locally, never commit)\n")
+
+
+@pytest.mark.parametrize(("before", "after"), [
+    (None, b"@.agents/agents.md\n"),
+    (b"", b"@.agents/agents.md\n"),
+    (b"# mine\nlast line", b"# mine\nlast line\n@.agents/agents.md\n"),
+    (b"# mine\r\n", b"# mine\r\n@.agents/agents.md\n"),
+    (b"# mine\r\nlast line", b"# mine\r\nlast line\n@.agents/agents.md\n"),
+    (b"# mine\r", b"# mine\r@.agents/agents.md\n"),
+], ids=["absent", "empty", "no-final-break", "crlf", "crlf-no-final-break", "cr"])
+def test_the_host_import_starts_on_its_own_line(
+    install, tmp_path: Path, before: bytes | None, after: bytes
+) -> None:
+    claude_md = tmp_path / "CLAUDE.md"
+    if before is not None:
+        claude_md.write_bytes(before)
+
+    install.add_claude_import("@.agents/agents.md")
+
+    assert claude_md.read_bytes() == after
+    install.add_claude_import("@.agents/agents.md")
+    assert claude_md.read_bytes() == after
+
+
+def test_the_nucleus_import_starts_on_its_own_line(install, tmp_path: Path) -> None:
+    claude_md = tmp_path / "CLAUDE.md"
+    claude_md.write_bytes(b"last line")
+
+    assert install.install_nucleus_bridge() == 0
+
+    assert claude_md.read_bytes() == b"last line\n@agents.md\n"
+    assert install.install_nucleus_bridge() == 0
+    assert claude_md.read_bytes() == b"last line\n@agents.md\n"
+
+
+@pytest.mark.parametrize(("before", "joint"), [
+    (b"mine", b"mine\n"),
+    (b"mine\n", b"mine\n\n"),
+], ids=["no-final-break", "final-break"])
+def test_the_gitignore_bytes_do_not_depend_on_the_import_fix(
+    install, tmp_path: Path, before: bytes, joint: bytes
+) -> None:
+    gitignore = tmp_path / ".gitignore"
+    gitignore.write_bytes(before)
+    entries = "".join(f"{entry}\n" for entry in install.GITIGNORE_ENTRIES).encode()
+
+    install.ensure_gitignore_entries()
+
+    assert gitignore.read_bytes() == joint + GITIGNORE_HEADER + entries
+    install.ensure_gitignore_entries()
+    assert gitignore.read_bytes() == joint + GITIGNORE_HEADER + entries

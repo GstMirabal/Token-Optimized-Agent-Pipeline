@@ -32,8 +32,9 @@ The bridge step asks ``scripts/bridge_state.py`` whether **this** target's
 mirror is missing or diverged, for every target rather than for Cursor alone
 (Sprint 041). It never inspects or touches the other harness's tree. In a host,
 an intact ``claude`` mirror whose lock is behind ``HEAD`` is reinstalled, and a
-``cursor`` install that would delete files under ``.cursor/`` is withheld; both
-end in an advisory instead of a hard stop.
+``cursor`` install is withheld when it would delete files under ``.cursor/``, or
+when ``.cursor`` or one of its ``rules``, ``commands`` or ``agents`` entries is a
+link; each case ends in an advisory instead of a hard stop.
 
 invoked_by: workflows/start_workflow.md, make session-start, commands/start.md
 
@@ -51,8 +52,8 @@ Exit codes:
         ``sync_agents_pin.py``: dirty tree, signature, checkout, submodule
         init), non-permission install failure of a missing or diverged mirror,
         bridge lock refresh failure (``git rev-parse HEAD`` fails in
-        ``_refresh_bridge_lock``; a denied write does not stop the boot), or
-        the drift, claim or pin sync script is missing (RA-11)
+        ``_refresh_bridge_lock``; a denied or refused write does not stop the
+        boot), or the drift, claim or pin sync script is missing (RA-11)
 """
 
 from __future__ import annotations
@@ -81,6 +82,9 @@ from install import (
     install_command,
 )
 from upstream_intake import intake_lines
+
+sys.path.append(str(Path(__file__).resolve().parent.parent))
+from hooks import safe_write
 
 LOGGER = logging.getLogger("session_start")
 LINE_CAP = 80
@@ -782,7 +786,16 @@ def _lock_stale(root: Path, target: str) -> bool:
 
 
 def _refresh_bridge_lock(root: Path, target: str) -> int:
-    """Write ``.bridge_<target>.lock`` to ``HEAD`` without reinstalling the mirror."""
+    """Write ``.bridge_<target>.lock`` to ``HEAD`` without reinstalling the mirror.
+
+    Args:
+        root: Framework checkout holding the lock.
+        target: ``claude`` or ``cursor``.
+
+    Returns:
+        int: ``2`` when ``HEAD`` cannot be read; ``0`` otherwise, also when the
+        write is denied or refused.
+    """
     proc = subprocess.run(
         ["git", "rev-parse", "HEAD"],
         cwd=str(root),
@@ -799,7 +812,13 @@ def _refresh_bridge_lock(root: Path, target: str) -> int:
     commit = proc.stdout.strip()
     lock = _lock_path(root, target)
     try:
-        lock.write_text(commit + "\n", encoding="utf-8")
+        safe_write.replace_bytes(lock.name, (commit + "\n").encode("utf-8"), root=root)
+    except safe_write.Refused:
+        print(
+            f"boot: cannot write {lock}: it is a link or not a regular file; delete it.",
+            file=sys.stderr,
+        )
+        return 0
     except PermissionError:
         refresher = (
             "the unsandboxed SessionStart hook refreshes it"
@@ -944,17 +963,43 @@ def _cursor_prunable_files(root: Path, host_dir: Path) -> list[str]:
     return found
 
 
+def _cursor_link_note(host_dir: Path) -> str | None:
+    """Advisory for a linked ``.cursor`` directory or mirror subdirectory.
+
+    It only selects the advisory; ``hooks/safe_write.py`` is what refuses the
+    writes through a link.
+
+    Args:
+        host_dir: Host root holding ``.cursor/``.
+
+    Returns:
+        str | None: None when none of the four entries is a link, whatever its
+        target; else the advisory naming the first link found.
+    """
+    for name in (".cursor", ".cursor/rules", ".cursor/commands", ".cursor/agents"):
+        if (host_dir / name).is_symlink():
+            return (
+                f"⚠️  Bridge: `cursor` install not run: `{name}` is a link. "
+                f"Delete the link `{name}`, then start the session again."
+            )
+    return None
+
+
 def _cursor_withheld_note(root: Path, host_dir: Path) -> str | None:
-    """Advisory replacing a host ``cursor`` install that could delete files.
+    """Advisory replacing a host ``cursor`` install that must not run.
 
     Args:
         root: Framework checkout.
         host_dir: Host root holding ``.cursor/``.
 
     Returns:
-        str | None: None when the install deletes nothing and may run; else the
-        advisory, also when the set of files could not be computed.
+        str | None: None when the install may run; else the advisory: for a
+        link (checked first, before any file is counted), for files the install
+        would delete, or for a set of files that could not be computed.
     """
+    link_note = _cursor_link_note(host_dir)
+    if link_note:
+        return link_note
     try:
         found = _cursor_prunable_files(root, host_dir)
     except Exception as exc:  # noqa: BLE001 - fault boundary: unknown set, no install
@@ -1013,7 +1058,8 @@ def _bridge_triage(root: Path, target: str | None) -> tuple[int, list[str]]:
     Mirror missing or diverged: incremental install, where a denied write is an
     advisory and any other failure stops the boot. A host ``cursor`` install is
     withheld, with an advisory, when it would delete files under ``.cursor/``,
-    because an install without a profile prunes the host profile's files.
+    because an install without a profile prunes the host profile's files, or
+    when ``.cursor`` or one of its mirror subdirectories is a link.
 
     Mirror intact and lock behind ``HEAD``: a host ``claude`` bridge runs the
     installer, which writes the lock when it succeeds (failure is advisory); a

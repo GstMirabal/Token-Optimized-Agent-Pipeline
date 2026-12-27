@@ -31,8 +31,12 @@ of a shell command: a search token gives `search` or `other`, never `query`, and
 any other first token gives `query` only in the form above. `cd scripts && grep
 -r foo .` and `cd /x && python3 scripts/graph_query.py impact a.py` are `other`.
 
-`main()` exits `0` without classifying when `graphify-out/graph.json` does not
-exist under `cwd`, because the protocol applies only where a graph exists.
+The protocol applies only where a graph exists. `main()` exits `0` without
+classifying unless `graphify-out/graph.json` is a file under `cwd`, or under the
+project root when `cwd` is that root or a directory below it (both paths
+resolved, so symbolic links do not change the answer). The project root is
+`CLAUDE_PROJECT_DIR` when set and not empty, else the process directory.
+Relative paths in the tool input still resolve against `cwd`.
 
 invoked_by: claude/settings.hooks.json PreToolUse; scripts/install.py.
 
@@ -48,6 +52,7 @@ Exit codes:
 from __future__ import annotations
 
 import json
+import os
 import re
 import shlex
 import sys
@@ -217,6 +222,23 @@ def queried_before(transcript: Path, cwd: str) -> bool:
     return any(classify(name, call, cwd) == "query" for name, call in calls)
 
 
+def graph_applies(cwd: str) -> bool:
+    """Tell whether a knowledge graph covers a working directory.
+
+    Args:
+        cwd: Working directory of the call.
+
+    Returns:
+        bool: True when the graph is under `cwd`, or under the project root
+        and `cwd` is that root or below it.
+    """
+    if (Path(cwd) / GRAPH_REL).is_file():
+        return True
+    root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()).resolve()
+    here = Path(cwd).resolve()
+    return (here == root or root in here.parents) and (root / GRAPH_REL).is_file()
+
+
 def decide(raw: str) -> int:
     """Decide the exit code for one hook payload.
 
@@ -231,7 +253,7 @@ def decide(raw: str) -> int:
         raise TypeError("hook input is not a JSON object")
     cwd = data.get("cwd")
     cwd = cwd if isinstance(cwd, str) and cwd else "."
-    if not (Path(cwd) / GRAPH_REL).is_file():
+    if not graph_applies(cwd):
         return 0
     tool_input = data.get("tool_input")
     call = tool_input if isinstance(tool_input, dict) else {}
@@ -242,7 +264,7 @@ def decide(raw: str) -> int:
     print(
         "graph-first: query the graph before a tree search: "
         "python3 scripts/graph_query.py (host form: "
-        "python3 .agents/scripts/graph_query.py)",
+        "python3 .agents/scripts/graph_query.py), run from the project root",
         file=sys.stderr,
     )
     return 2

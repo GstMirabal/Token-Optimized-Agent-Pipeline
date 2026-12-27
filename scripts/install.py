@@ -51,7 +51,9 @@ the agent, so steps 3, 4 and 7 go through hooks/safe_write.py (whose docstring
 states the Windows rule). A symbolic link, a hard link or anything but a regular
 file that would need a write is refused with one line on stdout; a link that
 already holds what is needed is left alone. The rest of the install runs, no
-lock is written (so the next session retries) and the exit code is 4.
+lock is written (so the next session retries) and the exit code is 4. A path of
+the .cursor/ mirror that the Cursor bridge refuses (a link or an unexpected file
+type) is reported and ends the run the same way.
 """
 import argparse
 import errno
@@ -119,7 +121,7 @@ def _refuse_host_file(dest: Path, remedy: str) -> None:
     The line goes to stdout: at SessionStart only stdout reaches the session.
 
     Args:
-        dest: File that was not written.
+        dest: Path that was not written.
         remedy: What the human can do about it.
     """
     if dest in REFUSED_HOST_FILES:
@@ -127,6 +129,18 @@ def _refuse_host_file(dest: Path, remedy: str) -> None:
     REFUSED_HOST_FILES.append(dest)
     print(f"🛑 Not written: {dest} is a symbolic link, a hard link or not a regular file. "
           f"{remedy}")
+
+
+def _refuse_mirror_paths(refused: list[Path]) -> None:
+    """Records what the Cursor bridge refused, so the run ends as refused.
+
+    Args:
+        refused: Paths returned by `cursor_adapter.install_cursor_bridge`: each
+            is a link or not the file type the mirror expects there.
+    """
+    for dest in refused:
+        _refuse_host_file(dest, "Move it away and run the installer again; this also applies "
+                                "to a file standing where a directory belongs.")
 
 
 def _lines_of(dest: Path) -> list[str]:
@@ -144,6 +158,10 @@ def _lines_of(dest: Path) -> list[str]:
 def _append_to_host_file(dest: Path, addition: str, remedy: str) -> bool:
     """Appends text to a host file without following a link.
 
+    When the file has content that does not end with a line break, and the
+    addition does not start with a newline, one is inserted between them, so
+    the addition never joins the last line. The existing bytes are not changed.
+
     Args:
         dest: File directly under a trusted directory; created when absent.
         addition: Text to add after the current content.
@@ -154,6 +172,8 @@ def _append_to_host_file(dest: Path, addition: str, remedy: str) -> bool:
     """
     try:
         current = safe_write.read_bytes(dest.name, root=dest.parent) or b""
+        if current and not current.endswith((b"\n", b"\r")) and not addition.startswith("\n"):
+            current += b"\n"
         safe_write.replace_bytes(dest.name, current + addition.encode("utf-8"), root=dest.parent)
     except safe_write.Refused:
         _refuse_host_file(dest, remedy)
@@ -1243,7 +1263,7 @@ def install_nucleus(args: argparse.Namespace, install_cursor_bridge) -> int:
         if rc != 0:
             return rc
     if args.target in ("cursor", "both"):
-        install_cursor_bridge(AGENTS_DIR, nucleus=True)
+        _refuse_mirror_paths(install_cursor_bridge(AGENTS_DIR, nucleus=True))
     install_nucleus_git_hooks()
     return finish_install(args.target)
 
@@ -1280,7 +1300,8 @@ def main() -> int:
             return rc
 
     if args.target in ("cursor", "both"):
-        install_cursor_bridge(HOST_DIR, nucleus=False, profile_dir=profile_dir)
+        _refuse_mirror_paths(
+            install_cursor_bridge(HOST_DIR, nucleus=False, profile_dir=profile_dir))
         ensure_gitignore_entries()
         if args.target == "cursor":
             install_host_git_hooks()

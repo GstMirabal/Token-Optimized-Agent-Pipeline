@@ -76,7 +76,7 @@ HAS records two pairs of results that disagree. Both are a time sequence, not a 
 
 ### 2.1 Boundary claim (`RA-19`)
 
-This ADR makes no claim that the sandbox regime is a security boundary. Its boundary claim is **PROVISIONAL** until the attack validation scoped by HAS (unit S-16) is run by a person outside the agent session and the result is recorded. Per plan D52, a control that configuration reading or rule semantics does not show receives the strictest control in the table below. HAS authorises no agent to run any row (HAS section 1).
+This ADR makes no claim that the sandbox regime is a security boundary. Its boundary claim is **PROVISIONAL** until the attack validation scoped by HAS (unit S-16) is run by a person outside the agent session and the result is recorded. Per plan D52, a control that configuration reading or rule semantics does not show receives the strictest control in the table below. HAS authorises no agent to run any row (HAS section 1). Amended by ADR-0041
 
 State of each property is the property itself; the lists in this ADR are evidence of the property, never its definition (`rules/documentation_standard.md`, section "An enumeration in a decision record becomes the implementation's ceiling"). A path, tool or host missing from a list below is not thereby permitted.
 
@@ -136,8 +136,8 @@ Unit ids for new units are assigned by `principal_agent` when the plan adds them
 | New unit: D8 | Sets `sandbox.network.allowedDomains` and `sandbox.filesystem.denyRead` in `.claude/settings.json` and the host template `claude/settings.hooks.json` | A1-1 and B2 re-run by `make sandbox-probe` report closed |
 | New units: D9 A3, A9, B1, B5, B7, B10, B11 | One unit each, as in section 2.3 | Each unit names the HM check it re-runs |
 | New unit: wrapper (D5, future) | Builds a `sandbox-exec` hook wrapper only if a human opens it | A4-1 and A4-2 run by an agent, and measured write protection of the hook code (HAS rows A4-c, A7-a closed) |
-| Per CLI version | `make sandbox-probe` (units S-13 to S-15) is re-run on every CLI version (B9) | The probe exits non-zero when a case expected closed is open or not measurable (HAS row B9-a); B9 itself is "Not yet measured" in HM |
-| Attack validation | A person outside the agent session runs the rows of HAS after the implementation units and records the result | Result recorded; the boundary claim of section 2.1 then stops being provisional |
+| Per CLI version | `make sandbox-probe` (units S-13 to S-15) is re-run on every CLI version (B9) | The probe exits non-zero when a case expected closed is open or not measurable (HAS row B9-a); B9 itself is "Not yet measured" in HM. Amended by ADR-0041 |
+| Attack validation | A person outside the agent session runs the rows of HAS after the implementation units and records the result | Result recorded; the boundary claim of section 2.1 then stops being provisional. Amended by ADR-0041 |
 
 ### 3.2 What becomes easier
 
