@@ -280,3 +280,8 @@ All 9 are closed by the text that `git diff 33dc4729..HEAD` shows.
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-28 to RV-66-31 (S3); highest S3; next human approval
+
+**Human decision**: 2026-12-27; approval
+
+The approval includes the deferral of `KI-066-4` and `KI-066-5` to appendix 065 and
+the application of RV-66-28 to RV-66-31 without another round.
