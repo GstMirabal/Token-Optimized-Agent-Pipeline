@@ -584,6 +584,32 @@ def test_open_sprint_same_id_with_flags_refreshes_path_and_branch(repo: Path):
     assert sprint["name"] == "keep"
 
 
+def test_open_sprint_drops_stale_slug_when_the_sprint_changes(repo: Path):
+    """A hand-written `slug` belongs to the sprint that is being replaced, so
+    opening another one removes it and keeps the unrelated keys."""
+    _write_anchor(repo, {"current_sprint": {
+        "id": 7, "status": "CLOSED_SUCCESSFULLY", "slug": "old-slug",
+        "last_audit_sprint": 5, "host_note": "keep",
+    }})
+
+    assert ss.open_sprint(8) == 0
+
+    sprint = _read_sprint(repo)
+    assert "slug" not in sprint
+    assert sprint["last_audit_sprint"] == 5
+    assert sprint["host_note"] == "keep"
+
+
+def test_open_sprint_same_id_with_flags_keeps_slug(repo: Path):
+    _write_anchor(repo, {"current_sprint": {
+        "id": 8, "status": "OPEN", "slug": "keep-slug",
+    }})
+
+    assert ss.open_sprint(8, layer="api") == 0
+
+    assert _read_sprint(repo)["slug"] == "keep-slug"
+
+
 def test_main_open_sprint_parses_layer_app_name(
     repo: Path, monkeypatch: pytest.MonkeyPatch
 ):
