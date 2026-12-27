@@ -1,0 +1,164 @@
+# Task Scope — Sprint 066 (open-s0-and-gate-defects)
+
+Phase 4.3 artifact of `workflows/pipeline_workflow.md`, written by `rule_validator`.
+Source: `docs/sprints/066-core-pipeline/IMPLEMENTATION_PLAN.md`, `agent_assignment.md`,
+`skill_assignment.md`. Branch `ai-sprint/066`, `HEAD` `7a78bc53`, base `d8feaa60`.
+
+## Columns
+
+| Column | Source |
+| :--- | :--- |
+| `Model`, `Effort` | `config/model_tiers.json` tier `author`, `claude_code` column (`sonnet`, `medium`). `agents/implementer_agent.md` and `agents/doc_orchestrator.md` declare `tier: author`. No `token_economy_agent` verdict exists for this sprint, so no escalation is declared |
+| `Est. cost` | `config/unit_cost_estimates.json`: `create/doc` 115354, `create/script/high` 15109, `modify/script/high` 66204, `modify/script/medium` 10101, `modify/script/low` 4717, `modify/doc/low` 2798. A Python test file and a hook count as `script`; the workflow of B-07 counts as `doc` |
+| `Suspend after` | `baseline_context` 60612; the sum since the last `yes` stays at or below 242448 (`scripts/check_task_scope.py` `budget_findings`) |
+
+The table order is the dispatch order. It has no `Depends on` column, so Phase 6
+dispatches in series. A commit also stages the paired test that its plan row names,
+and `tests/test_hook_writes.py` where the row names the census (`jurisdictional_lock`).
+
+Orders that the table order holds: S-02 before S-03 and S-05; I-01 and I-02 before I-03;
+I-03 before I-08; I-06 before B-08; B-08 before B-11; human step H2 before B-09, B-09
+before B-11; B-01 before B-05 (finding RV-66-11); S-08 before S-11; B-12 after every unit but B-10;
+B-10 last, because it records the state of the other rows. S-11, S-12 and B-12 entered
+the plan after audit round 1.
+
+## Work
+
+### Wave 1 — hooks
+
+| # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| S-01 | `tests/test_on_commit.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| S-02 | `hooks/git_data.py` | create | high | `implementer_agent` | sonnet | medium | 15109 | | ⏳ |
+| S-03 | `hooks/on_commit.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
+| S-04 | `scripts/check_remediation_chain.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-05 | `scripts/submodule_purity.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
+| S-06 | `hooks/on_push.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
+| S-07 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
+| S-08 | `hooks/on_commit.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
+| S-09 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-10 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-11 | `scripts/upstream_outbox.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-12 | `scripts/session_state.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
+
+### Wave 2 — installer
+
+| # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| I-01 | `docs/sprints/066-core-pipeline/INSTALLER_WRITE_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
+| I-02 | `hooks/safe_write.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | yes | ⏳ |
+| I-03 | `scripts/install.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
+| I-04 | `scripts/install.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
+| I-05 | `scripts/install.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
+| I-06 | `scripts/install.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| I-07 | `scripts/install.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| I-08 | `scripts/session_start.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | yes | ⏳ |
+
+### Wave 3 — gates and boot
+
+| # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| B-01 | `scripts/session_start.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| B-02 | `scripts/session_start.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| B-03 | `scripts/bridge_state.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| B-04 | `scripts/loop_guard.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| B-05 | `scripts/cursor_adapter.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| B-06 | `scripts/session_probe.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| B-07 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| B-08 | `scripts/check_graph_usage.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| B-09 | `docs/sprints/066-core-pipeline/HOOK_PAYLOAD_RECORD.md` | create | low | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
+| B-11 | `scripts/graph_first_guard.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
+| B-12 | `docs/sprints/066-core-pipeline/SANDBOX_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
+| B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
+
+## Jurisdiction and cost
+
+One structural subject per unit; units that share a subject run in table order.
+
+| Span | Sum of `Est. cost` |
+| :--- | :--- |
+| S-01 to S-07 (suspend) | 238640 |
+| S-08 to S-12 (suspend, end of wave 1) | 106608 |
+| I-01 to I-02 (suspend) | 181558 |
+| I-03 to I-08 (suspend, end of wave 2) | 218147 |
+| B-01 to B-11, without B-10 (suspend) | 172040 |
+| B-12 and B-10 (suspend, end of wave 3) | 118152 |
+| Total of the 32 units | 1035145 |
+
+The sum covers execution units only, not the gates or the closeout.
+
+## Dependents of each subject
+
+Command: `python3 scripts/graph_query.py dependents <file>`, run on 2026-12-27.
+
+| Units | Subject | Dependents reported by the graph |
+| :--- | :--- | :--- |
+| S-03, S-07 to S-10 | `hooks/on_commit.py` | `hooks/on_commit_msg.py`, `scripts/upstream_outbox.py`, `tests/test_code_craft_gates.py`, `tests/test_on_commit.py` |
+| S-04 | `scripts/check_remediation_chain.py` | none |
+| S-05 | `scripts/submodule_purity.py` | `tests/test_session_protocol.py`, `tests/test_submodule_purity.py` |
+| S-06 | `hooks/on_push.py` | none |
+| I-02 | `hooks/safe_write.py` | `hooks/on_commit.py`, `hooks/state_mirror.py`, `hooks/telemetry.py`, `scripts/cursor_adapter.py`, `scripts/install.py`, `scripts/loop_guard.py`, `scripts/persist_session_context.py`, `scripts/session_start.py`, `scripts/session_state.py`, `tests/test_safe_write.py` |
+| I-03 to I-07 | `scripts/install.py` | `scripts/session_start.py`, `scripts/session_state.py` |
+| I-08, B-01, B-02 | `scripts/session_start.py` | none |
+| B-03 | `scripts/bridge_state.py` | `hooks/on_init.py`, `scripts/session_start.py` |
+| B-04 | `scripts/loop_guard.py` | `tests/test_loop_guard.py` |
+| B-05 | `scripts/cursor_adapter.py` | `scripts/bridge_state.py`, `scripts/install.py`, `scripts/session_start.py`, `tests/test_cursor_adapter.py` |
+| B-06 | `scripts/session_probe.py` | `tests/test_session_probe.py`, `tests/test_session_protocol.py` |
+| B-08 | `scripts/check_graph_usage.py` | `tests/test_check_graph_usage.py` |
+| B-11 | `scripts/graph_first_guard.py` | `scripts/check_graph_usage.py`, `tests/test_graph_first_guard.py` |
+| S-12 | `scripts/session_state.py` | `scripts/session_probe.py`, `tests/test_session_protocol.py`, `tests/test_session_state.py` |
+| S-11 | `scripts/upstream_outbox.py` | `scripts/upstream_intake.py`, `tests/test_upstream_outbox.py` |
+| S-01, S-02, I-01, B-07, B-09, B-10, B-12 | test file, new module, documents | not queried: a new file or a document |
+
+The graph lists no `tests/test_install*.py` under `scripts/install.py`; those files
+exist and `skill_assignment.md` names them for I-03 to I-06. The list is therefore not complete.
+
+## Audit round 1
+
+Diff audited: `git diff --stat d8feaa60..HEAD` shows
+`IMPLEMENTATION_PLAN.md` of Sprint 066 as 243 added lines (a new file), and
+`git log --oneline d8feaa60..HEAD` shows 10 commits, all `docs`.
+
+Measurements used throwaway directories under `$TMPDIR` and the interpreter
+`venv_skillopt/bin/python -I`. The whole test suite and single test files were not run.
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-1 | S1 | Plan rows I-02, I-04, D8; `hooks/safe_write.py:231-262` | `replace_bytes` gives a new file mode `0o644` (measured). A `pre-commit` written that way, with `exit 1`: `git commit` exits `0` and prints that the hook was ignored (measured). I-02 adds only directory and link creation, and `tests/test_hook_writes.py` counts `.chmod` as a write | I-02 also adds a `mode` argument to `replace_bytes`. I-04 done-criterion: each installed hook is executable, and a commit with a staged secret is refused |
+| RV-66-2 | S2 | Plan rows I-03 to I-05, D7; `INSTALLER_LINK_WRITES_DRAFT.md` requirements 2, 3, 7 | The plan cites only requirement 8. `replace_bytes` replaced a `0o444` file (measured). `tests/test_install_permission.py:43,59` and `tests/test_install_with_env_render.py:101` expect exit `3` on a `0o444` destination (read, not run). Requirement 7 (name the linked component) is absent. An existing linked git hook that already holds the line must stay a no-write case | Make requirements 2 to 7 of the draft the done-criterion of I-03 to I-05, with the two named test files passing without edits |
+| RV-66-3 | S2 | Plan D7; `scripts/install.py:548-572`, `1183-1186` | D7 says a refused read counts as unknown and states no action. The base refuses the install with exit `2` and writes nothing when an exclusion survives | D7 names the action: which steps run, which are skipped, and the exit code |
+| RV-66-4 | S2 | Plan D3, row S-05; `scripts/submodule_purity.py:99-105` | In a throwaway repository with an entry in `info/exclude` and `core.filemode=false`: plain `git status` is empty; the isolated one reports ` M a.txt` and `?? local.txt` (measured). The host commit hook would then refuse each commit. D3 states the output is the same. Windows, where git sets `core.filemode=false`, is not measured | S-05 passes `core.filemode`, `core.ignorecase`, `core.symlinks` and `core.autocrlf` to the isolated query as values and copies `info/exclude`, with one test per case |
+| RV-66-5 | S2 | Plan rows S-03, S-05; `hooks/on_commit.py:47-53` | With a host `hooks/` package on `PYTHONPATH`, `on_commit.py` loads the host `hooks/safe_write.py` (measured, exit `0`). After S-03 the isolation module `hooks.git_data` would come from the same package. `KI-063-12` names four scripts and not this hook. An `ImportError` exit `1` not blocking is per `RA-11`; this case was not measured | S-03 inserts the framework root and `scripts/` at the start of `sys.path` before those imports, with a `PYTHONPATH` test |
+| RV-66-6 | S2 | Plan `Tests` row of S-08, abort criterion 2; D5 | The ten forms that both lines refer to are listed in no artifact of the sprint (plan and `SPRINT_LOG.md` read) | List the ten forms in the plan |
+| RV-66-7 | S2 | Plan D5, abort criterion 2 | One regex reading of D5, with the hook's own filters, over `git ls-files` without test artifacts marks 11 lines (measured), among them `CHANGELOG.md:968`, `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md:752` and `docs/roadmaps/core/pipeline/018-post-publication-field-hardening.md:48`; the base detector reports nothing for those three files. The hook scans whole files, so each closeout that stages `CHANGELOG.md` would be refused. The final regex of S-08 does not exist yet | D5 states the file types the new form applies to, leaving `.md` to the current forms, and names the result of the scan |
+| RV-66-8 | S2 | Plan row S-08; `scripts/upstream_outbox.py:67,101-102` | The outbox check of text that leaves to a public issue imports `SECRET_ASSIGNMENT` and `UNQUOTED_ASSIGNMENT` only, so the D5 form does not reach it. `skill_assignment.md` section 5 gap 3 records the same drift for `env_shielding_auditor.py` with no destination | S-08 exports the forms as one tuple and a new unit makes the outbox use it; B-10 records the auditor drift |
+| RV-66-9 | S2 | Plan D6, rows S-09, S-10; `git show 4860e3c9` | `4860e3c9` replaces the line rule for a whole `pyproject.toml` that parses, and `tomllib` gives no line numbers, so "an unknown table goes through the line rule" has no stated mechanism | D6 states: names = line rule over the whole file, joined with the names of the known TOML tables |
+| RV-66-10 | S2 | Plan row S-01 and its `Tests` row; `tests/test_on_commit.py:2101-2113` | A fake `git` that sleeps 1 s before writing `git.pid`, under the 0.5 s limit: hook exit `2`, and `git.pid` does not exist 3 s later (measured). The child is killed, so waiting for the file cannot succeed | S-01 gives this test a limit larger than the forced delay (for example 5 s and 1 s) and keeps its three assertions |
+| RV-66-11 | S2 | Plan row B-01 ("as I-07"); `scripts/session_start.py:75-87` | `cursor_adapter` (line 77) imports `hooks.safe_write` before line 86. With only `install.py` changed, `session_start` still loads the host module; with only `cursor_adapter.py` changed it loads the framework one (both measured). Editing line 86 in place therefore changes nothing, and B-01's test passes on the parent if B-05 lands first | B-01 inserts the framework root before line 75; B-01 lands before B-05 |
+| RV-66-12 | S2 | Plan row B-02; `scripts/session_start.py:979-980` | With host `.cursor` at mode `000`, `bridge_stale` raises `PermissionError` and so does `session_start._cursor_link_note` (measured). A change of `bridge_state.py` alone returns a bool: `True` reaches the second raise, `False` prints no warning | The subject of B-02 becomes `scripts/session_start.py` (catch in `_bridge_triage` and advise), with a test that runs the triage on a `000` `.cursor` |
+| RV-66-13 | S2 | Plan D9, rows I-06, B-08; `claude/settings.hooks.json` `denyWrite` | The template `denyWrite` does not list `.agent_state/`, so the agent can write the date. A future date makes `check_graph_usage.py` judge no entry and print `guard: registered` (read from `first_violation`, not run). D9 also does not say how the date combines with the commit bound | B-08 uses the later of the two bounds, rejects a date later than the run time and prints the date it used beside the `guard:` line |
+| RV-66-14 | S2 | Plan `Work`; `rules/qa_and_testing.md:80`, `rules/project_topology.md:113-114` | An `S0` that touches execution outside the sandbox requires the `RA-19` enumeration to be run again, and no unit does it; I-01 lists only the installer's writes. Hook modules also start `git` with the repository configuration (`hooks/on_init.py:74`, `scripts/session_state.py:174,219,556,575,605,615,636`); whether any of those runs a configured program is not measured | Add a documentation unit: a Sprint 066 enumeration of the `git` calls and writes of the hook modules |
+| RV-66-15 | S2 | Plan rows I-01, I-02, B-07, B-09, B-10; `agents.md §1 unambiguous_action` | None of the five states a done-criterion, and no `Tests` or `Verification` row covers them | Add one done-criterion per row |
+| RV-66-16 | S2 | Plan H2, row B-09, D10 | H2 saves field names only. That cannot show that `<session>/subagents/agent-<agent_id>.jsonl` is the file of that subagent, or that it holds the subagent's query when the hook runs. The file name pattern `agent-<id>.jsonl` exists on this machine; its match with `agent_id` is not measured | The H2 hook also records booleans: the derived path exists, it holds a graph query, `transcript_path` is the main session file |
+| RV-66-17 | S3 | Plan row S-02; `COMMIT_HOOK_ISOLATION_DRAFT.md` prototype | The legitimate cases of the prototype hold no `git commit -a` and no partial commit. The native hook receives `index.lock` and `next-index-*.lock`, and `rev-parse --git-path index` returns them (measured) | Add the two cases to `tests/test_git_data.py` |
+| RV-66-18 | S3 | Plan row B-03; `tests/test_bridge_state.py:40-47,78-83` | The fixture of the complete nucleus mirror has no `.claude/settings.json`, and the test asserts not stale; D11 reports it stale (read, not run) | State in B-03 that the fixture gains the merged settings file and no assertion is removed |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| D4 (S-06) | With `replace --graft` and with `info/grafts`: base `merge-base` exit `0`, D4 form exit `1`, normal advance exit `0` (measured) |
+| Appendix rows 1 to 15, `KI-066-1` to `KI-066-3`, D1 to D11 | Each has a unit or a human step |
+| `python3 skills/token-saver-auditor/scripts/audit_plan.py` on the plan | Exit `0` |
+
+Not re-measured in this round: the S-04 exit `2` cases, the S-05 `core.fsmonitor`
+run, the seven installer link cases, and the 063 prototype.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-1 (S1), RV-66-2 to RV-66-16 (S2), RV-66-17 and RV-66-18 (S3); highest S1; next round 2
