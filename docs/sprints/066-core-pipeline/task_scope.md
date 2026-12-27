@@ -225,3 +225,58 @@ No Work row of this file was changed: the rows transcribe the plan and
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-19 to RV-66-24 (S2), RV-66-25 to RV-66-27 (S3); highest S2; next round 3
+
+## Audit round 3
+
+Diff audited, clause (a): `git diff 33dc4729..HEAD -- docs/sprints/066-core-pipeline/`
+(HEAD `4603e564`). `git diff 33dc4729..HEAD --stat` of that path shows 5 files, 89
+insertions and 25 deletions; `git log --oneline 33dc4729..HEAD` shows 5 commits, all
+`docs(...)`.
+
+Measurements used scripts and throwaway directories under the session temporary
+directory and `venv_skillopt/bin/python -I`. No test file and not the whole suite ran.
+
+### Status of the round 2 findings
+
+All 9 are closed by the text that `git diff 33dc4729..HEAD` shows.
+
+| Id | Closed by | Note |
+| :--- | :--- | :--- |
+| RV-66-19 | Row B-12, `agent_assignment.md`, `skill_assignment.md`: `implementer_agent` measures, `doc_orchestrator` writes | |
+| RV-66-20 | `KI-066-5` lists the callers and appendix 065; D13 states when a fix enters | The deferral of an `S2` is a human decision (`rules/qa_and_testing.md` section 4), taken with the plan approval |
+| RV-66-21 | S-05 import order and test; S-12 on `hooks/state_mirror.py` | |
+| RV-66-22 | D6 states the residue | |
+| RV-66-23 | I-01 done-criterion lists `safe_write` calls and programs that write | |
+| RV-66-24 | D12 names the forms and the filters | Open detail: RV-66-29 |
+| RV-66-25 | B-09 done-criterion | |
+| RV-66-26 | Row S-02 | |
+| RV-66-27 | D1 and `KI-066-4` | |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| `KI-066-5` caller list | A syntax-tree listing of the `log` and `show` calls of the tracked Python files outside `tests/` gives the eight scripts. The other `show` calls found by `grep` read `<rev>:<path>`. `git grep` finds no `--no-show-signature` outside `docs/` in the `.py`, `.yml`, `.md` and `Makefile` paths |
+| No hook command runs one of those calls | The two `git log` calls of `session_state.py` belong to `require-released` (lines 605 and 636, read); `session_end_hook.py` runs `suspend`. A `grep` of the `claude`, `hooks`, `scripts` and `Makefile` paths shows no hook that calls `require-released` |
+| D13, `core.fsmonitor` | In a throwaway repository, `status`, `diff` and `ls-files` run the program; `merge-base`, `rev-parse` and `ls-tree` do not (measured) |
+| S-12 and `KI-063-12` | 19 scripts imported with `PYTHONPATH` on a root holding a planted `hooks/`: the host package loads for `on_commit.py`, `state_mirror.py`, `telemetry.py`, `session_start.py`, `loop_guard.py`, `cursor_adapter.py` and `install.py`. Each has a unit except `telemetry.py`, which no hook command runs as a script |
+| D12 can work in `scripts/upstream_outbox.py` alone | `find_hardcoded_secret` and `ALLOW_MARKER` are module-level names of `hooks/on_commit.py`, so the marker can be removed from the text before the call (read, not run) |
+| Work rows of this file | `S-12` matches the plan and `agent_assignment.md`; no row was changed |
+
+### New findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-28 | S3 | Plan D13 and `Out of scope` row `KI-066-5` (`IMPLEMENTATION_PLAN.md:63,226`) | "de scripts que ningún hook ejecuta" can qualify the scripts or the calls. It is true of the calls only: `scripts/session_end_hook.py:24,46` runs `session_state.py`. The reason in the same row speaks of the calls | Write "las llamadas que ningún hook ejecuta" |
+| RV-66-29 | S3 | Plan D12 (`IMPLEMENTATION_PLAN.md:62`) | "Una línea con la marca que exime un secreto ... cuenta aquí como hallazgo" reads as every line with the marker, or as a waived finding. `announce_waivers` in `hooks/on_commit.py` rejects the first reading for the hook | Write "un hallazgo que la marca eximiría en un commit cuenta aquí como hallazgo" |
+| RV-66-30 | S3 | Plan row B-10 and `Documentary impact` (`IMPLEMENTATION_PLAN.md:117,213`) | B-10 now adds three rows in appendix 065; its done-criterion checks only the 066 rows, and line 213 still says "fila nueva" | Add "y el 065 tiene las tres filas" and write "tres filas nuevas" |
+| RV-66-31 | S3 | Plan `Tests`, unit S-05 | The new `PYTHONPATH` test of S-05 has no row. At base `submodule_purity.py` loads no `hooks` module (measured), so the test protects S-05 and does not fail on the parent | Add S-05 to the `Tests` table as **No**, a protection |
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-28 to RV-66-31 (S3); highest S3; next human approval
