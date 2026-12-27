@@ -53,11 +53,15 @@ Tracking of atomic goals achieved during the session.
     - `[x]` `memory_wipe`: `memory/telemetry/raw_errors.json` and `proposals.md` deleted after that confirmation, `memory/` removed.
     - `[x]` `platform_recheck`: `session_probe.py --force-platform` exit 0.
     - `[x]` `branch_audit`: exit 2 on `deploy-notes/062` only, because the sandbox denies the `gh` configuration; `git cherry -v ai-sprint/063 deploy-notes/062` marks its three commits `-`, so the deployment merge integrates it.
-- [ ] **Deployment `v4.46.0`** (`workflows/deployment_workflow.md`, session 160, 2026-12-27)
+- [x] **Deployment `v4.46.0`** (`workflows/deployment_workflow.md`, session 160, 2026-12-27)
     - `[x]` `sprint_seal_gate` and `ledger_seal`: `[4.46.0] - 2026-12-27` sealed in `eb6aebb7`; `check_role_artifact.py --owner-commit HEAD`, `release` and `require-released --branch ai-sprint/063` exit 0, in separate invocations.
     - `[x]` `branch_push` and `pr_flow`: PR `#109`, five checks `success`; `.github/workflows` equal to `main`. After the human's yes, `merge_pr` with `merge` returned `d8feaa60`; `git merge-base --is-ancestor ai-sprint/063 origin/main` exits 0. Both pipelines of `d8feaa60` on `main` ended in `success`.
     - `[x]` `history_host_rewrite`: not run, by human decision of 2026-12-27. `check_host_terms.py --history origin/main` exits 2 with one finding, sha256 `cf2de4685d9a`, line 4 of `skills/readme-standardizer/README.md` in `2cee0ca8` (2026-03-29), already in `v4.45.0`. The human states that the project it names is their own Django template and holds nothing to hide. Later deployments that report only this finding cite this decision.
-    - `[ ]` `release_tagging`: waits for the human to launch and approve `release.yml`.
+    - `[x]` `release_tagging`: `https://github.com/GstMirabal/Token-Optimized-Agent-Pipeline/actions/runs/52157073747`, launched and approved by the human, jobs `preflight` and `release` `success`; `verify-tag v4.46.0` exits 0; the tag points at `d8feaa60`, equal to `origin/main`; Release id 499905435, `https://github.com/GstMirabal/Token-Optimized-Agent-Pipeline/releases/tag/v4.46.0`, neither draft nor prerelease, body equal to the `[4.46.0]` section of `CHANGELOG.md`.
+    - `[x]` `local_prune`: `ai-sprint/063` and `deploy-notes/062` deleted as integrated; `origin/deploy-notes/061` and `origin/deploy-notes/062` remain, because the sandbox holds no credential to delete them.
+    - `[x]` `baseline_refresh`: `last_close_commit` `d8feaa60` equals `HEAD` of `main`; `topology_writeback`: `4.46.0-063-closed_successfully`; `bridge_lock_refresh`: both targets not stale, both locks at `d8feaa60`.
+    - `[x]` Finding: `git switch main` with the local `main` at `6889f52f` left `agents/devops_agent.md` and `agents/qa_agent.md` unwritten, because the sandbox denies writes in `agents/`. Both files already equalled `origin/main`; staging them let `git merge --ff-only origin/main` finish with no write to them.
+    - `[ ]` Human steps: reinstall the graph hook copy in `~/.config/agents-graph` from the signed tag (`cmp` with `scripts/graph_first_guard.py` exits 1) and, from a host after it raises its `.agents` pin, the GitHub MCP server binary (installed `v2.3.0`, pinned `v2.4.1`).
 
 ---
 
@@ -181,6 +185,6 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: `workflows/deployment_workflow.md`; the human decides the merge and the deployment
+**Next Phase**: none; the two human steps of the Deployment item remain. Next sprint: 066, then 064
 
 *Certified under conventional commit standard: feat(scope): message #063*
