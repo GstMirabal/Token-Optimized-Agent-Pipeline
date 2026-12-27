@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -55,18 +56,27 @@ def write_transcript(tmp_path: Path, blocks: list[dict]) -> Path:
     return path
 
 
-def run(script: Path, payload: str) -> subprocess.CompletedProcess:
+def run(
+    script: Path, payload: str, root: str | None = None, at: Path | None = None
+) -> subprocess.CompletedProcess:
     """Run a guard copy as `python3 -I` with `payload` on stdin.
 
     Args:
         script: Path of the guard script.
         payload: Stdin text.
+        root: Value of `CLAUDE_PROJECT_DIR`; None leaves it unset.
+        at: Process directory; the default is `tests/`, which has no graph.
 
     Returns:
         subprocess.CompletedProcess: The finished process.
     """
+    env = {key: value for key, value in os.environ.items() if key != "CLAUDE_PROJECT_DIR"}
+    if root is not None:
+        env["CLAUDE_PROJECT_DIR"] = root
     return subprocess.run(
         [sys.executable, "-I", str(script)],
+        cwd=at or Path(__file__).parent,
+        env=env,
         input=payload,
         capture_output=True,
         text=True,
@@ -289,3 +299,89 @@ def test_non_query_form_as_earlier_call_denies(tmp_path: Path, command: str) -> 
     transcript = write_transcript(tmp_path, [{"name": "Bash", "input": {"command": command}}])
     assert graph_first_guard.classify("Bash", {"command": command}, str(cwd)) == "other"
     assert run(GUARD, hook("Grep", {"pattern": "foo"}, cwd, transcript)).returncode == 2
+
+
+def search_from(cwd: Path, transcript: Path) -> str:
+    """Build the payload of a recursive grep made in `cwd`.
+
+    Args:
+        cwd: Working directory of the call.
+        transcript: Transcript path.
+
+    Returns:
+        str: JSON text.
+    """
+    return hook("Bash", {"command": "grep -rn foo ."}, cwd, transcript)
+
+
+def test_subdirectory_of_project_dir_denied(tmp_path: Path) -> None:
+    """Repro: a search below CLAUDE_PROJECT_DIR, which has the graph, exits 2."""
+    root = make_cwd(tmp_path)
+    transcript = write_transcript(tmp_path, [])
+    result = run(GUARD, search_from(root / "scripts", transcript), root=str(root))
+    assert result.returncode == 2
+    lines = result.stderr.strip().splitlines()
+    assert len(lines) == 1
+    assert lines[0].startswith("graph-first: ")
+    assert "from the project root" in lines[0]
+
+
+@pytest.mark.parametrize("value", [None, ""])
+def test_process_directory_is_the_fallback_root(tmp_path: Path, value: str | None) -> None:
+    """With the variable unset or empty, the process directory is the project root."""
+    root = make_cwd(tmp_path)
+    transcript = write_transcript(tmp_path, [])
+    payload = search_from(root / "scripts", transcript)
+    assert run(GUARD, payload, root=value, at=root).returncode == 2
+
+
+def test_flat_copy_started_elsewhere_denied_below_project_dir(tmp_path: Path) -> None:
+    """A flat copy started outside the project applies the graph of CLAUDE_PROJECT_DIR."""
+    root = make_cwd(tmp_path)
+    transcript = write_transcript(tmp_path, [])
+    flat = tmp_path / "flat" / "graph_first_guard.py"
+    flat.parent.mkdir()
+    shutil.copy(GUARD, flat)
+    payload = search_from(root / "scripts", transcript)
+    assert run(flat, payload, root=str(root), at=flat.parent).returncode == 2
+
+
+@pytest.mark.parametrize("name", ["elsewhere", "work2"])
+def test_cwd_outside_project_without_graph_allowed(tmp_path: Path, name: str) -> None:
+    """A search outside the project root, sibling prefix included, exits 0."""
+    root = make_cwd(tmp_path)
+    outside = tmp_path / name
+    outside.mkdir()
+    transcript = write_transcript(tmp_path, [])
+    result = run(GUARD, search_from(outside, transcript), root=str(root), at=root)
+    assert result.returncode == 0
+
+
+@pytest.mark.parametrize("linked_side", ["project_dir", "cwd"])
+def test_symbolic_link_does_not_change_the_answer(tmp_path: Path, linked_side: str) -> None:
+    """A link in the project directory or in cwd still counts as below the root."""
+    root = make_cwd(tmp_path)
+    link = tmp_path / "link"
+    link.symlink_to(root, target_is_directory=True)
+    transcript = write_transcript(tmp_path, [])
+    project, cwd = (link, root) if linked_side == "project_dir" else (root, link)
+    result = run(GUARD, search_from(cwd / "scripts", transcript), root=str(project))
+    assert result.returncode == 2
+
+
+def test_earlier_query_allows_from_subdirectory(tmp_path: Path) -> None:
+    """An earlier query lets a search below the project root exit 0."""
+    root = make_cwd(tmp_path)
+    block = {"name": "mcp__agents-graph__callers", "input": {}}
+    transcript = write_transcript(tmp_path, [block])
+    payload = search_from(root / "scripts", transcript)
+    assert run(GUARD, payload, root=str(root)).returncode == 0
+
+
+def test_single_file_search_in_subdirectory_allowed(tmp_path: Path) -> None:
+    """An operand relative to a subdirectory cwd still marks a single-file search."""
+    root = make_cwd(tmp_path)
+    transcript = write_transcript(tmp_path, [])
+    command = {"command": "grep -rn foo check_graph_usage.py"}
+    payload = hook("Bash", command, root / "scripts", transcript)
+    assert run(GUARD, payload, root=str(root)).returncode == 0
