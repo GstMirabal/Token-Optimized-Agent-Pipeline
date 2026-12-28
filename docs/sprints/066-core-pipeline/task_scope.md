@@ -1366,3 +1366,56 @@ The human chose to correct RV-66-110 with the enlarged product and one test per 
 D18, with the rule, the units and the cost unchanged, and to audit that correction only.
 
 **Human decision**: 2026-12-28; re-plan
+
+## Amendment 3 third re-plan, audit round 1
+
+Diff audited: `git diff 149e6513..58e44311 -- docs/sprints/066-core-pipeline` (3 sprint records).
+
+Measurements used `git archive HEAD` copies under `$TMPDIR`: `base` (unchanged) and `proto` (D18 as
+written, with the seven lists as module constants; D16, D17 and D20 are not part of it). The auditor
+wrote its own oracle and tests of the two new `Tests` rows, and versions of `proto` with one part of
+D18 changed. Each hook run used a throwaway git repository with one commit, a `PreToolUse` payload
+with the message `docs: x #001`, and invented content. Control: a plain staged file gives exit 0 in
+`base` and `proto`.
+
+### Status of the earlier finding
+
+| Id | State | Proof |
+| :--- | :--- | :--- |
+| RV-66-110 | Closed | The product holds `pyproject.toml`, `a-3rd/`, `a/3rd/`, `venv_skillopt/`, `makefile` and the two U+017F names. Skip asking for `requirements` or `package.json` only: differs from D18 in 16 paths (8 counting a refusal only for a manifest); hook on `pyproject.toml.in` with a NUL byte: `proto` 2, mutant 0. New reading excluding `node_modules/` only: 108 paths; hook on `a-3rd/base.in`: `proto` 0, mutant 2. `str.lower` on the name: 43; on the folders: 55; excluded names with exact stem case: 36. The same family has a new case: RV-66-111 |
+
+### Findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-111 | S2 | Plan `Tests`, row "D18 en todas las combinaciones" (S-18) | Five versions with one part of D18 wrong differ from D18 in 0 paths of the product, pass the NUL row, the line row, the not-read row and the 106 manifest and dependency tests of `tests/test_on_commit.py` (105 passed and the case that row S-18 removes, as `proto`): condition 1 read on the first dot segment of the name; condition 1 asking for a whole word between `-`, `_` and `.`; excluded templates matched by the end of the name; excluded templates matched by the start of the stem; `VENDORED` compared without case. Hook, `proto` against mutant: `app.constraints.txt` with `requests` 2 and 0; `devconstraints.txt` 2 and 0; `GNUmakefile.in` 2 and 0; `makefile-deps.in` 2 and 0; `Node_Modules/requirements.txt` with `requests==1` 2 and 0 (`base` refuses it today). D18 says "contiene", "no se llama" and "fuera de las carpetas de `VENDORED`" (edge case of the row without a test, same family as RV-66-105, RV-66-108 and RV-66-110) | Add to the product the names `app.xconstraints`, `GNUmakefile` and `makefile-deps` and the folder `Node_Modules/`. Measured with them: 4680 paths; `proto` differs in 0, `base` in 1088 (980 counting a refusal only for a manifest), and the five versions in 50, 50, 20, 20 and 87. This is the fourth finding of the family: no finite product excludes every wrong version, so the human may instead keep the product and state that the row proves only its paths |
+| RV-66-112 | S2 | Plan `Work`, row S-18, "el implementador informa de cuántas rutas del producto cambian al alterar, de una en una, las partes de D18 que no son listas" | The instruction names no part, no place for the report and no result that passes or fails: one altered part, or a count of 0, satisfies it. It contradicts `agents.md` section 1 `unambiguous_action` (every plan step states its target by name and its done-criterion) | Delete the sentence: the product row measures the parts. Or list the parts by name and require each count to be greater than 0, written in `SPRINT_LOG.md` |
+| RV-66-113 | S3 | Plan `Tests`, measured cell of the product row | 759 reproduces only when a refusal counts for a path that `_is_manifest` accepts; calling the refusal on every path gives 855, and then "no limitar la excepción a `.in`" differs in 640 paths instead of none. The row text says "para cada ruta del producto" | State in the row that the refusal is that of a manifest |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| Figures of the product row | 3757 distinct paths; `proto` differs from D18 in 0; `base` in 759 (reading of RV-66-113). The row fails at `HEAD`, so `**Yes**` is true |
+| Figures of the list row | 27 entries (3, 2, 3, 3, 3, 4, 9); each removal changes at least one path; the smallest is `configure.in`, 18 paths, under both readings |
+| The list row can be implemented and fails at `HEAD` | 27 cases pass on `proto`; on `base` the 8 cases of the three constants that do not exist fail and the 19 of the four existing constants pass. The `**Yes**` cell gives that reason |
+| NUL row | It alone catches `MANIFESTS` compared without case in the `.in` skip (`Requirements-dev/base.in`), which the product does not |
+| Survivors with no correction asked | `str.lower` on the suffix (no result changes); "single suffix" counted by dots (names that start with a dot only, recorded in the second re-plan) |
+| Agreement of the records | Plan status, the `SPRINT_LOG.md` objective and this file say: third re-plan by the human, audit and approval pending. No unit, order or cost changes; the rows of S-18 in `task_scope.md`, `agent_assignment.md` and `skill_assignment.md` need no change |
+
+Outside the diff: no finding.
+
+Not measured: the figures "51 versiones" and "49 difieren en 8 rutas o más", because the plan does not
+list the versions; the full suite, and `tests/test_on_commit.py` outside its manifest and dependency
+tests; the line row through the hook; Windows; D16, D17, D19 and D20, whose text did not change in
+this diff; the code that the implementers will write; `pip install` itself.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/066-core-pipeline/IMPLEMENTATION_PLAN.md` | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-111 (S2), RV-66-112 (S2), RV-66-113 (S3); highest S2; next round 2
