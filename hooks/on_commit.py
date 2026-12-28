@@ -1439,6 +1439,34 @@ TEXT_MANIFEST_SUFFIXES = (
 # Index modes of a side of a diff that holds no file content.
 NO_BLOB_MODES = ("000000", GITLINK_MODE)
 
+# The tables of `pyproject.toml` that are read as TOML: the key path, where "*"
+# stands for every key, and the expected type of the value. A list holds
+# requirement strings; the keys of a dict are package names.
+TOML_DEPENDENCY_TABLES: tuple[tuple[tuple[str, ...], type], ...] = (
+    (("build-system", "requires"), list),
+    (("project", "dependencies"), list),
+    (("project", "optional-dependencies", "*"), list),
+    (("dependency-groups", "*"), list),
+    (("tool", "poetry", "dependencies"), dict),
+    (("tool", "poetry", "dev-dependencies"), dict),
+    (("tool", "poetry", "group", "*", "dependencies"), dict),
+    (("tool", "uv", "dev-dependencies"), list),
+    (("tool", "uv", "constraint-dependencies"), list),
+    (("tool", "pdm", "dev-dependencies", "*"), list),
+    (("tool", "hatch", "envs", "*", "dependencies"), list),
+    (("tool", "hatch", "envs", "*", "extra-dependencies"), list),
+    (("tool", "rye", "dev-dependencies"), list),
+    (("tool", "flit", "metadata", "requires"), list),
+)
+# A requirement string names a package when its leading word is followed by the
+# end, extras, an operator, a marker, a URL or a parenthesis. An option such as
+# `-e`, a path and a bare address name none.
+REQUIREMENT_NAME = re.compile(
+    r"\s*([A-Za-z0-9][A-Za-z0-9._-]*)(?=\s*(?:\Z|[\[<>=!~;@(]))"
+)
+# A quoted string on one line, for a base that cannot be read as TOML.
+QUOTED_STRING = re.compile(r"""(?:"([^"\n]*)")|(?:'([^'\n]*)')""")
+
 
 def _is_manifest(path: str) -> bool:
     """Tells whether a path declares dependencies of this project."""
@@ -1542,6 +1570,96 @@ def _package_names(lines: Counter[str]) -> set[str]:
     return {match.group(1) for match in map(PACKAGE_NAME.match, lines) if match}
 
 
+def _normalised(name: str) -> str:
+    """The form of a package name that PyPI compares (PEP 503)."""
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def _unnamed_in(names: set[str], others: set[str]) -> set[str]:
+    """The names that `others` holds in no PyPI spelling."""
+    known = set(map(_normalised, others))
+    return {name for name in names if _normalised(name) not in known}
+
+
+def _table_values(node: object, keys: tuple[str, ...]) -> Iterator[object]:
+    """Yields what a parsed document holds at the key path `keys`."""
+    if not keys:
+        yield node
+        return
+    if not isinstance(node, dict):
+        return
+    for child in node.values() if keys[0] == "*" else [node.get(keys[0])]:
+        yield from _table_values(child, keys[1:])
+
+
+def _declared_names(value: object, kind: type) -> list[str]:
+    """Package names of one dependency table; an unexpected type holds none.
+
+    An entry of a list that is no string, `include-group` for one, is no
+    package. In a dict, `python` is the interpreter constraint.
+    """
+    if not isinstance(value, kind):
+        return []
+    if kind is dict:
+        return [key for key in value if _normalised(key) != "python"]
+    found = (REQUIREMENT_NAME.match(entry) for entry in value if isinstance(entry, str))
+    return [match.group(1) for match in found if match]
+
+
+def _table_names(path: str, text: str) -> set[str] | None:
+    """Reads the names of `TOML_DEPENDENCY_TABLES` from one side of a file.
+
+    Args:
+        path: Staged manifest path, for the warning.
+        text: Content of that side, empty for a side with no file.
+
+    Returns:
+        The names, or None with a warning when the text cannot be read as TOML.
+    """
+    try:
+        import tomllib  # Python 3.11 or newer.
+
+        document = tomllib.loads(text)
+    except Exception as error:  # noqa: BLE001 - fault boundary: the line rule still judges
+        logger.warning("%s: a side cannot be read as TOML, its TOML tables are not read: %s",
+                       path, type(error).__name__)
+        return None
+    return {
+        name
+        for keys, kind in TOML_DEPENDENCY_TABLES
+        for value in _table_values(document, keys)
+        for name in _declared_names(value, kind)
+    }
+
+
+def _written_names(text: str) -> set[str]:
+    """Names that a text which is not valid TOML may already declare.
+
+    These are the names of the line rule and of the quoted strings, outside the
+    lines that start with `#`.
+    """
+    body = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+    quoted = [double or single for double, single in QUOTED_STRING.findall(body)]
+    return _package_names(Counter(body.splitlines())) | set(_declared_names(quoted, list))
+
+
+def _pyproject_table_names(path: str, base: str, staged: str) -> tuple[set[str], set[str]]:
+    """Table names of both sides of a `pyproject.toml`.
+
+    A staged side that cannot be read as TOML gives no table name on either
+    side. A base that cannot be read gives the names of `_written_names`, so
+    that the dependencies it already had are not all read as new.
+
+    Returns:
+        The names before the change and the names after it.
+    """
+    staged_names = _table_names(path, staged)
+    if staged_names is None:
+        return set(), set()
+    base_names = _table_names(path, base)
+    return (_written_names(base) if base_names is None else base_names), staged_names
+
+
 @isolated_git()
 def newly_added_dependencies(manifests: list[str]) -> set[str]:
     """Package names the staged change introduces, ignoring bumps and removals.
@@ -1550,24 +1668,48 @@ def newly_added_dependencies(manifests: list[str]) -> set[str]:
     the retroactive run over 156 commits rejected 3 of 3 — including version
     bumps and removals, where demanding a justification line is nonsense.
 
-    A line that the manifests, taken together, hold more often after the
-    change than before it is added; the opposite is removed. `PACKAGE_NAME`
-    names a line, and the result is the names of the added lines minus the
-    names of the removed lines. The base and staged contents are compared, not
-    the diff text. A base that cannot be decoded counts as empty.
+    The base and staged contents are compared, not the diff text. A base that
+    cannot be decoded counts as empty.
 
-    A line is named only when its leading word (letters, digits, `_.@/-`),
-    alone or in double quotes, is followed, after optional white space, by
-    one of `: = > < ~ ^ "`.
+    The line rule: a line that the manifests, taken together, hold more often
+    after the change than before it is added, the opposite is removed. A line
+    is named only when its leading word (letters, digits, `_.@/-`), alone or in
+    double quotes, is followed, after optional white space, by one of
+    `: = > < ~ ^ "`.
 
-    Silent passes: a requirements line that is a bare name, is `name @ URL`,
-    uses `!=`, or has extras, a marker or a parenthesis right after the name;
-    a `git+...` address; a line whose name a removed line also has, so in a
-    `key = value` or lock format a new value under a removed key is not seen.
+    The result is the names of the added lines, joined with the names that the
+    staged `pyproject.toml` files hold in the tables of
+    `TOML_DEPENDENCY_TABLES`, minus the names of the removed lines and the
+    names that the base of those files held in those tables. The names are
+    compared as PyPI does (PEP 503). A word in any other line of a base file
+    does not remove a name. `package.json` files hold npm names: they are
+    judged by the line rule among themselves, as spelled.
 
-    False refusals: any line so shaped counts, a dependency or not. Examples:
-    a `--hash=` line when the change removes none, a new `--index-url=...`
-    line, a change of the case of a name, prose such as `Note: read this`.
+    When the staged side of a `pyproject.toml` is not valid TOML, or `tomllib`
+    is missing (Python older than 3.11), the line rule alone judges that file
+    and a warning says so; the commit is not refused for it. When only the base
+    is not valid TOML, the warning is the same, and the names of its lines and
+    of its quoted strings stand for its tables.
+
+    Silent passes: a requirements line that the line rule cannot name (a bare
+    name, `name @ URL`, `!=`, or extras, a marker or a parenthesis right after
+    the name, a `git+...` address); a name that a removed line of any of these
+    files also had, so a new value under a removed key is not seen. In a
+    `pyproject.toml`: in a table outside the list, an entry that the line rule
+    cannot name, such as `"requests[socks]>=2"`; in a listed table, a path, an
+    option such as `-e` and a bare address; dependencies declared `dynamic`; a
+    new version, extra, marker, URL or source of a name that a listed table of
+    the base of any of these files declared; when a base is not valid TOML, a
+    name that it only quotes or writes at the start of a line.
+
+    False refusals: any added line so shaped counts, a dependency or not.
+    Examples: a `--hash=` line when the change removes none, a new
+    `--index-url=...` line, a change of the case of a `package.json` name,
+    prose such as `Note: read this`, and in a `pyproject.toml` a key line such
+    as `dependencies`, `version` or `requires-python` that is added and not
+    removed, also in a new file whose packages are all declared elsewhere. Only
+    the staged files are read, so a name that an unchanged `pyproject.toml`
+    declares is new.
 
     Args:
         manifests: Staged manifest paths.
@@ -1581,13 +1723,27 @@ def newly_added_dependencies(manifests: list[str]) -> set[str]:
     """
     before: Counter[str] = Counter()
     after: Counter[str] = Counter()
+    npm_before: Counter[str] = Counter()
+    npm_after: Counter[str] = Counter()
+    tables_before: set[str] = set()
+    tables_after: set[str] = set()
     for path, old_id, new_id in _staged_manifest_sides(manifests):
         staged_text = _staged_manifest_text(path, new_id)
         if staged_text is None:
             continue
-        after.update(staged_text.splitlines())
-        before.update((_manifest_text(old_id) or "").splitlines())
-    return _package_names(after - before) - _package_names(before - after)
+        base_text = _manifest_text(old_id) or ""
+        base_name = Path(path).name
+        if base_name == "pyproject.toml":
+            old_names, new_names = _pyproject_table_names(path, base_text, staged_text)
+            tables_before |= old_names
+            tables_after |= new_names
+        is_npm = base_name == "package.json"
+        (npm_before if is_npm else before).update(base_text.splitlines())
+        (npm_after if is_npm else after).update(staged_text.splitlines())
+    gained = _package_names(after - before) | tables_after
+    known = tables_before | _package_names(before - after)
+    npm_added = _package_names(npm_after - npm_before) - _package_names(npm_before - npm_after)
+    return npm_added | _unnamed_in(gained, known)
 
 
 def audit_dependency_justification(message: str, staged: list[str]) -> str | None:
