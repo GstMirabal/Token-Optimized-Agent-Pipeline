@@ -48,11 +48,11 @@ RV-66-21).
 | S-19 | `scripts/upstream_outbox.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `da987da4` |
 | S-20 | `hooks/on_commit.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `404d82fa` |
 | S-12 | `hooks/state_mirror.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | yes | ✅ `66eacc36` |
-| S-21 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| S-22 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| S-23 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| S-24 | `tests/test_on_commit.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| S-25 | `hooks/git_data.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | yes | ⏳ |
+| S-21 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `fcfe937a` |
+| S-22 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `630c1610` |
+| S-23 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `8dfe8c44` |
+| S-24 | `tests/test_on_commit.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `f4ee227f` |
+| S-25 | `hooks/git_data.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | yes | ✅ `3e7ceedd` |
 
 ### Wave 2 — installer
 
