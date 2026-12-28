@@ -1,14 +1,17 @@
 """Tests for hooks/on_push.py — force-push and history-rewrite rejection.
 
 Four named tests (P9.2), symmetric with P8.1, plus the stored-history cases of
-`KI-063-5`. They drive ``on_push.py`` through a real ``pre-push`` hook against a
-bare remote in a writable temporary directory; the unknown-commit case runs the
-hook directly.
+`KI-063-5` and the input-line cases of `KI-066-7`. They drive ``on_push.py``
+through a real ``pre-push`` hook against a bare remote in a writable temporary
+directory; the unknown-commit and input-line cases run the hook directly.
 """
 
 from __future__ import annotations
 
 import hashlib
+import importlib.util
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,6 +22,7 @@ import pytest
 
 HOOKS_ROOT = Path(__file__).resolve().parent.parent
 ON_PUSH = HOOKS_ROOT / "hooks" / "on_push.py"
+INSTALLER = HOOKS_ROOT / "scripts" / "install.py"
 
 
 def _run(cwd: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -278,3 +282,213 @@ def test_failed_history_query_rejected(tmp_path: Path) -> None:
     )
     assert result.returncode == 1
     assert "ON_PUSH" in result.stderr
+
+
+def _install_pre_push(clone: Path) -> None:
+    """Install the hook with the text ``scripts/install.py`` writes in the nucleus."""
+    spec = importlib.util.spec_from_file_location("installer_under_test", INSTALLER)
+    installer = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(installer)
+    (clone / "hooks").mkdir()
+    shutil.copy(ON_PUSH, clone / "hooks" / "on_push.py")
+    installer.install_git_pre_push(
+        hooks_dir=clone / ".git" / "hooks", script_path="hooks/on_push.py"
+    )
+
+
+def _installed_pair(tmp_path: Path, object_format: str) -> tuple[Path, Path]:
+    """Create a bare remote and a clone of ``object_format`` with the hook installed.
+
+    Skips the test when this git cannot create a repository of that format.
+    """
+    bare, clone = tmp_path / "remote.git", tmp_path / "clone"
+    init = _run(tmp_path, "git", "init", "--bare", "-b", "main",
+                f"--object-format={object_format}", str(bare), check=False)
+    if init.returncode != 0:
+        pytest.skip(f"git cannot create a {object_format} repository: {init.stderr}")
+    _run(tmp_path, "git", "clone", str(bare), str(clone))
+    _git(clone, "config", "user.email", "p92@test.local")
+    _git(clone, "config", "user.name", "p92")
+    _install_pre_push(clone)
+    return bare, clone
+
+
+@pytest.mark.parametrize("object_format", ["sha1", "sha256"])
+def test_rewrite_with_space_in_source_rejected(
+    tmp_path: Path, object_format: str
+) -> None:
+    """A forced rewrite of ``main`` from a source that holds a space is refused."""
+    bare, clone = _installed_pair(tmp_path, object_format)
+    seed = _commit(clone, "seed")
+    published = _commit(clone, "published")
+    _git(clone, "push", "origin", "HEAD:refs/heads/main")
+    _git(clone, "reset", "--hard", seed)
+    _commit(clone, "c c")
+    result = _run(clone, "git", "push", "-f", "origin", "HEAD^{/c c}:refs/heads/main",
+                  check=False)
+    assert result.returncode != 0
+    assert "ON_PUSH" in result.stderr
+    assert _git(bare, "rev-parse", "refs/heads/main") == published
+
+
+@pytest.mark.parametrize("object_format", ["sha1", "sha256"])
+def test_fast_forward_with_space_in_source_allowed(
+    tmp_path: Path, object_format: str
+) -> None:
+    """A fast-forward from a source that holds a space passes."""
+    bare, clone = _installed_pair(tmp_path, object_format)
+    _commit(clone, "seed")
+    _git(clone, "push", "origin", "HEAD:refs/heads/main")
+    tip = _commit(clone, "c c")
+    result = _run(clone, "git", "push", "origin", "HEAD^{/c c}:refs/heads/main",
+                  check=False)
+    assert result.returncode == 0, result.stderr
+    assert _git(bare, "rev-parse", "refs/heads/main") == tip
+
+
+def test_sha256_branch_created_and_deleted(tmp_path: Path) -> None:
+    """In a SHA-256 repository the 64 zeros mean creation and deletion."""
+    bare, clone = _installed_pair(tmp_path, "sha256")
+    tip = _commit(clone, "seed")
+    created = _run(clone, "git", "push", "origin", "HEAD:refs/heads/topic", check=False)
+    assert created.returncode == 0, created.stderr
+    assert _git(bare, "rev-parse", "refs/heads/topic") == tip
+    deleted = _run(clone, "git", "push", "origin", ":refs/heads/topic", check=False)
+    assert deleted.returncode == 0, deleted.stderr
+    assert _git(bare, "for-each-ref") == ""
+
+
+def _hook(cwd: Path, lines: bytes) -> subprocess.CompletedProcess[bytes]:
+    """Run the hook on ``lines`` as its standard input."""
+    return subprocess.run(
+        [sys.executable, str(ON_PUSH)], cwd=cwd, input=lines,
+        capture_output=True, check=False,
+    )
+
+
+def _line(source: bytes, local: str, remote: str) -> bytes:
+    """Build one pre-push input line for an update of ``main``."""
+    return b" ".join(
+        [source, local.encode(), b"refs/heads/main", remote.encode()]
+    ) + b"\n"
+
+
+def _assert_refused(result: subprocess.CompletedProcess[bytes]) -> None:
+    """Assert a refusal with a message: exit 1, no traceback, no raw control."""
+    assert result.returncode == 1, result.stderr
+    message = result.stderr.decode("utf-8")
+    assert "ON_PUSH" in message
+    assert "Traceback" not in message
+    assert message.removesuffix("\n").isprintable(), repr(message)
+
+
+SOURCES = {
+    "space": b"HEAD^{/c c}",
+    "leading": b" HEAD",
+    "trailing": b"HEAD ",
+    "double": b"HEAD^{/c  c}",
+    "only-spaces": b"   ",
+    "tab": b"HEAD^{/c\tc}",
+    "cr": b"HEAD^{/c\rc}",
+    "nbsp": "HEAD^{/c\u00a0c}".encode(),
+    "u2028": "HEAD^{/c\u2028c}".encode(),
+    "formfeed": b"HEAD^{/c\x0cc}",
+    "non-utf8": b"HEAD^{/c|\xff}",
+}
+
+
+@pytest.mark.parametrize("source", SOURCES.values(), ids=SOURCES.keys())
+def test_source_expression_does_not_change_the_verdict(
+    tmp_path: Path, source: bytes
+) -> None:
+    """Whatever the source holds, only the two ids decide."""
+    _bare, clone, remote_tip, local_tip = _diverged(tmp_path)
+    _assert_refused(_hook(clone, _line(source, local_tip, remote_tip)))
+    base = _git(clone, "rev-parse", "HEAD~1")
+    advance = _hook(clone, _line(source, local_tip, base))
+    assert advance.returncode == 0, advance.stderr
+
+
+A, B = "a" * 40, "b" * 40
+ZEROS = "0" * 40
+NOT_UNDERSTOOD = {
+    "blank": b"\n",
+    "spaces": b"   \n",
+    "three-fields": f"{A} refs/heads/main {B}\n".encode(),
+    "empty-source": _line(b"", ZEROS, B),
+    "trailing-space": _line(b"HEAD", ZEROS, f"{B} "),
+    "crlf": _line(b"HEAD", ZEROS, f"{B}\r"),
+    "short-id": _line(b"HEAD", ZEROS, "b" * 39),
+    "long-id": _line(b"HEAD", ZEROS, "b" * 41),
+    "not-hex": _line(b"HEAD", ZEROS, "g" * 40),
+    "mixed-lengths": _line(b"HEAD", "0" * 64, B),
+    "controls": b"\x1b[2J\r\x07 \x00 " + "\u009b\u2028".encode() + b" \xff\n",
+    "no-terminator": b"HEAD",
+    "after-allowed": _line(b"HEAD", ZEROS, B) + b"junk\n",
+    "before-allowed": b"junk\n" + _line(b"HEAD", ZEROS, B),
+}
+
+
+@pytest.mark.parametrize("lines", NOT_UNDERSTOOD.values(), ids=NOT_UNDERSTOOD.keys())
+def test_line_not_understood_rejected(tmp_path: Path, lines: bytes) -> None:
+    """A line without four fields and two ids of one length refuses the push."""
+    result = _hook(tmp_path, lines)
+    _assert_refused(result)
+    assert b"not understood" in result.stderr
+
+
+ALLOWED = {
+    "empty-input": b"",
+    "create-40": _line(b"HEAD", A, ZEROS),
+    "create-64": _line(b"HEAD", "a" * 64, "0" * 64),
+    "delete-40": _line(b"(delete)", ZEROS, B),
+    "delete-64": _line(b"(delete)", "0" * 64, "b" * 64),
+    "upper-case": _line(b"HEAD", "A" * 40, ZEROS),
+    "no-terminator": _line(b"HEAD", A, ZEROS).rstrip(),
+}
+
+
+@pytest.mark.parametrize("lines", ALLOWED.values(), ids=ALLOWED.keys())
+def test_absent_ref_and_empty_input_allowed(tmp_path: Path, lines: bytes) -> None:
+    """Creations, deletions and an empty input need no history query."""
+    result = _hook(tmp_path, lines)
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("end", [b"\n", b""], ids=["terminated", "unterminated"])
+def test_rewrite_after_an_allowed_line_rejected(tmp_path: Path, end: bytes) -> None:
+    """An allowed line first does not let a later rewrite through."""
+    _bare, clone, remote_tip, local_tip = _diverged(tmp_path)
+    rewrite = _line(b"HEAD", local_tip, remote_tip).removesuffix(b"\n")
+    lines = _line(b"HEAD", local_tip, ZEROS) + rewrite + end
+    result = _hook(clone, lines)
+    _assert_refused(result)
+    assert b"non-fast-forward" in result.stderr
+
+
+@pytest.mark.skipif(os.name != "posix", reason="the program is a POSIX shell script")
+def test_partial_clone_history_query_runs_no_program(tmp_path: Path) -> None:
+    """A missing remote commit refuses the push and starts no ``uploadpack``."""
+    bare, full = _installed_pair(tmp_path, "sha1")
+    _commit(full, "seed")
+    _git(full, "push", "origin", "HEAD:refs/heads/main")
+    _git(bare, "config", "uploadpack.allowFilter", "true")
+    partial = tmp_path / "partial"
+    _run(tmp_path, "git", "clone", "--filter=blob:none", bare.as_uri(), str(partial))
+    _git(partial, "config", "user.email", "p92@test.local")
+    _git(partial, "config", "user.name", "p92")
+    published = _commit(full, "published")
+    _git(full, "push", "origin", "HEAD:refs/heads/main")
+    _commit(partial, "mine")
+    marker = tmp_path / "ran"
+    program = tmp_path / "uploadpack.sh"
+    program.write_text(f'#!/bin/sh\n: > "{marker}"\nexit 1\n', encoding="utf-8")
+    program.chmod(0o755)
+    _git(partial, "config", "remote.origin.uploadpack", str(program))
+    _install_pre_push(partial)
+    result = _run(partial, "git", "push", "-f", "origin", "HEAD:refs/heads/main",
+                  check=False)
+    assert result.returncode != 0
+    assert "ON_PUSH" in result.stderr
+    assert not marker.exists()
+    assert _git(bare, "rev-parse", "refs/heads/main") == published
