@@ -109,8 +109,20 @@ Transcribed here by `orchestrator` from the gate agents' emissions at **Phase 7*
 
 ### Remediation notes
 
+Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check prints `chains: 6`, the six chains of plan D22; the suite inside `make verify` gives 3880 passed and 2 skipped.
+
 | Gate | Round | Command | Exit |
 | :--- | :--- | :--- | :--- |
+| QA Gate 1 | 1 | `python3 scripts/check_fix_reproduces.py --range d8feaa60..HEAD` | 0 |
+| QA Gate 1 | 1 | `python3 scripts/check_remediation_chain.py --range d8feaa60..HEAD` | 2 |
+| QA Gate 1 | 1 | `python3 scripts/graph_battery.py` | 0 |
+| QA Gate 1 | 1 | `venv_skillopt/bin/python -m ruff check --no-cache .` | 0 |
+| QA Gate 1 | 1 | `make verify` | 0 |
+| QA Gate 1 | 1 | `venv_skillopt/bin/python scripts/quality_audit.py .` | 0 |
+| QA Gate 1 | 1 | `python3 scripts/check_host_terms.py` | 0 |
+| QA Gate 1 | 1 | `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| QA Gate 1 | 1 | `python3 scripts/check_gate_log.py --current-sprint` | 0 |
+| QA Gate 1 | 1 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 ---
 
@@ -132,6 +144,6 @@ Transcribed here by `orchestrator` from the gate agents' emissions at **Phase 7*
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: UNLOCKED
-**Next Phase**: Phase 7 of wave 1, re-plan with the human after QA Gate 1 round 1
+**Next Phase**: Phase 7 of wave 1, QA Gate 1 round 2
 
 *Certified under conventional commit standard: feat(scope): message #066*
