@@ -937,6 +937,45 @@ def test_forbidden_secret_files_match_by_name_and_suffix(filename, forbidden):
     assert on_commit.is_forbidden_secret_file(Path(filename)) is forbidden
 
 
+@pytest.mark.parametrize("filename", [
+    "server.PEM",
+    "x.KEY",
+    "Secrets.json",
+    "CREDENTIALS.JSON",
+    "prod.ENV",
+    ".ENV",
+    "deploy/.Env.Production",
+    "\u017fecrets.json",
+])
+def test_forbidden_secret_files_match_without_case(filename):
+    """`KI-063-4`: another spelling of a forbidden name is the same secret."""
+    assert on_commit.is_forbidden_secret_file(Path(filename))
+
+
+@pytest.mark.parametrize("filename,forbidden", [
+    ("server.pem", True),
+    (".ENV.EXAMPLE", False),
+    (".env.Example", False),
+    ("Server.PEM.Example", False),
+    (".ENV.EXAMPLE.KEY", True),
+    ("Secrets.json.py", False),
+    ("MySecrets.JSON", False),
+    ("Monkey.PY", False),
+    ("environment.ENVRC", False),
+])
+def test_case_folding_keeps_the_other_verdicts(filename, forbidden):
+    """The control, the template exceptions and look-alike ordinary names."""
+    assert on_commit.is_forbidden_secret_file(Path(filename)) is forbidden
+
+
+def test_audit_blocks_an_upper_case_key_file(tmp_path, monkeypatch, capsys):
+    """The staged-file gate refuses the name, not only the helper."""
+    _repo_with_staged(tmp_path, {"server.PEM": "not a real key\n"})
+    monkeypatch.chdir(tmp_path)
+    assert not on_commit.audit_secret_shielding()
+    assert "Forbidden file staged: server.PEM" in capsys.readouterr().out
+
+
 @pytest.mark.parametrize("filename", [".env", ".env.local", ".env.production"])
 def test_audit_blocks_a_dotenv_file_by_name(tmp_path, monkeypatch, filename):
     """Path('.env').suffix is '' — the suffix branch never sees these names."""

@@ -560,7 +560,7 @@ def _is_build_file(name: str) -> bool:
 
 
 def _is_dotenv_file(name: str) -> bool:
-    """Reports whether a lowercased filename is a live dotenv file.
+    """Reports whether a case-folded filename is a live dotenv file.
 
     A suffix test cannot see `.env`: `Path(".env").suffix` is `''`, and
     `.env.production` has suffix `.production`. Matched by name, the way
@@ -569,7 +569,8 @@ def _is_dotenv_file(name: str) -> bool:
     as a file.
 
     Args:
-        name: A filename, already lowercased. `.example` is still present.
+        name: A filename, already case-folded, so the `.example` exception
+            ignores case too. `.example` is still present.
 
     Returns:
         True for `.env`, `.env.local`, `.env.production`. False for
@@ -588,13 +589,15 @@ def is_forbidden_secret_file(path: Path) -> bool:
 
     Returns:
         True for dotenv files matched by name, for `.env`/`.pem`/`.key`
-        suffixes, and for `secrets.json` / `credentials.json`. The
-        `ALLOW_MARKER` does not unlock this boundary.
+        suffixes, and for `secrets.json` / `credentials.json`, all compared
+        without case, because a case-insensitive filesystem opens `X.KEY` as
+        `x.key`. The `ALLOW_MARKER` does not unlock this boundary.
     """
+    name = path.name.casefold()
     return (
-        path.suffix in (".env", ".pem", ".key")
-        or path.name in ("secrets.json", "credentials.json")
-        or _is_dotenv_file(path.name.lower())
+        Path(name).suffix in (".env", ".pem", ".key")
+        or name in ("secrets.json", "credentials.json")
+        or _is_dotenv_file(name)
     )
 
 
