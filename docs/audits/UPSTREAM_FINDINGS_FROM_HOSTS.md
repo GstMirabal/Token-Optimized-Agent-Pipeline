@@ -2255,7 +2255,7 @@ These entries arrived through the channel A outbox; the ids are the host's and t
 
 ## Reported by a host — Sprint 066 intake (channel A, measured against `v4.46.0`)
 
-These entries arrived on 2026-12-27 through the channel A outbox of a host that the nucleus had not registered in `.upstream_hosts.json` until that day; the ids are the host's and the text is genericized per `RA-15`. The nucleus main session measured them that day by calling the named functions or running the named commands on throwaway repositories. A measurement that names a function has no exit code: n/a (function call). The human decided on 2026-12-27 to defer the two rows without a measurement to Sprint 065, which measures them before their verdict.
+These entries arrived on 2026-12-27 through the channel A outbox of a host that the nucleus had not registered in `.upstream_hosts.json` until that day; the ids are the host's and the text is genericized per `RA-15`. The nucleus main session measured them that day by calling the named functions or running the named commands on throwaway repositories. A measurement that names a function has no exit code: n/a (function call). The human decided on 2026-12-27 to defer the two rows without a measurement to Sprint 065, which measures them before their verdict. The two `S118` rows arrived later and were measured on 2026-12-28.
 
 | Id | Artifact | Defect, in brief | Measurement | Verdict | Where it stands |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -2279,6 +2279,8 @@ These entries arrived on 2026-12-27 through the channel A outbox of a host that 
 | `S117-nucleus-changelog-orphan-shas` | `workflows/deployment_workflow.md` | The nucleus changelog cites SHAs that no clone resolves | Same command: 157 of 157 SHAs of `v4.42.0`, 104 of 105 of `v4.41.0` and 224 of 225 of `v4.43.0` do not resolve on `main` | merge-into:`S116-squash-orphans-cited-shas` | No new section is affected; the three sealed sections stay as they are |
 | `S117-mcp-create-pr-interactive-form` | `docs/guides/GITHUB_ACCESS_GUIDE.md` | The GitHub MCP tool shows a form in place of opening the pull request | Not measured: the nucleus uses the broker, not that server | deferred by the human | Appendix 065 (unit B-10 of Sprint 066 adds the row): measure first |
 | `S117-quality-audit-tree-sitter-segfault` | `scripts/quality_audit.py` | The process ends with SIGSEGV on JS/TS files | Not measured; the host did not reproduce it either | deferred by the human | Appendix 065 (unit B-10 of Sprint 066 adds the row): measure first |
+| `S118-graph-guard-reads-parent-transcript` | `scripts/graph_first_guard.py` | The guard judges a subagent by the transcript of the parent session | Read: `decide()` passes `transcript_path` to `queried_before()`. The host measured exit 0 with the parent transcript and exit 2 with the subagent transcript, as Gate 2 of Sprint 063 did | merge-into:`KI-063-16` | Sprint 066 units B-09 and B-11 |
+| `S118-readme-counts-pycache-skill-dirs` | `scripts/check_readme_counts.py` | A directory of `skills/` that holds only ignored bytecode counts as a skill | Throwaway clone at `19291884`: `python3 scripts/check_readme_counts.py` exit 0; with a `skills/` directory that holds only a `.pyc`, exit 2 (31 declared, 32 counted) and `git status --porcelain` prints nothing | accept | Appendix 065 (unit B-10 of Sprint 066 adds the row) |
 
 ## How to work this file
 
