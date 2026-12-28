@@ -39,8 +39,8 @@ RV-66-21).
 | S-08 | `hooks/on_commit.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `8810f991` |
 | S-09 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `23dfa3cd` |
 | S-10 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `e0e8be14` |
-| S-11 | `scripts/upstream_outbox.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| S-13 | `hooks/on_push.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
+| S-11 | `scripts/upstream_outbox.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `a1dc34de` |
+| S-13 | `hooks/on_push.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `8227ab06` |
 | S-15 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-16 | `hooks/on_commit_msg.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | S-17 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
@@ -1006,3 +1006,65 @@ The human chose to correct the waiver inside S-17, to send KI-066-15 to appendix
 that correction only.
 
 **Human decision**: 2026-12-28; re-plan
+
+## Amendment 3 re-plan, audit round 1
+
+Diff audited: `git diff 55d944e6..7f8e708b`. `git diff --stat` of that range shows 3 files,
+21 insertions and 11 deletions; `git log --oneline 55d944e6..7f8e708b` shows 3 commits, all
+`docs(...)`. `git status --porcelain` was empty before this section was written; during the round
+`a1dc34de` (S-11) and `ac7f5fd8` (`SPRINT_LOG.md`) were committed, and neither changes
+`hooks/on_commit.py`.
+
+Measurements used `git archive HEAD` copies under `$TMPDIR` and a second copy with a prototype of
+D16, its message and D17 as written: `ALLOW_MARKER` with the reason
+`[^\W_][\w \t.,;:()/-]*` and no end anchor. All values were invented; `<T>` is the invented value
+placed after the marker. "Waived" means `find_hardcoded_secret` returns None.
+
+### Status of the round 3 findings
+
+| Id | State | Proof |
+| :--- | :--- | :--- |
+| RV-66-80 | Closed for the case it names and for every string and closed comment measured; the residue is RV-66-83 | At `HEAD` `<T>` is printed in `.json`, `.jsonc`, one-line YAML, `.js` after `/* */`, `.html`, and after `{# #}`, `{- -}`, `--[[ ]]`, `(* *)`, `<%# %>`, `#= =#`, `###`. In the prototype it is printed in none of them. A CSV line with the marker field in quotes prints no `<T>` either |
+| RV-66-81 | Closed | A marker with no reason in a `.json` or `.jsonc` string, in `/* */` and in `<!-- -->` waives at `HEAD` and is flagged in the prototype |
+| RV-66-82 | Closed | D16 holds the message text and row S-17 and the `Tests` row point to it. The place that the text gives for the member is RV-66-84 |
+
+### Findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-83 (`escape`: round 3 took the reason of every file that is not JSON for the text of a comment) | S0 | Plan D17, `Límite`; `SPRINT_LOG.md`, row `KI-066-16` ("unit S-17 (plan D17)") | Where nothing closes the marker and the fields are joined by characters of the set, the next field is inside the reason. Prototype, on a line with a flagged `password: "..."`: `.csv` `,# secret-scan: allow legacy,<T>` prints `legacy,<T>`; the same with `;`, with a tab in `.tsv`, and with `. ` in `.txt`; `x,https://u:<T>@host` prints up to `<T>`. In `.tsv`, `allow ` then a tab then `<T>` waives with no written reason and prints `<T>`, against "sin ese tramo no hay excepción". The `Límite` says the hook prints what the author writes in the reason; here it prints another field. No `KI` row holds this residue, and no `Tests` row has such a line | In D17, the blanks after `allow` and inside the reason are U+0020 only, so a tab neither starts nor continues a reason (closes the `.tsv` cases; existing reasons use spaces). Removing `,` or `;` would cut reasons in use. State the rest in the `Límite` of D17 and in `KI-066-16` as `S0`: in a line whose fields are joined by `,`, `;`, `.` or spaces and where nothing closes the marker (CSV, plain text), what follows is printed; the human accepts it by name with the amendment |
+| RV-66-84 | S2 | Plan D16, the message ("add the member ... after a comma on that line"); `Tests` row of the message | A member line that is not the last ends in a comma. Adding the member after that comma, as the text says, gives a file that `json.loads` refuses, and the hook waives it anyway (measured). The `Tests` row asks for valid JSON "puesto donde dice", which the text does not fix | Change the message to `add , "//": "# secret-scan: allow <reason>" right after that value, on the same line`. Measured: valid and waived for a last member, a member that is not last, and a minified object |
+| RV-66-85 | S2 | Plan D17, "a sus espacios", "letras, cifras, `_`, espacios, tabuladores" | The blanks are not fixed (`agents.md §1 unambiguous_action`): neither their number after `allow` nor whether "espacios" is U+0020 or `str.isspace`, which D15 of the same plan uses. With zero or more blanks after `allow`, `# secret-scan: allowed by CI` waives; with one or more it is flagged (measured). No `Tests` row has the case | D17: one or more U+0020 after `allow`; "espacio" is U+0020; letter or digit is `str.isalnum`. Add the `allowed by CI` case to the no-reason row |
+| RV-66-86 | S2 | Plan `Tests`, the three new rows of S-17 | No row tests the set of D17 or its `Límite`. A reason of `[^\W_][^"'>*\n]*` (a letter or digit, then anything but four characters) meets every case of the three rows and prints `<T>` after `{# ci #}`, `--[[ ci ]]` and `ci = ` (measured) (`rules/qa_and_testing.md` section 4, edge case without a test) | Add to the print row: `<T>`, unquoted, after `#}`, after `]]` and after `=`; and one row: a marker whose reason starts with `"` or `<` does not waive |
+| RV-66-87 | S2 | `SPRINT_LOG.md`, row `KI-066-15` ("`S2`"); plan `Out of scope`, row `KI-066-15` | The row describes a dependency gate that lets a new dependency pass with no line and no message: `_is_manifest` returns False for `constraints.txt`, `base.in`, `reqs/dev.txt` and `Requirements.txt` (measured at `HEAD`). The scale names "a gate that passes silently" as `S1`, "fixed before merge". The facts and "older than this sprint" are right (`d8feaa60` has the same test); the level sent the human a lower one for the choice of appendix 065 | Record `S1` in both rows and ask the human to confirm appendix 065 knowing that an `S1` is by rule fixed before merge |
+| RV-66-88 | S3 | Plan D17, `Límite`, and D16, "and is printed on every commit" | A reason is cut at the first character outside the set and the hook does not say so: `vendor's public id` prints `vendor`; `rotación` written with a combining accent prints `rotacio`; a U+00A0 cuts too. In a file that is not `.json`, a reason that starts with `"`, `#`, `[` or `—` is now refused with the unchanged message, which does not say what a reason starts with | Add both facts to the `Límite` of D17 and to the `Reason` row that B-16 writes |
+| RV-66-89 | S3 | `SPRINT_LOG.md`, row `KI-066-13`; plan `Out of scope`, row `KI-066-13` ("tres patrones antiguos") | With D17 as written `ALLOW_MARKER` is no longer quadratic: on a line of 12000 characters, 0.346 s at `HEAD` and under 0.001 s in the prototype. B-10 would copy three patterns into appendix 065 | Say that S-17 removes `ALLOW_MARKER` from the three, leaving two |
+| RV-66-90 | S3 | Plan `Tests`, print row and no-reason row; `SPRINT_LOG.md`, row `KI-066-16` | Measured at `HEAD`: the marker with no reason waives also in `.jsonc`, in `/* */` in `.js` and in `<!-- -->`, so the column "Yes — en `.json`" and "in a JSON file" name a subset; `.html`, "no medido", prints the value | Write "Yes" with the measured formats |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| Existing tests | `test_on_commit.py`, `test_upstream_outbox.py` and `test_code_craft_gates.py`: 45 failed and 783 passed in both copies, the same failing names (the copies have no git directory) |
+| S-11 (`a1dc34de`) | It reads `_credible_findings` with no path and ignores the waiver, so D16 and D17 change no result: `tests/test_upstream_outbox.py` at the new `HEAD` with the prototype hook, 124 passed |
+| `find_hardcoded_secret` | D17 changes it only by refusing more waivers. No tracked file outside test artifacts gets a new finding. The one waiver in such a file, `scripts/install_github_mcp.py`, keeps its whole reason; the reasons in `tests/test_on_commit.py` are inside the set |
+| Other outputs of the hook | The refusal and the waiver line print the name group of the match, which is the identifier; the dependency gate prints package names of manifests; the other `block` calls print paths, git errors and fixed text (read). No other output copies the rest of a scanned line |
+| Quality gate | `quality_audit.py` on the prototype hook: 0 violations |
+| Time cost | The reason of D17 is linear on the four long inputs tried |
+| S-17 | One subject, paired test, after S-15 in the three documents. The print and no-reason rows fail on the parent, so the `fix(` commit has its reproduction |
+| B-16 | One subject, done criterion that names B-14 and `ALLOW_MARKER`, after B-14 in the three documents and, being of wave 3, after S-17 |
+| `KI-066-16` | Severity `S0` and destination S-17 stand |
+| Ids, counts, status line | The diff adds no unit; D1 names `KI-066-16` in scope and `KI-066-15` to appendix 065, as `Out of scope` and B-10 do; the status line matches the `SPRINT_LOG.md` objective; `KI-066-17`, recorded by `ac7f5fd8` after the range, is outside this audit |
+| `audit_plan.py` on the plan | Exit 0 |
+
+Not measured: the full suite; Windows; the code that the implementer of S-17 will write; the
+`fix(` reproduction by `check_fix_reproduces.py`; comment syntaxes not listed above.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-83 (S0), RV-66-84 to RV-66-87 (S2), RV-66-88 to RV-66-90 (S3); highest S0; next round 2
