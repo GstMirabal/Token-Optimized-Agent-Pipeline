@@ -43,6 +43,7 @@ In the `Mode` column, `sequential` marks a unit that appears in `## Execution or
 | S-12 | `hooks/state_mirror.py` | modify | ruleset | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-13 | `hooks/on_push.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-15 | `hooks/on_commit.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| S-16 | `hooks/on_commit_msg.py` | modify | ruleset | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 
 ### Wave 2 — installer
 
@@ -55,6 +56,7 @@ In the `Mode` column, `sequential` marks a unit that appears in `## Execution or
 | I-05 | `scripts/install.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | I-06 | `scripts/install.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | I-07 | `scripts/install.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| I-10 | `scripts/install.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | I-08 | `scripts/session_start.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 
 ### Wave 3 — gates and boot
@@ -87,8 +89,8 @@ Each gate is dispatched as a new agent with fresh context. The gates emit verdic
 
 | Step | Scope | First | Second | Transcriber or writer |
 | :--- | :--- | :--- | :--- | :--- |
-| Wave 1 gates | S-01 to S-15 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
-| Wave 2 gates | I-01 to I-08 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
+| Wave 1 gates | S-01 to S-16 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
+| Wave 2 gates | I-01 to I-10 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
 | Wave 3 gates | B-01 to B-19 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
 | Phase 8 closeout | `PHASE_REGISTER.md`, `CHANGELOG.md` | `principal_agent` (owner, content) | — | `doc_orchestrator` |
 
@@ -107,7 +109,7 @@ One unit is one commit. Units in the same row of the first table run in series b
 | Shared file | Series | Note |
 | :--- | :--- | :--- |
 | `hooks/on_commit.py` | S-03, S-07, S-08, S-09, S-10, S-15 | S-01 edits the paired `tests/test_on_commit.py` and runs before them |
-| `scripts/install.py` | I-03, I-04, I-05, I-06, I-07 | I-03 to I-05 share `tests/test_install_links.py`; I-06 and I-07 share `tests/test_install.py` |
+| `scripts/install.py` | I-03, I-04, I-05, I-06, I-07, I-10 | I-03 to I-05 and I-10 share `tests/test_install_links.py`; I-06 and I-07 share `tests/test_install.py` |
 | `hooks/on_push.py` | S-06, S-13 | Both pair with `tests/test_on_push.py` |
 | `scripts/session_start.py` | I-08, B-01, B-02 | All pair with `tests/test_session_protocol.py` |
 | `docs/sprints/066-core-pipeline/` records | B-12, B-10 | Last two units, in this order (plan `Work`) |
@@ -120,7 +122,7 @@ One unit is one commit. Units in the same row of the first table run in series b
 | H2 before B-09 before B-11 | Dispatch of Phase 4.1; plan rows B-09 and B-11 |
 | I-03 before I-08 | Found at Phase 4.1: the I-08 messages describe the `HOST_FILE_REFUSED` behavior that D7 gives to I-03 |
 | S-08 before S-11; B-01 before B-05 | Audit round 1: RV-66-8, RV-66-11 |
-| S-10 before S-15 | Plan amendment 2: both change `hooks/on_commit.py` |
+| S-10 before S-15; I-04 before I-10 | Plan amendment 2: each pair changes one file |
 | B-14 before B-16, B-18 and B-19 | Plan amendment 1: the documents describe what the check does |
 | B-08 before B-11 | Found at Phase 4.1: `scripts/check_graph_usage.py` imports `classify` from `scripts/graph_first_guard.py` |
 
@@ -139,4 +141,4 @@ Forge trigger of `docs/decisions/ADR-0028-forge-trigger.md`. Usage figures below
 
 ## Disagreements with the plan
 
-None. The 41 `Assignee (proposed)` values stand.
+None. The 43 `Assignee (proposed)` values stand.
