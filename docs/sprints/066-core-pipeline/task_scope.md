@@ -794,3 +794,45 @@ code that I-03 to I-07 will leave.
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-68 (S2), RV-66-69 (S2); highest S2; next round 3
+
+## Amendment 2 re-plan, audit round 3
+
+Diff audited: `git diff f1f3efa3..94da0773`; `git log --oneline f1f3efa3..94da0773` shows 4
+commits, all `docs(...)`. `git status --porcelain` was empty before this section was written.
+
+### Status of RV-66-68 and RV-66-69
+
+| Id | State | Evidence |
+| :--- | :--- | :--- |
+| RV-66-68 | Closed | S-16 is `sequential`; B-05 too, and B-03, B-13, B-15 and B-17 are `ruleset`. A script read the 43 rows of `## Staffing` and the whole `## Execution order` section: the 34 units named there are the 34 `sequential` rows, and the 9 units not named are the 9 `ruleset` rows |
+| RV-66-69 | Closed | Row I-10 names `script_path="hooks/on_push.py"`, a `pre-push` hook the installer did not write, and the line `python3 hooks/on_push.py "$@"`. A prototype of that test, with `hooks_dir` under a temporary directory, on a copy of the tracked files: fails at `HEAD`; passes when the notice uses `script_path`; fails when the notice drops `"$@"`, and when it keeps the fixed default path with other spacing |
+
+### Findings
+
+None.
+
+### Checked, no finding
+
+Measurements used two scripts under `$TMPDIR`, run with `venv_skillopt/bin/python -I`, the
+prototype on a copy of the tracked files that the script removed.
+
+| Claim | Result |
+| :--- | :--- |
+| Orders of the three documents | 16 pairs read in the plan, 17 in `task_scope.md`, 30 in `agent_assignment.md`; the table order of `task_scope.md` breaks none. The one pair read in `task_scope.md` and not in the plan, B-09 before B-11, is in the plan as "H2, B-09 y B-11 en ese orden". The one pair of different files read only in `agent_assignment.md`, B-12 before B-10, is in the plan and in `task_scope.md` as "B-12 después de todas las demás salvo B-10" |
+| `ruleset` rows against that last order | The order places B-12 and B-10 after the other units; `agent_assignment.md` records it on those two, which are `sequential` |
+| Units that share a file | Each one is `sequential` |
+| Row I-10 against the `Tests` row and the check cell of D15 | Agree: the texts claim no total coverage and the `pre-push` notice uses `script_path`; D15 names the tests of I-10 |
+| `SPRINT_LOG.md`, line of amendment 2 | States RV-66-68 and RV-66-69 as corrected and round 3 and the approval as pending; the two proposed points stay not accepted |
+| `audit_plan.py` on the plan | Exit 0 |
+
+Not measured: the test suite; the test of the texts of row I-10, which the diff does not
+change; the notice test against the code that I-03 to I-07 will leave.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened none; highest none; next human approval
