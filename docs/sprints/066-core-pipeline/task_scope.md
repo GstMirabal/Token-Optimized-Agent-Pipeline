@@ -18,7 +18,7 @@ and `tests/test_hook_writes.py` where the row names the census (`jurisdictional_
 
 Orders that the table order holds: S-02 before S-03 and S-05; I-01 and I-02 before I-03;
 I-03 before I-08; I-06 before B-08; B-08 before B-11; human step H2 before B-09, B-09
-before B-11; B-01 before B-05 (finding RV-66-11); S-08 before S-11; S-05 and S-10 before S-14; S-14 before S-15; I-04 before I-09; B-14 before B-16, B-18 and B-19; B-12 after every unit but B-10;
+before B-11; B-01 before B-05 (finding RV-66-11); S-08 before S-11; S-10 before S-15; B-14 before B-16, B-18 and B-19; B-12 after every unit but B-10;
 B-10 last, because it records the state of the other rows. S-11, S-12 and B-12 entered
 the plan after audit round 1; S-12 changed its subject after audit round 2 (RV-66-20,
 RV-66-21).
@@ -41,7 +41,6 @@ RV-66-21).
 | S-10 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-11 | `scripts/upstream_outbox.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-13 | `hooks/on_push.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
-| S-14 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-15 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-12 | `hooks/state_mirror.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | yes | ⏳ |
 
@@ -56,7 +55,6 @@ RV-66-21).
 | I-05 | `scripts/install.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | I-06 | `scripts/install.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | I-07 | `scripts/install.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| I-09 | `scripts/install.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | I-08 | `scripts/session_start.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | yes | ⏳ |
 
 ### Wave 3 — gates and boot
@@ -90,12 +88,12 @@ One structural subject per unit; units that share a subject run in table order.
 | Span | Sum of `Est. cost` |
 | :--- | :--- |
 | S-01 to S-07 (suspend) | 238640 |
-| S-08 to S-15, with S-12 last (suspend, end of wave 1) | 187630 |
+| S-08 to S-15, with S-12 last (suspend, end of wave 1) | 177529 |
 | I-01 to I-02 (suspend) | 181558 |
-| I-03 to I-09, with I-08 last (suspend, end of wave 2) | 228248 |
+| I-03 to I-08 (suspend, end of wave 2) | 218147 |
 | B-01 to B-11, without B-10 (suspend) | 172040 |
 | B-13 to B-19, B-12 and B-10 (suspend, end of wave 3) | 223053 |
-| Total of the 43 units | 1231169 |
+| Total of the 41 units | 1210967 |
 
 The sum covers execution units only, not the gates or the closeout.
 
@@ -105,12 +103,12 @@ Command: `python3 scripts/graph_query.py dependents <file>`, run on 2026-12-27.
 
 | Units | Subject | Dependents reported by the graph |
 | :--- | :--- | :--- |
-| S-03, S-07 to S-10, S-14, S-15 | `hooks/on_commit.py` | `hooks/on_commit_msg.py`, `scripts/upstream_outbox.py`, `tests/test_code_craft_gates.py`, `tests/test_on_commit.py` |
+| S-03, S-07 to S-10, S-15 | `hooks/on_commit.py` | `hooks/on_commit_msg.py`, `scripts/upstream_outbox.py`, `tests/test_code_craft_gates.py`, `tests/test_on_commit.py` |
 | S-04 | `scripts/check_remediation_chain.py` | none |
 | S-05 | `scripts/submodule_purity.py` | `tests/test_session_protocol.py`, `tests/test_submodule_purity.py` |
 | S-06, S-13 | `hooks/on_push.py` | none |
 | I-02 | `hooks/safe_write.py` | `hooks/on_commit.py`, `hooks/state_mirror.py`, `hooks/telemetry.py`, `scripts/cursor_adapter.py`, `scripts/install.py`, `scripts/loop_guard.py`, `scripts/persist_session_context.py`, `scripts/session_start.py`, `scripts/session_state.py`, `tests/test_safe_write.py` |
-| I-03 to I-07, I-09 | `scripts/install.py` | `scripts/session_start.py`, `scripts/session_state.py` |
+| I-03 to I-07 | `scripts/install.py` | `scripts/session_start.py`, `scripts/session_state.py` |
 | I-08, B-01, B-02 | `scripts/session_start.py` | none |
 | B-03 | `scripts/bridge_state.py` | `hooks/on_init.py`, `scripts/session_start.py` |
 | B-04 | `scripts/loop_guard.py` | `tests/test_loop_guard.py` |
@@ -568,3 +566,8 @@ Claude Code; the census of `tests/test_hook_writes.py`.
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-51 (S0), RV-66-52 to RV-66-58 (S2), RV-66-59 (S3); highest S0; next round 2
+
+Between round 1 and round 2, on 2026-12-28, the human accepted that the native git hooks do not
+protect against whoever writes the command or its environment (plan D15). S-14 and I-09 left the
+plan with that decision, so RV-66-51 to RV-66-54 have no unit: their subject is outside the limit.
+RV-66-55 to RV-66-59 are corrected in the plan and in `agent_assignment.md`.
