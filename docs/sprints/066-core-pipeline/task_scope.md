@@ -693,3 +693,8 @@ amendment is what settles them); the sandbox refusal itself; a git older than 2.
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-65 (S2), RV-66-66 (S3); highest S2; next re-plan with human
+
+The human chose to correct RV-66-65 and RV-66-66, with the design, the units and the cost
+unchanged, and to audit that correction only.
+
+**Human decision**: 2026-12-28; re-plan
