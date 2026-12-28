@@ -85,6 +85,7 @@ In the `Mode` column, `sequential` marks a unit that appears in `## Execution or
 | B-17 | `scripts/check_sprint_refs.py` | modify | ruleset | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | B-18 | `workflows/pipeline_workflow.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | B-19 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| B-20 | `rules/code_craft.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 
 ## Phase 7 gates and Phase 8
 
@@ -94,7 +95,7 @@ Each gate is dispatched as a new agent with fresh context. The gates emit verdic
 | :--- | :--- | :--- | :--- | :--- |
 | Wave 1 gates | S-01 to S-19 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
 | Wave 2 gates | I-01 to I-10 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
-| Wave 3 gates | B-01 to B-19 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
+| Wave 3 gates | B-01 to B-20 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
 | Phase 8 closeout | `PHASE_REGISTER.md`, `CHANGELOG.md` | `principal_agent` (owner, content) | — | `doc_orchestrator` |
 
 ## Human steps
@@ -114,6 +115,7 @@ One unit is one commit. Units in the same row of the first table run in series b
 | `hooks/on_commit.py` | S-03, S-07, S-08, S-09, S-10, S-15, S-17, S-18 | S-01 edits the paired `tests/test_on_commit.py` and runs before them |
 | `scripts/install.py` | I-03, I-04, I-05, I-06, I-07, I-10 | I-03 to I-05 and I-10 share `tests/test_install_links.py`; I-06 and I-07 share `tests/test_install.py` |
 | `hooks/on_push.py` | S-06, S-13 | Both pair with `tests/test_on_push.py` |
+| `scripts/upstream_outbox.py` | S-11, S-19 | Both pair with `tests/test_upstream_outbox.py` |
 | `scripts/session_start.py` | I-08, B-01, B-02 | All pair with `tests/test_session_protocol.py` |
 | `docs/sprints/066-core-pipeline/` records | B-12, B-10 | Last two units, in this order (plan `Work`) |
 
@@ -128,6 +130,7 @@ One unit is one commit. Units in the same row of the first table run in series b
 | S-10 before S-15; I-04 before I-10 | Plan amendment 2: each pair changes one file |
 | S-15 before S-17, S-17 before S-18 | Plan amendment 3: the three change `hooks/on_commit.py` |
 | S-11 before S-19 | Plan amendment 3: both change `scripts/upstream_outbox.py` |
+| S-18 before B-20 | Plan amendment 3: the rule describes what the dependency gate reads |
 | S-13 and S-15 before S-16 | Plan amendment 2: the test of S-16 reads the docstrings of the three hooks |
 | B-14 before B-16, B-18 and B-19 | Plan amendment 1: the documents describe what the check does |
 | B-08 before B-11 | Found at Phase 4.1: `scripts/check_graph_usage.py` imports `classify` from `scripts/graph_first_guard.py` |
@@ -147,4 +150,4 @@ Forge trigger of `docs/decisions/ADR-0028-forge-trigger.md`. Usage figures below
 
 ## Disagreements with the plan
 
-None. The 46 `Assignee (proposed)` values stand.
+None. The 47 `Assignee (proposed)` values stand.
