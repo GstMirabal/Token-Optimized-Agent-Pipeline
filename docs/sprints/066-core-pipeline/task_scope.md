@@ -1258,3 +1258,54 @@ D16, D17 and D19, whose text did not change in this diff; `pip install` itself.
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-105 and RV-66-106 (S2), RV-66-107 (S3); highest S2; next round 2
+
+## Amendment 3 second re-plan, audit round 2
+
+Diff audited: `git diff dd17e2f6..721c5d23 -- docs/sprints/066-core-pipeline` (3 sprint records).
+`git diff dd17e2f6 HEAD -- hooks tests scripts rules` is empty.
+
+Measurements used `git archive HEAD` copies under the session scratchpad, each a throwaway git
+repository with one commit: `base` (unchanged), `proto` (D18 as written; D20 is not part of it, its
+text did not change) and two mutants of `proto` in the exclusion of the skip clause. The hook ran on
+further throwaway repositories with `git commit -m "feat(x): y #066"` and a NUL byte in the file. All
+values were invented. Control: a plain staged file gives exit 0 in all four copies.
+
+### Status of the earlier findings
+
+| Id | State | Proof |
+| :--- | :--- | :--- |
+| RV-66-105 | Closed for the mutant reported | The row now holds `constraints.txt`, `reqs/base.in` and `reqs/blob.txt` as refused: `base` exit 0, `proto` exit 2. A mutant that skips without the second clause of D18 gives 0 on them. Residue RV-66-108 |
+| RV-66-106 | Closed | D18 keeps the behaviour of today by suffix and adds the skip for a `.in` only. `docs/requirements/logo.png` with a NUL byte: exit 0 in `base` and `proto`; `test_binary_files_under_a_requirements_path_are_admitted` passes on `proto` |
+| RV-66-107 | Closed | Row S-18 names the `Raises` of `newly_added_dependencies` and `_staged_manifest_text`. Residue RV-66-109 |
+
+### Findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-108 | S2 | Plan `Tests`, the NUL row of S-18 | No refused `.in` of the row is kept refused by condition 1 alone: `requirements.in` has an entry of `MANIFESTS` in its path, `reqs/base.in` is kept by condition 2, and `constraints.txt` never reaches the `.in` skip. Mutant `no_cond1` (the exclusion of the skip asks for condition 2 only) gives the nine results of the row and the same dependency tests as `proto` (105 passed, 1 failed in each, the case that row S-18 removes), and gives exit 0 for `constraints.in`, `dev-constraints.in` and `Requirements.in`, where `proto` gives 2. Mutant `case_sensitive` (the exclusion does not casefold) gives the nine results too, and exit 0 for `Requirements.in` and `Constraints/base.in`. Same family as RV-66-105 (edge case of the row without a test) | Add `Constraints.in` with a NUL byte to the row as refused: measured: `base` 0, `proto` 2, `no_cond1` 0, `case_sensitive` 0, so the one path fails both mutants |
+| RV-66-109 | S3 | Plan `Work`, row S-18 | The `Returns` of `_staged_manifest_text` ("None for a binary file that is no declared text manifest") and the comment of `TEXT_MANIFEST_SUFFIXES` ("A file with one of these suffixes must decode as a manifest") become inexact with the `.in` skip; the row names the `Raises` only. No text of the plan is false | Name both in the row, or leave as recorded |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| NUL row, the nine paths | `proto`: the three skipped give 0, the six refused give 2, as the row says |
+| Parts marked as failing today | `base`: `constraints.txt`, `reqs/base.in` and `reqs/blob.txt` give 0; `requirements.in`, `requirements/base.in` and `requirements-dev/base.in` give 2; the three skipped give 0. The `**Yes**` cell and the measured cell are true |
+| D18, "así ningún archivo que hoy se rechaza por esto pasa" | The skip needs a path with no entry of `MANIFESTS`, which the hook of today does not read |
+| Dependency tests on `proto` (`-k "manifest or requirement or depend or bare_name or binary"`) | 105 passed, 1 failed (`REQUIREMENTS/base.txt`, removed by row S-18) |
+| Agreement of the records | Plan status and the `SPRINT_LOG.md` objective both say round 1 corrected, round 2 and human approval pending; the objective names RV-66-105 to RV-66-107 as this file does. The diff changes no unit, order or cost |
+
+Outside the diff: no finding.
+
+Not measured: the full suite; Windows; D16, D17, D19 and D20, whose text did not change in this diff;
+the code that the implementers will write; `pip install` itself.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/066-core-pipeline/IMPLEMENTATION_PLAN.md` | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-108 (S2), RV-66-109 (S3); highest S2; next round 3
