@@ -1309,3 +1309,55 @@ the code that the implementers will write; `pip install` itself.
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-108 (S2), RV-66-109 (S3); highest S2; next round 3
+
+## Amendment 3 second re-plan, audit round 3
+
+Diff audited: `git diff 721c5d23..ab7218a4 -- docs/sprints/066-core-pipeline` (3 sprint records).
+
+Measurements used `git archive HEAD` copies under `$TMPDIR`, each a throwaway git repository with one
+commit: `base` (unchanged) and `proto` (D18 as written, without the `REQUIREMENTS/base.txt` case; D20
+is not part of it). The auditor wrote its own oracle of the new row and 41 versions of `proto` with one
+part of D18 changed. The hook ran with a `PreToolUse` payload; all values were invented. Control: a
+plain staged file gives exit 0 in `base`, `proto` and the two mutants run through the hook.
+
+### Status of the earlier findings
+
+| Id | State | Proof |
+| :--- | :--- | :--- |
+| RV-66-108 | Closed | The product holds `Constraints` and `Requirements` with `.in`, and the folder `Constraints/`. The mutant whose exclusion asks for condition 2 only differs from D18 in 24 paths; the mutant whose exclusion does not casefold differs in 70. Residue of the same family: RV-66-110 |
+| RV-66-109 | Closed | Row S-18 names the `Returns` of `_staged_manifest_text` and the comment of `TEXT_MANIFEST_SUFFIXES`; both texts exist at `HEAD` in `hooks/on_commit.py` |
+
+### Findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-110 | S2 | Plan `Tests`, row "D18 en todas las combinaciones" (S-18) | The product holds a subset of two lists that D18 names: two of the three `MANIFESTS` entries (no `pyproject.toml`) and one of the four `VENDORED` entries (`node_modules/`). Mutant A (the skip asks for `requirements` or `package.json` only) passes the product, the NUL row, the line row, the not-read row and the 129 manifest and dependency tests of `tests/test_on_commit.py`; through the hook, `pyproject.toml.in` with a NUL byte gives `base` 2, `proto` 2, A 0: a file refused today passes, against "así ningún archivo que hoy se rechaza por esto pasa". Mutant B (the new reading excludes `node_modules/` only) passes the same checks; `a-3rd/base.in` with `requests` gives `proto` 0, B 2. Two smaller parts also pass them all: the excluded names compared with exact stem case (`makefile.in`), and `str.lower` in place of `str.casefold` | In the product add the name `pyproject.toml` and the folders `a-3rd/`, `a/3rd/` and `venv_skillopt/`; for the two smaller parts add the names `makefile` and `requirement` followed by U+017F. Measured with all of them: 2304 paths, `proto` differs in 0, `base` in 654, A in 8, B in 108, the other two in 18 and 35. The figures of the cell change with the product |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| Figures of the new row: paths, difference at `HEAD`, correct version | 1521 distinct paths; `base` differs from D18 in 456; `proto` in 0. The row fails at `HEAD`, so `**Yes**` is true |
+| NUL row, line row, not-read row on `proto` (function level) | All pass |
+| `tests/test_on_commit.py`, `tests/test_code_craft_gates.py`, `tests/test_upstream_outbox.py` on `proto` | 886 passed in eight parts run at the same time |
+| Mutants that pass the product and are caught elsewhere | Condition 1 as a prefix for `requirements` fails `test_a_requirements_file_reads_a_bare_name[dev_requirements.pip]`; folder match by ending fails `test_another_manifest_does_not_read_a_bare_name[my-requirements/notes.txt]`; `MANIFESTS` matched with casefold in the skip fails the NUL row on `Requirements-dev/base.in` |
+| Survivor with no correction asked | "Single suffix" counted by dots differs only for names that start with a dot |
+| `rules/code_craft.md` section 7, which says at `HEAD` that a bare name passes unseen | Unit B-20 already covers it, after S-18 |
+| Agreement of the records | Plan status and the `SPRINT_LOG.md` objective both say rounds 1 and 2 corrected, round 3 and human approval pending; the objective names RV-66-108 and RV-66-109 as this file does. The diff changes no unit, order or cost |
+
+Outside the diff: no finding.
+
+Not measured: the figure "14 versiones erróneas, en 24 o más" of the new row, because the plan does not
+list the 14 versions (the auditor's own single-part versions differ in as few as 8 paths, and some in
+0); Windows; the line row through the hook for its eight paths; D16, D17, D19 and D20, whose text did
+not change in this diff; the code that the implementers will write; `pip install` itself.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/066-core-pipeline/IMPLEMENTATION_PLAN.md` | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-110 (S2); highest S2; next re-plan with human
