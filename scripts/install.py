@@ -28,7 +28,8 @@ What it does:
      graphify-out/ — everything regenerated locally that must never be
      committed. .claude/settings.json itself is left trackable on purpose:
      it degrades gracefully without the submodule and must survive a fresh
-     clone for SessionStart to ever bootstrap the rest.
+     clone for SessionStart to ever bootstrap the rest. The graph-first date
+     file below is ignored too; the rest of .agent_state/ is left to the host.
   5. With --profile or --profile-path: additionally links the profile's
      {agents,skills} and imports its rules. --profile resolves
      profiles/<name> inside the submodule (illustrative packs only). --profile-path
@@ -70,6 +71,15 @@ The bridge links, their copy fallback and the deletion of retired skill links go
 through hooks/safe_write.py with the project root as root: a linked directory
 below that root, or a file standing where a directory belongs, is refused and
 nothing is created or deleted through it.
+
+The run that first registers the graph-first hook (the project
+.claude/settings.json had no `PreToolUse` command containing
+graph_first_guard.py, and the write of this run adds one) also writes
+`.agent_state/graph_guard_registered.json` at the project root, as
+`{"registered_at": "<ISO 8601 UTC with offset>"}`. An existing file is never
+changed, and no date is written for a hook that was already registered. A linked
+`.agent_state` or date file is refused as above. Residue: the agent can write
+this file.
 """
 import argparse
 import errno
@@ -79,6 +89,7 @@ import shlex
 import stat
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -104,6 +115,10 @@ REFUSED_HOST_FILES: list[Path] = []
 RENDER_OWNED_RE = re.compile(r"^.+ -I .+/scripts/with_env\.py \S+$")
 TRANSCRIPT_MARKER = "{{PROJECT_TRANSCRIPT_DIR}}"
 TRANSCRIPT_PREFIX = "~/.claude/projects/"
+# File, relative to the project root, and key of the registration date (D9).
+GRAPH_GUARD_DATE_PATH = ".agent_state/graph_guard_registered.json"
+GRAPH_GUARD_DATE_KEY = "registered_at"
+GRAPH_GUARD_SCRIPT = "graph_first_guard.py"
 # Linked directly, this skill installs unpinned packages without the
 # prohibitions of commands/graphify.md (Sprint 062, S-25).
 UNLINKED_SKILL = "graphify"
@@ -598,6 +613,51 @@ def prune_retired_keys(dest: dict, template: dict) -> None:
             target.pop(key, None)
 
 
+def _runs_graph_guard(settings: object) -> bool:
+    """Tell whether settings register the graph-first hook.
+
+    Same definition as `guard_line` of scripts/check_graph_usage.py.
+
+    Args:
+        settings: Parsed `.claude/settings.json`; any shape is accepted.
+
+    Returns:
+        bool: True when a `PreToolUse` command contains GRAPH_GUARD_SCRIPT.
+    """
+    hooks = settings.get("hooks") if isinstance(settings, dict) else None
+    groups = hooks.get("PreToolUse") if isinstance(hooks, dict) else None
+    inner = [g.get("hooks") for g in groups if isinstance(g, dict)] \
+        if isinstance(groups, list) else []
+    commands = [h.get("command") for item in inner if isinstance(item, list)
+                for h in item if isinstance(h, dict)]
+    return any(isinstance(c, str) and GRAPH_GUARD_SCRIPT in c for c in commands)
+
+
+def _record_guard_date(root: Path) -> None:
+    """Store the date of the first registration of the graph-first hook (D9).
+
+    An existing file is left as it is, whatever it holds. A refused path is
+    recorded and printed.
+
+    Args:
+        root: Project root.
+
+    Raises:
+        SystemExit: With BRIDGE_WRITE_DENIED when the write is refused by
+            permissions.
+    """
+    dest = root / GRAPH_GUARD_DATE_PATH
+    try:
+        if safe_write.read_bytes(GRAPH_GUARD_DATE_PATH, root=root) is not None:
+            return
+    except safe_write.Refused:
+        _refuse_host_file(dest, REPLACE_REMEDY, root)
+        return
+    now = datetime.now(timezone.utc).isoformat()
+    if _write_json(dest, {GRAPH_GUARD_DATE_KEY: now}, root):
+        print(f"✅ Recorded the graph-first hook registration date -> {dest}")
+
+
 def merge_into(template: Path, dest: Path, project_root: Path | None = None) -> None:
     """Merge a JSON template into dest without clobbering existing keys.
 
@@ -605,6 +665,7 @@ def merge_into(template: Path, dest: Path, project_root: Path | None = None) -> 
     (default: the root two levels above dest, i.e. the project holding
     `.claude/settings.json`), stale transcript entries are pruned and an
     unrendered marker aborts the write. A refused dest is recorded and left.
+    A write that first registers the graph-first hook also stores its date.
 
     Args:
         template: Template JSON file shipped by the framework.
@@ -624,12 +685,15 @@ def merge_into(template: Path, dest: Path, project_root: Path | None = None) -> 
     readable, dest_data = _read_json(dest, root)
     if not readable:
         return
+    registered = _runs_graph_guard(dest_data)
     prune_retired_keys(dest_data, template_data)
     merged = merge(dest_data, template_data)
     prune_stale_transcript_entries(merged, rendered)
     assert_marker_rendered(merged, dest)
     if _write_json(dest, merged, root):
         print(f"✅ Merged {template} -> {dest}")
+        if not registered and _runs_graph_guard(merged):
+            _record_guard_date(root)
 
 
 def prune_rendered_exclusions(host_dir: Path) -> None:
@@ -874,6 +938,7 @@ GITIGNORE_ENTRIES = [
     "/.cursor/agents/",
     "/.cursor/mcp.json",
     "/graphify-out/",
+    f"/{GRAPH_GUARD_DATE_PATH}",
 ]
 
 
@@ -1090,6 +1155,8 @@ def _write_nucleus_settings(root: Path, dest: Path, data: object) -> None:
     assert_marker_rendered(merged, dest)
     if merged != before and _write_json(dest, merged, root):
         print(f"✅ Merged the nucleus settings block -> {dest}")
+        if not _runs_graph_guard(before) and _runs_graph_guard(merged):
+            _record_guard_date(root)
 
 
 def merge_nucleus_sandbox(root: Path) -> None:

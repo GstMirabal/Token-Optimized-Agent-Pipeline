@@ -10,7 +10,9 @@ import json
 import os
 import shutil
 import signal
+import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -587,3 +589,161 @@ def test_the_gitignore_bytes_do_not_depend_on_the_import_fix(
     assert gitignore.read_bytes() == joint + GITIGNORE_HEADER + entries
     install.ensure_gitignore_entries()
     assert gitignore.read_bytes() == joint + GITIGNORE_HEADER + entries
+
+
+# --- date of the first graph-first hook registration (Sprint 066, I-06, D9) ---
+
+GUARD_DATE = Path(".agent_state") / "graph_guard_registered.json"
+
+
+def _registered_at(project: Path) -> datetime:
+    """Return the stored registration date; assert that the file exists."""
+    path = project / GUARD_DATE
+    assert path.is_file(), "no registration date file"
+    value = datetime.fromisoformat(json.loads(path.read_text())["registered_at"])
+    assert value.utcoffset() == timedelta(0)
+    return value
+
+
+def _nucleus_guard(tmp_path: Path) -> None:
+    """Install the graph-first guard copy that the nucleus fragment looks for."""
+    guard = tmp_path / "graph_home" / "graph_first_guard.py"
+    guard.parent.mkdir(exist_ok=True)
+    guard.write_text("")
+
+
+def _install_status(install, monkeypatch: pytest.MonkeyPatch) -> int:
+    """Run `main` of the installer for the Claude target."""
+    monkeypatch.setattr(install.sys, "argv", ["install.py"])
+    monkeypatch.setattr(install, "advise_user_sandbox", lambda: None)
+    return install.main()
+
+
+def test_the_guard_date_names_are_fixed(bridge) -> None:
+    assert getattr(bridge, "GRAPH_GUARD_DATE_PATH", None) == GUARD_DATE.as_posix()
+    assert getattr(bridge, "GRAPH_GUARD_DATE_KEY", None) == "registered_at"
+
+
+def test_first_registration_stores_the_date(bridge, tmp_path: Path) -> None:
+    start = datetime.now(timezone.utc)
+
+    assert bridge.install_host_claude_bridge(None) == 0
+
+    assert start <= _registered_at(tmp_path) <= datetime.now(timezone.utc)
+
+
+def test_the_host_date_file_is_not_an_untracked_change(bridge, tmp_path: Path) -> None:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+
+    bridge.install_host_claude_bridge(None)
+
+    _registered_at(tmp_path)
+    found = subprocess.run(
+        ["git", "-C", str(tmp_path), "status", "--porcelain", "-uall", "--", ".agent_state"],
+        capture_output=True, text=True, check=True)
+    assert found.stdout == ""
+
+
+def test_reinstall_keeps_the_date_bytes(bridge, tmp_path: Path) -> None:
+    bridge.install_host_claude_bridge(None)
+    _registered_at(tmp_path)
+    first = (tmp_path / GUARD_DATE).read_bytes()
+
+    bridge.install_host_claude_bridge(None)
+
+    assert (tmp_path / GUARD_DATE).read_bytes() == first
+
+
+def test_removed_and_reinstalled_hook_keeps_the_first_date(bridge, tmp_path: Path) -> None:
+    bridge.install_host_claude_bridge(None)
+    _registered_at(tmp_path)
+    first = (tmp_path / GUARD_DATE).read_bytes()
+    (tmp_path / ".claude" / "settings.json").write_text("{}")
+
+    bridge.install_host_claude_bridge(None)
+
+    assert "graph_first_guard.py" in (tmp_path / ".claude" / "settings.json").read_text()
+    assert (tmp_path / GUARD_DATE).read_bytes() == first
+
+
+def test_a_hook_already_registered_gets_no_date(bridge, tmp_path: Path) -> None:
+    bridge.install_host_claude_bridge(None)
+    (tmp_path / GUARD_DATE).unlink(missing_ok=True)
+
+    bridge.install_host_claude_bridge(None)
+
+    assert not (tmp_path / GUARD_DATE).exists()
+
+
+def test_an_existing_date_file_is_not_touched(bridge, tmp_path: Path) -> None:
+    (tmp_path / ".agent_state").mkdir()
+    (tmp_path / GUARD_DATE).write_bytes(b"not json")
+
+    assert bridge.install_host_claude_bridge(None) == 0
+
+    assert (tmp_path / GUARD_DATE).read_bytes() == b"not json"
+
+
+def test_nucleus_with_the_guard_stores_the_date_once(install, tmp_path: Path) -> None:
+    _nucleus_guard(tmp_path)
+    assert install.install_nucleus_bridge() == 0
+    _registered_at(tmp_path)
+    first = (tmp_path / GUARD_DATE).read_bytes()
+
+    install.install_nucleus_bridge()
+
+    assert (tmp_path / GUARD_DATE).read_bytes() == first
+
+
+def test_nucleus_without_the_guard_stores_no_date(install, tmp_path: Path) -> None:
+    assert install.install_nucleus_bridge() == 0
+
+    assert not (tmp_path / GUARD_DATE).exists()
+
+
+@pytest.mark.parametrize("case", ["directory", "dangling-directory", "file", "dangling-file"])
+def test_a_linked_date_path_is_refused_and_the_rest_runs(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, case: str) -> None:
+    outside = tmp_path / "outside"
+    if not case.startswith("dangling"):
+        outside.mkdir()
+        (outside / "victim").write_bytes(b"victim")
+    link = tmp_path / (".agent_state" if case.endswith("directory") else GUARD_DATE)
+    link.parent.mkdir(exist_ok=True)
+    link.symlink_to(outside if case.endswith("directory") else outside / "victim")
+
+    assert _install_status(bridge, monkeypatch) == bridge.HOST_FILE_REFUSED
+
+    assert bridge.REFUSED_HOST_FILES == [link]
+    assert (tmp_path / "identity.config.json").is_file()
+    assert not (tmp_path / ".agents" / ".bridge_claude.lock").exists()
+    names = sorted(p.name for p in outside.iterdir()) if outside.exists() else []
+    assert names == ([] if case.startswith("dangling") else ["victim"])
+    assert case.startswith("dangling") or (outside / "victim").read_bytes() == b"victim"
+
+
+def test_a_refused_settings_file_stores_no_date(bridge, tmp_path: Path) -> None:
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude" / "settings.json").symlink_to(tmp_path / "elsewhere.json")
+
+    bridge.install_host_claude_bridge(None)
+
+    assert not (tmp_path / GUARD_DATE).exists()
+
+
+def test_a_denied_settings_write_stores_no_date(
+        bridge, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    real = bridge.safe_write.replace_bytes
+
+    def deny(relative: Path, data: bytes, root: Path) -> None:
+        if Path(relative).name == "settings.json":
+            raise PermissionError("denied")
+        real(relative, data, root=root)
+
+    monkeypatch.setattr(bridge.safe_write, "replace_bytes", deny)
+
+    with pytest.raises(SystemExit) as exc:
+        bridge.install_host_claude_bridge(None)
+
+    assert exc.value.code == bridge.BRIDGE_WRITE_DENIED
+    assert not (tmp_path / GUARD_DATE).exists()
