@@ -26,7 +26,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` Human approval of the plan, 2026-12-27: `KI-066-4` and `KI-066-5` deferred to appendix 065, RV-66-28 to RV-66-31 applied without another round
     - `[x]` Intake of a second host, 2026-12-27: 20 findings of channel A, verdicts in `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md`; the boot had not listed them because the host was not in `.upstream_hosts.json`
     - `[x]` Plan amendment 1 (D14, B-13 to B-19): audit rounds 1 to 3 opened RV-66-32 to RV-66-50 and the loop stopped; re-plan by the human on 2026-12-28, RV-66-49 and RV-66-50 corrected; the re-plan audit round 1 opened none; approved by the human on 2026-12-28
-    - `[ ]` Plan amendment 2 (D15, S-13 to S-15, I-09): audit and human approval pending
+    - `[ ]` Plan amendment 2 (D15, S-13 to S-15, I-09): audit round 1 opened RV-66-51 (`S0`) to RV-66-59, not corrected yet. Question put to the human on 2026-12-28, no answer yet: whether the native hooks protect only against mistakes and against content planted in the repository, and not against whoever writes the command or its environment (`docs/decisions/ADR-0041-harness-policy.md:98` already records that `--no-verify` skips them). With a yes, S-14 and I-09 leave the plan, KI-066-9 and the `PYTHONPATH` part of KI-066-8 become a documented limit, and S-13 and S-15 are corrected with RV-66-55 to RV-66-58
 - [ ] **Wave 1**: hooks (S-01 to S-15)
     - `[x]` S-01 `8fc6fdd2`
     - `[x]` S-02 `055d1d2e`
