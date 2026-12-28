@@ -59,8 +59,12 @@ The JSON files of steps 2, 4 and 6 and identity.config.json are read and written
 through hooks/safe_write.py with the project root as root, so a link in any
 component below that root is refused even when nothing would be written; the
 line names the linked component. The exclusions of a settings file that is
-refused are reported as not checked. The bridge links and the git hooks do not
-go through this route.
+refused are reported as not checked.
+
+The three git hooks are written through hooks/safe_write.py with the directory
+that holds `.git` as the root: a linked `.git` or `.git/hooks`, and a dangling
+link at a hook name, are refused. An existing hook is left alone, a link to an
+existing file included. The bridge links do not go through this route.
 """
 import argparse
 import errno
@@ -89,7 +93,7 @@ from hooks import safe_write
 BRIDGE_WRITE_DENIED = 3
 EXCLUSION_REFUSED = 2
 HOST_FILE_REFUSED = 4
-JSON_REMEDY = "Replace it with a real file or directory and run the installer again."
+REPLACE_REMEDY = "Replace it with a real file or directory and run the installer again."
 # Destinations refused during this run, in order, each once.
 REFUSED_HOST_FILES: list[Path] = []
 RENDER_OWNED_RE = re.compile(r"^.+ -I .+/scripts/with_env\.py \S+$")
@@ -360,7 +364,7 @@ def _read_json(dest: Path, root: Path) -> tuple[bool, object]:
     try:
         raw = safe_write.read_bytes(dest.relative_to(root), root=root)
     except safe_write.Refused:
-        _refuse_host_file(dest, JSON_REMEDY, root)
+        _refuse_host_file(dest, REPLACE_REMEDY, root)
         return False, None
     return True, {} if raw is None else json.loads(raw)
 
@@ -391,7 +395,7 @@ def _write_json(dest: Path, data: dict, root: Path) -> bool:
             raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(dest))
         safe_write.replace_bytes(relative, content, root=root)
     except safe_write.Refused:
-        _refuse_host_file(dest, JSON_REMEDY, root)
+        _refuse_host_file(dest, REPLACE_REMEDY, root)
         return False
     except OSError as exc:
         if not isinstance(exc, PermissionError) and exc.errno not in (errno.EPERM, errno.EACCES):
@@ -838,7 +842,7 @@ def scaffold_identity_config() -> None:
         if safe_write.read_bytes(dest.name, root=HOST_DIR) is not None:
             return
     except safe_write.Refused:
-        _refuse_host_file(dest, JSON_REMEDY, HOST_DIR)
+        _refuse_host_file(dest, REPLACE_REMEDY, HOST_DIR)
         return
     template = AGENTS_DIR / "docs" / "standards" / "templates" / "IDENTITY_TEMPLATE.json"
     data = json.loads(template.read_text())
@@ -858,7 +862,7 @@ def scaffold_identity_config() -> None:
     try:
         safe_write.replace_bytes(dest.name, text.encode("utf-8"), root=HOST_DIR)
     except safe_write.Refused:
-        _refuse_host_file(dest, JSON_REMEDY, HOST_DIR)
+        _refuse_host_file(dest, REPLACE_REMEDY, HOST_DIR)
         return
     print(f"✅ Scaffolded {dest}")
     print("📝 Fill in identity.config.json with your project's details, then run "
@@ -1061,6 +1065,47 @@ def install_nucleus_bridge() -> int:
     return 0
 
 
+def _install_git_hook(hooks_dir: Path | None, name: str, body: str, marker: str,
+                      advice: str, installed: str) -> None:
+    """Writes one native git hook without following a link.
+
+    The directory that holds `.git` is the root of the write. Nothing is done
+    when `.git` is absent or is a file (worktree, submodule). An existing hook
+    belongs to the project: it is never overwritten nor given another mode.
+
+    Args:
+        hooks_dir: The `hooks` directory of `.git`; None for the host's.
+        name: Hook file name.
+        body: Content of a new hook.
+        marker: Text whose presence means an existing hook already calls ours.
+        advice: Printed when an existing hook does not hold `marker`.
+        installed: Printed after the hook is written.
+
+    Raises:
+        OSError: The hook cannot be read or written; a refused path is
+            recorded and printed instead.
+    """
+    if hooks_dir is None:
+        hooks_dir = HOST_DIR / ".git" / "hooks"
+    if not hooks_dir.parent.is_dir() and not hooks_dir.parent.is_symlink():
+        return
+    root = hooks_dir.parent.parent
+    hook_path = hooks_dir / name
+    try:
+        safe_write.make_directory(hooks_dir.relative_to(root), root=root)
+        present = hook_path.exists()
+        if not present:
+            safe_write.replace_bytes(hook_path.relative_to(root), body.encode("utf-8"),
+                                     root=root, mode=0o755)
+    except safe_write.Refused:
+        _refuse_host_file(hook_path, REPLACE_REMEDY, root)
+        return
+    if not present:
+        print(installed)
+    elif marker not in hook_path.read_text(encoding="utf-8", errors="replace"):
+        print(advice)
+
+
 def install_git_commit_msg(
     *,
     hooks_dir: Path | None = None,
@@ -1077,13 +1122,6 @@ def install_git_commit_msg(
     Same ownership rule as the pre-commit installer: an existing hook belongs
     to the project and is never overwritten.
     """
-    if hooks_dir is None:
-        hooks_dir = HOST_DIR / ".git" / "hooks"
-    if not hooks_dir.parent.is_dir():
-        return
-    hooks_dir.mkdir(parents=True, exist_ok=True)
-
-    hook_path = hooks_dir / "commit-msg"
     body = (
         "#!/usr/bin/env bash\n"
         "# Installed by .agents/scripts/install.py\n"
@@ -1096,20 +1134,13 @@ def install_git_commit_msg(
         f'exec python3 {script_path} "$1"\n'
     )
 
-    if hook_path.exists():
-        current = hook_path.read_text(encoding="utf-8", errors="replace")
-        if "on_commit_msg.py" in current:
-            return
-        print(
-            "ℹ️  A commit-msg hook already exists and was left alone. To gate "
-            "commit messages too, add:\n"
-            f'      python3 {script_path} "$1"'
-        )
-        return
-
-    hook_path.write_text(body, encoding="utf-8")
-    hook_path.chmod(0o755)
-    print("🪝 Installed .git/hooks/commit-msg (message gates on every commit path)")
+    _install_git_hook(
+        hooks_dir, "commit-msg", body, "on_commit_msg.py",
+        "ℹ️  A commit-msg hook already exists and was left alone. To gate "
+        "commit messages too, add:\n"
+        f'      python3 {script_path} "$1"',
+        "🪝 Installed .git/hooks/commit-msg (message gates on every commit path)",
+    )
 
 
 def install_git_pre_commit(
@@ -1127,13 +1158,6 @@ def install_git_pre_commit(
     Written only when no pre-commit hook exists. An existing one belongs to the
     project and is never overwritten; the path to add is printed instead.
     """
-    if hooks_dir is None:
-        hooks_dir = HOST_DIR / ".git" / "hooks"
-    if not hooks_dir.parent.is_dir():
-        return
-    hooks_dir.mkdir(parents=True, exist_ok=True)
-
-    hook_path = hooks_dir / "pre-commit"
     body = (
         "#!/usr/bin/env bash\n"
         "# Installed by .agents/scripts/install.py\n"
@@ -1145,20 +1169,13 @@ def install_git_pre_commit(
         f"exec python3 {script_path}\n"
     )
 
-    if hook_path.exists():
-        current = hook_path.read_text(encoding="utf-8", errors="replace")
-        if "on_commit.py" in current:
-            return
-        print(
-            "ℹ️  A pre-commit hook already exists and was left alone. To scan "
-            "terminal commits too, add:\n"
-            f"      python3 {script_path}"
-        )
-        return
-
-    hook_path.write_text(body, encoding="utf-8")
-    hook_path.chmod(0o755)
-    print("🪝 Installed .git/hooks/pre-commit (scans terminal commits too)")
+    _install_git_hook(
+        hooks_dir, "pre-commit", body, "on_commit.py",
+        "ℹ️  A pre-commit hook already exists and was left alone. To scan "
+        "terminal commits too, add:\n"
+        f"      python3 {script_path}",
+        "🪝 Installed .git/hooks/pre-commit (scans terminal commits too)",
+    )
 
 
 def install_git_pre_push(
@@ -1167,13 +1184,6 @@ def install_git_pre_push(
     script_path: str = ".agents/hooks/on_push.py",
 ) -> None:
     """Install a native pre-push hook so force-push is blocked under any tool."""
-    if hooks_dir is None:
-        hooks_dir = HOST_DIR / ".git" / "hooks"
-    if not hooks_dir.parent.is_dir():
-        return
-    hooks_dir.mkdir(parents=True, exist_ok=True)
-
-    hook_path = hooks_dir / "pre-push"
     body = (
         "#!/usr/bin/env bash\n"
         "# Installed by .agents/scripts/install.py\n"
@@ -1185,20 +1195,13 @@ def install_git_pre_push(
         f'exec python3 {script_path} "$@"\n'
     )
 
-    if hook_path.exists():
-        current = hook_path.read_text(encoding="utf-8", errors="replace")
-        if "on_push.py" in current:
-            return
-        print(
-            "ℹ️  A pre-push hook already exists and was left alone. To block "
-            "force-push too, add:\n"
-            '      python3 .agents/hooks/on_push.py "$@"'
-        )
-        return
-
-    hook_path.write_text(body, encoding="utf-8")
-    hook_path.chmod(0o755)
-    print("🪝 Installed .git/hooks/pre-push (blocks force-push for every tool)")
+    _install_git_hook(
+        hooks_dir, "pre-push", body, "on_push.py",
+        "ℹ️  A pre-push hook already exists and was left alone. To block "
+        "force-push too, add:\n"
+        '      python3 .agents/hooks/on_push.py "$@"',
+        "🪝 Installed .git/hooks/pre-push (blocks force-push for every tool)",
+    )
 
 
 def install_host_git_hooks() -> None:

@@ -1,4 +1,6 @@
-"""The installer does not read or write JSON through a link (Sprint 066 I-03, KI-063-8).
+"""The installer does not write JSON or git hooks through a link.
+
+Sprint 066: I-03 (KI-063-8) for the JSON files, I-04 (KI-063-6) for git hooks.
 
 Each end-to-end case copies the framework into a temporary project and runs the
 copied `scripts/install.py` there; the real checkout is never written. A linked
@@ -50,12 +52,20 @@ def _project(tmp_path: Path, nucleus: bool = False) -> tuple[Path, Path]:
     return project, framework
 
 
-def _run(tmp_path: Path, framework: Path) -> subprocess.CompletedProcess[str]:
+def _env(tmp_path: Path) -> dict[str, str]:
+    """Return an environment with a temporary HOME and no git configuration."""
+    base = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    return {**base, "HOME": str(tmp_path), "XDG_CONFIG_HOME": str(tmp_path),
+            "AGENTS_GRAPH_HOME": str(tmp_path / "graph"),
+            "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+
+
+def _run(tmp_path: Path, framework: Path, umask: int = -1) -> subprocess.CompletedProcess[str]:
     """Run the copied installer for the Claude target with a temporary HOME."""
-    env = {**os.environ, "HOME": str(tmp_path), "AGENTS_GRAPH_HOME": str(tmp_path / "graph")}
     return subprocess.run(
         [sys.executable, str(framework / "scripts" / "install.py"), "--target", "claude"],
-        cwd=tmp_path / "project", env=env, capture_output=True, text=True, check=False)
+        cwd=tmp_path / "project", env=_env(tmp_path), capture_output=True, text=True,
+        check=False, umask=umask)
 
 
 def _write(path: Path, data: dict) -> None:
@@ -222,3 +232,134 @@ def test_linked_claude_directory_takes_no_json(
     assert (project / ".mcp.json").is_file()
     for hook in HOOKS:
         assert os.access(project / ".git" / "hooks" / hook, os.X_OK), hook
+
+
+def _assert_hooks_refused(result: subprocess.CompletedProcess[str], project: Path,
+                          framework: Path, link: Path) -> None:
+    """Check the exit code, the line, the rest of the install and the absent lock."""
+    assert result.returncode == REFUSED, result.stdout + result.stderr
+    assert "Traceback" not in result.stderr
+    assert result.stdout.count(f"Not written: {link} is") == 1
+    assert (project / ".claude" / "settings.json").is_file()
+    assert not (framework / ".bridge_claude.lock").exists()
+
+
+def _modes(directory: Path) -> dict[str, int]:
+    """Map every entry at or below directory to its permission bits."""
+    entries = [directory, *sorted(directory.rglob("*"))] if directory.exists() else []
+    return {str(p): p.stat().st_mode & 0o777 for p in entries}
+
+
+@pytest.mark.parametrize("nucleus", [False, True], ids=["host", "nucleus"])
+@pytest.mark.parametrize("existing", [True, False], ids=["existing", "dangling"])
+@pytest.mark.parametrize("name", [".git", ".git/hooks"])
+def test_linked_git_directory_takes_no_hook(
+        tmp_path: Path, name: str, existing: bool, nucleus: bool) -> None:
+    if nucleus and name == ".git" and not existing:
+        pytest.skip("a dangling .git is not detected as the nucleus")
+    project, framework = _project(tmp_path, nucleus=nucleus)
+    link = project / name
+    if name == ".git":
+        link.rmdir()
+    target = tmp_path / "outside" / "target"
+    if existing:
+        target.mkdir()
+    link.symlink_to(target)
+    before = _modes(target)
+
+    result = _run(tmp_path, framework)
+
+    _assert_hooks_refused(result, project, framework, link)
+    assert _modes(target) == before
+    assert _snapshot(tmp_path / "outside") == {}
+    assert target.exists() is existing
+    assert link.is_symlink()
+
+
+@pytest.mark.parametrize("nucleus", [False, True], ids=["host", "nucleus"])
+@pytest.mark.parametrize("linked", HOOKS)
+def test_dangling_hook_link_is_refused_alone(
+        tmp_path: Path, linked: str, nucleus: bool) -> None:
+    project, framework = _project(tmp_path, nucleus=nucleus)
+    (project / ".git" / "hooks").mkdir()
+    link = _link(project, f".git/hooks/{linked}", tmp_path / "outside", False, {})
+
+    result = _run(tmp_path, framework)
+
+    _assert_hooks_refused(result, project, framework, link)
+    assert _snapshot(tmp_path / "outside") == {}
+    assert link.is_symlink()
+    for hook in set(HOOKS) - {linked}:
+        assert os.access(project / ".git" / "hooks" / hook, os.X_OK), hook
+
+
+@pytest.mark.parametrize("content", ["#!/bin/sh\n", "python3 on_commit.py\n"],
+                         ids=["foreign", "holds-the-line"])
+def test_existing_linked_hook_is_left_alone(tmp_path: Path, content: str) -> None:
+    project, framework = _project(tmp_path)
+    (project / ".git" / "hooks").mkdir()
+    target = tmp_path / "outside" / "hook"
+    target.write_text(content, encoding="utf-8")
+    target.chmod(0o644)
+    link = project / ".git" / "hooks" / "pre-commit"
+    link.symlink_to(target)
+
+    result = _run(tmp_path, framework)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert link.is_symlink()
+    assert target.read_text(encoding="utf-8") == content
+    assert target.stat().st_mode & 0o777 == 0o644
+    assert ("A pre-commit hook already exists" in result.stdout) is (content == "#!/bin/sh\n")
+
+
+def test_installed_hooks_are_executable_under_a_restrictive_umask(tmp_path: Path) -> None:
+    project, framework = _project(tmp_path)
+
+    result = _run(tmp_path, framework, umask=0o077)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    for hook in HOOKS:
+        assert (project / ".git" / "hooks" / hook).stat().st_mode & 0o777 == 0o755, hook
+
+
+def _git(tmp_path: Path, directory: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    """Run git in directory with no global or system configuration."""
+    return subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@test.local", *args],
+        cwd=directory, env=_env(tmp_path), capture_output=True, text=True, check=False)
+
+
+def _init(tmp_path: Path, directory: Path) -> None:
+    """Make directory a repository with no hooks, on a branch that is not a sprint."""
+    result = _git(tmp_path, directory, "init", "--template=", "-b", "work")
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("nucleus", [False, True], ids=["host", "nucleus"])
+def test_commit_with_a_secret_is_refused_by_the_installed_hook(
+        tmp_path: Path, nucleus: bool) -> None:
+    project, framework = _project(tmp_path, nucleus=nucleus)
+    _init(tmp_path, project)
+    assert _run(tmp_path, framework).returncode == 0
+    if not nucleus:
+        # The submodule purity check needs the framework to be a clean repository.
+        _init(tmp_path, framework)
+        (framework / ".git" / "info").mkdir(exist_ok=True)
+        (framework / ".git" / "info" / "exclude").write_text(
+            "__pycache__/\n.bridge_*.lock\n", encoding="utf-8")
+        assert _git(tmp_path, framework, "add", "-A").returncode == 0
+        assert _git(tmp_path, framework, "commit", "-m", "chore: framework").returncode == 0
+    (project / "notes.txt").write_text("notes\n", encoding="utf-8")
+    assert _git(tmp_path, project, "add", "notes.txt").returncode == 0
+    clean = _git(tmp_path, project, "commit", "-m", "chore: add notes #001")
+    assert clean.returncode == 0, clean.stdout + clean.stderr
+    fake = "Q7x9" * 6
+    (project / "settings.py").write_text(f'API_KEY = "{fake}"\n', encoding="utf-8")
+    assert _git(tmp_path, project, "add", "settings.py").returncode == 0
+
+    result = _git(tmp_path, project, "commit", "-m", "chore: add settings #001")
+
+    assert result.returncode != 0, result.stdout + result.stderr
+    assert "settings.py" in result.stdout + result.stderr, result.stdout + result.stderr
+    assert _git(tmp_path, project, "log", "--format=%s").stdout.count("\n") == 1
