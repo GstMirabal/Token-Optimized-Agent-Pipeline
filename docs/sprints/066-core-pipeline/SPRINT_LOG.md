@@ -1,5 +1,5 @@
 # 📝 Sprint Log: #066
-**Session Tracker**: dfc2f984-09a2-4be9-b750-196a770ee014
+**Session Tracker**: 3c70b8c1-a401-4e26-82c1-ec7524ee07ec
 **Role Active**: Principal Agent
 
 ---
@@ -57,6 +57,8 @@ Tracking of atomic goals achieved during the session.
     - `[x]` Gates: QA Gate 1 round 2 and Tester Gate 2 round 1, both `RECORD`
     - `[x]` QG1-1 `0175b268`; closes T1-1: the main session removed the isolation of each of the two queries in a clone, and the two cases of that query fail
 - [ ] **Wave 2**: installer (I-01 to I-10)
+    - `[x]` I-01 `13f12c4f`; 17 census calls and 5 `safe_write` writes; the delete of the legacy bridge lock stays outside `hooks/safe_write.py`, justified in F1 of that file
+    - `[x]` I-02 `df56eb74`; `make_directory`, `make_link` and the `mode` argument of `replace_bytes`. For I-04: `mode` does not change an existing hook that lost its executable bit. For I-05: `Refused` is an `OSError`, so `link_one` must handle it before its copy fallback, which would follow the link
 - [ ] **Wave 3**: gates and boot (B-01 to B-19)
 
 ---
@@ -86,6 +88,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | `get_staged_files` in `hooks/on_commit.py` does not list an added or moved gitlink when a tracked `.gitmodules` sets `ignore = all` for its path; with `--ignore-submodules=none` git lists it (measured 2026-12-28 in a throwaway repository; found by the implementer of S-15 (`f5cde510`) with `diff.ignoreSubmodules=all` in the environment; in the configuration of the repository it hides nothing from the hook). A gitlink with a forbidden name, such as `vendor.key`, is then not refused by name. A gitlink holds a commit id and no file content | Closed by S-20 `404d82fa`; `S1` | KI-066-18 |
 | With S-18 (`6ea50607`) applied, the dependency gate of `hooks/on_commit.py` still does not read any other file that declares dependencies, and says nothing: `dev.txt` outside the folders of D18, `setup.py`, `setup.cfg`, `Pipfile`, `go.mod`, `Cargo.toml` (finding RV-66-94; `_is_manifest` is False for the six, measured 2026-12-28 at `33005c18`). Older than this sprint | `S1` (a gate that passes silently); limit of plan D21, accepted by the human on 2026-12-28; it stays the same after S-21 (`fcfe937a`), which reverts S-18 | KI-066-19 |
 | The dependency gate of `hooks/on_commit.py` accepts a `Dependency:` line with any name: `DEPENDENCY_LINE` asks for a word, a dash and a reason, and nothing compares the word with the packages that the commit adds, so one line for another package lets every new package pass (found by the implementer of S-24 (`f4ee227f`), measured by QA Gate 1 round 2, 2026-12-28: with two new packages and a line for a third one, the commit hook exits 0 at `d8feaa60` and at `4581f835`; without the line, 1). The pattern is the same at `d8feaa60`, so it is older than this sprint | Open; `S1` (a gate that passes silently); limit of this sprint accepted by the human on 2026-12-28, destination appendix 065 (unit B-10 adds the row) | KI-066-20 |
+| `main()` of `scripts/install.py` decides the mode with `(AGENTS_DIR / ".git").is_dir()`, not with `is_nucleus` of `scripts/_mode.py`. In a linked worktree of the nucleus `.git` is a file, so it installs as in a host, into the parent directory of the worktree. Measured 2026-12-28 in a throwaway clone at `19291884`: `install.py --target claude` exits 0 and creates `.claude/`, `.mcp.json`, `CLAUDE.md`, `.gitignore` and `identity.config.json` there; control in the main checkout of the clone: `Nucleus detected`. Found by the author of I-01 (`13f12c4f`). Older than this sprint | Open; `S2`; no unit covers it, destination pending a human decision | KI-066-21 |
 
 ---
 
@@ -154,6 +157,6 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: UNLOCKED
-**Next Phase**: Phase 6, wave 2 (I-01), in a new session
+**Next Phase**: Phase 6, wave 2 (I-03), in a new session
 
 *Certified under conventional commit standard: feat(scope): message #066*
