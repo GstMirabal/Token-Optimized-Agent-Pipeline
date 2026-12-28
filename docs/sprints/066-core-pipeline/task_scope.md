@@ -1525,3 +1525,53 @@ S-24, which are not written; `check_fix_reproduces.py` on a simulated revert com
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-114 (S2), RV-66-115 (S2), RV-66-116 (S3); highest S2; next round 2
+
+## Amendment 4, audit round 2
+
+Diff audited: `git diff 9470e9bc..08356855` (the plan, D21 and D22; `SPRINT_LOG.md`, one line; the
+round 1 section of this file). `git diff --stat` lists these three files and no code.
+
+Measurements used a throwaway clone under `$TMPDIR` at `08356855`, with the `pre-commit` and
+`commit-msg` hooks of the repository copied into it. The five units were committed there as D21
+names them: the three reverts with `git revert -n`, the conflicts in `tests/test_on_commit.py`
+resolved by keeping the version of `HEAD`, and placeholder edits for S-24 and S-25. The contents
+of those commits are not the ones the implementers will write.
+
+### Status of the round 1 findings
+
+| Id | State | Proof |
+| :--- | :--- | :--- |
+| RV-66-114 | Closed | The `commit-msg` hook accepts the three `revert(hooks):` subjects, the `test(hooks):` and the `docs(hooks):` subject (all five commits exit 0; control `Revert "x"` exits 1). With the five on top of `HEAD`, `check_remediation_chain.py --range d8feaa60..HEAD` gives `chains: 6` with the 13 commits of D22 and no other. The `FIX_RE` of the script does not match `revert(` |
+| RV-66-115 | Closed | `check_remediation_chain.py --range d8feaa60..<commit>`: exit 0, `chains: 1` at `23dfa3cd`; exit 2, `chains: 2` at `e0e8be14` (S-10); 3 at `8227ab06`; 4 at `f5cde510`; 5 at `6ea50607`; 6 at `da987da4` (S-19) and at `08356855` |
+| RV-66-116 | Closed | D21 names both rows, the new destination of KI-066-15 and the moment (the record of S-21). At the S-21 commit of the clone `_is_manifest` is False for the four files of D21 and the six of the KI-066-19 row, and True for `requirements.txt`, so both statements are true at that moment. B-10 already gives KI-066-15 its row in appendix 065, and the plan line that gives KI-066-19 no row does not change |
+
+### Findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-117 | S3 | Plan D21, "**Tipo de commit**" | "ninguno lleva `fix(`, que añadiría enlaces a las cadenas de D22" is true of S-21 to S-23 only. In the clone, the S-25 commit amended to `fix(hooks):`, and then the S-24 commit as `fix(hooks):`, each left `chains: 6` with the same 13 commits (`hooks/git_data.py` lines 1 to 20 come from `055d1d2e`, a `feat`; S-24 only adds lines). The commit types that D21 gives stay right | "ninguno lleva `fix(`: en S-21 a S-23 añadiría enlaces a las cadenas de D22" |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| `SPRINT_LOG.md`, the amendment 4 line | It matches the round 1 section: RV-66-114 and RV-66-115 `S2`, RV-66-116 `S3`, corrected; round 2 and the approval pending. The plan status line, not in the diff, stays true |
+| D21 against the commit hooks | The reverts need no `Dependency:` line and no `Repro:` trailer: each passes `pre-commit` and `commit-msg` |
+| D21 against the assignment files | `skill_assignment.md` names `git revert` of each commit; the default subject is rejected by the hook, so the `revert(hooks):` subject of D21 is needed and does not conflict with it. `agent_assignment.md` states no commit type |
+| D21 and D22 against rule A-1 | `rules/qa_and_testing.md` section 4 counts only `fix(` subjects; D22 still sends a new chain, or a new commit in one of the six, to the human |
+
+Outside the diff: no finding.
+
+Not measured: the full suite; the tests on the clone, because its test files are not those of the
+units (round 1 measured them); `check_fix_reproduces.py` with the revert commits present, which
+replays only `fix(` commits; Windows.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/066-core-pipeline/IMPLEMENTATION_PLAN.md` | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-117 (S3); highest S3; next human approval
