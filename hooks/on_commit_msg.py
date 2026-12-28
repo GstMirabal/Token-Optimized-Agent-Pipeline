@@ -1,15 +1,17 @@
-"""Message-dependent commit gates, for every path into the repository.
+"""Message-dependent commit gates, run by git's `commit-msg` hook.
 
 `on_commit.py` runs at pre-commit time, where the commit message does not yet
 exist: git has not finalised `COMMIT_EDITMSG`, so reading it there would test
-the *previous* commit's message — worse than not checking. The agent path gets
+the *previous* commit's message — worse than not checking. The agent route gets
 around this because the Bash command carries `-m`, but a commit typed in a
-terminal or made from an IDE had no message gate at all.
+terminal or made from an IDE gives that route no message to read.
 
-`commit-msg` is the hook that does have the message. This closes the coverage
-hole rather than leaving it declared, and it is the same lesson PR #30 recorded
-for the secret scanner: a guard that only sees the agent's commits misses most
-of the commits in a repository with a human in it.
+`commit-msg` is the hook that does have the message. It applies the lesson PR #30
+recorded for the secret scanner: a guard that only sees the agent's commits
+misses the commits a human makes.
+
+This native git hook catches mistakes. It does not stop whoever writes the git
+command, its environment or the files of .git/: --no-verify skips it.
 
 invoked_by: .git/hooks/commit-msg, installed by scripts/install.py.
 

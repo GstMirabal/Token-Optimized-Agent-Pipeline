@@ -268,3 +268,27 @@ def test_commit_msg_hook_imports_the_list_not_single_audits() -> None:
     }
     assert "MESSAGE_AUDITS" in imported
     assert not {name for name in imported if name.startswith("audit_")}
+
+
+# --- stated limit of the native git hooks (Sprint 066 D15) -------------
+
+HOOK_LIMIT_SENTENCE = (
+    "This native git hook catches mistakes. It does not stop whoever writes the "
+    "git command, its environment or the files of .git/: --no-verify skips it."
+)
+
+
+@pytest.mark.parametrize(("hook", "withdrawn_claims"), [
+    ("on_push.py", ("covers every tool path",)),
+    ("on_commit.py", ("every commit path", "covers them")),
+    ("on_commit_msg.py", ("every path", "coverage")),
+])
+def test_hook_docstring_states_its_limit_and_claims_no_coverage(
+    hook: str, withdrawn_claims: tuple[str, ...]
+) -> None:
+    import ast
+
+    source = (HOOK_SCRIPT.parent / hook).read_text(encoding="utf-8")
+    docstring = " ".join((ast.get_docstring(ast.parse(source)) or "").split())
+    assert HOOK_LIMIT_SENTENCE in docstring
+    assert not [claim for claim in withdrawn_claims if claim in docstring]
