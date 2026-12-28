@@ -1792,3 +1792,23 @@ def test_expired_ttl_reprobes(anchor, monkeypatch):
     }) + "\n")
     _mock_platform_interrogation(monkeypatch)
     assert spr.probe_platform(json.loads(anchor.read_text()), force=False) is not None
+
+
+@pytest.mark.parametrize("advise", ["reinstall", "broken-mirror"])
+def test_refused_path_advisory_says_the_install_can_be_incomplete(tmp_path, monkeypatch, advise):
+    """A refused directory leaves its contents out, so the advisory says so."""
+    import session_start as sst
+
+    refused = (sst.HOST_FILE_REFUSED, "")
+    monkeypatch.setattr(sst, "_run_bridge_install", lambda root, target: refused)
+
+    if advise == "reinstall":
+        code, notes = sst._reinstall_for_new_commit(tmp_path)
+    else:
+        code, notes = sst._install_broken_mirror(tmp_path, "claude")
+
+    assert code == 0
+    assert len(notes) == 1
+    for part in ("install can be incomplete", "a link, a hard link",
+                 "not a regular file or directory", "`.claude`", "`Not written:` line"):
+        assert part in notes[0], part

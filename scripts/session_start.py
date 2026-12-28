@@ -900,7 +900,11 @@ def _install_failure_cause(code: int, output: str) -> str:
             "entries, remove them first"
         )
     if code == HOST_FILE_REFUSED:
-        return "a host file was not written; the `Not written:` line above names it"
+        return (
+            "the install can be incomplete: a path is a link, a hard link or not a regular "
+            "file or directory, and what a refused directory such as `.claude` holds was "
+            "not installed; the `Not written:` line above names it"
+        )
     lines = [line.strip() for line in output.splitlines() if line.strip()]
     last = lines[-1][:200] if lines else "no output"
     return f"exit {code}: {last}"
@@ -1034,8 +1038,10 @@ def _install_broken_mirror(root: Path, target: str) -> tuple[int, list[str]]:
         return 0, []
     if install_rc == HOST_FILE_REFUSED:
         return _advise(
-            f"⚠️  Bridge: `{target}` installed except a host file that is a link or not a "
-            "regular file; the `Not written:` line above names it and the remedy."
+            f"⚠️  Bridge: the `{target}` install can be incomplete: a path is a link, a hard "
+            "link or not a regular file or directory, and what a refused directory such as "
+            "`.claude` holds was not installed; the `Not written:` line above names it and "
+            "the remedy."
         )
     denied = install_rc == BRIDGE_WRITE_DENIED or _bridge_permission_denied(
         install_out, target
