@@ -18,7 +18,7 @@ and `tests/test_hook_writes.py` where the row names the census (`jurisdictional_
 
 Orders that the table order holds: S-02 before S-03 and S-05; I-01 and I-02 before I-03;
 I-03 before I-08; I-06 before B-08; B-08 before B-11; human step H2 before B-09, B-09
-before B-11; B-01 before B-05 (finding RV-66-11); S-08 before S-11; S-10 before S-15; I-04 before I-10; B-14 before B-16, B-18 and B-19; B-12 after every unit but B-10;
+before B-11; B-01 before B-05 (finding RV-66-11); S-08 before S-11; S-10 before S-15; S-13 and S-15 before S-16; I-04 before I-10; B-14 before B-16, B-18 and B-19; B-12 after every unit but B-10;
 B-10 last, because it records the state of the other rows. S-11, S-12 and B-12 entered
 the plan after audit round 1; S-12 changed its subject after audit round 2 (RV-66-20,
 RV-66-21).
@@ -698,3 +698,51 @@ The human chose to correct RV-66-65 and RV-66-66, with the design, the units and
 unchanged, and to audit that correction only.
 
 **Human decision**: 2026-12-28; re-plan
+
+## Amendment 2 re-plan, audit round 1
+
+Diff audited, clause (a): `git diff 8e3a2ba2..611d9b53`. `git diff --stat` of that range shows
+3 files, 8 insertions and 3 deletions; `git log --oneline 8e3a2ba2..611d9b53` shows 3 commits,
+all `docs(...)`. `git status --porcelain` was empty before this section was written.
+
+### Status of RV-66-65 and RV-66-66
+
+| Id | State | Evidence |
+| :--- | :--- | :--- |
+| RV-66-65 | Closed | Row S-16 counts `every path` and `coverage`, each on one line of `hooks/on_commit_msg.py` at `HEAD` (1 and 1, as the row says). A copy that keeps the claim of line 1 gives `every path` 1, and a copy that keeps the claim of lines 9-10 gives `coverage` 1 |
+| RV-66-66 | Closed | Row `KI-066-8` names S-13, S-15, S-16 and the three hooks, as D15 and the three Work rows do |
+
+### Findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-67 | S2 | Plan line 95 (row S-16); plan line 67 (D15, "lleva esta frase" and its check cell) | The done criterion reads the first 37 characters of the sentence of D15, not the sentence. A copy whose docstring holds only `This native git hook catches mistakes.`, and a copy that follows it with `It stops every commit.`, give the counts 1, 0, 0 and `tests/test_code_craft_gates.py` passes (24 passed): both count as done without the limit. A copy that keeps the claim of line 1 wrapped between `every` and `path` also gives 1, 0, 0. The check cell of D15 runs the same `grep` on the three hooks, and no `Tests` row reads a docstring (table read), so it agrees with S-16 and has the same gap. `S2`: the rows still order the whole sentence; the check does not see its absence. Second finding on a done criterion of S-16 that accepts a file that is not done (RV-66-65): rule 3 asks for a deterministic check | In row S-16 replace the three `grep -c` with one command over the docstring with line breaks joined, done when it prints `True False False` (`HEAD` prints `False True True`): `python3 -c "import ast; d=' '.join(ast.get_docstring(ast.parse(open('hooks/on_commit_msg.py').read())).split()); print('This native git hook catches mistakes. It does not stop whoever writes the git command, its environment or the files of .git/: --no-verify skips it.' in d, 'every path' in d, 'coverage' in d)"`. In the check cell of D15, ask for the same `True` on each of the three hooks |
+
+### Checked, no finding
+
+Measurements used a script under the session temporary directory, run with
+`venv_skillopt/bin/python -I`, on a copy of the tracked files with seven versions of
+`hooks/on_commit_msg.py`; the test file ran in that copy.
+
+| Claim | Result |
+| :--- | :--- |
+| Counts of row S-16 at `HEAD` | Prefix 0, `every path` 1, `coverage` 1; `tests/test_code_craft_gates.py` 24 passed |
+| A docstring that meets the row | Prefix 1, `every path` 0, `coverage` 0; 24 passed. The criterion does not refuse it |
+| Words the criterion forbids | `every path` and `coverage` appear in the file at `HEAD` only in the two claims; the correct copy needs neither, nor does the sentence of D15 |
+| Row S-16 against the check of D15 | Same `grep` for the prefix, same count. D15 asks for no count of removed claims; no contradiction |
+| `SPRINT_LOG.md`, line of amendment 2 | States the corrections, the accepted limit, the two proposed points as not accepted and the audit and approval as pending; each agrees with D15 and this file |
+| Row `KI-066-8` | The acceptance it states is the one of D15, forged commit object included |
+| `task_scope.md`, note and line of the human decision | Design, units and cost: the range changes no `Est. cost`, and one cell of one Work row of the plan (S-16, its criterion) |
+| `audit_plan.py` on the plan | Exit 0 |
+
+Not measured: the other test files and the suite; a docstring changed by S-13 or S-15, which do
+not exist yet.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-67 (S2); highest S2; next round 2
