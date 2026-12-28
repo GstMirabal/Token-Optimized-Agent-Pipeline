@@ -7,6 +7,7 @@ import contextlib
 import inspect
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -2532,6 +2533,67 @@ def test_a_planted_fsmonitor_does_not_run_through_the_chain_check(
     trace = _plant_fsmonitor(repo, outside)
     on_commit.warn_remediation_chain("fix(x): y #066")
     assert "chains: 1" in capsys.readouterr().err
+    assert not trace.exists()
+
+
+@pytest.mark.parametrize(("args", "payload", "code"), [
+    pytest.param(["on_commit_msg.py"], "", 1, id="commit_msg"),
+    pytest.param(["on_commit.py"], _payload('git commit -m "feat(x): y #066"'), 2,
+                 id="agent_with_message"),
+])
+def test_a_planted_fsmonitor_does_not_run_on_a_staged_manifest(
+    tmp_path, monkeypatch, outside, args, payload, code
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "requirements.txt").write_text("requests==2.0\n")
+    _git(repo, "add", "requirements.txt")
+    if not payload:
+        message = outside / "MSG"
+        message.write_text("feat(x): y #066\n")
+        args = [*args, str(message)]
+    trace = _plant_fsmonitor(repo, outside)
+    result = _run_hook(repo, args, payload, {})
+    # This refusal needs the staged content of the manifest.
+    assert result.returncode == code, result.stdout + result.stderr
+    assert "adds a dependency" in result.stdout + result.stderr
+    assert not trace.exists()
+
+
+def _record_git_calls(outside: Path) -> tuple[Path, dict[str, str]]:
+    """Puts first on `PATH` a `git` that records its arguments and runs git.
+
+    Args:
+        outside: Directory outside the repository for the program and its log.
+
+    Returns:
+        The log file, and the variables that make a process use the program.
+    """
+    log = outside / "CALLS"
+    shim = outside / "bin" / "git"
+    shim.parent.mkdir()
+    shim.write_text(f'#!/bin/sh\necho "$*" >> "{log}"\nexec "{shutil.which("git")}" "$@"\n')
+    shim.chmod(0o755)
+    return log, {"PATH": f"{shim.parent}{os.pathsep}{os.environ['PATH']}"}
+
+
+@pytest.mark.parametrize("payload", [
+    pytest.param("", id="native_pre_commit"),
+    pytest.param(_payload('git commit -m "feat(x): y #066"'), id="agent_with_message"),
+])
+def test_a_planted_fsmonitor_does_not_run_on_a_gitlink_to_an_absent_object(
+    tmp_path, monkeypatch, outside, payload
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _set_gitlink(repo, "vendor/sub", "1")
+    absent = subprocess.run(["git", "cat-file", "-e", "1" * 40], cwd=repo,
+                            capture_output=True, check=False)
+    assert absent.returncode != 0
+    trace = _plant_fsmonitor(repo, outside)
+    log, env = _record_git_calls(outside)
+    result = _run_hook(repo, ["on_commit.py"], payload, env)
+    assert result.returncode == 0, result.stdout + result.stderr
+    # The hook asks for this entry only after git fails to give its content.
+    assert "ls-files -s -z --full-name -- :(top,literal)vendor/sub" in log.read_text()
     assert not trace.exists()
 
 
