@@ -38,7 +38,7 @@ RV-66-21).
 | S-07 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ✅ `62b90f01` |
 | S-08 | `hooks/on_commit.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `8810f991` |
 | S-09 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `23dfa3cd` |
-| S-10 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-10 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `e0e8be14` |
 | S-11 | `scripts/upstream_outbox.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-13 | `hooks/on_push.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | S-15 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
@@ -950,3 +950,54 @@ Not measured: the full suite; Windows; who reads the `.json` files a waiver woul
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-77 (S2), RV-66-78 (S3), RV-66-79 (S3); highest S2; next round 3
+
+## Amendment 3, audit round 3
+
+Diff audited: `git diff 01ddccb1..5c08d7c5`: the plan, `SPRINT_LOG.md` and the round 2 section.
+`hooks/on_commit.py` and `tests/test_on_commit.py` were not read from the working tree. During the
+round `e0e8be14` (S-10) and `b988cdef` (`SPRINT_LOG.md`: S-10 and `KI-066-15`) were committed; the
+measurements use `5c08d7c5`, and `git diff 5c08d7c5..e0e8be14 -- hooks/on_commit.py` changes neither
+`_credible_findings`, `announce_waivers` nor `_scan_file_for_secrets`.
+
+Measurements used `git archive` copies under `$TMPDIR` of `5c08d7c5` and of `d8feaa60` (base), and a
+second copy of `5c08d7c5` with a prototype of D16 and of the message: for a name that ends in `.json`
+without `.example`, the message says to put the marker inside a string of that line, with the example
+`"//": "# secret-scan: allow <reason>"`. All values were invented.
+
+### Status of the round 2 findings
+
+| Id | State | Proof |
+| :--- | :--- | :--- |
+| RV-66-77 | Closed | Following the message gives valid JSON with no finding: last key (with the comma added), not last key, nested object, object in an array, minified line, `en.json.example`. A string element of an array takes the marker inside its own string: valid, no finding (the sibling example does not fit there, RV-66-82). For `.py` the message is unchanged. `test_on_commit.py`, `test_upstream_outbox.py` and `test_code_craft_gates.py`: 45 failed, 686 passed in both copies, the same names (the copies have no git directory). `quality_audit.py` on the prototype hook: 0 violations. Following the message has another effect, RV-66-80 |
+| RV-66-78 | Closed | "una sola" is gone and the trailing-space case uses a token without digits. Each case of the row fails the condition it is listed under: (1) both fail only 1; (2) the two joined pairs fail 1 and 2, the phrase only 2; (3) and (4) fail only that one. Each is flagged by the prototype, as are the one word and the phrase in `.ts` and with no path |
+| RV-66-79 | Closed | D16 and `KI-066-12` say "that S-08 marks". S-17 only removes findings of values that meet the four conditions, so the other texts that S-08 marks stay refused |
+
+### New findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-80 (`escape`: rounds 1 and 2 measured whether the waiver drops the finding, not what it prints) | S0 | `hooks/on_commit.py` at `5c08d7c5`, `ALLOW_MARKER`, `announce_waivers`; row S-17, the new message | The reason runs to the end of the line. In code that is the comment; in JSON it is every member after the string. Disposable repository, `en.json` of one line: the flagged `password`, then the `"//"` marker, then a `token` member with an invented value. `audit_secret_shielding()` of the hook returns True and prints `Secret scan waived for 'password' in en.json: ui","token":"...`, the token value in full. With the marker first, the whole minified file is printed. In a native `pre-commit` run that output reaches the caller of `git commit`. `rules/project_topology.md` §5 and `RA-09` forbid printing a value; S-17 makes the message tell the user to take this route. At `d8feaa60` the same commit prints nothing (the quoted key is not flagged) | Row S-17 adds: in a `.json` file the printed reason ends before the first `"` after the marker; one test with a one-line file and an invented value after the marker, which asserts that the output does not hold it |
+| RV-66-81 | S2 | Same code; `test_a_waiver_without_a_reason_or_on_another_line_does_not_suppress` covers no `.json` | `{"password": "Contraseña", "//": "# secret-scan: allow "}` is valid JSON with no reason: `find_hardcoded_secret` returns None, and the announced reason is `"}`. The closing quote counts as the reason. The same marker without a reason in a `.yaml` file is flagged. The message that S-17 words says "the reason is required" | With the correction of RV-66-80, a reason that is empty before the `"` does not waive; one `.json` case in that test |
+| RV-66-82 | S3 | Plan `Tests`, "y el ejemplo que da"; row S-17 and D16 | Neither the row nor D16 says that the message holds an example, or which. The `"//"` member of D16 is valid only inside an object and needs a comma after the previous member: added to a string element of an array, or with no comma, the file is invalid JSON and the hook still passes it (measured) | Row S-17 states the message text, with the example named as a member of the same object |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| First `Tests` rows of S-17 | The four phrases pass in `en.json` in the prototype; the message differs for `en.json` and `en.json.example` and not for `.py`. On the parent the message row fails in `.json`, so the `fix(` commit has its reproduction |
+| Existing tests of the message | `test_the_block_message_carries_the_remedy` uses `values.yaml` and passes |
+| `.jsonc`, `.jsonl` | Keep the comment advice. D16 speaks of `.json` only; not measured further |
+| Unit S-17 | One subject, paired test, after S-15; the added message is in the same file and function group. `audit_plan.py`: exit 0 |
+| Status line, ids, counts | The status line, the `SPRINT_LOG.md` objective and the unit lists of `agent_assignment.md` and `skill_assignment.md` match. `KI-066-15`, added by `b988cdef` after the diff, is `S2` with "destination pending a human decision" and the plan does not name it |
+
+Not measured: the full suite; Windows; whether Claude Code shows the model the standard output of a
+`PreToolUse` hook that exits 0.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-80 (S0), RV-66-81 (S2), RV-66-82 (S3); highest S0; next re-plan with human
