@@ -10,6 +10,7 @@ import os
 import signal
 import subprocess
 import sys
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -732,14 +733,14 @@ def test_compose_secrets_list_is_not_a_credential():
 # --- secret_forms_for: the selector itself ----------------------------------
 
 @pytest.mark.parametrize("filename,expected", [
-    ("values.yaml",        {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "YAML_SECRET"}),
-    ("values.YAML",        {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "YAML_SECRET"}),
-    ("config.yml.example", {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "YAML_SECRET"}),
-    ("Dockerfile",         {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "DOCKERFILE_SECRET"}),
-    ("Dockerfile.prod",    {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "DOCKERFILE_SECRET"}),
-    ("api.Dockerfile",     {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "DOCKERFILE_SECRET"}),
-    ("settings.py",        {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK"}),
-    ("Makefile",           {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK"}),
+    ("values.yaml",        {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "QUOTED_SECRET", "EXPORT_SECRET", "YAML_SECRET"}),
+    ("values.YAML",        {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "QUOTED_SECRET", "EXPORT_SECRET", "YAML_SECRET"}),
+    ("config.yml.example", {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "QUOTED_SECRET", "EXPORT_SECRET", "YAML_SECRET"}),
+    ("Dockerfile",         {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "QUOTED_SECRET", "EXPORT_SECRET", "DOCKERFILE_SECRET"}),
+    ("Dockerfile.prod",    {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "QUOTED_SECRET", "EXPORT_SECRET", "DOCKERFILE_SECRET"}),
+    ("api.Dockerfile",     {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "QUOTED_SECRET", "EXPORT_SECRET", "DOCKERFILE_SECRET"}),
+    ("settings.py",        {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "QUOTED_SECRET", "EXPORT_SECRET"}),
+    ("Makefile",           {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "QUOTED_SECRET", "EXPORT_SECRET"}),
 ])
 def test_secret_forms_for_selects_by_format(filename, expected):
     by_pattern = {
@@ -749,6 +750,8 @@ def test_secret_forms_for_selects_by_format(filename, expected):
         id(on_commit.PRIVATE_KEY_BLOCK): "PRIVATE_KEY_BLOCK",
         id(on_commit.YAML_SECRET): "YAML_SECRET",
         id(on_commit.DOCKERFILE_SECRET): "DOCKERFILE_SECRET",
+        id(on_commit.QUOTED_SECRET): "QUOTED_SECRET",
+        id(on_commit.EXPORT_SECRET): "EXPORT_SECRET",
     }
     selected = {by_pattern[id(f)] for f in on_commit.secret_forms_for(Path(filename))}
     assert selected == expected
@@ -759,6 +762,141 @@ def test_secret_forms_for_without_a_path_takes_the_safe_subset():
     assert on_commit.YAML_SECRET not in selected
     assert on_commit.DOCKERFILE_SECRET not in selected
     assert on_commit.UNQUOTED_ASSIGNMENT in selected
+
+
+# --- KI-063-3: a name anywhere in the line, followed by a quoted literal ------
+#
+# Every literal below holds `{LIVE}` in the source and the value only at run
+# time, so the hook does not read this file as a leak.
+
+TEN_FORMS = {
+    "const": (f'const apiKey = "{LIVE}"', "apiKey"),
+    "export-const": (f'export const API_KEY = "{LIVE}"', "API_KEY"),
+    "object-key": (f'{{"api_key": "{LIVE}"}}', "api_key"),
+    "key-own-line": (f'  "api_key": "{LIVE}",', "api_key"),
+    "object-password": (f'{{"password": "{LIVE}"}}', "password"),
+    "subscript": (f'cfg["api_key"] = "{LIVE}"', "api_key"),
+    "named-argument": (f'connect(password="{LIVE}")', "password"),
+    "attribute": (f'self.password = "{LIVE}"', "password"),
+    "hyphenated": (f'api-key = "{LIVE}"', "api-key"),
+    "shell-export": (f"export API_KEY={LIVE}", "API_KEY"),
+}
+
+
+@pytest.mark.parametrize("line,expected", TEN_FORMS.values(), ids=TEN_FORMS)
+def test_each_common_assignment_form_is_detected(line, expected):
+    assert on_commit.find_hardcoded_secret(line + "\n", Path("app.js")) == expected
+    assert on_commit.find_hardcoded_secret(line + "\n") == expected
+
+
+@pytest.mark.parametrize("line", [
+    f"const apiKey = '{LIVE}'",
+    f"const apiKey = `{LIVE}`",
+    f'const apiKey   =   "{LIVE}"',
+    f'{{"api_key" : "{LIVE}"}}',
+    f'let apiKey = "{LIVE}"',
+    f'var password = "{LIVE}"',
+    f'private readonly apiKey: string = "{LIVE}"',
+    f'apiKey?: string = "{LIVE}"',
+    f'this.password = "{LIVE}"',
+    f"cfg['api_key'] = \"{LIVE}\"",
+    f'cfg.api_key = "{LIVE}"',
+    f'connect(user="bob", password="{LIVE}")',
+    f'{{"user": "bob", "password": "{LIVE}"}}',
+    f'{{"x-api-key": "{LIVE}"}}',
+    f'password = b"{LIVE}"',
+    f'password = "ab\\"{LIVE}"',
+    f"export A=1 API_KEY={LIVE}",
+    f"cd /srv && export API_KEY={LIVE}",
+])
+def test_neighbouring_assignment_forms_are_detected(line):
+    assert on_commit.find_hardcoded_secret(line + "\n", Path("app.ts")) is not None
+
+
+@pytest.mark.parametrize("line", [
+    "password: process.env.DB_PASSWORD",
+    'password = os.environ["DB_PASSWORD"]',
+    "const apiKey = process.env.API_KEY",
+    "connect(password=password)",
+    "password: str",
+    "password: str = None",
+    "apiKey: string;",
+    'def f(password: str, name="a long default value")',
+    'password = ""',
+    '{"password": ""}',
+    'const apiKey = "$API_KEY"',
+    "const apiKey = `${process.env.API_KEY}`",
+    'const apiKey = "changeme-now"',
+    '{"password_file": "/run/secrets/db"}',
+    'secretName: "my-tls-certificate"',
+    "export API_KEY=$OTHER_KEY",
+    "export API_KEY=$(cat /run/key)",
+    "API_KEY=`cat /run/secrets/key`",
+    "export API_KEY=<your-api-key>",
+    'type={show ? "text" : "password"}',
+    'if (password !== "something-long")',
+    '"Generic Password": r"(?i)(password|passwd)[0-9]{8,}"',
+])
+def test_a_correct_pattern_is_not_flagged_by_the_new_forms(line):
+    assert on_commit.find_hardcoded_secret(line + "\n", Path("app.ts")) is None
+
+
+@pytest.mark.parametrize("filename", ["README.md", "docs/SETUP.MD", "SKILL.md.example"])
+@pytest.mark.parametrize("line,expected", TEN_FORMS.values(), ids=TEN_FORMS)
+def test_the_new_forms_leave_markdown_alone(filename, line, expected):
+    """The declared residue: `expected` in a `.md` file passes, as before."""
+    assert on_commit.find_hardcoded_secret(line + "\n", Path(filename)) is None
+
+
+def test_the_new_forms_are_selected_without_a_path_and_not_for_markdown():
+    new = {on_commit.QUOTED_SECRET, on_commit.EXPORT_SECRET}
+    assert new <= set(on_commit.secret_forms_for(None))
+    assert not new & set(on_commit.secret_forms_for(Path("README.md")))
+
+
+def test_a_waiver_reaches_the_new_forms_and_only_its_line():
+    waived = f'const apiKey = "{LIVE}"  // # secret-scan: allow public demo key\n'
+    path = Path("app.js")
+    assert on_commit.find_hardcoded_secret(waived, path) is None
+    following = f'const password = "{LIVE}"\n'
+    assert on_commit.find_hardcoded_secret(waived + following, path) == "password"
+
+
+@pytest.mark.parametrize("filename,line", [
+    ("settings.py", f'API_KEY = "{LIVE}"'),
+    ("values.yaml", f'api_key: "{LIVE}"'),
+    ("Dockerfile", f'ENV API_KEY="{LIVE}"'),
+])
+def test_a_value_two_forms_match_is_announced_once(filename, line, capsys):
+    waived = line + "  # secret-scan: allow rotated by CI\n"
+    on_commit.announce_waivers(waived, Path(filename), filename)
+    assert capsys.readouterr().out.count("waived") == 1
+
+
+@pytest.mark.parametrize("text", [
+    "secret" * 20_000,
+    "secret " * 20_000,
+    'password="a' * 10_000,
+    "password" + " " * 100_000 + "x",
+    "export " + "a=1 " * 25_000 + "secret",
+    f'password="{LIVE}" ' * 5_000,
+], ids=["one-name", "names", "unclosed", "spaces", "export-pairs", "many-matches"])
+def test_the_new_forms_stay_fast_on_a_long_line(text, monkeypatch):
+    """Linear work takes milliseconds here; quadratic work takes seconds."""
+    forms = (on_commit.QUOTED_SECRET, on_commit.EXPORT_SECRET)
+    monkeypatch.setattr(on_commit, "secret_forms_for", lambda path: forms)
+    started = time.perf_counter()
+    list(on_commit._credible_findings(text, None))
+    assert time.perf_counter() - started < 2
+
+
+def test_audit_blocks_a_secret_in_a_staged_object_key(tmp_path, monkeypatch, capsys):
+    _repo_with_staged(tmp_path, {
+        "src/client.js": f'const headers = {{\n  "api_key": "{LIVE}",\n}};\n',
+    })
+    monkeypatch.chdir(tmp_path)
+    assert not on_commit.audit_secret_shielding()
+    assert "'api_key' in src/client.js" in capsys.readouterr().out
 
 
 # --- audit_secret_shielding: the integration layer --------------------------

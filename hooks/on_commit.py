@@ -525,6 +525,55 @@ PRIVATE_KEY_BLOCK = re.compile(
     r"\s*(?P<value>[A-Za-z0-9+/=]{16,})"
 )
 
+# `KI-063-3`: the forms above ask for the name at the start of the line, so a
+# declaration keyword, a quoted key, a subscript, a named argument or an
+# attribute hid the literal. `QUOTED_SECRET` starts at any name instead, and so
+# needs a QUOTED literal: an unquoted value there is a lookup, such as
+# `password: process.env.DB_PASSWORD`.
+#
+# Both patterns must stay linear. A name is tried once, at its first character
+# (the lookbehind), and the lookahead looks for the secret word once. A form
+# `[chars]*(?:WORDS)[chars]*` is quadratic on a long name.
+HYPHENATED_SECRET_WORDS = SECRET_WORDS.replace("_?", "[_-]?")
+# `: str =`, `: Optional[str] =`, `: string | null =`. No comma outside the
+# brackets, so `password: str, user="..."` is not one assignment.
+TYPE_ANNOTATION = (
+    r"[A-Za-z_][\w.]*"
+    r"(?:\[[\w., |\[\]]{0,40}\]|<[\w., |<>\[\]]{0,40}>)?"
+    r"(?:[ \t]*\|[ \t]*[A-Za-z_][\w.]*){0,4}"
+)
+# A raw string (`r"..."`) is left alone: it holds a regular expression.
+# A backtick literal that holds a space is left alone: in a shell it is a
+# command substitution (`` API_KEY=`cat key` ``), not a literal.
+QUOTED_SECRET = re.compile(
+    rf"""(?<![A-Za-z0-9_-])
+        (?=[A-Za-z0-9_-]*?(?:{HYPHENATED_SECRET_WORDS}))
+        (?P<name>[A-Za-z0-9_-]+)
+        ["'`]?
+        (?:[ \t]*\])?
+        [ \t]*
+        (?: [?!]?:[ \t]*{TYPE_ANNOTATION}[ \t]*= | = | \??: )
+        [ \t]*
+        [bBuU]?
+        (?!`[^`\n]*[ \t])
+        (?P<q>["'`])(?P<value>(?:\\.|(?!(?P=q))[^\\\n])*)(?P=q)
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
+
+# The one unquoted shape of this group: a shell `export NAME=value`, with any
+# unquoted pairs before it. `export` must follow a space, `;`, `&`, `|`, `(`
+# or the start of a line, so one scan never restarts inside another.
+EXPORT_SECRET = re.compile(
+    rf"""(?<![^\s;&|(])export[ \t]+
+        (?:[A-Za-z_][A-Za-z0-9_]*=[^\s;&|<>()'"`]*[ \t]+)*?
+        (?=[A-Za-z0-9_]*?(?:{SECRET_WORDS}))
+        (?P<name>[A-Za-z0-9_]+)=
+        (?P<value>[^\s;&|<>()'"`]+)
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
+
 # A mapping form is only a mapping in a file that uses mappings. Applied to
 # every staged file regardless of type, YAML_SECRET reads JavaScript object
 # literals inside Markdown code blocks as leaks — measured against this
@@ -604,6 +653,15 @@ def is_forbidden_secret_file(path: Path) -> bool:
 def secret_forms_for(path: Path | None) -> tuple[re.Pattern[str], ...]:
     """Selects the secret patterns that apply to one file.
 
+    `QUOTED_SECRET` and `EXPORT_SECRET` apply to every file but `.md`, where
+    documentation shows such lines as examples: a secret in one of those two
+    forms inside a `.md` file is NOT detected.
+
+    Neither form detects, for example: an unquoted value without `export`; a
+    value given by `==`, `:=`, `=>`, `+=` or as a positional argument; a
+    literal on another line than its name; a raw string; a name whose quotes
+    are escaped with a backslash.
+
     Args:
         path: Path of the file being scanned, or None when it is not known.
 
@@ -621,12 +679,14 @@ def secret_forms_for(path: Path | None) -> tuple[re.Pattern[str], ...]:
         PRIVATE_KEY_BLOCK,
     ]
     if path is None:
-        return tuple(forms)
+        return (*forms, QUOTED_SECRET, EXPORT_SECRET)
     # `config.yml.example` is a YAML file whose suffix says `.example`, and it
     # is the spelling agents.md §3 secret_sovereignty sanctions for a committed
     # template. Stripping the marker first is what makes this half agree with
     # the auditor half, which reaches the same file through `.example`.
     name = path.name.lower().removesuffix(".example")
+    if Path(name).suffix != ".md":
+        forms += [QUOTED_SECRET, EXPORT_SECRET]
     if Path(name).suffix in YAML_SUFFIXES:
         forms.append(YAML_SECRET)
     if _is_build_file(name):
@@ -805,6 +865,8 @@ def _unquote(value: str) -> str:
 def _credible_findings(content: str, path: Path | None):
     """Yields every match that survives the exclusions, with its waiver.
 
+    A value that two forms match is yielded once.
+
     One filter chain shared by the detector and the waiver announcer, so the
     two can never disagree about what counts as a finding.
 
@@ -819,6 +881,10 @@ def _credible_findings(content: str, path: Path | None):
     matches = itertools.chain.from_iterable(
         form.finditer(content) for form in secret_forms_for(path)
     )
+    reported: set[int] = set()
+    # Start, end and waiver of the last line read. Reading the line again for
+    # each of its matches is quadratic on one long line.
+    line: tuple[int, int, str | None] = (0, -1, None)
     for match in matches:
         value = _unquote(match.group("value"))
 
@@ -847,7 +913,18 @@ def _credible_findings(content: str, path: Path | None):
         # long line, walks to position 0. Measured on a 200 KB single-line
         # JSON export whose values are env placeholders — 259 ms against
         # 0.83 ms, a 313x regression — and it doubled fourfold from there.
-        yield match.group("name"), _suppression_reason(content, match.start())
+        # Some forms capture the quotes, so count from the first character inside.
+        start = match.start("value") + (match.group("value") != value)
+        if start in reported:
+            continue
+        reported.add(start)
+        offset = match.start()
+        if not line[0] <= offset <= line[1]:
+            end = content.find("\n", offset)
+            line = (content.rfind("\n", 0, offset) + 1,
+                    len(content) if end == -1 else end,
+                    _suppression_reason(content, offset))
+        yield match.group("name"), line[2]
 
 
 def find_hardcoded_secret(content: str, path: Path | None = None) -> str | None:
