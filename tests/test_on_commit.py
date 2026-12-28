@@ -3166,3 +3166,64 @@ def test_every_staged_list_holds_an_ignored_gitlink(
     _stage_ignoring_gitmodules(repo, "vendor/sub")
     listed = on_commit.get_staged_files(no_renames, skip_deletions)
     assert "vendor/sub" in listed
+
+
+# --- Another line of the same name does not excuse an addition (S-24, D21) ---
+
+# One staged file of a case: its path, the base content and the staged content.
+Change = tuple[str, str, str]
+
+ADDS_LEFTPAD: Change = ("requirements.txt", "flask==1\n", "flask==1\nleftpad>=1\n")
+UV_PYPROJECT = (
+    '[project]\nname = "demo"\ndependencies = [\n{added}]\n\n'
+    '[tool.uv]\nconstraint-dependencies = [\n    "leftpad<2",\n]\n'
+)
+LEFTPAD_COMMITS = [
+    pytest.param(
+        [ADDS_LEFTPAD, ("constraints.txt", "leftpad<2\n", "leftpad<3\n")],
+        id="constraint_changed"),
+    pytest.param(
+        [ADDS_LEFTPAD, ("constraints.txt", "leftpad<2\n", "")],
+        id="constraint_removed"),
+    pytest.param(
+        [ADDS_LEFTPAD, ("docs/constraints.txt",
+                        "The padding helper is\nleftpad\nfor now.\n",
+                        "The padding helper is\nfor now.\n")],
+        id="prose_word_removed"),
+    pytest.param(
+        [ADDS_LEFTPAD, ("app.in", "other = @Y@\nleftpad = @X@\n", "other = @Y@\n")],
+        id="template_key_removed"),
+    pytest.param(
+        [("pyproject.toml", UV_PYPROJECT.format(added=""),
+          UV_PYPROJECT.format(added='    "leftpad>=1",\n'))],
+        id="uv_constraint_unchanged"),
+]
+
+
+def _commit_msg_after(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, changes: list[Change], message: str
+) -> subprocess.CompletedProcess[str]:
+    """Stages the changes over their base and runs the `commit-msg` hook."""
+    repo = _committed_skill(tmp_path, monkeypatch)
+    for name, before, _ in changes:
+        _commit_bytes(repo, name, before.encode())
+    for name, _, after in changes:
+        _stage_bytes(repo, name, after.encode())
+    message_file = repo / ".git" / "MSG"
+    message_file.write_text(message, encoding="utf-8")
+    return _run_hook(repo, ["on_commit_msg.py", str(message_file)], "", {})
+
+
+@pytest.mark.parametrize("changes", LEFTPAD_COMMITS)
+def test_leftpad_added_without_its_dependency_line_is_refused(tmp_path, monkeypatch, changes):
+    result = _commit_msg_after(tmp_path, monkeypatch, changes, "feat(x): y #066\n")
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "adds a dependency without justifying it" in result.stderr
+    assert result.stderr.count("[DEVOPS AGENT]") == 1, result.stderr
+
+
+@pytest.mark.parametrize("changes", LEFTPAD_COMMITS)
+def test_leftpad_added_with_its_dependency_line_passes(tmp_path, monkeypatch, changes):
+    message = "feat(x): y #066\n\nDependency: leftpad — pads the report columns\n"
+    result = _commit_msg_after(tmp_path, monkeypatch, changes, message)
+    assert result.returncode == 0, result.stdout + result.stderr
