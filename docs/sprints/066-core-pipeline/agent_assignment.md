@@ -34,7 +34,7 @@ In the `Mode` column, `sequential` marks a unit that appears in `## Execution or
 | S-03 | `hooks/on_commit.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-04 | `scripts/check_remediation_chain.py` | modify | ruleset | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-05 | `scripts/submodule_purity.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
-| S-06 | `hooks/on_push.py` | modify | ruleset | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| S-06 | `hooks/on_push.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-07 | `hooks/on_commit.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-08 | `hooks/on_commit.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-09 | `hooks/on_commit.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
@@ -42,7 +42,6 @@ In the `Mode` column, `sequential` marks a unit that appears in `## Execution or
 | S-11 | `scripts/upstream_outbox.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-12 | `hooks/state_mirror.py` | modify | ruleset | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-13 | `hooks/on_push.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
-| S-14 | `hooks/on_commit.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-15 | `hooks/on_commit.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 
 ### Wave 2 — installer
@@ -57,7 +56,6 @@ In the `Mode` column, `sequential` marks a unit that appears in `## Execution or
 | I-06 | `scripts/install.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | I-07 | `scripts/install.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | I-08 | `scripts/session_start.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
-| I-09 | `scripts/install.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 
 ### Wave 3 — gates and boot
 
@@ -90,7 +88,7 @@ Each gate is dispatched as a new agent with fresh context. The gates emit verdic
 | Step | Scope | First | Second | Transcriber or writer |
 | :--- | :--- | :--- | :--- | :--- |
 | Wave 1 gates | S-01 to S-15 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
-| Wave 2 gates | I-01 to I-09 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
+| Wave 2 gates | I-01 to I-08 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
 | Wave 3 gates | B-01 to B-19 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
 | Phase 8 closeout | `PHASE_REGISTER.md`, `CHANGELOG.md` | `principal_agent` (owner, content) | — | `doc_orchestrator` |
 
@@ -108,8 +106,8 @@ One unit is one commit. Units in the same row of the first table run in series b
 
 | Shared file | Series | Note |
 | :--- | :--- | :--- |
-| `hooks/on_commit.py` | S-03, S-07, S-08, S-09, S-10, S-14, S-15 | S-01 edits the paired `tests/test_on_commit.py` and runs before them |
-| `scripts/install.py` | I-03, I-04, I-05, I-06, I-07, I-09 | I-03 to I-05 and I-09 share `tests/test_install_links.py`; I-06 and I-07 share `tests/test_install.py` |
+| `hooks/on_commit.py` | S-03, S-07, S-08, S-09, S-10, S-15 | S-01 edits the paired `tests/test_on_commit.py` and runs before them |
+| `scripts/install.py` | I-03, I-04, I-05, I-06, I-07 | I-03 to I-05 share `tests/test_install_links.py`; I-06 and I-07 share `tests/test_install.py` |
 | `hooks/on_push.py` | S-06, S-13 | Both pair with `tests/test_on_push.py` |
 | `scripts/session_start.py` | I-08, B-01, B-02 | All pair with `tests/test_session_protocol.py` |
 | `docs/sprints/066-core-pipeline/` records | B-12, B-10 | Last two units, in this order (plan `Work`) |
@@ -122,7 +120,7 @@ One unit is one commit. Units in the same row of the first table run in series b
 | H2 before B-09 before B-11 | Dispatch of Phase 4.1; plan rows B-09 and B-11 |
 | I-03 before I-08 | Found at Phase 4.1: the I-08 messages describe the `HOST_FILE_REFUSED` behavior that D7 gives to I-03 |
 | S-08 before S-11; B-01 before B-05 | Audit round 1: RV-66-8, RV-66-11 |
-| S-05 and S-10 before S-14; S-14 before S-15; I-04 before I-09 | Plan amendment 2: S-14 starts the script that S-05 changes; I-09 uses the writes of I-04 |
+| S-10 before S-15 | Plan amendment 2: both change `hooks/on_commit.py` |
 | B-14 before B-16, B-18 and B-19 | Plan amendment 1: the documents describe what the check does |
 | B-08 before B-11 | Found at Phase 4.1: `scripts/check_graph_usage.py` imports `classify` from `scripts/graph_first_guard.py` |
 
@@ -132,8 +130,8 @@ Forge trigger of `docs/decisions/ADR-0028-forge-trigger.md`. Usage figures below
 
 | Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Git-query isolation specialist | S-02, S-03, S-05, S-06 | a, b | Plan Work rows: 4 units; `rules/project_topology.md` names `on_commit` and `submodule_purity` and `agents/implementer_agent.md` does not cite it; `capability_usage.py`: implementer_agent 575 assignments, 169 invocations | reuse | No A/B was run; `forge` requires >= 30 % fewer `fresh` tokens |
-| Commit-hook rule specialist | S-03, S-07, S-08, S-09, S-10 | a, b | Plan Work rows: 5 units on `hooks/on_commit.py`; `rules/project_topology.md` names `on_commit`, not cited by the assignee; `capability_usage.py`: implementer_agent 575 assignments | reuse | No A/B was run. `implementer_agent` cites `rules/code_craft.md`, which also names `on_commit` |
+| Git-query isolation specialist | S-02, S-03, S-05, S-06, S-13 | a, b | Plan Work rows: 5 units; `rules/project_topology.md` names `on_commit` and `submodule_purity` and `agents/implementer_agent.md` does not cite it; `capability_usage.py`: implementer_agent 575 assignments, 169 invocations | reuse | No A/B was run; `forge` requires >= 30 % fewer `fresh` tokens |
+| Commit-hook rule specialist | S-03, S-07, S-08, S-09, S-10, S-15 | a, b | Plan Work rows: 6 units on `hooks/on_commit.py`; `rules/project_topology.md` names `on_commit`, not cited by the assignee; `capability_usage.py`: implementer_agent 575 assignments | reuse | No A/B was run. `implementer_agent` cites `rules/code_craft.md`, which also names `on_commit` |
 | Installer write-safety specialist | I-02, I-03, I-04, I-05, I-06, I-07 | a, b | Plan Work rows: 6 units; `rules/project_topology.md` names `install.py`, not cited by the assignee; `capability_usage.py`: implementer_agent 169 invocations | reuse | No A/B was run; `forge` requires >= 30 % fewer `fresh` tokens |
 | Import-order specialist | I-07, B-01, B-04, B-05 | a, b | Plan Work rows: 4 units; `rules/loop_governance.md` names `loop_guard` (B-04), not cited by the assignee; `capability_usage.py`: implementer_agent 575 assignments | reuse | No A/B was run; `forge` requires >= 30 % fewer `fresh` tokens |
 | Graph-tooling specialist | B-06, B-08, B-11 | a, b | Plan Work rows: 3 units; `rules/graphify.md` names `graph_first_guard` and `check_graph_usage`, not cited by the assignee; `capability_usage.py`: implementer_agent 575 assignments | reuse | No A/B was run; `forge` requires >= 30 % fewer `fresh` tokens |
@@ -141,4 +139,4 @@ Forge trigger of `docs/decisions/ADR-0028-forge-trigger.md`. Usage figures below
 
 ## Disagreements with the plan
 
-None. The 29 `Assignee (proposed)` values stand.
+None. The 41 `Assignee (proposed)` values stand.
