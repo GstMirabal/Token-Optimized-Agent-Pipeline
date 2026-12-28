@@ -60,13 +60,13 @@ RV-66-21).
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | I-01 | `docs/sprints/066-core-pipeline/INSTALLER_WRITE_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ `13f12c4f` |
 | I-02 | `hooks/safe_write.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | yes | ✅ `df56eb74` |
-| I-03 | `scripts/install.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
-| I-04 | `scripts/install.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
-| I-05 | `scripts/install.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
-| I-06 | `scripts/install.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| I-07 | `scripts/install.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| I-10 | `scripts/install.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| I-08 | `scripts/session_start.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | yes | ⏳ |
+| I-03 | `scripts/install.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `5809c9c5` |
+| I-04 | `scripts/install.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `2c5962fa` |
+| I-05 | `scripts/install.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `d3506279` |
+| I-06 | `scripts/install.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `1c745793` |
+| I-07 | `scripts/install.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `2207ab55` |
+| I-10 | `scripts/install.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `cf3ec485` |
+| I-08 | `scripts/session_start.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | yes | ✅ `bde352a5` |
 
 ### Wave 3 — gates and boot
 
