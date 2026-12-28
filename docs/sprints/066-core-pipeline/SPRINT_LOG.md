@@ -39,6 +39,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` S-08 `8810f991`; its false positives are KI-066-12
     - `[x]` S-09 `23dfa3cd`; a first pass that lost names of v4.45.0 was corrected before the commit
     - `[x]` S-10 `e0e8be14`; the files that the gate does not read are KI-066-15
+    - `[x]` S-11 `a1dc34de`; the field that `export` publishes without a scan is KI-066-17
 - [ ] **Wave 2**: installer (I-01 to I-10)
 - [ ] **Wave 3**: gates and boot (B-01 to B-19)
 
@@ -65,6 +66,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | With the rule of plan D16, the quoted form of the commit hook lets pass, in a `.json` file, every value that meets its four conditions, a secret or not: a passphrase of words only, `abcd efgh ijkl mnop`, a token with no digit next to another word (measured 2026-12-28 on a prototype). The hook of S-08 (`8810f991`) refuses them; the hook of the sprint base `d8feaa60` does not (measured 2026-12-28) | `S0` (bypass of a security gate); limit pending acceptance by the human with the approval of amendment 3; until then S-17 does not run | KI-066-14 |
 | The dependency gate of `hooks/on_commit.py` does not read `constraints.txt`, `base.in`, `reqs/dev.txt` or `Requirements.txt`: `_is_manifest` asks for the lower-case text `requirements` in the path (the first three measured by the implementer of S-10 (`e0e8be14`), 2026-12-28; the fourth read in the code). A new dependency in such a file needs no `Dependency:` line. Older than this sprint | Open; `S2`; destination appendix 065 (human decision 2026-12-28; unit B-10 adds the row) | KI-066-15 |
 | The reason of the waiver runs to the end of the line, past the string or the closed comment that holds the marker: in `.json`, `.jsonc`, one-line YAML and JavaScript after `/* */`. `hooks/on_commit.py` prints it, so a value that follows on that line is printed in full, and in a JSON file a marker with no reason waives the finding (both reproduced 2026-12-28 on the hook of S-10 (`e0e8be14`) with an invented value; findings RV-66-80 and RV-66-81) | Open; `S0` (prints a secret); unit S-17 (plan D17); it blocks the deploy | KI-066-16 |
+| `scripts/upstream_outbox.py export` writes the free text of the field `recurs` into the body of a public issue, and no scan reads that field (read 2026-12-28 in `SCANNED_FIELDS` and `render_issue_body`; found by the implementer of S-11 (`a1dc34de`)). The signature of the human on `genericized: true` still applies. Older than this sprint | Open; `S2`; destination pending a human decision | KI-066-17 |
 
 ---
 
