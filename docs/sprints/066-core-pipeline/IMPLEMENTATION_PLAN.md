@@ -2,7 +2,7 @@
 
 **Canonical path**: `docs/sprints/066-core-pipeline/IMPLEMENTATION_PLAN.md`
 **Branch**: `ai-sprint/066` · **Base**: `main` at `d8feaa60`
-**Status**: `EXECUTING` (approved by the human on 2026-12-27). Enmienda 1 (D14, B-13 a B-19): pendiente de auditoría y de aprobación humana; ninguna de esas unidades se ejecuta antes
+**Status**: `EXECUTING` (approved by the human on 2026-12-27). Enmienda 1 (D14, B-13 a B-19): aprobada por el humano el 2026-12-28
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
 > Phase 3, and **committed before Phase 5 approves it**: `agents.md §2 triple_lock`
@@ -275,9 +275,9 @@ La sesión se suspende al menos al final de cada oleada; `task_scope.md` fija lo
 
 | Field | Value |
 | :--- | :--- |
-| **Approved by** | pending |
-| **Date** | pending |
-| **Plan commit at approval** | pending |
+| **Approved by** | the human |
+| **Date** | 2026-12-27; amendment 1 on 2026-12-28 |
+| **Plan commit at approval** | `77a1b549`; amendment 1 at `fe5259e9` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an
