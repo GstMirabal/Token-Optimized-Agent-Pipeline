@@ -96,6 +96,7 @@ Transcribed here by `orchestrator` from the gate agents' emissions at **Phase 7*
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | QA Gate 1 | 1 | REJECTED | charter | S1 | Wave 1, range `d8feaa60..db243f20`. `check_fix_reproduces.py` 0 (16 fix); `check_remediation_chain.py` 2, `chains: 6` (A-1 stop, to the human); `graph_battery.py` 2 on a graph older than S-17 (`af55e0cf`), 0 after a rebuild in a clone; `ruff` 0; `make verify` 0, 4057 passed; `quality_audit.py` 0. R1-1 S1, R1-2 S1, R1-3 S2, R1-4 S2, R1-5 S3, R1-6 S3. R1-2 meets abort criterion 3 of the plan |
 | QA Gate 1 | 2 | RECORD | testifying | S3 | Wave 1, diff `db243f20..4581f835`. R1-1 to R1-6 closed. `check_fix_reproduces.py` 0 (16 fix); `check_remediation_chain.py` 2, the six chains of D22 and no new link; `graph_battery.py` 0; `ruff` 0; `make verify` 0, 3880 passed; `quality_audit.py` 0. R2-1, R2-2 and R2-3 S3. KI-066-20 needs a human decision before the merge |
+| Tester Gate 2 | 1 | RECORD | testifying | S2 | Wave 1, range `d8feaa60..7756cc81`. The whole suite 0 and `make verify` 0, 3880 passed, 2 skipped each. 62 mutants, 57 killed; T1-1 names the call sites without a test. Each wave 1 row of the plan `Tests` was run through the real hooks against the base. T1-1 S2, T1-2 S3, T1-3 S3 |
 
 ### Gate findings
 
@@ -110,6 +111,9 @@ Transcribed here by `orchestrator` from the gate agents' emissions at **Phase 7*
 | 2 | R2-1 | S3 | `docs/sprints/066-core-pipeline/IMPLEMENTATION_PLAN.md:326` | `Plan commit at approval` does not name the commit of amendment 3; its approval is in `93b0296e` and `7d117e72` |
 | 2 | R2-2 | S3 | `docs/sprints/066-core-pipeline/IMPLEMENTATION_PLAN.md:53` | D1 gives D18, withdrawn by D21, as the source of the limit KI-066-19 |
 | 2 | R2-3 | S3 | `tests/test_on_commit.py:2173` | A comment that the revert restores names appendix 063 of Sprint 062 as the owner of requirement syntax; D21 sends it to appendix 065 |
+| 1 | T1-1 | S2 | `tests/test_on_commit.py:2496` | No test fails when `_git_bytes` or `_has_staged_blob` of `hooks/on_commit.py` loses the isolated environment, so the vector of KI-062-39 could return with a green suite; with either change a planted `core.fsmonitor` program runs. The code is correct today. Correction: a case with a staged manifest and one with a gitlink to an absent object |
+| 1 | T1-2 | S3 | `hooks/on_commit.py:145` | In a clone with `--filter=blob:none --sparse`, a commit that removes a file with an absent blob and adds a similar one is refused, and the message does not give the cause; the base accepts it |
+| 1 | T1-3 | S3 | `scripts/submodule_purity.py:180` | A file that only a `core.excludesFile` of the `.agents` configuration ignores counts as host content; the base accepts it. D3 names the settings that are read |
 
 ### Remediation notes
 
@@ -148,6 +152,6 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: UNLOCKED
-**Next Phase**: Phase 7 of wave 1, Tester Gate 2 round 1
+**Next Phase**: correction of T1-1 and human decision on KI-066-20, then wave 2
 
 *Certified under conventional commit standard: feat(scope): message #066*
