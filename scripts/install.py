@@ -77,9 +77,12 @@ The run that first registers the graph-first hook (the project
 graph_first_guard.py, and the write of this run adds one) also writes
 `.agent_state/graph_guard_registered.json` at the project root, as
 `{"registered_at": "<ISO 8601 UTC with offset>"}`. An existing file is never
-changed, and no date is written for a hook that was already registered. A linked
-`.agent_state` or date file is refused as above. Residue: the agent can write
-this file.
+changed, and no date is written for a hook that was already registered. The date
+is stored before the settings are written. When it cannot be (a linked
+`.agent_state` or date file, or denied permissions), that run writes the settings
+without the hook, records the path as refused and ends with exit 4, so the next
+run stores both. When the settings are then not written, the date this run
+created is deleted. Residue: the agent can write this file.
 """
 import argparse
 import errno
@@ -103,7 +106,7 @@ import json
 
 from _mode import is_nucleus
 from install_broker import graph_home
-from merge_json import RETIRED_VALUES, merge
+from merge_json import RETIRED_VALUES, merge, prune_shipped_hooks
 
 from hooks import safe_write
 
@@ -167,7 +170,9 @@ def _linked_component(dest: Path, root: Path) -> Path:
     return dest
 
 
-def _refuse_host_file(dest: Path, remedy: str, root: Path | None = None) -> None:
+def _refuse_host_file(dest: Path, remedy: str, root: Path | None = None,
+                      problem: str = "is a symbolic link, a hard link or not a regular file "
+                                     "or directory") -> None:
     """Records a refused destination and prints one line for it, once.
 
     The line goes to stdout: at SessionStart only stdout reaches the session.
@@ -177,14 +182,14 @@ def _refuse_host_file(dest: Path, remedy: str, root: Path | None = None) -> None
         remedy: What the human can do about it.
         root: Project root of `dest`; when given, the linked component below it
             is recorded and named instead of `dest`.
+        problem: What is wrong with `dest`, printed after its path.
     """
     if root is not None:
         dest = _linked_component(dest, root)
     if dest in REFUSED_HOST_FILES:
         return
     REFUSED_HOST_FILES.append(dest)
-    print(f"🛑 Not written: {dest} is a symbolic link, a hard link or not a regular file "
-          f"or directory. {remedy}")
+    print(f"🛑 Not written: {dest} {problem}. {remedy}")
 
 
 def _refuse_mirror_paths(refused: list[Path]) -> None:
@@ -457,7 +462,18 @@ def _read_json(dest: Path, root: Path) -> tuple[bool, object]:
     return True, {} if raw is None else json.loads(raw)
 
 
-def _write_json(dest: Path, data: dict, root: Path) -> bool:
+def _refuse_denied_file(dest: Path) -> None:
+    """Records a destination that permissions keep the run from storing.
+
+    Args:
+        dest: Path that was not written.
+    """
+    _refuse_host_file(dest, "Correct its permissions or those of its directory and run "
+                            "the installer again.",
+                      problem="cannot be read or written (permission denied)")
+
+
+def _write_json(dest: Path, data: dict, root: Path, *, denied_exits: bool = True) -> bool:
     """Write data to dest as JSON without following a link below root.
 
     `safe_write.replace_bytes` would replace a file that has no write
@@ -467,13 +483,16 @@ def _write_json(dest: Path, data: dict, root: Path) -> bool:
         dest: Settings file to create or overwrite.
         data: JSON-serialisable mapping to store.
         root: Project root of dest; created when absent.
+        denied_exits: When False, a write denied by permissions is recorded as a
+            refused file and the run goes on.
 
     Returns:
-        bool: False when the path was refused, which is recorded and printed.
+        bool: False when the file was not written, which is recorded and printed.
 
     Raises:
         SystemExit: With BRIDGE_WRITE_DENIED when the write is refused by
-            permissions; any other OSError propagates unchanged.
+            permissions and `denied_exits` is True; any other OSError propagates
+            unchanged.
     """
     content = (json.dumps(data, indent=2) + "\n").encode("utf-8")
     try:
@@ -488,6 +507,9 @@ def _write_json(dest: Path, data: dict, root: Path) -> bool:
     except OSError as exc:
         if not isinstance(exc, PermissionError) and exc.errno not in (errno.EPERM, errno.EACCES):
             raise
+        if not denied_exits:
+            _refuse_denied_file(dest)
+            return False
         _report_write_denied(dest)
         raise SystemExit(BRIDGE_WRITE_DENIED) from exc
     return True
@@ -614,8 +636,8 @@ def prune_retired_keys(dest: dict, template: dict) -> None:
             target.pop(key, None)
 
 
-def _runs_graph_guard(settings: object) -> bool:
-    """Tell whether settings register the graph-first hook.
+def _graph_guard_commands(settings: object) -> list[str]:
+    """List the `PreToolUse` commands of settings that run the graph-first hook.
 
     Same definition as `guard_line` of scripts/check_graph_usage.py.
 
@@ -623,7 +645,7 @@ def _runs_graph_guard(settings: object) -> bool:
         settings: Parsed `.claude/settings.json`; any shape is accepted.
 
     Returns:
-        bool: True when a `PreToolUse` command contains GRAPH_GUARD_SCRIPT.
+        list[str]: The commands that contain GRAPH_GUARD_SCRIPT.
     """
     hooks = settings.get("hooks") if isinstance(settings, dict) else None
     groups = hooks.get("PreToolUse") if isinstance(hooks, dict) else None
@@ -631,32 +653,115 @@ def _runs_graph_guard(settings: object) -> bool:
         if isinstance(groups, list) else []
     commands = [h.get("command") for item in inner if isinstance(item, list)
                 for h in item if isinstance(h, dict)]
-    return any(isinstance(c, str) and GRAPH_GUARD_SCRIPT in c for c in commands)
+    return [c for c in commands if isinstance(c, str) and GRAPH_GUARD_SCRIPT in c]
 
 
-def _record_guard_date(root: Path) -> None:
+def _runs_graph_guard(settings: object) -> bool:
+    """Tell whether settings register the graph-first hook.
+
+    Args:
+        settings: Parsed `.claude/settings.json`; any shape is accepted.
+
+    Returns:
+        bool: True when a `PreToolUse` command contains GRAPH_GUARD_SCRIPT.
+    """
+    return bool(_graph_guard_commands(settings))
+
+
+def _leave_guard_out(before: dict, merged: dict) -> None:
+    """Remove from merged the graph-first hook that this run was to register.
+
+    Args:
+        before: Settings as read; they do not register the hook.
+        merged: Settings about to be written, mutated in place.
+    """
+    guards = [{"command": command} for command in _graph_guard_commands(merged)]
+    prune_shipped_hooks(merged, {"hooks": {"PreToolUse": [{"hooks": guards}]}})
+    if "hooks" not in before and not merged.get("hooks"):
+        merged.pop("hooks", None)
+
+
+def _record_guard_date(root: Path) -> bool | None:
     """Store the date of the first registration of the graph-first hook (D9).
 
-    An existing file is left as it is, whatever it holds. A refused path is
-    recorded and printed.
+    An existing file is left as it is, whatever it holds. A path that is refused
+    or denied by permissions is recorded and printed.
 
     Args:
         root: Project root.
 
-    Raises:
-        SystemExit: With BRIDGE_WRITE_DENIED when the write is refused by
-            permissions.
+    Returns:
+        bool | None: True when this call created the file, False when it was
+            already there, None when the date cannot be stored.
     """
     dest = root / GRAPH_GUARD_DATE_PATH
     try:
         if safe_write.read_bytes(GRAPH_GUARD_DATE_PATH, root=root) is not None:
-            return
+            return False
     except safe_write.Refused:
         _refuse_host_file(dest, REPLACE_REMEDY, root)
-        return
+        return None
+    except PermissionError:
+        _refuse_denied_file(dest)
+        return None
     now = datetime.now(timezone.utc).isoformat()
-    if _write_json(dest, {GRAPH_GUARD_DATE_KEY: now}, root):
-        print(f"✅ Recorded the graph-first hook registration date -> {dest}")
+    if not _write_json(dest, {GRAPH_GUARD_DATE_KEY: now}, root, denied_exits=False):
+        return None
+    print(f"✅ Recorded the graph-first hook registration date -> {dest}")
+    return True
+
+
+def _discard_guard_date(root: Path) -> None:
+    """Delete the date this run created for a hook it did not register.
+
+    A failure is printed to stderr, so the error of the settings write is kept.
+
+    Args:
+        root: Project root.
+    """
+    try:
+        safe_write.delete_file(GRAPH_GUARD_DATE_PATH, root=root)
+    except OSError as exc:
+        print(f"⚠️  Could not delete {root / GRAPH_GUARD_DATE_PATH}: {type(exc).__name__}: "
+              f"{exc}. Delete it by hand.", file=sys.stderr)
+
+
+def _write_settings(root: Path, dest: Path, before: dict, merged: dict, *,
+                    skip_unchanged: bool = False) -> bool:
+    """Write merged settings; store the graph-first hook date before them (D9).
+
+    When this write would register the hook for the first time and its date
+    cannot be stored, the hook is left out of what is written.
+
+    Args:
+        root: Project root.
+        dest: Settings file below root.
+        before: Settings as read from dest.
+        merged: Settings to write; may lose the graph-first hook.
+        skip_unchanged: When True, settings equal to `before` are not written.
+
+    Returns:
+        bool: True when dest was written.
+
+    Raises:
+        SystemExit: As `_write_json` raises it.
+    """
+    dated = None
+    if not _runs_graph_guard(before) and _runs_graph_guard(merged):
+        dated = _record_guard_date(root)
+        if dated is None:
+            _leave_guard_out(before, merged)
+            print(f"⚠️  The graph-first hook is not registered in {dest}: its registration "
+                  "date cannot be stored.")
+    if skip_unchanged and merged == before:
+        return False
+    written = False
+    try:
+        written = _write_json(dest, merged, root)
+    finally:
+        if dated and not written:
+            _discard_guard_date(root)
+    return written
 
 
 def merge_into(template: Path, dest: Path, project_root: Path | None = None) -> None:
@@ -666,7 +771,8 @@ def merge_into(template: Path, dest: Path, project_root: Path | None = None) -> 
     (default: the root two levels above dest, i.e. the project holding
     `.claude/settings.json`), stale transcript entries are pruned and an
     unrendered marker aborts the write. A refused dest is recorded and left.
-    A write that first registers the graph-first hook also stores its date.
+    A write that first registers the graph-first hook stores its date first, as
+    `_write_settings` does.
 
     Args:
         template: Template JSON file shipped by the framework.
@@ -686,15 +792,13 @@ def merge_into(template: Path, dest: Path, project_root: Path | None = None) -> 
     readable, dest_data = _read_json(dest, root)
     if not readable:
         return
-    registered = _runs_graph_guard(dest_data)
+    before = json.loads(json.dumps(dest_data))
     prune_retired_keys(dest_data, template_data)
     merged = merge(dest_data, template_data)
     prune_stale_transcript_entries(merged, rendered)
     assert_marker_rendered(merged, dest)
-    if _write_json(dest, merged, root):
+    if _write_settings(root, dest, before, merged):
         print(f"✅ Merged {template} -> {dest}")
-        if not registered and _runs_graph_guard(merged):
-            _record_guard_date(root)
 
 
 def prune_rendered_exclusions(host_dir: Path) -> None:
@@ -1154,10 +1258,8 @@ def _write_nucleus_settings(root: Path, dest: Path, data: object) -> None:
     merged = merge(data, block)
     prune_stale_transcript_entries(merged, transcript_dir(root))
     assert_marker_rendered(merged, dest)
-    if merged != before and _write_json(dest, merged, root):
+    if _write_settings(root, dest, before, merged, skip_unchanged=True):
         print(f"✅ Merged the nucleus settings block -> {dest}")
-        if not _runs_graph_guard(before) and _runs_graph_guard(merged):
-            _record_guard_date(root)
 
 
 def merge_nucleus_sandbox(root: Path) -> None:

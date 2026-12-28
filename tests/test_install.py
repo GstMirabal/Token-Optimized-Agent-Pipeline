@@ -780,3 +780,81 @@ def test_installer_imports_its_own_hooks_over_a_host_package(
     loaded = Path(result.stdout.strip())
     assert loaded == (framework / "hooks" / "safe_write.py").resolve()
     assert not ran.exists()
+
+# --- the date cannot be stored: the hook waits for it (Sprint 066, QG3-1) ----
+
+HOST_HOOK = {"matcher": "Bash", "hooks": [{"type": "command", "command": "python3 mine.py"}]}
+
+needs_permissions = pytest.mark.skipif(
+    os.name == "nt" or os.geteuid() == 0, reason="permission bits do not deny here")
+
+
+def _block_date(project: Path, case: str):
+    """Make the date impossible to store; return the step that corrects it."""
+    state = project / ".agent_state"
+    if case == "denied-directory":
+        state.mkdir()
+        state.chmod(0o555)
+        return lambda: state.chmod(0o755)
+    outside = project / "outside"
+    outside.mkdir()
+    (outside / "victim").write_bytes(b"victim")
+    link = state if case == "linked-directory" else project / GUARD_DATE
+    link.parent.mkdir(exist_ok=True)
+    link.symlink_to(outside if case == "linked-directory" else outside / "victim")
+    return link.unlink
+
+
+@pytest.mark.parametrize("nucleus", [False, True], ids=["host", "nucleus"])
+@pytest.mark.parametrize("case", [
+    "linked-directory", "linked-file", pytest.param("denied-directory", marks=needs_permissions)])
+def test_the_hook_is_registered_only_once_its_date_is_stored(
+        request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+        case: str, nucleus: bool) -> None:
+    install = request.getfixturevalue("install" if nucleus else "bridge")
+    if nucleus:
+        (tmp_path / ".git").mkdir()
+        _nucleus_guard(tmp_path)
+    settings = tmp_path / ".claude" / "settings.json"
+    settings.parent.mkdir()
+    settings.write_text(json.dumps({"model": "mine", "hooks": {"PreToolUse": [HOST_HOOK]}}))
+    lock = install.AGENTS_DIR / ".bridge_claude.lock"
+    correct = _block_date(tmp_path, case)
+
+    try:
+        assert _install_status(install, monkeypatch) == install.HOST_FILE_REFUSED
+
+        written = json.loads(settings.read_text())
+        assert "graph_first_guard.py" not in settings.read_text()
+        assert written["model"] == "mine" and HOST_HOOK in written["hooks"]["PreToolUse"]
+        assert "sandbox" in written
+        assert len(install.REFUSED_HOST_FILES) == 1
+        assert not lock.exists()
+    finally:
+        correct()
+
+    assert _install_status(install, monkeypatch) == 0
+
+    assert "graph_first_guard.py" in settings.read_text()
+    assert HOST_HOOK in json.loads(settings.read_text())["hooks"]["PreToolUse"]
+    _registered_at(tmp_path)
+    assert lock.is_file()
+
+
+def test_a_denied_nucleus_settings_write_stores_no_date(
+        install, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _nucleus_guard(tmp_path)
+    real = install.safe_write.replace_bytes
+
+    def deny(relative: Path, data: bytes, root: Path) -> None:
+        if Path(relative).name == "settings.json":
+            raise PermissionError("denied")
+        real(relative, data, root=root)
+
+    monkeypatch.setattr(install.safe_write, "replace_bytes", deny)
+
+    with pytest.raises(SystemExit) as exc:
+        install.install_nucleus_bridge()
+
+    assert exc.value.code == install.BRIDGE_WRITE_DENIED
+    assert not (tmp_path / GUARD_DATE).exists()
