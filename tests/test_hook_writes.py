@@ -60,7 +60,6 @@ REVIEWED: dict[tuple[str, str, str], int] = {
     ("scripts/github_broker.py", "private_repo", "tempfile.TemporaryDirectory"): 1,
     ("scripts/install.py", "_remove_retired_link", ".unlink"): 1,
     ("scripts/install.py", "_write_json", ".mkdir"): 1,
-    ("scripts/install.py", "_write_json", ".write_text"): 1,
     ("scripts/install.py", "install_git_commit_msg", ".chmod"): 1,
     ("scripts/install.py", "install_git_commit_msg", ".mkdir"): 1,
     ("scripts/install.py", "install_git_commit_msg", ".write_text"): 1,

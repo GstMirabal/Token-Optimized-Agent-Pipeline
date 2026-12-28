@@ -54,6 +54,13 @@ already holds what is needed is left alone. The rest of the install runs, no
 lock is written (so the next session retries) and the exit code is 4. A path of
 the .cursor/ mirror that the Cursor bridge refuses (a link or an unexpected file
 type) is reported and ends the run the same way.
+
+The JSON files of steps 2, 4 and 6 and identity.config.json are read and written
+through hooks/safe_write.py with the project root as root, so a link in any
+component below that root is refused even when nothing would be written; the
+line names the linked component. The exclusions of a settings file that is
+refused are reported as not checked. The bridge links and the git hooks do not
+go through this route.
 """
 import argparse
 import errno
@@ -82,6 +89,7 @@ from hooks import safe_write
 BRIDGE_WRITE_DENIED = 3
 EXCLUSION_REFUSED = 2
 HOST_FILE_REFUSED = 4
+JSON_REMEDY = "Replace it with a real file or directory and run the installer again."
 # Destinations refused during this run, in order, each once.
 REFUSED_HOST_FILES: list[Path] = []
 RENDER_OWNED_RE = re.compile(r"^.+ -I .+/scripts/with_env\.py \S+$")
@@ -115,7 +123,26 @@ def _symlink_matches(dest: Path, target: str) -> bool:
         return False
 
 
-def _refuse_host_file(dest: Path, remedy: str) -> None:
+def _linked_component(dest: Path, root: Path) -> Path:
+    """Names what makes a destination refused.
+
+    Args:
+        dest: Refused path below `root`.
+        root: Project root; it is trusted and never named.
+
+    Returns:
+        Path: The first component below `root` that is a symbolic link, or
+            `dest` when none is.
+    """
+    walked = root
+    for part in dest.relative_to(root).parts:
+        walked = walked / part
+        if walked.is_symlink():
+            return walked
+    return dest
+
+
+def _refuse_host_file(dest: Path, remedy: str, root: Path | None = None) -> None:
     """Records a refused destination and prints one line for it, once.
 
     The line goes to stdout: at SessionStart only stdout reaches the session.
@@ -123,7 +150,11 @@ def _refuse_host_file(dest: Path, remedy: str) -> None:
     Args:
         dest: Path that was not written.
         remedy: What the human can do about it.
+        root: Project root of `dest`; when given, the linked component below it
+            is recorded and named instead of `dest`.
     """
+    if root is not None:
+        dest = _linked_component(dest, root)
     if dest in REFUSED_HOST_FILES:
         return
     REFUSED_HOST_FILES.append(dest)
@@ -314,25 +345,60 @@ def _report_write_denied(dest: Path) -> None:
     )
 
 
-def _write_json(dest: Path, data: dict) -> None:
-    """Write data to dest as JSON, translating a refused write into an advisory.
+def _read_json(dest: Path, root: Path) -> tuple[bool, object]:
+    """Read a JSON file below the project root without following a link.
+
+    Args:
+        dest: JSON file below `root`.
+        root: Project root the walk starts from.
+
+    Returns:
+        tuple[bool, object]: (True, parsed value), with an empty dict for an
+            absent file; (False, None) when the path is refused, which is
+            recorded and printed. A refused file is not an absent one.
+    """
+    try:
+        raw = safe_write.read_bytes(dest.relative_to(root), root=root)
+    except safe_write.Refused:
+        _refuse_host_file(dest, JSON_REMEDY, root)
+        return False, None
+    return True, {} if raw is None else json.loads(raw)
+
+
+def _write_json(dest: Path, data: dict, root: Path) -> bool:
+    """Write data to dest as JSON without following a link below root.
+
+    `safe_write.replace_bytes` would replace a file that has no write
+    permission, so such a file is treated as a denied write first.
 
     Args:
         dest: Settings file to create or overwrite.
         data: JSON-serialisable mapping to store.
+        root: Project root of dest; created when absent.
+
+    Returns:
+        bool: False when the path was refused, which is recorded and printed.
 
     Raises:
         SystemExit: With BRIDGE_WRITE_DENIED when the write is refused by
             permissions; any other OSError propagates unchanged.
     """
+    content = (json.dumps(data, indent=2) + "\n").encode("utf-8")
     try:
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(json.dumps(data, indent=2) + "\n")
+        root.mkdir(parents=True, exist_ok=True)
+        relative = dest.relative_to(root)
+        if safe_write.read_bytes(relative, root=root) is not None and not os.access(dest, os.W_OK):
+            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(dest))
+        safe_write.replace_bytes(relative, content, root=root)
+    except safe_write.Refused:
+        _refuse_host_file(dest, JSON_REMEDY, root)
+        return False
     except OSError as exc:
         if not isinstance(exc, PermissionError) and exc.errno not in (errno.EPERM, errno.EACCES):
             raise
         _report_write_denied(dest)
         raise SystemExit(BRIDGE_WRITE_DENIED) from exc
+    return True
 
 
 def encode_project_dir(root: Path) -> str:
@@ -462,27 +528,32 @@ def merge_into(template: Path, dest: Path, project_root: Path | None = None) -> 
     The `{{PROJECT_TRANSCRIPT_DIR}}` marker is rendered for `project_root`
     (default: the root two levels above dest, i.e. the project holding
     `.claude/settings.json`), stale transcript entries are pruned and an
-    unrendered marker aborts the write.
+    unrendered marker aborts the write. A refused dest is recorded and left.
 
     Args:
         template: Template JSON file shipped by the framework.
         dest: Settings file to create or update.
-        project_root: Project root whose transcript directory is rendered.
+        project_root: Project root whose transcript directory is rendered, and
+            the root below which dest is read and written without following
+            a link.
 
     Raises:
         SystemExit: With BRIDGE_WRITE_DENIED when the write is refused by
             permissions, or non-zero when the marker would remain; any other
             OSError propagates unchanged.
     """
-    rendered = transcript_dir(project_root or dest.parent.parent)
+    root = project_root or dest.parent.parent
+    rendered = transcript_dir(root)
     template_data = render_transcript_marker(json.loads(template.read_text()), rendered)
-    dest_data = json.loads(dest.read_text()) if dest.exists() else {}
+    readable, dest_data = _read_json(dest, root)
+    if not readable:
+        return
     prune_retired_keys(dest_data, template_data)
     merged = merge(dest_data, template_data)
     prune_stale_transcript_entries(merged, rendered)
     assert_marker_rendered(merged, dest)
-    _write_json(dest, merged)
-    print(f"✅ Merged {template} -> {dest}")
+    if _write_json(dest, merged, root):
+        print(f"✅ Merged {template} -> {dest}")
 
 
 def prune_rendered_exclusions(host_dir: Path) -> None:
@@ -497,7 +568,8 @@ def prune_rendered_exclusions(host_dir: Path) -> None:
     pruning of the latter is the safe direction, since it is the same escape.
     Every other key and entry, including other host exclusions and the
     rendered write-denies, is left untouched. No file, a root JSON value
-    that is not an object, or nothing to prune means no write.
+    that is not an object, or nothing to prune means no write. A refused path
+    is recorded and left.
 
     Args:
         host_dir: Host root holding `.claude/settings.local.json`.
@@ -506,9 +578,7 @@ def prune_rendered_exclusions(host_dir: Path) -> None:
         SystemExit: With BRIDGE_WRITE_DENIED when the write is refused.
     """
     dest = host_dir / ".claude" / "settings.local.json"
-    if not dest.exists():
-        return
-    data = json.loads(dest.read_text())
+    _, data = _read_json(dest, host_dir)
     if not isinstance(data, dict):
         return
     sandbox = data.get("sandbox")
@@ -523,23 +593,27 @@ def prune_rendered_exclusions(host_dir: Path) -> None:
         sandbox["excludedCommands"] = kept
     else:
         del sandbox["excludedCommands"]
-    _write_json(dest, data)
-    print(f"✅ Pruned {pruned} rendered with_env exclusion(s) -> {dest}")
+    if _write_json(dest, data, host_dir):
+        print(f"✅ Pruned {pruned} rendered with_env exclusion(s) -> {dest}")
 
 
 def _excluded_commands(dest: Path) -> list:
     """Return the sandbox.excludedCommands list of a settings file.
 
     Args:
-        dest: Settings JSON file to read.
+        dest: Settings JSON file to read, in the `.claude/` of the project.
 
     Returns:
         list: The entries, or an empty list when the file, the `sandbox`
-            object or the list is absent, or the root is not an object.
+            object or the list is absent, or the root is not an object. A
+            refused file also gives an empty list, after a line that says its
+            exclusions were not checked.
     """
-    if not dest.exists():
+    readable, data = _read_json(dest, dest.parent.parent)
+    if not readable:
+        print(f"⚠️  Not checked: the sandbox.excludedCommands entries of {dest}, which "
+              "cannot be read without following a link.")
         return []
-    data = json.loads(dest.read_text())
     sandbox = data.get("sandbox") if isinstance(data, dict) else None
     current = sandbox.get("excludedCommands") if isinstance(sandbox, dict) else None
     return current if isinstance(current, list) else []
@@ -553,7 +627,8 @@ def surviving_exclusions(host_dir: Path) -> list[tuple[str, object]]:
     `.claude/settings.local.json` `prune_rendered_exclusions` removes only
     render-owned lines (RENDER_OWNED_RE). Every other entry survives, and any
     surviving entry is an escape: a command chained after it runs unsandboxed
-    (`N1`). Reads only; writes nothing.
+    (`N1`). Reads only; writes nothing. A refused file contributes no entry and
+    is recorded, so the run does not end as installed.
 
     Args:
         host_dir: Host root holding the `.claude/` settings files.
@@ -759,7 +834,11 @@ def scaffold_identity_config() -> None:
     stays a deliberate, manual step for the host owner.
     """
     dest = HOST_DIR / "identity.config.json"
-    if dest.exists():
+    try:
+        if safe_write.read_bytes(dest.name, root=HOST_DIR) is not None:
+            return
+    except safe_write.Refused:
+        _refuse_host_file(dest, JSON_REMEDY, HOST_DIR)
         return
     template = AGENTS_DIR / "docs" / "standards" / "templates" / "IDENTITY_TEMPLATE.json"
     data = json.loads(template.read_text())
@@ -777,9 +856,9 @@ def scaffold_identity_config() -> None:
 
     text = json.dumps(data, indent=2) + "\n"
     try:
-        safe_write.replace_bytes(dest.name, text.encode("utf-8"), root=dest.parent)
+        safe_write.replace_bytes(dest.name, text.encode("utf-8"), root=HOST_DIR)
     except safe_write.Refused:
-        _refuse_host_file(dest, "Remove it, or make it a regular file.")
+        _refuse_host_file(dest, JSON_REMEDY, HOST_DIR)
         return
     print(f"✅ Scaffolded {dest}")
     print("📝 Fill in identity.config.json with your project's details, then run "
@@ -866,10 +945,12 @@ def merge_platform_env(dest: Path) -> None:
     block = platform_env_block()
     if not block:
         return
-    data = json.loads(dest.read_text()) if dest.exists() else {}
+    root = dest.parent.parent
+    readable, data = _read_json(dest, root)
+    if not readable:
+        return
     merged = merge(json.loads(json.dumps(data)), block)
-    if merged != data:
-        _write_json(dest, merged)
+    if merged != data and _write_json(dest, merged, root):
         print(f"✅ Merged the pip env pair -> {dest}")
 
 
@@ -906,37 +987,54 @@ def nucleus_settings_block(root: Path) -> dict:
     return block
 
 
-def merge_nucleus_sandbox(root: Path) -> None:
-    """Merge the nucleus settings block into `.claude/settings.json`.
-
-    Writes the fragment of `nucleus_settings_block` (D12, plan D59): no hook
-    except the installed graph-first guard (D31), and no `sandbox.excludedCommands`. Existing keys are kept, retired entries are
-    pruned by the shared merge, and a second run changes nothing.
+def _write_nucleus_settings(root: Path, dest: Path, data: object) -> None:
+    """Merge the nucleus block into the settings read from dest, and write it.
 
     Args:
-        root: Nucleus root holding `.claude/settings.json`.
+        root: Nucleus root.
+        dest: `.claude/settings.json` below root.
+        data: Parsed content of dest, or an empty dict when it is absent.
 
     Raises:
         SystemExit: Non-zero with a message when the file root, its `sandbox`
             value or its `permissions` value is present and not an object;
             nothing is written.
     """
-    dest = root / ".claude" / "settings.json"
-    data = json.loads(dest.read_text()) if dest.exists() else {}
     bad_key = isinstance(data, dict) and any(
         k in data and not isinstance(data[k], dict) for k in ("sandbox", "permissions", "env"))
     if not isinstance(data, dict) or bad_key:
         raise SystemExit(f"🛑 {dest}: the root or its `sandbox`, `permissions` or `env` value is "
                          "not a JSON object; refusing to overwrite it. "
                          "Fix the file and re-run the installer.")
+    before = json.loads(json.dumps(data))
     block = nucleus_settings_block(root)
     prune_retired_keys(data, block)
     merged = merge(data, block)
     prune_stale_transcript_entries(merged, transcript_dir(root))
     assert_marker_rendered(merged, dest)
-    if not dest.exists() or merged != json.loads(dest.read_text()):
-        _write_json(dest, merged)
+    if merged != before and _write_json(dest, merged, root):
         print(f"✅ Merged the nucleus settings block -> {dest}")
+
+
+def merge_nucleus_sandbox(root: Path) -> None:
+    """Merge the nucleus settings block into `.claude/settings.json`.
+
+    Writes the fragment of `nucleus_settings_block` (D12, plan D59): no hook
+    except the installed graph-first guard (D31), and no `sandbox.excludedCommands`. Existing keys are kept, retired entries are
+    pruned by the shared merge, and a second run changes nothing. A refused
+    settings.json is recorded and left, and the exclusions of
+    settings.local.json are still pruned.
+
+    Args:
+        root: Nucleus root holding `.claude/settings.json`.
+
+    Raises:
+        SystemExit: As `_write_nucleus_settings` and `_write_json` raise it.
+    """
+    dest = root / ".claude" / "settings.json"
+    readable, data = _read_json(dest, root)
+    if readable:
+        _write_nucleus_settings(root, dest, data)
     prune_rendered_exclusions(root)
 
 
@@ -1201,7 +1299,7 @@ def install_host_claude_bridge(profile_dir: Path | None) -> int:
     merge_into(AGENTS_DIR / "claude" / "settings.hooks.json",
                HOST_DIR / ".claude" / "settings.json", HOST_DIR)
     merge_platform_env(HOST_DIR / ".claude" / "settings.json")
-    merge_into(AGENTS_DIR / "claude" / "mcp.json", HOST_DIR / ".mcp.json")
+    merge_into(AGENTS_DIR / "claude" / "mcp.json", HOST_DIR / ".mcp.json", HOST_DIR)
     prune_rendered_exclusions(HOST_DIR)
 
     add_claude_import("@.agents/agents.md")
