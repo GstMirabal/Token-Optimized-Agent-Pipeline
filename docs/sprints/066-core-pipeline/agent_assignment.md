@@ -43,7 +43,7 @@ In the `Mode` column, `sequential` marks a unit that appears in `## Execution or
 | S-12 | `hooks/state_mirror.py` | modify | ruleset | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-13 | `hooks/on_push.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | S-15 | `hooks/on_commit.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
-| S-16 | `hooks/on_commit_msg.py` | modify | ruleset | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| S-16 | `hooks/on_commit_msg.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 
 ### Wave 2 — installer
 
@@ -65,9 +65,9 @@ In the `Mode` column, `sequential` marks a unit that appears in `## Execution or
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | B-01 | `scripts/session_start.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | B-02 | `scripts/session_start.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
-| B-03 | `scripts/bridge_state.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| B-03 | `scripts/bridge_state.py` | modify | ruleset | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | B-04 | `scripts/loop_guard.py` | modify | ruleset | `implementer_agent` | N/A | `agents/implementer_agent.md` |
-| B-05 | `scripts/cursor_adapter.py` | modify | ruleset | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| B-05 | `scripts/cursor_adapter.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | B-06 | `scripts/session_probe.py` | modify | ruleset | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | B-07 | `workflows/start_workflow.md` | modify | ruleset | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | B-08 | `scripts/check_graph_usage.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
@@ -75,11 +75,11 @@ In the `Mode` column, `sequential` marks a unit that appears in `## Execution or
 | B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | B-11 | `scripts/graph_first_guard.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | B-12 | `docs/sprints/066-core-pipeline/SANDBOX_ENUMERATION.md` | create | sequential | `doc_orchestrator`; `implementer_agent` runs the measurement script first, no commit | N/A | `agents/doc_orchestrator.md` |
-| B-13 | `scripts/check_task_scope.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| B-13 | `scripts/check_task_scope.py` | modify | ruleset | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | B-14 | `scripts/check_gate_log.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
-| B-15 | `scripts/check_fix_reproduces.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| B-15 | `scripts/check_fix_reproduces.py` | modify | ruleset | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | B-16 | `rules/qa_and_testing.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
-| B-17 | `scripts/check_sprint_refs.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| B-17 | `scripts/check_sprint_refs.py` | modify | ruleset | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 | B-18 | `workflows/pipeline_workflow.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | B-19 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 
