@@ -1528,8 +1528,10 @@ def audit_regression_test(message: str, staged: list[str]) -> str | None:
 
 
 PACKAGE_NAME = re.compile(r'^\s*"?([A-Za-z0-9_.@/-]+)"?\s*[:=><~^"]')
-# A file with one of these suffixes must decode as a manifest. Any other file
-# that only has `requirements` in its path, an image for one, may be binary.
+# A manifest with one of these suffixes must decode, or the commit is refused.
+# Any other manifest, an image for one, may be binary. One exception: a `.in`
+# that only the single-suffix condition of `_is_requirements_file` accepts, with
+# no entry of `MANIFESTS` in its path, is skipped (`_must_decode`).
 TEXT_MANIFEST_SUFFIXES = (
     "", ".txt", ".in", ".pip", ".json", ".toml", ".cfg", ".yml", ".yaml",
 )
@@ -1564,8 +1566,12 @@ REQUIREMENT_NAME = re.compile(
 # A quoted string on one line, for a base that cannot be read as TOML.
 QUOTED_STRING = re.compile(r"""(?:"([^"\n]*)")|(?:'([^'\n]*)')""")
 
-# A requirements file has one of these suffixes, in any case (`_is_requirements_file`).
+# The lists of `_is_requirements_file`, each compared without case.
 REQUIREMENTS_SUFFIXES = (".txt", ".in", ".pip")
+REQUIREMENTS_NAME_WORDS = ("requirements", "constraints")
+REQUIREMENTS_FOLDERS = ("requirements", "constraints", "reqs")
+# The `.in` names that are templates of something else.
+TEMPLATE_NAMES = ("Makefile.in", "MANIFEST.in", "configure.in")
 # The comment pattern of pip, written so that a run of blanks is read once.
 REQUIREMENT_COMMENT = re.compile(r"(?<!\S)#.*")
 # A whole line in the shape of a PEP 508 requirement: a name, optional extras,
@@ -1584,8 +1590,20 @@ ARCHIVE_SUFFIXES = (
 
 
 def _is_manifest(path: str) -> bool:
-    """Tells whether a path declares dependencies of this project."""
-    return (any(m in path for m in MANIFESTS)
+    """Tells whether a path is read for dependencies of this project.
+
+    Read: a path that holds an entry of `MANIFESTS`, in that case, or that
+    `_is_requirements_file` accepts, and in both cases holds no entry of
+    `VENDORED`, in that case.
+
+    Limit: every other file that declares dependencies passes unread and
+    without a warning, for example `dev.txt` outside the folders of
+    `REQUIREMENTS_FOLDERS`, `setup.py`, `setup.cfg`, `Pipfile`, `go.mod` or
+    `Cargo.toml`, and so does a `.in` that `_must_decode` lets be skipped
+    because it cannot be decoded. A text that declares no dependency is read
+    all the same when its path meets one of the conditions.
+    """
+    return ((any(m in path for m in MANIFESTS) or _is_requirements_file(path))
             and not any(v in path for v in VENDORED))
 
 
@@ -1668,16 +1686,31 @@ def _staged_manifest_text(path: str, blob_id: str) -> str | None:
         blob_id: Object id of the staged blob, or empty for a deleted path.
 
     Returns:
-        The text, or None for a binary file that is no declared text manifest.
+        The text, or None for a file that cannot be decoded and is skipped: a
+        suffix outside `TEXT_MANIFEST_SUFFIXES`, or a `.in` that `_must_decode`
+        excepts.
 
     Raises:
         SystemExit: With code 2 when git cannot give the blob, or when a path
-            with a suffix of `TEXT_MANIFEST_SUFFIXES` cannot be decoded.
+            that `_must_decode` accepts cannot be decoded.
     """
     text = _manifest_text(blob_id)
-    if text is None and Path(path).suffix.lower() in TEXT_MANIFEST_SUFFIXES:
+    if text is None and _must_decode(path):
         block(f"Cannot decode the manifest {path}, commit refused: save it as UTF-8.")
     return text
+
+
+def _must_decode(path: str) -> bool:
+    """Tells whether a manifest that cannot be decoded refuses the commit.
+
+    Its suffix is one of `TEXT_MANIFEST_SUFFIXES`. A `.in` also needs an entry
+    of `MANIFESTS` in its path, or `_is_named_as_requirements`.
+    """
+    suffix = Path(path).suffix.lower()
+    if suffix not in TEXT_MANIFEST_SUFFIXES:
+        return False
+    return (suffix != ".in" or any(m in path for m in MANIFESTS)
+            or _is_named_as_requirements(path))
 
 
 def _package_names(lines: Counter[str]) -> set[str]:
@@ -1685,15 +1718,39 @@ def _package_names(lines: Counter[str]) -> set[str]:
     return {match.group(1) for match in map(PACKAGE_NAME.match, lines) if match}
 
 
-def _is_requirements_file(path: str) -> bool:
-    """Tells whether a manifest is read as a requirements file.
+def _is_named_as_requirements(path: str) -> bool:
+    """Tells whether the name or a folder of a path says requirements.
 
-    Its suffix is one of `REQUIREMENTS_SUFFIXES`, and its name holds
-    `requirements` or one of its directories is named `requirements`.
+    The name holds a word of `REQUIREMENTS_NAME_WORDS`, or one of the folders
+    is named exactly as an entry of `REQUIREMENTS_FOLDERS`; both without case
+    (`str.casefold`).
     """
     file = Path(path)
-    return (file.suffix.lower() in REQUIREMENTS_SUFFIXES
-            and ("requirements" in file.name or "requirements" in file.parts[:-1]))
+    name = file.name.casefold()
+    return (any(word in name for word in REQUIREMENTS_NAME_WORDS)
+            or any(part.casefold() in REQUIREMENTS_FOLDERS for part in file.parts[:-1]))
+
+
+def _is_requirements_file(path: str) -> bool:
+    """Tells whether a path is read as a requirements file.
+
+    Its suffix is one of `REQUIREMENTS_SUFFIXES`, and at least one of these
+    holds, all compared without case (`str.casefold`):
+
+    1. its name holds `requirements` or `constraints`;
+    2. one of its folders is named exactly `requirements`, `constraints` or
+       `reqs`;
+    3. it is a `.in` with a single suffix and is not named as one of
+       `TEMPLATE_NAMES`.
+    """
+    file = Path(path)
+    suffix = file.suffix.casefold()
+    if suffix not in REQUIREMENTS_SUFFIXES:
+        return False
+    if _is_named_as_requirements(path):
+        return True
+    return (suffix == ".in" and len(file.suffixes) == 1
+            and file.name.casefold() not in map(str.casefold, TEMPLATE_NAMES))
 
 
 def _logical_lines(text: str) -> Iterator[str]:
@@ -1893,7 +1950,8 @@ def newly_added_dependencies(manifests: list[str]) -> set[str]:
 
     Raises:
         SystemExit: With code 2 when git fails, or when a staged manifest with
-            a suffix of `TEXT_MANIFEST_SUFFIXES` cannot be decoded (`RA-11`).
+            a suffix of `TEXT_MANIFEST_SUFFIXES` cannot be decoded (`RA-11`),
+            except a `.in` that `_must_decode` excepts, which is skipped.
     """
     before: Counter[str] = Counter()
     after: Counter[str] = Counter()

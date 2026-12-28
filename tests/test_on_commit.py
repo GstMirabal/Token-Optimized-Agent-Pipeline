@@ -3115,7 +3115,6 @@ def test_a_requirements_file_reads_a_bare_name(tmp_path, monkeypatch, name):
         "requirements/setup.py",
         "requirements/go.mod",
         "requirements/package.json",
-        "REQUIREMENTS/base.txt",
     ],
 )
 def test_another_manifest_does_not_read_a_bare_name(tmp_path, monkeypatch, name):
@@ -3206,6 +3205,169 @@ def test_a_removed_line_that_declares_nothing_excuses_nothing(
     before = {name: f"{old}\n"}
     after = {name: "", "requirements-new.txt": "requests\n"}
     assert _names_of_change(tmp_path, monkeypatch, before, after) == {"requests"}
+
+
+# --- Which files are read as requirements files (S-18, D18, KI-066-15) ------
+
+
+def _commit_payload(*paragraphs: str) -> str:
+    """The PreToolUse payload of a commit with the given message paragraphs."""
+    message = "\n\n".join(("feat(x): y #066", *paragraphs))
+    return _payload(f'git commit -m "{message}"')
+
+
+@pytest.mark.parametrize("name", [
+    "constraints.txt",
+    "dev-constraints.pip",
+    "constraints/prod.txt",
+    "base.in",
+    "dev.in",
+    "reqs/dev.txt",
+    "Requirements.txt",
+    "REQUIREMENTS/base.txt",
+])
+def test_a_commit_adding_a_bare_name_needs_a_dependency_line(
+    tmp_path, monkeypatch, name
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _commit_bytes(repo, name, b"flask==1\n")
+    _stage_bytes(repo, name, b"flask==1\nrequests\n")
+    refused = _pre_commit(repo, _commit_payload())
+    assert refused.returncode == 2, refused.stdout + refused.stderr
+    assert "adds a dependency without justifying it" in refused.stderr
+    allowed = _pre_commit(repo, _commit_payload("Dependency: requests - HTTP client"))
+    assert allowed.returncode == 0, allowed.stdout + allowed.stderr
+
+
+@pytest.mark.parametrize(("name", "refused"), [
+    ("tests/data/sample.in", False),
+    ("Requirements-dev/base.in", False),
+    ("docs/requirements/logo.png", False),
+    ("requirements.in", True),
+    ("requirements/base.in", True),
+    ("requirements-dev/base.in", True),
+    ("constraints.txt", True),
+    ("reqs/base.in", True),
+    ("reqs/blob.txt", True),
+])
+def test_a_commit_of_an_undecodable_file_is_refused_or_not(
+    tmp_path, monkeypatch, name, refused
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _stage_bytes(repo, name, b"requests  # \x00\n")
+    result = _pre_commit(repo, _commit_payload())
+    assert result.returncode == (2 if refused else 0), result.stdout + result.stderr
+    assert ("Cannot decode the manifest" in result.stderr) is refused
+
+
+@pytest.mark.parametrize("path", [
+    "Makefile.in",
+    "MANIFEST.in",
+    "configure.in",
+    "config.h.in",
+    "docs/REQUIREMENTS_GUIDE.md",
+    "LICENSE.txt",
+    "dev.txt",
+    "node_modules/constraints.txt",
+])
+def test_a_file_that_is_no_manifest_is_not_read(path):
+    assert not on_commit._is_manifest(path)
+
+
+PRODUCT_PATHS = tuple(
+    folder + name + suffix
+    for folder in (
+        "", "docs/", "requirements/", "Requirements/", "requirements-dev/",
+        "constraints/", "Constraints/", "constraints-dev/", "reqs/", "Reqs/",
+        "reqs-dev/", "a/reqs/b/", "req\u017f/", "node_modules/", "a-3rd/",
+        "a/3rd/", "venv_skillopt/", "Node_Modules/",
+    )
+    for name in (
+        "base", "Base", "requirements", "Requirements", "dev-constraints",
+        "Constraints", "reqs", "Makefile", "MANIFEST", "configure", "config.h",
+        "requirements.old", "package.json", "pyproject.toml", "makefile",
+        "requirement\u017f", "manife\u017ft", "app.xconstraints", "GNUmakefile",
+        "makefile-deps",
+    )
+    for suffix in (
+        "", ".txt", ".TXT", ".in", ".IN", ".pip", ".md", ".png", ".yml",
+        ".json", ".toml", ".cfg", ".yaml",
+    )
+)
+
+
+def _expected_reading(path: str) -> tuple[bool, bool, bool]:
+    """What D18 says of a path, computed without the hook.
+
+    Returns:
+        Whether it is read as a requirements file, whether it is a manifest and
+        whether an undecodable file at that path refuses the commit.
+    """
+    *folders, filename = path.split("/")
+    stem, dot, tail = filename.rpartition(".")
+    suffix = (dot + tail).casefold() if stem else ""
+    folded = filename.casefold()
+    named = ("requirements" in folded or "constraints" in folded or any(
+        folder.casefold() in ("requirements", "constraints", "reqs")
+        for folder in folders
+    ))
+    lone_in = (suffix == ".in" and filename.count(".") == 1
+               and folded not in ("makefile.in", "manifest.in", "configure.in"))
+    read = suffix in (".txt", ".in", ".pip") and (named or lone_in)
+    listed = any(m in path for m in ("requirements", "package.json", "pyproject.toml"))
+    vendored = any(v in path for v in (
+        "node_modules/", "-3rd/", "/3rd/", "venv_skillopt/"))
+    manifest = (listed or read) and not vendored
+    skipped = suffix == ".in" and not listed and not named
+    text = suffix in (
+        "", ".txt", ".in", ".pip", ".json", ".toml", ".cfg", ".yml", ".yaml")
+    return read, manifest, manifest and text and not skipped
+
+
+def _observed_reading(path: str) -> tuple[bool, bool, bool]:
+    """The same three answers from the hook, with `_manifest_text` giving None."""
+    manifest = on_commit._is_manifest(path)
+    refused = False
+    if manifest:
+        try:
+            on_commit._staged_manifest_text(path, "0")
+        except SystemExit:
+            refused = True
+    return on_commit._is_requirements_file(path), manifest, refused
+
+
+def test_the_product_of_folders_names_and_suffixes_is_read_as_d18_says(monkeypatch):
+    monkeypatch.setattr(on_commit, "_manifest_text", lambda blob_id: None)
+    assert len(set(PRODUCT_PATHS)) == 4680
+    differing = [path for path in PRODUCT_PATHS
+                 if _observed_reading(path) != _expected_reading(path)]
+    assert not differing, (len(differing), differing[:20])
+
+
+@pytest.mark.parametrize(("constant", "entry"), [
+    (constant, entry)
+    for constant, entries in (
+        ("REQUIREMENTS_SUFFIXES", (".txt", ".in", ".pip")),
+        ("REQUIREMENTS_NAME_WORDS", ("requirements", "constraints")),
+        ("REQUIREMENTS_FOLDERS", ("requirements", "constraints", "reqs")),
+        ("TEMPLATE_NAMES", ("Makefile.in", "MANIFEST.in", "configure.in")),
+        ("MANIFESTS", ("requirements", "package.json", "pyproject.toml")),
+        ("VENDORED", ("node_modules/", "-3rd/", "/3rd/", "venv_skillopt/")),
+        ("TEXT_MANIFEST_SUFFIXES", (
+            "", ".txt", ".in", ".pip", ".json", ".toml", ".cfg", ".yml", ".yaml")),
+    )
+    for entry in entries
+])
+def test_each_entry_of_the_reading_lists_changes_a_result(
+    monkeypatch, constant, entry
+):
+    monkeypatch.setattr(on_commit, "_manifest_text", lambda blob_id: None)
+    before = [_observed_reading(path) for path in PRODUCT_PATHS]
+    entries = getattr(on_commit, constant)
+    assert entry in entries
+    monkeypatch.setattr(on_commit, constant, tuple(e for e in entries if e != entry))
+    assert any(_observed_reading(path) != old
+               for path, old in zip(PRODUCT_PATHS, before))
 
 
 # --- KI-066-10: suffix-only and padded names; a deletion is allowed (D15) ---
