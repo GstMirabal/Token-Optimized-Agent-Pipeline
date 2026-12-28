@@ -747,3 +747,36 @@ def test_a_denied_settings_write_stores_no_date(
 
     assert exc.value.code == bridge.BRIDGE_WRITE_DENIED
     assert not (tmp_path / GUARD_DATE).exists()
+
+
+# Runs the installer's imports, not its install, and prints what `hooks` resolved to.
+IMPORT_PROBE = """
+import runpy, sys
+runpy.run_path(sys.argv[1], run_name="probe")
+print(sys.modules["hooks.safe_write"].__file__)
+"""
+
+
+@pytest.mark.parametrize("regular", [True, False], ids=["regular", "namespace"])
+def test_installer_imports_its_own_hooks_over_a_host_package(
+    tmp_path: Path, regular: bool
+) -> None:
+    framework, host = tmp_path / "framework", tmp_path / "host"
+    for name in ("scripts", "hooks"):
+        shutil.copytree(REPO / name, framework / name,
+                        ignore=shutil.ignore_patterns("__pycache__"))
+    (host / "hooks").mkdir(parents=True)
+    ran = tmp_path / "host_module_ran"
+    body = f"import pathlib\npathlib.Path({str(ran)!r}).touch()\n"
+    for name in (("__init__.py", "safe_write.py") if regular else ("safe_write.py",)):
+        (host / "hooks" / name).write_text(body)
+
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", IMPORT_PROBE, str(framework / "scripts" / "install.py")],
+        cwd=tmp_path, env={**os.environ, "PYTHONPATH": str(host)},
+        capture_output=True, text=True, check=False)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    loaded = Path(result.stdout.strip())
+    assert loaded == (framework / "hooks" / "safe_write.py").resolve()
+    assert not ran.exists()

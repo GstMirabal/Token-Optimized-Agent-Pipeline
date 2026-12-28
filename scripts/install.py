@@ -96,14 +96,15 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 AGENTS_DIR = SCRIPT_DIR.parent
 HOST_DIR = AGENTS_DIR.parent
 
-sys.path.insert(0, str(SCRIPT_DIR))
+# Ahead of every other entry, so a `hooks` package or a module of the same name
+# on PYTHONPATH, the host's included, is not imported instead.
+sys.path[:0] = [str(AGENTS_DIR), str(SCRIPT_DIR)]
 import json
 
 from _mode import is_nucleus
 from install_broker import graph_home
 from merge_json import RETIRED_VALUES, merge
 
-sys.path.append(str(AGENTS_DIR))
 from hooks import safe_write
 
 BRIDGE_WRITE_DENIED = 3
