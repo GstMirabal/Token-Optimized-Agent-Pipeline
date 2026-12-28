@@ -239,14 +239,14 @@ def test_unremovable_link_is_reported_and_install_completes(
         bridge, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
     stuck = _host_link(tmp_path, "seo", "../../.agents/skills/seo")
     other = _host_link(tmp_path, "vite", "../../.agents/skills/vite")
-    real_unlink = Path.unlink
+    real_delete = bridge.safe_write.delete_file
 
-    def unlink(path: Path, *args, **kwargs) -> None:
-        if path == stuck:
+    def delete(relative: Path, root: Path) -> bool:
+        if Path(root) / relative == stuck:
             raise PermissionError("denied")
-        real_unlink(path, *args, **kwargs)
+        return real_delete(relative, root=root)
 
-    monkeypatch.setattr(Path, "unlink", unlink)
+    monkeypatch.setattr(bridge.safe_write, "delete_file", delete)
     assert bridge.install_host_claude_bridge(None) == 0
     assert stuck.is_symlink()
     assert not other.is_symlink()

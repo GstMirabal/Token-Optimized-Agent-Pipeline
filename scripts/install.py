@@ -64,14 +64,19 @@ refused are reported as not checked.
 The three git hooks are written through hooks/safe_write.py with the directory
 that holds `.git` as the root: a linked `.git` or `.git/hooks`, and a dangling
 link at a hook name, are refused. An existing hook is left alone, a link to an
-existing file included. The bridge links do not go through this route.
+existing file included.
+
+The bridge links, their copy fallback and the deletion of retired skill links go
+through hooks/safe_write.py with the project root as root: a linked directory
+below that root, or a file standing where a directory belongs, is refused and
+nothing is created or deleted through it.
 """
 import argparse
 import errno
 import os
 import re
 import shlex
-import shutil
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -135,13 +140,13 @@ def _linked_component(dest: Path, root: Path) -> Path:
         root: Project root; it is trusted and never named.
 
     Returns:
-        Path: The first component below `root` that is a symbolic link, or
-            `dest` when none is.
+        Path: The first component below `root` that is a symbolic link or
+            something other than a directory, or `dest` when none is.
     """
     walked = root
     for part in dest.relative_to(root).parts:
         walked = walked / part
-        if walked.is_symlink():
+        if walked.is_symlink() or (walked.exists() and not walked.is_dir()):
             return walked
     return dest
 
@@ -162,8 +167,8 @@ def _refuse_host_file(dest: Path, remedy: str, root: Path | None = None) -> None
     if dest in REFUSED_HOST_FILES:
         return
     REFUSED_HOST_FILES.append(dest)
-    print(f"🛑 Not written: {dest} is a symbolic link, a hard link or not a regular file. "
-          f"{remedy}")
+    print(f"🛑 Not written: {dest} is a symbolic link, a hard link or not a regular file "
+          f"or directory. {remedy}")
 
 
 def _refuse_mirror_paths(refused: list[Path]) -> None:
@@ -216,28 +221,83 @@ def _append_to_host_file(dest: Path, addition: str, remedy: str) -> bool:
     return True
 
 
-def link_one(target: str, dest: Path) -> None:
-    """Creates dest as a relative symlink to target, never clobbering host content."""
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.is_symlink():
-        if _symlink_matches(dest, target):
-            return  # already correctly linked
-        print(f"⚠️  Skipping {dest}: exists as a different symlink.")
-        return
-    if dest.exists():
+def _report_taken(dest: Path, target: str) -> None:
+    """Says why a bridge link was not created over an existing entry.
+
+    A link that already holds `target` is left without a line.
+
+    Args:
+        dest: Existing entry, below directories that are not links.
+        target: Text the bridge link would hold.
+    """
+    if not dest.is_symlink():
         print(f"⚠️  Skipping {dest}: already exists and is not our symlink.")
+    elif not _symlink_matches(dest, target):
+        print(f"⚠️  Skipping {dest}: exists as a different symlink.")
+
+
+def _copy_below_root(source: Path, dest: Path, root: Path) -> None:
+    """Copies a file or a directory to dest without following a link below root.
+
+    Links inside `source` are followed. A file gets the permission bits of its
+    source; a directory does not, and no timestamp is kept.
+
+    Args:
+        source: File or directory to copy.
+        dest: Absent path below `root`.
+        root: Project root.
+
+    Raises:
+        safe_write.Refused: A component of the destination is refused.
+        OSError: The source is neither a regular file nor a directory, or a
+            read or a write fails. What was already copied stays.
+    """
+    if source.is_dir():
+        safe_write.make_directory(dest.relative_to(root), root=root)
+        for child in sorted(source.iterdir()):
+            _copy_below_root(child, dest / child.name, root)
         return
+    mode = source.stat().st_mode
+    if not stat.S_ISREG(mode):
+        raise OSError(errno.EINVAL, "not a regular file", str(source))
+    safe_write.replace_bytes(dest.relative_to(root), source.read_bytes(), root=root,
+                             mode=mode & 0o777)
+
+
+def link_one(target: str, dest: Path, root: Path) -> None:
+    """Creates dest as a relative symlink to target, never clobbering host content.
+
+    Where a link cannot be created, `target` is copied instead. A refused
+    destination is recorded and printed, and is never copied to.
+
+    Args:
+        target: Link text, relative to the directory of dest.
+        dest: Bridge path below `root`.
+        root: Project root; no link below it is followed to write.
+
+    Raises:
+        OSError: The link or its copy fails for a reason other than a refusal.
+    """
     try:
-        dest.symlink_to(target)
-        print(f"✅ Linked {dest} -> {target}")
-    except OSError:
-        # Windows without Developer Mode: degrade to a copy.
-        src = (dest.parent / target).resolve()
-        if src.is_dir():
-            shutil.copytree(src, dest)
-        else:
-            shutil.copy2(src, dest)
-        print(f"✅ Copied (no symlink support) {dest}")
+        # Before any look at dest: a linked parent would answer for it.
+        safe_write.make_directory(dest.parent.relative_to(root), root=root)
+        if dest.is_symlink() or dest.exists():
+            _report_taken(dest, target)
+            return
+        try:
+            safe_write.make_link(dest.relative_to(root), target, root=root)
+            print(f"✅ Linked {dest} -> {target}")
+        except FileExistsError:
+            _report_taken(dest, target)
+        except safe_write.Refused:
+            raise
+        except OSError:
+            # Windows without Developer Mode: degrade to a copy. The source is
+            # normalised as text; no directory of dest.parent is a link.
+            _copy_below_root(Path(os.path.normpath(dest.parent / target)), dest, root)
+            print(f"✅ Copied (no symlink support) {dest}")
+    except safe_write.Refused:
+        _refuse_host_file(dest.parent, REPLACE_REMEDY, root)
 
 
 def _is_retired_link(entry: Path) -> bool:
@@ -262,7 +322,7 @@ def _is_retired_link(entry: Path) -> bool:
     return entry.name == UNLINKED_SKILL or not (entry / "SKILL.md").is_file()
 
 
-def _remove_retired_link(entry: Path) -> None:
+def _remove_retired_link(entry: Path, root: Path) -> None:
     """Remove entry when it is a retired installer link; report a failure.
 
     A failure is printed to stderr and does not stop the install or change its
@@ -270,11 +330,13 @@ def _remove_retired_link(entry: Path) -> None:
 
     Args:
         entry: Symlink directly under the host's `.claude/skills`.
+        root: Project root; the delete follows no link below it.
     """
     try:
         if not _is_retired_link(entry):
             return
-        entry.unlink()
+        if not safe_write.delete_file(entry.relative_to(root), root=root):
+            return
     except OSError as exc:
         print(f"⚠️  Could not remove retired skill link {entry}: {type(exc).__name__}: {exc}. "
               "Delete it by hand.", file=sys.stderr)
@@ -282,14 +344,15 @@ def _remove_retired_link(entry: Path) -> None:
     print(f"🧹 Removed retired skill link {entry}")
 
 
-def _clean_skill_entry(entry: Path) -> None:
+def _clean_skill_entry(entry: Path, root: Path) -> None:
     """Remove a retired link, or name a real directory with a retired name.
 
     Args:
         entry: Direct child of the host's `.claude/skills`.
+        root: Project root.
     """
     if entry.is_symlink():
-        _remove_retired_link(entry)
+        _remove_retired_link(entry, root)
         return
     if entry.is_dir() and entry.name in RETIRED_SKILLS:
         print(f"⚠️  {entry} has the name of a skill this framework no longer installs. "
@@ -297,24 +360,33 @@ def _clean_skill_entry(entry: Path) -> None:
               "own. Nothing was deleted.")
 
 
-def remove_retired_skills(skills_dir: Path) -> None:
+def remove_retired_skills(skills_dir: Path, root: Path | None = None) -> None:
     """Clean the host's `.claude/skills` of skills the installer no longer links.
 
     Symlinks are removed per `_is_retired_link`. A real directory named in
     RETIRED_SKILLS may be a copy (platform without symlinks) or the host's own,
     so it is only named. Nothing is done when skills_dir is absent or resolves
-    into the framework checkout, where nothing may be deleted.
+    into the framework checkout, where nothing may be deleted. A linked
+    component below root, or a file in the place of a directory, is refused
+    before anything behind it is read.
 
     Args:
         skills_dir: The host's `.claude/skills` path.
+        root: Project root; by default the directory two levels above
+            skills_dir, the one that holds `.claude`.
     """
+    root = root or skills_dir.parent.parent
+    blocking = _linked_component(skills_dir, root)
+    if blocking != skills_dir or skills_dir.is_symlink() or skills_dir.is_file():
+        _refuse_host_file(blocking, REPLACE_REMEDY)
+        return
     if not skills_dir.is_dir():
         return
     real = skills_dir.resolve()
     if any(path.samefile(AGENTS_DIR) for path in (real, *real.parents)):
         return
     for entry in sorted(skills_dir.iterdir()):
-        _clean_skill_entry(entry)
+        _clean_skill_entry(entry, root)
 
 
 def install_command(target: str, nucleus: bool) -> str:
@@ -1053,9 +1125,10 @@ def install_nucleus_bridge() -> int:
     merge_nucleus_sandbox(AGENTS_DIR)
     for f in sorted((AGENTS_DIR / "commands").glob("*.md")):
         link_one(f"../../../commands/{f.name}",
-                 AGENTS_DIR / ".claude" / "commands" / "agents" / f.name)
+                 AGENTS_DIR / ".claude" / "commands" / "agents" / f.name, AGENTS_DIR)
     for f in sorted((AGENTS_DIR / "agents").glob("*.md")):
-        link_one(f"../../agents/{f.name}", AGENTS_DIR / ".claude" / "agents" / f.name)
+        link_one(f"../../agents/{f.name}", AGENTS_DIR / ".claude" / "agents" / f.name,
+                 AGENTS_DIR)
     claude_md = AGENTS_DIR / "CLAUDE.md"
     remedy = "Add the line `@agents.md` to it yourself, or make it a regular file."
     if ("@agents.md" not in _lines_of(claude_md)
@@ -1226,12 +1299,12 @@ def install_profile_from_dir(profile_dir: Path) -> None:
     if agents_src.is_dir():
         for agent_file in sorted(agents_src.glob("*.md")):
             dest = HOST_DIR / ".claude" / "agents" / agent_file.name
-            link_one(os.path.relpath(agent_file, dest.parent), dest)
+            link_one(os.path.relpath(agent_file, dest.parent), dest, HOST_DIR)
     skills_src = profile_dir / "skills"
     if skills_src.is_dir():
         for skill_dir in sorted(p for p in skills_src.iterdir() if p.is_dir()):
             dest = HOST_DIR / ".claude" / "skills" / skill_dir.name
-            link_one(os.path.relpath(skill_dir, dest.parent), dest)
+            link_one(os.path.relpath(skill_dir, dest.parent), dest, HOST_DIR)
     rules_src = profile_dir / "rules"
     if rules_src.is_dir():
         for rule_file in sorted(rules_src.glob("*.md")):
@@ -1286,18 +1359,20 @@ def install_host_claude_bridge(profile_dir: Path | None) -> int:
         report_surviving_exclusions(found)
         return EXCLUSION_REFUSED
     print(f"🌉 Installing Claude Code bridge for .agents into {HOST_DIR} ...")
-    remove_retired_skills(HOST_DIR / ".claude" / "skills")
+    remove_retired_skills(HOST_DIR / ".claude" / "skills", HOST_DIR)
 
     for f in sorted((AGENTS_DIR / "agents").glob("*.md")):
-        link_one(f"../../.agents/agents/{f.name}", HOST_DIR / ".claude" / "agents" / f.name)
+        link_one(f"../../.agents/agents/{f.name}", HOST_DIR / ".claude" / "agents" / f.name,
+                 HOST_DIR)
 
     for f in sorted((AGENTS_DIR / "commands").glob("*.md")):
         link_one(f"../../../.agents/commands/{f.name}",
-                 HOST_DIR / ".claude" / "commands" / "agents" / f.name)
+                 HOST_DIR / ".claude" / "commands" / "agents" / f.name, HOST_DIR)
 
     for d in sorted((AGENTS_DIR / "skills").iterdir()):
         if d.name != UNLINKED_SKILL and (d / "SKILL.md").is_file():
-            link_one(f"../../.agents/skills/{d.name}", HOST_DIR / ".claude" / "skills" / d.name)
+            link_one(f"../../.agents/skills/{d.name}", HOST_DIR / ".claude" / "skills" / d.name,
+                     HOST_DIR)
 
     merge_into(AGENTS_DIR / "claude" / "settings.hooks.json",
                HOST_DIR / ".claude" / "settings.json", HOST_DIR)

@@ -1,23 +1,20 @@
-"""The installer does not write JSON or git hooks through a link.
+"""The installer does not write, link or delete through a link.
 
-Sprint 066: I-03 (KI-063-8) for the JSON files, I-04 (KI-063-6) for git hooks.
+Sprint 066: I-03 (KI-063-8) for the JSON files, I-04 (KI-063-6) for git hooks,
+I-05 (KI-063-6, KI-063-7) for the bridge links and the retired skill links.
 
 Each end-to-end case copies the framework into a temporary project and runs the
-copied `scripts/install.py` there; the real checkout is never written. A linked
-`.claude` directory is also followed by `link_one` (unit I-05), so those cases
-replace `link_one` in an imported module and check the JSON route alone.
+copied `scripts/install.py` there; the real checkout is never written.
 """
 
 from __future__ import annotations
 
-import importlib
 import json
 import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
-from types import ModuleType
 
 import pytest
 
@@ -198,42 +195,6 @@ def test_readable_host_exclusion_still_refuses_with_exit_2(tmp_path: Path, linke
     assert {k: v for k, v in _snapshot(tmp_path).items() if "__pycache__" not in k} == before
 
 
-@pytest.fixture()
-def install(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> ModuleType:
-    """Import install with HOST_DIR redirected and `link_one` (unit I-05) replaced."""
-    monkeypatch.syspath_prepend(str(REPO / "scripts"))
-    sys.modules.pop("install", None)
-    module = importlib.import_module("install")
-    monkeypatch.setattr(module, "HOST_DIR", tmp_path / "project")
-    monkeypatch.setattr(module, "link_one", lambda target, dest: None)
-    monkeypatch.setattr(module, "user_settings_path", lambda: tmp_path / "user.json")
-    return module
-
-
-@pytest.mark.parametrize("existing", [True, False], ids=["existing", "dangling"])
-def test_linked_claude_directory_takes_no_json(
-        install: ModuleType, tmp_path: Path, capsys: pytest.CaptureFixture[str],
-        existing: bool) -> None:
-    project = tmp_path / "project"
-    (project / ".git").mkdir(parents=True)
-    target = tmp_path / "outside"
-    if existing:
-        target.mkdir()
-    (project / ".claude").symlink_to(target)
-
-    assert install.install_host_claude_bridge(None) == 0
-
-    out = capsys.readouterr().out
-    assert install.REFUSED_HOST_FILES == [project / ".claude"]
-    assert f"Not written: {project / '.claude'} is" in out
-    assert out.count("Not checked:") == 2
-    assert list(target.glob("*")) == []
-    assert target.exists() is existing
-    assert (project / ".mcp.json").is_file()
-    for hook in HOOKS:
-        assert os.access(project / ".git" / "hooks" / hook, os.X_OK), hook
-
-
 def _assert_hooks_refused(result: subprocess.CompletedProcess[str], project: Path,
                           framework: Path, link: Path) -> None:
     """Check the exit code, the line, the rest of the install and the absent lock."""
@@ -363,3 +324,270 @@ def test_commit_with_a_secret_is_refused_by_the_installed_hook(
     assert result.returncode != 0, result.stdout + result.stderr
     assert "settings.py" in result.stdout + result.stderr, result.stdout + result.stderr
     assert _git(tmp_path, project, "log", "--format=%s").stdout.count("\n") == 1
+
+
+LINKED_DIRECTORIES = (".claude", ".claude/agents", ".claude/commands",
+                      ".claude/commands/agents", ".claude/skills")
+RETIRED_TEXT = "../../.agents/skills/graphify"
+# Runs the installer on a file system where no symbolic link can be created.
+NO_SYMLINKS = """
+import errno, os, pathlib, runpy, sys
+script = pathlib.Path(sys.argv[1])
+sys.path[:0] = [str(script.parent), str(script.parent.parent)]
+from hooks import safe_write
+def refuse(*args, **kwargs):
+    raise OSError(errno.EPERM, "symbolic links are not supported")
+os.symlink = refuse
+pathlib.Path.symlink_to = refuse
+os.supports_dir_fd.add(refuse)
+sys.argv = [str(script), "--target", "claude"]
+runpy.run_path(str(script), run_name="__main__")
+"""
+
+
+def _skill(framework: Path, name: str = "demo") -> Path:
+    """Add a skill to the copied framework and return its directory."""
+    skill = framework / "skills" / name
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text(f"# {name}\n", encoding="utf-8")
+    return skill
+
+
+def _entries(directory: Path) -> dict[str, str]:
+    """Map every entry below directory to its link text, content or kind."""
+    found = {}
+    for path in sorted(directory.rglob("*")):
+        if path.is_symlink():
+            value = f"link {os.readlink(path)}"
+        else:
+            value = path.read_text(errors="replace") if path.is_file() else "directory"
+        found[str(path.relative_to(directory))] = value
+    return found
+
+
+def _link_directory(project: Path, name: str, target: Path, existing: bool) -> Path:
+    """Plant a link at project/name to a directory outside the project."""
+    link = project / name
+    if name == ".claude":
+        link.rmdir()
+    link.parent.mkdir(parents=True, exist_ok=True)
+    if existing:
+        target.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(target)
+    return link
+
+
+def _plant_retired(name: str, target: Path) -> None:
+    """Plant the installer's own retired link where a linked `name` leads."""
+    places = {".claude": target / "skills", ".claude/skills": target}
+    if name in places:
+        places[name].mkdir(parents=True, exist_ok=True)
+        (places[name] / "graphify").symlink_to(RETIRED_TEXT)
+
+
+def _assert_directory_refused(result: subprocess.CompletedProcess[str], project: Path,
+                              framework: Path, link: Path) -> None:
+    """Check one line for the component and that the other steps ran."""
+    assert result.returncode == REFUSED, result.stdout + result.stderr
+    assert "Traceback" not in result.stderr
+    assert result.stdout.count("Not written:") == 1, result.stdout
+    assert f"Not written: {link} is" in result.stdout
+    assert not (framework / ".bridge_claude.lock").exists()
+    for hook in HOOKS:
+        assert os.access(project / ".git" / "hooks" / hook, os.X_OK), hook
+    assert (project / "CLAUDE.md").is_file()
+    if framework != project:
+        assert (project / ".mcp.json").is_file()
+        assert (project / ".gitignore").is_file()
+    if link != project / ".claude":
+        assert (project / ".claude" / "settings.json").is_file()
+
+
+@pytest.mark.parametrize("existing", [True, False], ids=["existing", "dangling"])
+@pytest.mark.parametrize("name", LINKED_DIRECTORIES)
+def test_linked_bridge_directory_is_refused(tmp_path: Path, name: str, existing: bool) -> None:
+    project, framework = _project(tmp_path)
+    _skill(framework)
+    target = tmp_path / "outside" / "target"
+    link = _link_directory(project, name, target, existing)
+    if existing:
+        _plant_retired(name, target)
+    before = _entries(tmp_path / "outside")
+
+    result = _run(tmp_path, framework)
+
+    assert _entries(tmp_path / "outside") == before
+    assert target.exists() is existing
+    assert link.is_symlink()
+    _assert_directory_refused(result, project, framework, link)
+
+
+@pytest.mark.parametrize("existing", [True, False], ids=["existing", "dangling"])
+def test_linked_claude_directory_takes_no_json(tmp_path: Path, existing: bool) -> None:
+    project, framework = _project(tmp_path)
+    target = tmp_path / "outside" / "target"
+    link = _link_directory(project, ".claude", target, existing)
+
+    result = _run(tmp_path, framework)
+
+    assert _entries(tmp_path / "outside") == ({"target": "directory"} if existing else {})
+    assert result.stdout.count("Not checked:") == 2
+    _assert_directory_refused(result, project, framework, link)
+
+
+@pytest.mark.parametrize("existing", [True, False], ids=["existing", "dangling"])
+@pytest.mark.parametrize("name", [".claude", ".claude/agents", ".claude/commands/agents"])
+def test_linked_nucleus_bridge_directory_is_refused(
+        tmp_path: Path, name: str, existing: bool) -> None:
+    project, framework = _project(tmp_path, nucleus=True)
+    target = tmp_path / "outside" / "target"
+    link = _link_directory(project, name, target, existing)
+    before = _entries(tmp_path / "outside")
+
+    result = _run(tmp_path, framework)
+
+    assert _entries(tmp_path / "outside") == before
+    _assert_directory_refused(result, project, framework, link)
+
+
+@pytest.mark.parametrize("name", LINKED_DIRECTORIES)
+def test_file_in_the_place_of_a_bridge_directory_is_refused(tmp_path: Path, name: str) -> None:
+    project, framework = _project(tmp_path)
+    _skill(framework)
+    blocking = project / name
+    if name == ".claude":
+        blocking.rmdir()
+    blocking.parent.mkdir(parents=True, exist_ok=True)
+    blocking.write_text("mine\n", encoding="utf-8")
+
+    result = _run(tmp_path, framework)
+
+    _assert_directory_refused(result, project, framework, blocking)
+    assert blocking.read_text(encoding="utf-8") == "mine\n"
+
+
+def _profile(project: Path) -> Path:
+    """Create a host profile with one agent and one skill."""
+    profile = project / "profile"
+    (profile / "agents").mkdir(parents=True)
+    (profile / "agents" / "extra.md").write_text("# extra\n", encoding="utf-8")
+    (profile / "skills" / "extra").mkdir(parents=True)
+    (profile / "skills" / "extra" / "SKILL.md").write_text("# extra\n", encoding="utf-8")
+    return profile
+
+
+@pytest.mark.parametrize("name", [".claude/agents", ".claude/skills"])
+def test_profile_takes_no_link_through_a_linked_directory(tmp_path: Path, name: str) -> None:
+    project, framework = _project(tmp_path)
+    profile = _profile(project)
+    link = _link_directory(project, name, tmp_path / "outside" / "target", True)
+
+    result = subprocess.run(
+        [sys.executable, str(framework / "scripts" / "install.py"), "--profile-path", str(profile)],
+        cwd=project, env=_env(tmp_path), capture_output=True, text=True, check=False)
+
+    assert _entries(tmp_path / "outside") == {"target": "directory"}
+    _assert_directory_refused(result, project, framework, link)
+    other = "skills/extra" if name == ".claude/agents" else "agents/extra.md"
+    assert (project / ".claude" / other).is_symlink()
+
+
+def _run_without_symlinks(tmp_path: Path, framework: Path) -> subprocess.CompletedProcess[str]:
+    """Run the copied installer where every symbolic link creation fails."""
+    return subprocess.run(
+        [sys.executable, "-c", NO_SYMLINKS, str(framework / "scripts" / "install.py")],
+        cwd=tmp_path / "project", env=_env(tmp_path), capture_output=True, text=True,
+        check=False)
+
+
+def test_copy_fallback_copies_files_and_directories(tmp_path: Path) -> None:
+    project, framework = _project(tmp_path)
+    skill = _skill(framework)
+    (skill / "scripts" / "empty").mkdir(parents=True)
+    (skill / "scripts" / "run.sh").write_text("#!/bin/sh\n", encoding="utf-8")
+    (skill / "scripts" / "run.sh").chmod(0o750)
+    copied = project / ".claude" / "skills" / "demo"
+
+    result = _run_without_symlinks(tmp_path, framework)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not copied.is_symlink()
+    assert _entries(copied) == _entries(skill)
+    assert (copied / "scripts" / "run.sh").stat().st_mode & 0o777 == 0o750
+    agent = next((framework / "agents").glob("*.md"))
+    mirrored = project / ".claude" / "agents" / agent.name
+    assert not mirrored.is_symlink()
+    assert mirrored.read_bytes() == agent.read_bytes()
+
+    again = _run_without_symlinks(tmp_path, framework)
+
+    assert again.returncode == 0, again.stdout + again.stderr
+    assert f"Skipping {copied}: already exists" in again.stdout
+    assert "Copied" not in again.stdout
+
+
+@pytest.mark.parametrize("name", LINKED_DIRECTORIES)
+def test_copy_fallback_takes_nothing_through_a_linked_directory(
+        tmp_path: Path, name: str) -> None:
+    project, framework = _project(tmp_path)
+    _skill(framework)
+    link = _link_directory(project, name, tmp_path / "outside" / "target", True)
+
+    result = _run_without_symlinks(tmp_path, framework)
+
+    assert _entries(tmp_path / "outside") == {"target": "directory"}
+    _assert_directory_refused(result, project, framework, link)
+
+
+def test_partial_copy_is_not_reported_as_copied(tmp_path: Path) -> None:
+    project, framework = _project(tmp_path)
+    (_skill(framework) / "zz").symlink_to("absent")
+
+    result = _run_without_symlinks(tmp_path, framework)
+
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "Traceback" in result.stderr
+    assert f"Copied (no symlink support) {project / '.claude' / 'skills'}" not in result.stdout
+
+
+def test_existing_entries_are_kept_and_a_correct_link_is_silent(tmp_path: Path) -> None:
+    project, framework = _project(tmp_path)
+    _skill(framework)
+    agents = sorted((framework / "agents").glob("*.md"))
+    (project / ".claude" / "agents").mkdir()
+    own, other = (project / ".claude" / "agents" / a.name for a in agents[:2])
+    own.write_text("mine\n", encoding="utf-8")
+    other.symlink_to("elsewhere")
+
+    first = _run(tmp_path, framework)
+    second = _run(tmp_path, framework)
+
+    assert (first.returncode, second.returncode) == (0, 0), first.stdout + second.stdout
+    assert f"Skipping {own}: already exists and is not our symlink." in second.stdout
+    assert f"Skipping {other}: exists as a different symlink." in second.stdout
+    assert second.stdout.count("Skipping") == 2
+    assert "Linked" not in second.stdout
+    assert own.read_text(encoding="utf-8") == "mine\n"
+    assert os.readlink(other) == "elsewhere"
+
+
+@pytest.mark.parametrize("writable", [True, False], ids=["removed", "not-removable"])
+def test_retired_link_removal(tmp_path: Path, writable: bool) -> None:
+    if not writable and os.geteuid() == 0:
+        pytest.skip("root removes from a read-only directory")
+    project, framework = _project(tmp_path)
+    _skill(framework)
+    assert _run(tmp_path, framework).returncode == 0
+    skills = project / ".claude" / "skills"
+    (skills / "graphify").symlink_to(RETIRED_TEXT)
+    (skills / "seo").mkdir()
+    skills.chmod(0o755 if writable else 0o555)
+
+    result = _run(tmp_path, framework)
+    skills.chmod(0o755)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (skills / "graphify").is_symlink() is not writable
+    assert ("Could not remove retired skill link" in result.stderr) is not writable
+    assert (skills / "seo").is_dir()
+    assert f"{skills / 'seo'} has the name of a skill" in result.stdout
