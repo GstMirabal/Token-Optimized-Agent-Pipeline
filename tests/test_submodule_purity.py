@@ -24,12 +24,19 @@ rather than a mocked `subprocess.run`: this is a git-behavior-correctness unit
 and a mock cannot catch a wrong flag reproducing the wrong git behaviour.
 Skipped outright when `git` is not on `PATH`.
 
+Sprint 066 unit S-05 (`KI-062-39`, `KI-066-2`) adds the cases of the section
+"a real host": the script runs as a program from the `.agents` submodule of a
+throwaway host repository, so no function of it is replaced.
+
 invoked_by: Makefile verify via pytest tests/.
 """
 
 from __future__ import annotations
 
+import hashlib
+import os
 import shutil
+import struct
 import subprocess
 import sys
 from collections.abc import Callable
@@ -226,3 +233,361 @@ def test_parse_args_ignored_flag_sets_true() -> None:
     args = sp._parse_args(["--ignored"])
 
     assert args.ignored is True
+
+
+# --- a real host with the framework as a submodule ----------------------
+
+ROOT = SCRIPTS.parent
+FRAMEWORK_FILES = (
+    "scripts/submodule_purity.py", "scripts/_mode.py", "scripts/_root.py",
+    "hooks/__init__.py", "hooks/git_data.py",
+)
+# git's `-c` option that lets a submodule be added from a local path.
+LOCAL_SUBMODULE = ("-c", "protocol.file.allow=always")
+
+
+@pytest.fixture
+def git_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keeps the configuration and repository variables of the machine out."""
+    for key in [k for k in os.environ
+                if k.startswith("GIT_") or k in ("XDG_CONFIG_HOME", "PYTHONPATH")]:
+        monkeypatch.delenv(key)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "t")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "t@example.invalid")
+
+
+def _git(cwd: Path, *args: str) -> str:
+    """Runs git in `cwd` and returns what it prints."""
+    return _run(["git", *args], cwd).stdout
+
+
+def _framework_repo(directory: Path) -> Path:
+    """Creates a repository that holds the script and what it imports."""
+    for name in FRAMEWORK_FILES:
+        (directory / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / name, directory / name)
+    (directory / "README.md").write_text("one\ntwo\n", encoding="utf-8")
+    (directory / "sub").mkdir()
+    (directory / "sub" / "kept.txt").write_text("kept\n", encoding="utf-8")
+    (directory / "link").symlink_to("README.md")
+    (directory / ".gitignore").write_text(
+        "__pycache__/\ndocs/active_state.json\n.agent_state/\n", encoding="utf-8")
+    _git(directory, "init", "-q", "-b", "main")
+    _git(directory, "add", "-A")
+    _git(directory, "commit", "-qm", "framework")
+    return directory
+
+
+def _host(tmp_path: Path, framework: Path) -> Path:
+    """Creates a host repository with `framework` checked out at `.agents`."""
+    host = tmp_path / "host"
+    host.mkdir()
+    _git(host, "init", "-q", "-b", "main")
+    _git(host, *LOCAL_SUBMODULE, "submodule", "add", "-q", str(framework), ".agents")
+    _git(host, "commit", "-qm", "host")
+    return host
+
+
+@pytest.fixture
+def host(tmp_path: Path, git_env: None) -> Path:
+    return _host(tmp_path, _framework_repo(tmp_path / "framework"))
+
+
+def _purity(host: Path, *args: str, **env: str) -> subprocess.CompletedProcess[str]:
+    """Runs the script of the host's submodule."""
+    script = host / ".agents" / "scripts" / "submodule_purity.py"
+    return subprocess.run([sys.executable, "-B", str(script), *args], cwd=host,
+                          env={**os.environ, **env}, capture_output=True, text=True,
+                          check=False)
+
+
+def _private_dir(host: Path) -> Path:
+    """The git directory of the host's submodule."""
+    return host / ".git" / "modules" / ".agents"
+
+
+def _trap(tmp_path: Path) -> tuple[Path, Path]:
+    """A program that leaves a trace when it runs, and the trace."""
+    trace = tmp_path / "RAN"
+    program = tmp_path / "trap.sh"
+    program.write_text(f'#!/bin/sh\necho x >> "{trace}"\n', encoding="utf-8")
+    program.chmod(0o755)
+    return program, trace
+
+
+@pytest.mark.parametrize("flags", [(), ("--ignored",)], ids=["default", "ignored"])
+def test_a_program_of_the_submodule_configuration_does_not_run(
+        host: Path, tmp_path: Path, flags: tuple[str, ...]) -> None:
+    program, trace = _trap(tmp_path)
+    _git(host / ".agents", "config", "core.fsmonitor", str(program))
+    _git(host / ".agents", "status", "--porcelain")
+    assert trace.exists(), "control: plain git does not run the planted program"
+    trace.unlink()
+
+    result = _purity(host, *flags)
+
+    assert result.returncode == 0, result.stderr
+    assert not trace.exists()
+
+
+def test_a_program_of_a_nested_submodule_does_not_run(tmp_path: Path, git_env: None) -> None:
+    host = _nested_host(tmp_path)
+    program, trace = _trap(tmp_path)
+    _git(host / ".agents" / "nested", "config", "core.fsmonitor", str(program))
+    _git(host / ".agents", "status", "--porcelain")
+    assert trace.exists(), "control: plain git does not run the planted program"
+    trace.unlink()
+
+    result = _purity(host)
+
+    assert result.returncode == 0, result.stderr
+    assert not trace.exists()
+
+
+def _nested_host(tmp_path: Path) -> Path:
+    """A host whose `.agents` holds a checked-out submodule, `nested`."""
+    inner = tmp_path / "inner"
+    inner.mkdir()
+    _git(inner, "init", "-q", "-b", "main")
+    (inner / "inner.txt").write_text("inner\n", encoding="utf-8")
+    _git(inner, "add", "-A")
+    _git(inner, "commit", "-qm", "inner")
+    framework = _framework_repo(tmp_path / "framework")
+    _git(framework, *LOCAL_SUBMODULE, "submodule", "add", "-q", str(inner), "nested")
+    _git(framework, "commit", "-qm", "nested")
+    host = _host(tmp_path, framework)
+    _git(host / ".agents", *LOCAL_SUBMODULE, "submodule", "update", "-q", "--init")
+    return host
+
+
+@pytest.mark.parametrize("name", ["inner.txt", "added.txt"])
+def test_content_inside_a_nested_submodule_is_reported(
+        tmp_path: Path, git_env: None, name: str) -> None:
+    """`STATUS_OPTIONS` alone would hide it."""
+    host = _nested_host(tmp_path)
+    assert _purity(host).returncode == 0
+    (host / ".agents" / "nested" / name).write_text("changed\n", encoding="utf-8")
+
+    result = _purity(host)
+
+    assert result.returncode == 2
+    assert "nested" in result.stderr
+
+
+def _break_config(host: Path) -> dict[str, str]:
+    with (_private_dir(host) / "config").open("a", encoding="utf-8") as config:
+        config.write("[broken\n")
+    return {}
+
+
+def _break_index(host: Path) -> dict[str, str]:
+    (_private_dir(host) / "index").write_bytes(b"not an index")
+    return {}
+
+
+def _remove_git_file(host: Path) -> dict[str, str]:
+    (host / ".agents" / ".git").unlink()
+    return {}
+
+
+def _hide_git(host: Path) -> dict[str, str]:
+    return {"PATH": str(host)}
+
+
+@pytest.mark.parametrize("flags", [(), ("--ignored",)], ids=["default", "ignored"])
+@pytest.mark.parametrize("damage", [_break_config, _break_index, _remove_git_file, _hide_git],
+                         ids=lambda d: d.__name__.lstrip("_"))
+def test_a_check_that_cannot_judge_exits_2_and_never_says_clean(
+        host: Path, damage: Callable[[Path], dict[str, str]],
+        flags: tuple[str, ...]) -> None:
+    (host / ".agents" / "stray.md").write_text("x", encoding="utf-8")
+    env = damage(host)
+
+    result = _purity(host, *flags, **env)
+
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "could not judge" in result.stderr
+    assert "clean" not in result.stdout
+
+
+def _filemode(submodule: Path) -> tuple[str, str]:
+    (submodule / "README.md").chmod(0o755)
+    return "core.filemode", "false"
+
+
+def _ignorecase(submodule: Path) -> tuple[str, str]:
+    if not (submodule / "readme.md").exists():
+        pytest.skip("the file system tells upper case from lower case")
+    (submodule / "README.md").rename(submodule / "readme.md")
+    return "core.ignorecase", "true"
+
+
+def _symlinks(submodule: Path) -> tuple[str, str]:
+    (submodule / "link").unlink()
+    (submodule / "link").write_text("README.md", encoding="utf-8")
+    return "core.symlinks", "false"
+
+
+def _autocrlf(submodule: Path) -> tuple[str, str]:
+    (submodule / "README.md").unlink()
+    _git(submodule, "-c", "core.autocrlf=true", "checkout", "--", "README.md")
+    assert b"\r\n" in (submodule / "README.md").read_bytes()
+    # A new time makes git compare the content, not the cached stat.
+    os.utime(submodule / "README.md", (1_000_000_000, 1_000_000_000))
+    return "core.autocrlf", "true"
+
+
+@pytest.mark.parametrize("prepare", [_filemode, _ignorecase, _symlinks, _autocrlf],
+                         ids=lambda p: p.__name__.lstrip("_"))
+def test_a_work_tree_setting_of_the_submodule_still_applies(
+        host: Path, prepare: Callable[[Path], tuple[str, str]]) -> None:
+    submodule = host / ".agents"
+    key, value = prepare(submodule)
+    default = {"true": "false", "false": "true"}[value]
+    assert _git(submodule, "-c", f"{key}={default}", "status", "--porcelain"), (
+        "control: the file looks changed only with the other value")
+    _git(submodule, "config", key, value)
+
+    result = _purity(host)
+
+    assert result.returncode == 0, result.stderr
+
+
+def test_info_exclude_of_the_submodule_still_applies(host: Path) -> None:
+    (host / ".agents" / "local.txt").write_text("x", encoding="utf-8")
+    assert _purity(host).returncode == 2
+    (_private_dir(host) / "info" / "exclude").write_text("local.txt\n", encoding="utf-8")
+
+    result = _purity(host)
+
+    assert result.returncode == 0, result.stderr
+
+
+def test_a_global_excludes_file_still_applies(host: Path, tmp_path: Path) -> None:
+    excludes = tmp_path / "excludes"
+    excludes.write_text("private.txt\n", encoding="utf-8")
+    config = tmp_path / "gitconfig"
+    config.write_text(f"[core]\n\texcludesFile = {excludes}\n", encoding="utf-8")
+    env = {"GIT_CONFIG_GLOBAL": str(config)}
+    (host / ".agents" / "private.txt").write_text("x", encoding="utf-8")
+
+    clean = _purity(host, "--ignored", **env)
+    _write_anchor_file(host / ".agents")
+    stray = _purity(host, "--ignored", **env)
+
+    assert clean.returncode == 0, clean.stderr
+    assert stray.returncode == 2
+    assert "docs/active_state.json" in stray.stderr
+    assert "private.txt" not in stray.stderr
+
+
+@pytest.mark.parametrize("bits", [
+    ("--assume-unchanged",), ("--skip-worktree",),
+    ("--assume-unchanged", "--skip-worktree"),
+], ids=["assume-unchanged", "skip-worktree", "both"])
+def test_an_index_bit_does_not_hide_a_modified_file(
+        host: Path, bits: tuple[str, ...]) -> None:
+    submodule = host / ".agents"
+    for bit in bits:
+        _git(submodule, "update-index", bit, "README.md")
+    (submodule / "README.md").write_text("edited\n", encoding="utf-8")
+    assert _git(submodule, "status", "--porcelain") == "", "control: plain git sees it"
+
+    result = _purity(host)
+
+    assert result.returncode == 2
+    assert "README.md" in result.stderr
+    index_tags = _git(submodule, "ls-files", "-v", "README.md")
+    assert not index_tags.startswith("H"), "the check changed the real index"
+
+
+@pytest.mark.parametrize("bit", ["--assume-unchanged", "--skip-worktree"])
+def test_an_index_bit_on_an_unchanged_file_is_clean(host: Path, bit: str) -> None:
+    _git(host / ".agents", "update-index", bit, "README.md")
+
+    result = _purity(host)
+
+    assert result.returncode == 0, result.stderr
+
+
+def test_a_sparse_checkout_of_the_submodule_is_clean(host: Path) -> None:
+    submodule = host / ".agents"
+    _git(submodule, "sparse-checkout", "set", "scripts", "hooks")
+    assert not (submodule / "sub" / "kept.txt").exists()
+
+    result = _purity(host)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def _stat_bytes(path: Path) -> bytes:
+    """The stat data of `path` as an index stores it."""
+    info = path.lstat()
+    values = (info.st_ctime_ns // 10**9, info.st_ctime_ns % 10**9,
+              info.st_mtime_ns // 10**9, info.st_mtime_ns % 10**9,
+              info.st_dev, info.st_ino, info.st_uid, info.st_gid, info.st_size)
+    return struct.pack(">9I", *(value & 0xFFFFFFFF for value in values))
+
+
+def test_a_forged_untracked_cache_does_not_hide_an_added_file(host: Path) -> None:
+    submodule = host / ".agents"
+    directory = submodule / "sub"
+    os.utime(directory, (1_000_000_000, 1_000_000_000))
+    _git(submodule, "config", "core.untrackedCache", "true")
+    # git uses a cache only for the listing it was built for, here `-uall`.
+    _git(submodule, "config", "status.showUntrackedFiles", "all")
+    _git(submodule, "status", "--porcelain")
+    _git(submodule, "status", "--porcelain")
+    before = _stat_bytes(directory)
+    (directory / "added.txt").write_text("x", encoding="utf-8")
+    index = _private_dir(host) / "index"
+    body = index.read_bytes()[:-20]
+    assert before in body, "the untracked cache holds no entry for the directory"
+    body = body.replace(before, _stat_bytes(directory))
+    index.write_bytes(body + hashlib.sha1(body).digest())
+    # A later index keeps git from treating the directory as changed in the
+    # same second.
+    later = directory.stat().st_mtime + 10
+    os.utime(index, (later, later))
+    assert _git(submodule, "status", "--porcelain") == "", "control: the forgery fails"
+
+    result = _purity(host)
+
+    assert result.returncode == 2
+    assert "sub/added.txt" in result.stderr
+
+
+def test_a_native_pre_commit_does_not_query_the_index_of_the_host(host: Path) -> None:
+    """git gives a native hook the `GIT_INDEX_FILE` of the commit."""
+    hook = host / ".git" / "hooks" / "pre-commit"
+    hook.write_text(f'#!/bin/sh\nexec "{sys.executable}" -B '
+                    '.agents/scripts/submodule_purity.py\n', encoding="utf-8")
+    hook.chmod(0o755)
+    (host / "app.txt").write_text("app\n", encoding="utf-8")
+    _git(host, "add", "app.txt")
+
+    result = subprocess.run(["git", "commit", "-qm", "app"], cwd=host,
+                            capture_output=True, text=True, check=False)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_a_hooks_package_of_the_host_is_not_imported(host: Path, tmp_path: Path) -> None:
+    trace = tmp_path / "IMPORTED"
+    (host / "hooks").mkdir()
+    (host / "hooks" / "__init__.py").write_text(
+        f"open({str(trace)!r}, 'w').close()\n", encoding="utf-8")
+    shutil.copy(host / "hooks" / "__init__.py", host / "hooks" / "git_data.py")
+    subprocess.run([sys.executable, "-B", "-c", "import hooks"], check=True,
+                   env={**os.environ, "PYTHONPATH": str(host)}, cwd=tmp_path)
+    assert trace.exists(), "control: PYTHONPATH does not reach the host package"
+    trace.unlink()
+
+    result = _purity(host, PYTHONPATH=str(host))
+
+    assert result.returncode == 0, result.stderr
+    assert not trace.exists()
