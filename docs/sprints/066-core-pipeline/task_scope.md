@@ -1134,3 +1134,64 @@ binary `.in` files.
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-91 (S1), RV-66-92 to RV-66-94 (S2), RV-66-95 to RV-66-98 (S3); highest S1; next round 3
+
+## Amendment 3 re-plan, audit round 3
+
+Diff audited: `git diff 26040279..899acc93 -- docs/sprints/066-core-pipeline` (5 sprint records). The
+same range holds `hooks/on_commit.py`, `hooks/on_commit_msg.py` and two test files (S-15 `f5cde510`,
+S-16 `33005c18`); their code belongs to the wave 1 gates and only their records were checked here.
+
+Measurements used a `git archive 899acc93` copy and a second copy with a prototype of D18, the
+undecodable-file skip included, both under the session scratchpad (`$TMPDIR/r3` is taken by a file),
+each made a throwaway git repository so that the hook's purity check can run. All values were invented.
+
+### Status of the round 2 findings
+
+| Id | State | Proof |
+| :--- | :--- | :--- |
+| RV-66-91 | Closed by plan | Unit B-20 is in the plan `Work`, its order line, documentary impact, this file, `agent_assignment.md` and `skill_assignment.md`. `rules/code_craft.md` section 7 still holds the false sentence until B-20 runs. Residue RV-66-101 |
+| RV-66-92 | Closed | The row adds the bare name `requests` in eight paths, `constraints/prod.txt`, `dev-constraints.pip` and `dev.in` among them. `_is_manifest` is False for the eight at `HEAD` and True in the prototype; a bare name is read only as a requirements file, so extending `_is_manifest` alone no longer passes |
+| RV-66-93 | Closed for the case reported | `tests/data/sample.in` with a NUL byte: `HEAD` exit 0, prototype exit 0; `requirements.in` with one: exit 2 in both. The prose cases are in `Rechazos de más`. The new skip clause opens RV-66-99; residue RV-66-104 |
+| RV-66-94 | Closed | `KI-066-19` (`S1`), its `Out of scope` row, the pending human acceptance in D18 and D1. `_is_manifest` is False for the six files the KI row names |
+| RV-66-95 | Closed | At `HEAD` both `# secret-scan: allow <reason>` in a `.py` and a tab plus value in a `.tsv` waive, as the row now says |
+| RV-66-96 | Closed | The dependents row says `S-11, S-19`; `Shared file` has the `scripts/upstream_outbox.py` row |
+| RV-66-97 | Closed | D16 says to use `"//2"`, and the message row tests a second value of one object |
+| RV-66-98 | Closed | The row names the phrase for a `.py`. Residue RV-66-102 |
+
+### Findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-99 | S1 | Plan D18, sentence "Un archivo que solo acepta la condición 3 y que no se puede decodificar (...) se omite"; `Tests` row of the NUL byte | The three conditions do not cover what `_is_manifest` reads today: a `.in` under a folder that only contains `requirements` is a manifest today and is accepted by condition 3 alone. Input: `requirements-dev/base.in` holding `requests  # ` followed by a NUL byte. `HEAD`: exit 2, "Cannot decode". Prototype of D18: exit 0, no `Dependency:` line. The same for `my-requirements/base.in` and `requirements.d/base.in`. pip's `parse_requirements` reads `requests` from that file. The clause removes a refusal that exists today; the `Límite` names "un `.in` omitido" without saying so, and `KI-066-19` says "Older than this sprint". The NUL row also passes an implementation that skips `requirements/base.in` | Skip only a `.in` that today's `_is_manifest` rejects (no entry of `MANIFESTS` in the path) and that conditions 1 and 2 reject; add to the NUL row `requirements-dev/base.in` and `requirements/base.in` as refused |
+| RV-66-100 | S2 | `SPRINT_LOG.md`, row `KI-066-18` (`S3`); plan `Out of scope`, its row | The scale of `rules/qa_and_testing.md` section 4 gives `S3` to style and wording, and `S1` to "a gate that passes silently". Measured at `HEAD`: a gitlink `vendor.key` gives hook exit 2; with a staged `.gitmodules` that holds `ignore = all`, exit 0, and `git commit` records the gitlink. The plan's own S-15 `Tests` row protects that refusal. That no file content enters limits the harm and does not make it wording | Rate `KI-066-18` `S1` in both places and have the human accept it as a limit with the amendment, or add a unit that passes `--ignore-submodules=none` |
+| RV-66-101 | S2 | Plan `Work`, row B-20, against D18 and row S-18 | B-20 sends the reader of the rule to the docstrings of `_is_manifest` and `newly_added_dependencies` for the files the hook reads. No row requires either to state them: D18 asks `_is_manifest` for the limit only, today it is one line, and `newly_added_dependencies` names `_is_requirements_file` without its rule. Row S-18 names no docstring at all, although the text of `_is_requirements_file` becomes false with D18. B-20's done-criterion also passes with the old list left in section 7 | Row S-18 says that the docstrings of `_is_manifest` and `_is_requirements_file` state which files are read; B-20's criterion adds that section 7 no longer names `requirements*.txt` |
+| RV-66-102 | S3 | Plan `Tests`, message row of S-17, second column | "**Yes** — en los `.json`" marks the `.py` part as passing today. It fails too: the message at `HEAD` does not say that the reason starts with a letter or a digit | "**Yes**" |
+| RV-66-103 | S3 | `SPRINT_LOG.md`, "Wave 3 ... (B-01 to B-19)"; `task_scope.md`, `## Dependents of each subject`, last row | B-20 entered neither. `graph_query.py dependents rules/code_craft.md` gives none | `B-01 to B-20`; add B-20 to the not-queried row |
+| RV-66-104 | S3 | Plan D18, `Rechazos de más` | It names only texts that ask for a `Dependency:` line. A file that condition 1 or 2 newly reads and that cannot be decoded refuses the commit, and that line does not help: `reqs/blob.txt` with a NUL byte, `HEAD` exit 0, prototype exit 2. The skip sentence implies it, and the refusal is loud | Add that case to `Rechazos de más` |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| S-18 protection row | `_is_manifest` is False for the eight paths at `HEAD` and in the prototype |
+| Existing dependency tests with the prototype (`tests/test_on_commit.py`, `-k "manifest or requirement or depend or bare_name"`) | 104 passed, 1 failed: `REQUIREMENTS/base.txt`, the case that row S-18 removes |
+| Counts and costs | 47 units (S 18, I 9, B 20); 47 rows in `agent_assignment.md` and in `skill_assignment.md`; the skill `grep` gives 38; spans 238640, 207165, 181558, 222864, 172040 and 225851, total 1248118 |
+| Order | S-18 before B-20 agrees in the plan, this file and `agent_assignment.md`; B-20 stands before B-12 in the tables |
+| Records of S-15 and S-16 | Both commits exist with those subjects; `is_forbidden_secret_file` is True for the eight names of the two S-15 rows; `tests/test_code_craft_gates.py -k docstring` 3 passed; `KI-066-8` and `KI-066-10` agree |
+| Status lines | Plan status line, D1, B-10 and the `SPRINT_LOG.md` objective name B-20, `KI-066-18` and `KI-066-19` consistently |
+
+Not measured: the full suite; Windows; the code that the implementers of S-17 to S-20 will write; a
+prototype of D16, D17 and D19, whose text changed only in the `"//2"` sentence (round 2 measured them);
+`pip install` itself, only its requirements parser; the `fix(` reproduction by
+`check_fix_reproduces.py`; how often real hosts hold such paths.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/066-core-pipeline/IMPLEMENTATION_PLAN.md` | 0 |
+| `python3 scripts/check_forge_ladder.py --sprint-dir docs/sprints/066-core-pipeline` | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-99 (S1), RV-66-100 and RV-66-101 (S2), RV-66-102 to RV-66-104 (S3); highest S1; next re-plan with human
