@@ -1477,3 +1477,51 @@ D20; the code that the implementers will write; `pip install` itself.
 **Round result**: opened none; highest none; next human approval
 
 **Human decision**: 2026-12-28; approval
+
+## Amendment 4, audit round 1
+
+Diff audited: `git diff 157166cf..9470e9bc` (the plan, `agent_assignment.md`, `skill_assignment.md`,
+this file, `SPRINT_LOG.md`). No code changed in it.
+
+Measurements used throwaway clones under `$TMPDIR` with the repository's venv. `6ea50607`,
+`e0e8be14` and `23dfa3cd` were reverted there in that order: the first applies cleanly; the other
+two conflict in `tests/test_on_commit.py` only, and each was resolved by dropping the reverted
+unit's test section and keeping the later sections.
+
+### Findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-114 | S2 | Plan `Work`, rows S-21 to S-23 and S-25; D21; D22 and its `Check` | No text gives the commit type of the reverts. With the three reverts simulated by `git commit-tree` as `fix(hooks):`, `check_remediation_chain.py --range d8feaa60..<tip>` gives `chains: 5`: the three commits join the chain of S-09, S-10 and S-18 and merge it with that of S-07 and S-15. D22 then stops the wave at S-21 and its `Check` (`chains: 6`) cannot be met. As `revert(hooks):` it gives `chains: 6` and no new link. The default subject of `git revert` (`Revert "..."`) does not match the subject pattern of `hooks/on_commit.py` | D21 states that S-21 to S-23 are committed as `revert(hooks): ... #066` and S-25 as `docs(hooks): ... #066`, none as `fix(` |
+| RV-66-115 | S2 | Plan D22, first sentence | It says that the command gives `chains: 6` from S-10. Measured with `--range d8feaa60..<commit>`: `chains: 2` at `e0e8be14` (S-10), 4 at `f5cde510`, 5 at `6ea50607`, and 6 first at `da987da4` (S-19) | "sale con 2 desde S-10 (`chains: 2`) y da `chains: 6` desde S-19" |
+| RV-66-116 | S3 | `SPRINT_LOG.md`, rows KI-066-15 and KI-066-19; plan D21 | The rows say "Closed by S-18 `6ea50607`" and "limit of plan D18". D21 reopens the first and replaces the second, and no unit or sentence says when the two rows are rewritten. Both are still true at `9470e9bc` | D21 adds that the record of S-21 reopens KI-066-15 with destination appendix 065 and moves KI-066-19 to the limit of D21 |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| S-21, S-22 and S-23 done-criteria | `tests/test_on_commit.py` passes after each revert: 817, 739 and 682 tests. After S-23, `tests/test_code_craft_gates.py`, `tests/test_upstream_outbox.py` and the other test files that name `on_commit`, with `tests/test_git_data.py`: 528 passed. `ruff check hooks tests` and `quality_audit.py` on the two changed files exit 0 |
+| Later units in `hooks/on_commit.py` (S-15, S-17, S-20) | The reverts leave them in place: no conflict in the hook, and their tests pass |
+| D21 `Check`, first part | By AST: the five named functions equal `23dfa3cd^`; the only functions that differ from `157166cf` are `_is_manifest`, `newly_added_dependencies` and `_staged_manifest_text`; 12 functions and 10 constants are removed, none added |
+| R1-1 and R1-2 (`hooks/on_commit_msg.py`, throwaway repositories) | The four cases of R1-1 exit 1 at `d8feaa60`, 0 at `157166cf`, 1 after S-21. R1-2 exits 1 at `d8feaa60`, 0 at `157166cf` and after S-21 and S-22, 1 after S-23. The S-24 criterion can be met |
+| KI-066-15, KI-062-32 and KI-062-33 after the reverts | `_is_manifest` is False for `constraints.txt`, `base.in`, `reqs/dev.txt` and `Requirements.txt`; `PACKAGE_NAME` names none of a bare name, a name with extras or with a URL, and names `dependencies` for a one-line list |
+| `rules/code_craft.md` section 7 without B-20 | Its sentence matches the restored docstring of `newly_added_dependencies` and the measurement above |
+| S-25 text | With the program in `GIT_CONFIG_PARAMETERS`, an isolated `git status` runs it; with `GIT_CONFIG_COUNT` it does not (git 2.54.0). The graph gives the three dependents of the new row |
+| D22 chain list and Verification row | The six chains and their units match the output at `9470e9bc`; the range that ends at `23dfa3cd` exits 0 |
+| Counts and costs | 52 units (S 24, I 9, B 19); spans 238640, 211882, 39737, 181558, 222864, 172040, 223053; total 1289774; the skill `grep` gives 44; 12 units on `hooks/on_commit.py`; six wave 2 units change `scripts/install.py` |
+| Other text that depends on S-09, S-10, S-18, D6, D18 or B-20 | Abort criterion 3, B-10, `Tests`, order lines, documentary impact, `Out of scope` and the two assignment files agree with D21, apart from RV-66-116 |
+
+Outside the diff: no finding.
+
+Not measured: the full suite and `make verify`; `graph_battery.py` after the reverts; the tests of
+S-24, which are not written; `check_fix_reproduces.py` on a simulated revert commit; Windows.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/066-core-pipeline/IMPLEMENTATION_PLAN.md` | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-114 (S2), RV-66-115 (S2), RV-66-116 (S3); highest S2; next round 2
