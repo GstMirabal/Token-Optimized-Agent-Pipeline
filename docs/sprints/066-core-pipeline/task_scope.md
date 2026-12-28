@@ -1577,3 +1577,11 @@ replays only `fix(` commits; Windows.
 **Round result**: opened RV-66-117 (S3); highest S3; next human approval
 
 **Human decision**: 2026-12-28; approval
+
+## Quality Gate remediation
+
+Human decision, 2026-12-28: T1-1 is corrected before wave 2 with tests only. T1-2, T1-3 and R2-3 (`S3`) stay as recorded in `SPRINT_LOG.md`; R2-1 and R2-2 are corrected in the plan.
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| QG1-1 | `tests/test_on_commit.py` | T1-1: a planted program with a staged manifest, and with a gitlink to an absent object | `implementer_agent` | ⏳ |
