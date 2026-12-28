@@ -62,6 +62,12 @@ component below that root is refused even when nothing would be written; the
 line names the linked component. The exclusions of a settings file that is
 refused are reported as not checked.
 
+The three git hooks are installed before the other steps, so a later step that
+fails does not leave the project without them. In a host with a Claude target they
+follow the check of `sandbox.excludedCommands`, which still refuses with nothing
+written. A hook that permissions keep from being written is recorded as refused;
+an existing one that cannot be read is left alone with one line.
+
 The three git hooks are written through hooks/safe_write.py with the directory
 that holds `.git` as the root: a linked `.git` or `.git/hooks`, and a dangling
 link at a hook name, are refused. An existing hook is left alone, a link to an
@@ -1073,7 +1079,8 @@ def scaffold_identity_config() -> None:
     """Copies docs/standards/templates/IDENTITY_TEMPLATE.json to the host root
     as identity.config.json, but only the first time — never touches or merges
     over a host's existing copy (plain existence-guard, same criterion as
-    link_one(), not a recursive merge since this is a flat file). Best-effort
+    link_one(), not a recursive merge since this is a flat file). A copy that
+    permissions keep from being read is left as it is, with one line. Best-effort
     auto-fills repo_slug from `git remote get-url origin`; a missing/foreign
     remote is not a failure, it just leaves repo_slug blank for the human to
     fill in manually. This script never runs render_readme.py itself — that
@@ -1085,6 +1092,9 @@ def scaffold_identity_config() -> None:
             return
     except safe_write.Refused:
         _refuse_host_file(dest, REPLACE_REMEDY, HOST_DIR)
+        return
+    except PermissionError:
+        print(f"ℹ️  {dest} cannot be read (permission denied) and was left as it is.")
         return
     template = AGENTS_DIR / "docs" / "standards" / "templates" / "IDENTITY_TEMPLATE.json"
     data = json.loads(template.read_text())
@@ -1325,8 +1335,8 @@ def _install_git_hook(hooks_dir: Path | None, name: str, body: str, marker: str,
         installed: Printed after the hook is written.
 
     Raises:
-        OSError: The hook cannot be read or written; a refused path is
-            recorded and printed instead.
+        OSError: The hook cannot be written for a reason other than a refusal
+            or denied permissions, which are recorded and printed instead.
     """
     if hooks_dir is None:
         hooks_dir = HOST_DIR / ".git" / "hooks"
@@ -1343,9 +1353,18 @@ def _install_git_hook(hooks_dir: Path | None, name: str, body: str, marker: str,
     except safe_write.Refused:
         _refuse_host_file(hook_path, REPLACE_REMEDY, root)
         return
+    except PermissionError:
+        _refuse_denied_file(hook_path)
+        return
     if not present:
         print(installed)
-    elif marker not in hook_path.read_text(encoding="utf-8", errors="replace"):
+        return
+    try:
+        current = hook_path.read_text(encoding="utf-8", errors="replace")
+    except PermissionError:
+        print(f"ℹ️  {hook_path} cannot be read (permission denied) and was left alone.")
+        return
+    if marker not in current:
         print(advice)
 
 
@@ -1526,7 +1545,8 @@ def install_host_claude_bridge(profile_dir: Path | None) -> int:
     """Install the full Claude Code bridge into a host checkout.
 
     Refuses before any write when an excludedCommands entry would survive the
-    install (surviving_exclusions; Sprint 056, D8).
+    install (surviving_exclusions; Sprint 056, D8). The git hooks come next,
+    before every other step.
 
     Args:
         profile_dir: Profile pack to link after the bridge, or None.
@@ -1539,6 +1559,7 @@ def install_host_claude_bridge(profile_dir: Path | None) -> int:
         report_surviving_exclusions(found)
         return EXCLUSION_REFUSED
     print(f"🌉 Installing Claude Code bridge for .agents into {HOST_DIR} ...")
+    install_host_git_hooks()
     remove_retired_skills(HOST_DIR / ".claude" / "skills", HOST_DIR)
 
     for f in sorted((AGENTS_DIR / "agents").glob("*.md")):
@@ -1563,7 +1584,6 @@ def install_host_claude_bridge(profile_dir: Path | None) -> int:
     add_claude_import("@.agents/agents.md")
     ensure_gitignore_entries()
     scaffold_identity_config()
-    install_host_git_hooks()
 
     if profile_dir is not None:
         print(f"📦 Installing profile: {profile_dir}")
@@ -1595,7 +1615,7 @@ def install_nucleus(args: argparse.Namespace, install_cursor_bridge) -> int:
     import, and the `sandbox` block in `.claude/settings.json`) is installed
     so the framework's own workflows are invocable while developing it.
 
-    **Every target ends the same way** — git hooks, then the lock. Neither is
+    **Every target gets both** — git hooks first, the lock last. Neither is
     Cursor-specific: the hooks are the secret scanner, the `#[Sprint_ID]`
     commit-message gate and the force-push block, and the lock is what tells
     the next boot the bridge is current. The `claude` branch used to
@@ -1614,13 +1634,13 @@ def install_nucleus(args: argparse.Namespace, install_cursor_bridge) -> int:
     if args.profile or args.profile_path:
         print("🛑 Profiles cannot be installed into the nucleus.", file=sys.stderr)
         return 1
+    install_nucleus_git_hooks()
     if args.target in ("claude", "both"):
         rc = install_nucleus_bridge()
         if rc != 0:
             return rc
     if args.target in ("cursor", "both"):
         _refuse_mirror_paths(install_cursor_bridge(AGENTS_DIR, nucleus=True))
-    install_nucleus_git_hooks()
     return finish_install(args.target)
 
 
@@ -1656,11 +1676,12 @@ def main() -> int:
             return rc
 
     if args.target in ("cursor", "both"):
+        # With `both`, the Claude bridge above has installed the git hooks.
+        if args.target == "cursor":
+            install_host_git_hooks()
         _refuse_mirror_paths(
             install_cursor_bridge(HOST_DIR, nucleus=False, profile_dir=profile_dir))
         ensure_gitignore_entries()
-        if args.target == "cursor":
-            install_host_git_hooks()
 
     return finish_install(args.target)
 

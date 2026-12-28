@@ -858,3 +858,152 @@ def test_a_denied_nucleus_settings_write_stores_no_date(
 
     assert exc.value.code == install.BRIDGE_WRITE_DENIED
     assert not (tmp_path / GUARD_DATE).exists()
+
+# --- the git hooks come before the steps that can fail (Sprint 066, QG3-2) ----
+
+GIT_HOOKS = ("commit-msg", "pre-commit", "pre-push")
+
+
+def _hooks_present(project: Path) -> bool:
+    return all((project / ".git" / "hooks" / name).is_file() for name in GIT_HOOKS)
+
+
+def _run_target(install, monkeypatch: pytest.MonkeyPatch, target: str, *extra: str) -> int:
+    """Run `main` of the installer for one target."""
+    monkeypatch.setattr(install.sys, "argv", ["install.py", "--target", target, *extra])
+    monkeypatch.setattr(install, "advise_user_sandbox", lambda: None)
+    return install.main()
+
+
+def _project_of(request: pytest.FixtureRequest, project: Path, nucleus: bool):
+    """Return the installer over a host or the nucleus, with a `.git` directory."""
+    install = request.getfixturevalue("install" if nucleus else "bridge")
+    (project / ".git").mkdir()
+    return install
+
+
+@needs_permissions
+def test_an_unreadable_identity_file_is_left_and_the_run_succeeds(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+        capsys: pytest.CaptureFixture[str]) -> None:
+    (tmp_path / ".git").mkdir()
+    identity = tmp_path / "identity.config.json"
+    identity.write_text("mine\n")
+    identity.chmod(0o000)
+
+    try:
+        assert _install_status(bridge, monkeypatch) == 0
+    finally:
+        identity.chmod(0o600)
+
+    assert identity.read_text() == "mine\n"
+    assert _hooks_present(tmp_path)
+    assert bridge.REFUSED_HOST_FILES == []
+    named = [ln for ln in capsys.readouterr().out.splitlines() if "identity.config.json" in ln]
+    assert len(named) == 1 and "left as it is" in named[0]
+
+
+@needs_permissions
+@pytest.mark.parametrize("nucleus", [False, True], ids=["host", "nucleus"])
+@pytest.mark.parametrize("target", ["claude", "both"])
+def test_a_denied_settings_write_leaves_the_git_hooks(
+        request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+        target: str, nucleus: bool) -> None:
+    install = _project_of(request, tmp_path, nucleus)
+    settings = tmp_path / ".claude" / "settings.json"
+    settings.parent.mkdir()
+    settings.write_text("{}")
+    settings.chmod(0o444)
+
+    try:
+        with pytest.raises(SystemExit) as exc:
+            _run_target(install, monkeypatch, target)
+    finally:
+        settings.chmod(0o644)
+
+    assert exc.value.code == install.BRIDGE_WRITE_DENIED
+    assert _hooks_present(tmp_path)
+
+
+@pytest.mark.parametrize("nucleus", [False, True], ids=["host", "nucleus"])
+def test_a_failing_cursor_mirror_leaves_the_git_hooks(
+        request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+        nucleus: bool) -> None:
+    install = _project_of(request, tmp_path, nucleus)
+
+    def fail(*args, **kwargs):
+        raise OSError("mirror failed")
+
+    monkeypatch.setattr(importlib.import_module("cursor_adapter"), "install_cursor_bridge", fail)
+
+    with pytest.raises(OSError, match="mirror failed"):
+        _run_target(install, monkeypatch, "cursor")
+
+    assert _hooks_present(tmp_path)
+
+
+@pytest.mark.parametrize("nucleus", [False, True], ids=["host", "nucleus"])
+@pytest.mark.parametrize("target", ["claude", "cursor", "both"])
+def test_each_git_hook_is_installed_once(
+        request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+        target: str, nucleus: bool) -> None:
+    install = _project_of(request, tmp_path, nucleus)
+    real = install._install_git_hook
+    seen: list[str] = []
+
+    def count(hooks_dir, name, *rest) -> None:
+        seen.append(name)
+        real(hooks_dir, name, *rest)
+
+    monkeypatch.setattr(install, "_install_git_hook", count)
+    monkeypatch.setattr(importlib.import_module("cursor_adapter"), "install_cursor_bridge",
+                        lambda *args, **kwargs: [])
+
+    assert _run_target(install, monkeypatch, target) == 0
+
+    assert sorted(seen) == sorted(GIT_HOOKS)
+
+
+def test_a_nucleus_profile_is_refused_with_no_git_hook(
+        install, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    (tmp_path / ".git").mkdir()
+
+    assert _run_target(install, monkeypatch, "both", "--profile", "any") == 1
+
+    assert not (tmp_path / ".git" / "hooks").exists()
+
+
+@needs_permissions
+@pytest.mark.parametrize("nucleus", [False, True], ids=["host", "nucleus"])
+def test_a_hooks_directory_that_denies_writes_does_not_stop_the_run(
+        request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+        nucleus: bool) -> None:
+    install = _project_of(request, tmp_path, nucleus)
+    hooks = tmp_path / ".git" / "hooks"
+    hooks.mkdir()
+    hooks.chmod(0o555)
+
+    try:
+        assert _install_status(install, monkeypatch) == install.HOST_FILE_REFUSED
+    finally:
+        hooks.chmod(0o755)
+
+    assert (tmp_path / ".claude" / "settings.json").is_file()
+    assert sorted(p.name for p in install.REFUSED_HOST_FILES) == sorted(GIT_HOOKS)
+
+
+@needs_permissions
+def test_an_unreadable_git_hook_is_left_alone(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    hook = tmp_path / ".git" / "hooks" / "pre-commit"
+    hook.parent.mkdir(parents=True)
+    hook.write_text("mine\n")
+    hook.chmod(0o000)
+
+    try:
+        assert _install_status(bridge, monkeypatch) == 0
+    finally:
+        hook.chmod(0o755)
+
+    assert hook.read_text() == "mine\n"
+    assert (tmp_path / ".claude" / "settings.json").is_file()
