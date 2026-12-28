@@ -29,7 +29,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` Plan amendment 2 (D15, S-13, S-15, S-16, I-10): audit rounds 1 to 3 opened RV-66-51 to RV-66-66 and the loop stopped; re-plan by the human on 2026-12-28, RV-66-65 (`S2`) and RV-66-66 (`S3`) corrected. On 2026-12-28 the human accepted that the native git hooks do not stop whoever writes the command or its environment; S-14 and I-09 left the plan. Accepted with the approval of the amendment: the same limit for the files of `.git/` (KI-066-11), and that the push hook allows the deletion of `main`. The re-plan audit round 1 opened RV-66-67 (`S2`), corrected with tests in place of the `grep` criteria. Round 2 opened RV-66-68 and RV-66-69 (`S2`), corrected. Round 3 opened none; approved by the human on 2026-12-28
     - `[x]` Plan amendment 3 (D16 to D20, S-17 to S-20 and B-20; KI-066-13 to appendix 065): prepared by order of the human on 2026-12-28; audit round 1 opened RV-66-70 (`S0`) to RV-66-76; the human ordered the correction with the stricter rule on 2026-12-28; round 2 opened RV-66-77 (`S2`) to RV-66-79, corrected; round 3 opened RV-66-80 (`S0`) to RV-66-82 and the loop stopped; re-plan by the human on 2026-12-28: corrected with D17; round 1 of that audit opened RV-66-83 (`S0`) to RV-66-90, corrected: the hook no longer prints the reason; S-18 and S-19 added by the human on 2026-12-28, for KI-066-15 and KI-066-17; round 2 opened RV-66-91 (`S1`) to RV-66-98, corrected with unit B-20 and KI-066-19; round 3 opened RV-66-99 (`S1`) to RV-66-104 and the loop stopped; second re-plan by the human on 2026-12-28: corrected, with unit S-20 for KI-066-18; round 1 of that audit opened RV-66-105 (`S2`) to RV-66-107, corrected; round 2 opened RV-66-108 (`S2`) and RV-66-109, corrected with a test over every combination of D18; round 3 opened RV-66-110 (`S2`) and the loop stopped; third re-plan by the human on 2026-12-28: the test of S-18 also covers every entry of the lists of D18; round 1 of that audit opened RV-66-111 and RV-66-112 (`S2`) and RV-66-113, corrected: the row now claims only its own paths; round 2 opened none; approved by the human on 2026-12-28, with the limits KI-066-14 and KI-066-19
     - `[x]` Plan amendment 4 (D21, D22, S-21 to S-25; B-20 leaves the plan), after QA Gate 1 round 1 of wave 1: prepared by order of the human on 2026-12-28; audit round 1 opened RV-66-114 and RV-66-115 (`S2`) and RV-66-116 (`S3`), corrected; round 2 opened RV-66-117 (`S3`) and closed the loop; approved by the human on 2026-12-28, with the limit KI-066-15, the six chains of D22 and RV-66-117 corrected without another round
-- [ ] **Wave 1**: hooks (S-01 to S-25)
+- [x] **Wave 1**: hooks (S-01 to S-25)
     - `[x]` S-01 `8fc6fdd2`
     - `[x]` S-02 `055d1d2e`
     - `[x]` S-03 `6a80be88`
@@ -54,6 +54,8 @@ Tracking of atomic goals achieved during the session.
     - `[x]` S-23 `8dfe8c44`; reverts S-09 (`23dfa3cd`); the main session compared the file with `23dfa3cd^`: the 25 definitions that change are equal to it
     - `[x]` S-24 `f4ee227f`; the hook accepts a `Dependency:` line with any name: KI-066-20
     - `[x]` S-25 `3e7ceedd`; closes R1-4
+    - `[x]` Gates: QA Gate 1 round 2 and Tester Gate 2 round 1, both `RECORD`
+    - `[x]` QG1-1 `0175b268`; closes T1-1: the main session removed the isolation of each of the two queries in a clone, and the two cases of that query fail
 - [ ] **Wave 2**: installer (I-01 to I-10)
 - [ ] **Wave 3**: gates and boot (B-01 to B-19)
 
@@ -152,6 +154,6 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: UNLOCKED
-**Next Phase**: correction of T1-1 (QG1-1), then wave 2
+**Next Phase**: Phase 6, wave 2 (I-01), in a new session
 
 *Certified under conventional commit standard: feat(scope): message #066*
