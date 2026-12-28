@@ -18,7 +18,7 @@ and `tests/test_hook_writes.py` where the row names the census (`jurisdictional_
 
 Orders that the table order holds: S-02 before S-03 and S-05; I-01 and I-02 before I-03;
 I-03 before I-08; I-06 before B-08; B-08 before B-11; human step H2 before B-09, B-09
-before B-11; B-01 before B-05 (finding RV-66-11); S-08 before S-11; S-10 before S-15; S-13 and S-15 before S-16; S-15 before S-17; S-17 before S-18; S-11 before S-19; I-04 before I-10; B-14 before B-16, B-18 and B-19; B-12 after every unit but B-10;
+before B-11; B-01 before B-05 (finding RV-66-11); S-08 before S-11; S-10 before S-15; S-13 and S-15 before S-16; S-15 before S-17; S-17 before S-18; S-11 before S-19; I-04 before I-10; B-14 before B-16, B-18 and B-19; S-18 before B-20; B-12 after every unit but B-10;
 B-10 last, because it records the state of the other rows. S-11, S-12 and B-12 entered
 the plan after audit round 1; S-12 changed its subject after audit round 2 (RV-66-20,
 RV-66-21).
@@ -41,8 +41,8 @@ RV-66-21).
 | S-10 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `e0e8be14` |
 | S-11 | `scripts/upstream_outbox.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `a1dc34de` |
 | S-13 | `hooks/on_push.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `8227ab06` |
-| S-15 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| S-16 | `hooks/on_commit_msg.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| S-15 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `f5cde510` |
+| S-16 | `hooks/on_commit_msg.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `33005c18` |
 | S-17 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-18 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-19 | `scripts/upstream_outbox.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
@@ -83,6 +83,7 @@ RV-66-21).
 | B-16 | `rules/qa_and_testing.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | B-18 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | B-19 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| B-20 | `rules/code_craft.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | B-12 | `docs/sprints/066-core-pipeline/SANDBOX_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 | B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
 
@@ -97,8 +98,8 @@ One structural subject per unit; units that share a subject run in table order.
 | I-01 to I-02 (suspend) | 181558 |
 | I-03 to I-10, with I-08 last (suspend, end of wave 2) | 222864 |
 | B-01 to B-11, without B-10 (suspend) | 172040 |
-| B-13 to B-19, B-12 and B-10 (suspend, end of wave 3) | 223053 |
-| Total of the 46 units | 1245320 |
+| B-13 to B-20, B-12 and B-10 (suspend, end of wave 3) | 225851 |
+| Total of the 47 units | 1248118 |
 
 The sum covers execution units only, not the gates or the closeout.
 
@@ -123,7 +124,7 @@ Command: `python3 scripts/graph_query.py dependents <file>`, run on 2026-12-27.
 | B-08 | `scripts/check_graph_usage.py` | `tests/test_check_graph_usage.py` |
 | B-11 | `scripts/graph_first_guard.py` | `scripts/check_graph_usage.py`, `tests/test_graph_first_guard.py` |
 | S-12 | `hooks/state_mirror.py` | `hooks/on_commit.py`, `scripts/persist_session_context.py`, `scripts/session_state.py` |
-| S-11 | `scripts/upstream_outbox.py` | `scripts/upstream_intake.py`, `tests/test_upstream_outbox.py` |
+| S-11, S-19 | `scripts/upstream_outbox.py` | `scripts/upstream_intake.py`, `tests/test_upstream_outbox.py` |
 | B-13 | `scripts/check_task_scope.py` | `scripts/audit_cursor_era.py`, `scripts/check_gate_log.py`, `scripts/check_role_artifact.py`, `scripts/check_sprint_refs.py`, `scripts/model_ledger.py`, `scripts/unit_cost.py` |
 | B-14 | `scripts/check_gate_log.py` | `scripts/audit_cursor_era.py`, `scripts/check_plan_closure.py`, `scripts/check_role_artifact.py`, `scripts/model_ledger.py` |
 | B-17 | `scripts/check_sprint_refs.py` | none |
@@ -1070,3 +1071,66 @@ Not measured: the full suite; Windows; the code that the implementer of S-17 wil
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-83 (S0), RV-66-84 to RV-66-87 (S2), RV-66-88 to RV-66-90 (S3); highest S0; next round 2
+
+## Amendment 3 re-plan, audit round 2
+
+Diff audited: `git diff 7f8e708b..26040279 -- docs/sprints/066-core-pipeline`. `git diff --stat
+7f8e708b..26040279` shows 9 files, 581 insertions and 72 deletions: 5 sprint records and, outside
+this round, `hooks/on_push.py`, `scripts/upstream_outbox.py` and their two tests (S-11 `a1dc34de`,
+S-13 `8227ab06`; `git log 7f8e708b..26040279` shows 12 commits). `git diff --stat
+0d643340..26040279 -- hooks scripts tests` is empty, so the `Tests` rows measured at `0d643340` hold
+for the audited `HEAD`. `f5cde510` (S-15) landed during the round and was not measured.
+
+Measurements used a `git archive 26040279` copy under `$TMPDIR` and a second copy with a prototype of
+D16 to D19 as written. All values were invented.
+
+### Status of the round 1 findings
+
+| Id | State | Proof |
+| :--- | :--- | :--- |
+| RV-66-83 | Closed | At `HEAD` the invented value is printed in `.json`, `.jsonc`, `.yaml`, `.js`, `.html`, `.csv`, `.tsv` and `.txt`; in the prototype in none, and the line printed holds the key name, the file and the line number. A tab after `allow` no longer waives |
+| RV-66-84 | Closed | The new message gives valid JSON that is waived with the value in a last member, a member that is not last, a nested object and a one-line file. The old place (after the comma) still gives invalid JSON |
+| RV-66-85 | Closed | D17 fixes U+0020 and `str.isalnum`; `allowed by CI` is in the no-reason row and stays flagged |
+| RV-66-86 | Closed | The reason is no longer printed, so the set it needed a test for is gone; the print row fails on the old pattern with printing kept |
+| RV-66-87 | Closed | `KI-066-15` says `S1` and names S-18; plan `Out of scope` no longer lists it |
+| RV-66-88 | Closed | Nothing cuts the reason any more; D16 and row S-17 make both messages say that it starts with a letter or a digit |
+| RV-66-89 | Closed | `KI-066-13` and `Out of scope` name two patterns. Prototype `ALLOW_MARKER` on 12000-character lines: at most 0.2 ms |
+| RV-66-90 | Closed | Both `Tests` rows and `KI-066-16` name the formats; the residue is RV-66-95 |
+
+### Findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-91 | S1 | Plan D18 and the Work tables (no unit for the rule); `rules/code_craft.md` section 7 (outside the diff) | The rule says that "a bare name or a name with extras in a requirements file passes unseen" and names `requirements*.txt`, `package.json` or `pyproject.toml`. At `26040279`, adding `requests` or `requests[socks]` to `requirements.txt` asks for the `Dependency:` line (measured on a real staged commit): false since S-10 (`e0e8be14`). S-18 also widens the file list. No Work row changes this file (`grep code_craft` on the plan: no line); B-16 changes `rules/qa_and_testing.md` only. A rule that states something false is `S1` | Add one `doc_orchestrator` unit on `rules/code_craft.md`, after S-18: section 7 states the files of D18 and drops the bare-name sentence |
+| RV-66-92 | S2 | Plan `Tests`, the two rows of S-18 | The rows do not fix the added line. A wrong implementation that extends only `_is_manifest` with the names `constraints.txt`, `base.in` and the folders `reqs/`, `requirements/`, leaving `_is_requirements_file` as today, meets both rows with `requests>=2` and lets the bare `requests` pass in the five files (measured). No row has a `constraints/` folder, a name that only contains `constraints`, a `.pip` or a second `.in` name (edge cases without a test) | The added line of the first row is the bare name `requests`; add `constraints/prod.txt`, `dev-constraints.pip` and `dev.in` to it |
+| RV-66-93 | S2 | Plan D18, `Límite` | Narrower than the behaviour. (1) `.in` is in `TEXT_MANIFEST_SUFFIXES`, so every single-suffix `.in` with a NUL byte now refuses the commit: `tests/data/sample.in` gives exit 2, "Cannot decode the manifest" (measured in the prototype; `HEAD` allows it). A `Dependency:` line does not help; only a `chore(deps` subject does. (2) Prose in a `.txt` under `constraints/` or `reqs/`, or named `*constraints*`, asks for the line: `docs/constraints.txt` gaining `Windows` (measured). The `Límite` names only extra lines for `.in` templates | A file that only condition 3 accepts and that cannot be decoded is skipped, with a test row; the `Límite` adds the `.txt` false requests |
+| RV-66-94 | S2 | Plan D18, `Límite`; `SPRINT_LOG.md`; plan `Out of scope` | The residue is a dependency gate that passes silently (`dev.txt` outside those folders, `setup.py`, `setup.cfg`, `Pipfile`, `go.mod`, `Cargo.toml`; `_is_manifest` False measured for `dev.txt` and `setup.py`), the class that RV-66-87 rated `S1`. It has no `KI` row, no `Out of scope` row, no destination and no mention that the human accepts it, unlike `KI-066-14` (`rules/qa_and_testing.md` section 4: out of scope needs a `KI` entry with its destination, or a discard by the human) | Add a `KI` row with destination appendix 065 (B-10 adds its row), or state in D18 that the human discards it with the approval |
+| RV-66-95 | S3 | Plan `Tests`, no-reason row of S-17 | The column says "Yes" for `<reason>`, and the note says `<reason>` and `.tsv` were not measured. Measured at `26040279`: both waive | Write them as measured |
+| RV-66-96 | S3 | `task_scope.md`, `## Dependents of each subject`; `agent_assignment.md`, table `Shared file` | S-18 entered the `hooks/on_commit.py` rows, S-19 entered neither: the dependents row of `scripts/upstream_outbox.py` still names S-11 only, and `Shared file` has no row for that file (the order "S-11 before S-19" is there) | Add S-19 to the first and a row to the second |
+| RV-66-97 | S3 | Plan D16, the message | Followed for a second value of the same object, it gives two `"//"` members. `json.loads` accepts it and the hook waives, but a loader that refuses duplicate keys does not (`scripts/upstream_outbox.py` `load_json` is one) | The message says to use another key, such as `"//2"`, when the object already has `"//"` |
+| RV-66-98 | S3 | Plan `Tests`, message row of S-17 | For a `.py` the row only asks that the message still tells to add the marker to the line, so leaving out the new "starts with a letter or a digit" of row S-17 passes | Name that phrase in the row |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| Existing tests (`test_on_commit.py`, `test_upstream_outbox.py`, `test_code_craft_gates.py`) | `HEAD` copy: 45 failed, 783 passed. Prototype: 47 failed, 781 passed. The two new failures are the two expectations that rows S-17 and S-18 change (`rotated by CI`, `REQUIREMENTS/base.txt`). The 45 shared ones: the copies have no git directory |
+| S-17 `Tests` rows | The print row and the no-reason row fail at `HEAD` in every format they name. A pattern that allows a tab after `allow` fails the `.tsv` case; one that allows no space fails `allowed by CI`. The line-number case tells a fixed `1` from the real line |
+| S-18 rows marked as failing and protected | `_is_manifest` is False at `HEAD` for the five new names and for the seven protected ones; the prototype reads the five and none of the eight |
+| S-19 | At `HEAD` a POSIX path, a Windows path, an email and two secret forms in `recurs` pass `export` and are published; in the prototype `check` and `export` refuse them without printing the value; null and an id pass; a not genericized entry gets a note. `status` is free text after its colon and is not in the issue body, as D19 says. `scripts/upstream_intake.py` uses `entry_errors`, so channel A behaves as for the other fields (read) |
+| Order, counts, costs | S-17 before S-18 and S-11 before S-19 agree in the plan, this file and `agent_assignment.md`. 46 units (S 18, I 9, B 19); 46 staffing rows; the skill `grep` gives 38; S-08 to S-19 with S-12 sums to 207165 and the total to 1245320 |
+| Severities and status lines | `KI-066-15` `S1`, `KI-066-16` and `KI-066-17` `S0`, with S-18, S-17 and S-19; D1, `Out of scope`, B-10, the plan status line and the `SPRINT_LOG.md` objective agree |
+| `audit_plan.py` on the plan; `check_forge_ladder.py` | Exit 0; exit 0 |
+
+Not measured: the full suite; Windows; the code that the implementers of S-17 to S-19 will write;
+the `fix(` reproduction by `check_fix_reproduces.py`; S-15 (`f5cde510`); how often real hosts hold
+binary `.in` files.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-91 (S1), RV-66-92 to RV-66-94 (S2), RV-66-95 to RV-66-98 (S3); highest S1; next round 3
