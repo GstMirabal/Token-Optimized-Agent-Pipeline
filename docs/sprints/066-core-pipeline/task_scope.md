@@ -1590,6 +1590,6 @@ Human decision, 2026-12-28, after QA Gate 1 round 3: R3-1 and R3-2 are corrected
 
 | ID | Subject | Change | Committer | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| QG3-1 | `scripts/install.py` | R3-1: when the registration date cannot be stored, by a refused or a denied path, the graph-first hook is not registered in that run and the rest is installed, exit 4; the next run stores the date and registers the hook. Paired `tests/test_install.py` | `implementer_agent` | |
-| QG3-2 | `scripts/install.py` | R3-2: the three git hooks are installed before the other steps, after the check of `sandbox.excludedCommands`, in a host and in the nucleus; an unreadable `identity.config.json` is left as it is with a message. Paired `tests/test_install.py` | `implementer_agent` | |
-| QG3-3 | `docs/sprints/066-core-pipeline/INSTALLER_WRITE_ENUMERATION.md` | R3-3: justify the `mkdir` of `_write_json` | `doc_orchestrator` | |
+| QG3-1 | `scripts/install.py` | R3-1: when the registration date cannot be stored, by a refused or a denied path, the graph-first hook is not registered in that run and the rest is installed, exit 4; the next run stores the date and registers the hook. Paired `tests/test_install.py` | `implementer_agent` | ✅ `8f7d12e5` |
+| QG3-2 | `scripts/install.py` | R3-2: the three git hooks are installed before the other steps, after the check of `sandbox.excludedCommands`, in a host and in the nucleus; an unreadable `identity.config.json` is left as it is with a message. Paired `tests/test_install.py` | `implementer_agent` | ✅ `b142f7a3` |
+| QG3-3 | `docs/sprints/066-core-pipeline/INSTALLER_WRITE_ENUMERATION.md` | R3-3: justify the `mkdir` of `_write_json` | `doc_orchestrator` | ✅ `79a84876` |
