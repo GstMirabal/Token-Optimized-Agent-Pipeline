@@ -83,7 +83,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | `scripts/upstream_outbox.py export` writes the free text of the field `recurs` into the body of a public issue, and no scan reads that field (reproduced 2026-12-28 with an absolute path, an email address and an invented secret; found by the implementer of S-11 (`a1dc34de`)). The signature of the human on `genericized: true` still applies. Older than this sprint | Closed by S-19 `da987da4`; `S0` | KI-066-17 |
 | `get_staged_files` in `hooks/on_commit.py` does not list an added or moved gitlink when a tracked `.gitmodules` sets `ignore = all` for its path; with `--ignore-submodules=none` git lists it (measured 2026-12-28 in a throwaway repository; found by the implementer of S-15 (`f5cde510`) with `diff.ignoreSubmodules=all` in the environment; in the configuration of the repository it hides nothing from the hook). A gitlink with a forbidden name, such as `vendor.key`, is then not refused by name. A gitlink holds a commit id and no file content | Closed by S-20 `404d82fa`; `S1` | KI-066-18 |
 | With S-18 (`6ea50607`) applied, the dependency gate of `hooks/on_commit.py` still does not read any other file that declares dependencies, and says nothing: `dev.txt` outside the folders of D18, `setup.py`, `setup.cfg`, `Pipfile`, `go.mod`, `Cargo.toml` (finding RV-66-94; `_is_manifest` is False for the six, measured 2026-12-28 at `33005c18`). Older than this sprint | `S1` (a gate that passes silently); limit of plan D21, accepted by the human on 2026-12-28; it stays the same after S-21 (`fcfe937a`), which reverts S-18 | KI-066-19 |
-| The dependency gate of `hooks/on_commit.py` accepts a `Dependency:` line with any name: `DEPENDENCY_LINE` asks for a word, a dash and a reason, and nothing compares the word with the packages that the commit adds, so one line for another package lets every new package pass (found by the implementer of S-24 (`f4ee227f`), read in `audit_dependency_justification`, 2026-12-28). The pattern is the same at `d8feaa60`, so it is older than this sprint | Open; `S1` (a gate that passes silently); destination pending a human decision | KI-066-20 |
+| The dependency gate of `hooks/on_commit.py` accepts a `Dependency:` line with any name: `DEPENDENCY_LINE` asks for a word, a dash and a reason, and nothing compares the word with the packages that the commit adds, so one line for another package lets every new package pass (found by the implementer of S-24 (`f4ee227f`), measured by QA Gate 1 round 2, 2026-12-28: with two new packages and a line for a third one, the commit hook exits 0 at `d8feaa60` and at `4581f835`; without the line, 1). The pattern is the same at `d8feaa60`, so it is older than this sprint | Open; `S1` (a gate that passes silently); destination pending a human decision | KI-066-20 |
 
 ---
 
@@ -95,6 +95,7 @@ Transcribed here by `orchestrator` from the gate agents' emissions at **Phase 7*
 | Gate | Round | Verdict | Class | Severity | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | QA Gate 1 | 1 | REJECTED | charter | S1 | Wave 1, range `d8feaa60..db243f20`. `check_fix_reproduces.py` 0 (16 fix); `check_remediation_chain.py` 2, `chains: 6` (A-1 stop, to the human); `graph_battery.py` 2 on a graph older than S-17 (`af55e0cf`), 0 after a rebuild in a clone; `ruff` 0; `make verify` 0, 4057 passed; `quality_audit.py` 0. R1-1 S1, R1-2 S1, R1-3 S2, R1-4 S2, R1-5 S3, R1-6 S3. R1-2 meets abort criterion 3 of the plan |
+| QA Gate 1 | 2 | RECORD | testifying | S3 | Wave 1, diff `db243f20..4581f835`. R1-1 to R1-6 closed. `check_fix_reproduces.py` 0 (16 fix); `check_remediation_chain.py` 2, the six chains of D22 and no new link; `graph_battery.py` 0; `ruff` 0; `make verify` 0, 3880 passed; `quality_audit.py` 0. R2-1, R2-2 and R2-3 S3. KI-066-20 needs a human decision before the merge |
 
 ### Gate findings
 
@@ -106,6 +107,9 @@ Transcribed here by `orchestrator` from the gate agents' emissions at **Phase 7*
 | 1 | R1-4 | S2 | `hooks/git_data.py:10` | The docstring says that `core.fsmonitor` from the `GIT_CONFIG*` variables of the caller does not run; with `GIT_CONFIG_PARAMETERS` it runs |
 | 1 | R1-5 | S3 | `hooks/on_commit.py:1986` | S-09 (`23dfa3cd`): a package of a dev group, also added to `[project] dependencies`, passes; the base refuses it |
 | 1 | R1-6 | S3 | `docs/sprints/066-core-pipeline/SPRINT_LOG.md:121` | `Next Phase` was out of date; corrected with this record |
+| 2 | R2-1 | S3 | `docs/sprints/066-core-pipeline/IMPLEMENTATION_PLAN.md:326` | `Plan commit at approval` does not name the commit of amendment 3; its approval is in `93b0296e` and `7d117e72` |
+| 2 | R2-2 | S3 | `docs/sprints/066-core-pipeline/IMPLEMENTATION_PLAN.md:53` | D1 gives D18, withdrawn by D21, as the source of the limit KI-066-19 |
+| 2 | R2-3 | S3 | `tests/test_on_commit.py:2173` | A comment that the revert restores names appendix 063 of Sprint 062 as the owner of requirement syntax; D21 sends it to appendix 065 |
 
 ### Remediation notes
 
@@ -144,6 +148,6 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: UNLOCKED
-**Next Phase**: Phase 7 of wave 1, QA Gate 1 round 2
+**Next Phase**: Phase 7 of wave 1, Tester Gate 2 round 1
 
 *Certified under conventional commit standard: feat(scope): message #066*
