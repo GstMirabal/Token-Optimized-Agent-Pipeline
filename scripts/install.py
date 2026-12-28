@@ -1252,13 +1252,14 @@ def install_git_commit_msg(
     hooks_dir: Path | None = None,
     script_path: str = ".agents/hooks/on_commit_msg.py",
 ) -> None:
-    """Install a native commit-msg hook so message gates cover every commit.
+    """Install a native commit-msg hook that runs the message gates.
 
     `on_commit.py` runs at pre-commit time, where the message does not yet
     exist — git has not finalised `COMMIT_EDITMSG`, so reading it there would
     test the previous commit's message. The agent path escapes this because its
     Bash command carries `-m`; a terminal or IDE commit had no message gate at
-    all. `commit-msg` is the hook that does have it.
+    all. `commit-msg` is the hook that does have it. It catches mistakes;
+    `--no-verify` skips it.
 
     Same ownership rule as the pre-commit installer: an existing hook belongs
     to the project and is never overwritten.
@@ -1270,6 +1271,7 @@ def install_git_commit_msg(
         "# Conventional Commit format, regression-test and dependency-\n"
         "# justification gates. pre-commit cannot run these: the message does\n"
         "# not exist yet at that point.\n"
+        "# It catches mistakes; --no-verify skips it.\n"
         "set -euo pipefail\n"
         f"[ -f {script_path} ] || exit 0\n"
         f'exec python3 {script_path} "$1"\n'
@@ -1280,7 +1282,7 @@ def install_git_commit_msg(
         "ℹ️  A commit-msg hook already exists and was left alone. To gate "
         "commit messages too, add:\n"
         f'      python3 {script_path} "$1"',
-        "🪝 Installed .git/hooks/commit-msg (message gates on every commit path)",
+        "🪝 Installed .git/hooks/commit-msg (runs the message gates)",
     )
 
 
@@ -1291,10 +1293,10 @@ def install_git_pre_commit(
 ) -> None:
     """Install a native pre-commit hook so a terminal commit is scanned too.
 
-    The secret scanner runs as a Claude Code `PreToolUse` hook, which sees only
-    commits the agent makes through its Bash tool. A commit typed in a terminal,
-    made from an IDE, or produced by any other tool bypasses it entirely — and
-    those are most of the commits in a repository with a human in it.
+    The secret scanner also runs as a Claude Code `PreToolUse` hook, which sees
+    the commits the agent makes through its Bash tool. The native hook runs when
+    git runs `pre-commit`, for a commit typed in a terminal too. It catches
+    mistakes; `--no-verify` skips it.
 
     Written only when no pre-commit hook exists. An existing one belongs to the
     project and is never overwritten; the path to add is printed instead.
@@ -1303,8 +1305,8 @@ def install_git_pre_commit(
         "#!/usr/bin/env bash\n"
         "# Installed by .agents/scripts/install.py\n"
         "#\n"
-        "# The Claude Code PreToolUse hook only sees commits the agent makes.\n"
-        "# This covers every other path into the repository.\n"
+        "# Runs the secret scan when git runs pre-commit, for a commit typed\n"
+        "# in a terminal too. It catches mistakes; --no-verify skips it.\n"
         "set -euo pipefail\n"
         f"[ -f {script_path} ] || exit 0\n"
         f"exec python3 {script_path}\n"
@@ -1324,13 +1326,17 @@ def install_git_pre_push(
     hooks_dir: Path | None = None,
     script_path: str = ".agents/hooks/on_push.py",
 ) -> None:
-    """Install a native pre-push hook so force-push is blocked under any tool."""
+    """Install a native pre-push hook that refuses a non-fast-forward push.
+
+    It catches mistakes; `--no-verify` skips it.
+    """
     body = (
         "#!/usr/bin/env bash\n"
         "# Installed by .agents/scripts/install.py\n"
         "#\n"
         "# Blocks force-push and non-fast-forward updates. Claude Code\n"
         "# permissions.deny does not apply under Cursor.\n"
+        "# It catches mistakes; --no-verify skips it.\n"
         "set -euo pipefail\n"
         f"[ -f {script_path} ] || exit 0\n"
         f'exec python3 {script_path} "$@"\n'
@@ -1340,13 +1346,17 @@ def install_git_pre_push(
         hooks_dir, "pre-push", body, "on_push.py",
         "ℹ️  A pre-push hook already exists and was left alone. To block "
         "force-push too, add:\n"
-        '      python3 .agents/hooks/on_push.py "$@"',
-        "🪝 Installed .git/hooks/pre-push (blocks force-push for every tool)",
+        f'      python3 {script_path} "$@"',
+        "🪝 Installed .git/hooks/pre-push (refuses a non-fast-forward push)",
     )
 
 
 def install_host_git_hooks() -> None:
-    """Install native git hooks that must cover terminal and Cursor paths."""
+    """Install the three native git hooks in the host repository.
+
+    Git runs them for a commit or a push made in a terminal or in Cursor too.
+    They catch mistakes; `--no-verify` skips them.
+    """
     install_git_pre_commit()
     install_git_commit_msg()
     install_git_pre_push()

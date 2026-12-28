@@ -9,6 +9,7 @@ copied `scripts/install.py` there; the real checkout is never written.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import shutil
@@ -591,3 +592,55 @@ def test_retired_link_removal(tmp_path: Path, writable: bool) -> None:
     assert ("Could not remove retired skill link" in result.stderr) is not writable
     assert (skills / "seo").is_dir()
     assert f"{skills / 'seo'} has the name of a skill" in result.stdout
+
+
+# --- what the installer says about the three git hooks (Sprint 066 D15) -------
+
+TOTAL_COVERAGE_CLAIMS = (
+    "every commit", "every other path", "any tool", "every tool", "must cover")
+
+
+def _installer(monkeypatch: pytest.MonkeyPatch, host: Path):
+    """Import the installer of the checkout with HOST_DIR redirected to host."""
+    spec = importlib.util.spec_from_file_location("installer_texts", REPO / "scripts/install.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(module, "HOST_DIR", host)
+    (host / ".git").mkdir()
+    return module
+
+
+def test_git_hook_texts_claim_no_total_coverage(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str]) -> None:
+    installer = _installer(monkeypatch, tmp_path)
+    functions = ("install_git_commit_msg", "install_git_pre_commit",
+                 "install_git_pre_push", "install_host_git_hooks")
+    texts = [getattr(installer, name).__doc__ for name in functions]
+
+    installer.install_host_git_hooks()
+    for hook in HOOKS:
+        path = tmp_path / ".git" / "hooks" / hook
+        texts.append(path.read_text(encoding="utf-8"))
+        path.write_text("#!/bin/sh\n", encoding="utf-8")
+    installer.install_host_git_hooks()
+    printed = capsys.readouterr().out
+    assert printed.count("Installed") == len(HOOKS)
+    assert printed.count("already exists") == len(HOOKS)
+
+    for text in [*texts, printed]:
+        joined = " ".join(text.replace("#", " ").split()).lower()
+        assert not [claim for claim in TOTAL_COVERAGE_CLAIMS if claim in joined], joined
+
+
+def test_pre_push_advice_names_the_script_path(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str]) -> None:
+    installer = _installer(monkeypatch, tmp_path)
+    hooks = tmp_path / ".git" / "hooks"
+    hooks.mkdir()
+    (hooks / "pre-push").write_text("#!/bin/sh\n", encoding="utf-8")
+
+    installer.install_git_pre_push(hooks_dir=hooks, script_path="hooks/on_push.py")
+
+    assert 'python3 hooks/on_push.py "$@"' in capsys.readouterr().out
