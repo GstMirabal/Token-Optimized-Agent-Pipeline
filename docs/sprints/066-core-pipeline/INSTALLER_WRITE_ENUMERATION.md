@@ -121,6 +121,16 @@ Requirement 2 of `docs/sprints/063-core-pipeline/INSTALLER_LINK_WRITES_DRAFT.md`
 | # | Row | Location | Why no unit covers it | Justification (plan D8) |
 | :--- | :--- | :--- | :--- | :--- |
 | F1 | W8 and its check | `scripts/install.py:814-815` | The delete of the legacy lock `.claude_bridge.lock` is not a JSON access (I-03), a git hook (I-04), a bridge link or a retired skill (I-05), or the registration date (I-06) | The delete stays outside `hooks/safe_write.py`, and its entry stays in `REVIEWED` of `tests/test_hook_writes.py`. It removes one fixed name directly below the framework root: a link there is removed and its target stays (measured), and no intermediate directory lies below the root. No path outside the root can be deleted through it |
+| F2 | W6, the part that stays at `b142f7a3` | `scripts/install.py:505` | I-03 moved the creation of `.claude/` to `hooks/safe_write.py`; the `mkdir` of `_write_json` now names only `root`, the project root (code) | The call stays outside `hooks/safe_write.py`, and its entry stays in `REVIEWED` of `tests/test_hook_writes.py`. The project root is the folder from which `safe_write` starts its walk, so it must exist first, and no component below it is created by this call (code) |
+
+## Operations added after `19291884`
+
+Line numbers of this table are those of commit `b142f7a3`.
+
+| Function (file:line) | Call | Path | Operation | Reached in | Unit |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `_record_guard_date` (`scripts/install.py:714`) | `_write_json`, which writes with `safe_write.replace_bytes` | `.agent_state/graph_guard_registered.json` | create | HC, NC with the guard installed | I-06, QG3-1 |
+| `_discard_guard_date` (`scripts/install.py:729`) | `safe_write.delete_file` | `.agent_state/graph_guard_registered.json` | delete, only of the file that the same run created | HC, NC with the guard installed | QG3-1 |
 
 ## Facts measured for the covering units
 
