@@ -38,6 +38,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` S-07 `62b90f01`; other forbidden names that pass are KI-066-10
     - `[x]` S-08 `8810f991`; its false positives are KI-066-12
     - `[x]` S-09 `23dfa3cd`; a first pass that lost names of v4.45.0 was corrected before the commit
+    - `[x]` S-10 `e0e8be14`; the files that the gate does not read are KI-066-15
 - [ ] **Wave 2**: installer (I-01 to I-10)
 - [ ] **Wave 3**: gates and boot (B-01 to B-19)
 
@@ -62,6 +63,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | The form of S-08 (`8810f991`) flags a label, a message or a path given to a secret-worded key: `"password": "Enter your password"` in a JSON file, `credentials: "same-origin"`, `forgotPassword: "/forgot-password"` (measured 2026-12-28; the hook before S-08 does not flag them). In code a waiver comment lets the line pass. In a JSON file the waiver works only inside a string on the same line, for example a sibling key `"//"`; on another line it does not (measured). No tracked file of this repository is affected | Open; `S2`; unit S-17 for a phrase in a JSON file (the four conditions of plan D16); any other text that S-08 (`8810f991`) flags in a JSON file stays refused, for example one word, a text with a digit or `Token expired`, and the waiver is its way out; S-17 also corrects the refusal message, which asks for a comment that breaks a JSON file | KI-066-12 |
 | Three older patterns of `hooks/on_commit.py` are quadratic in the length of a line: `SECRET_ASSIGNMENT` 33 ms at 3000 characters and 526 ms at 12000, `UNQUOTED_ASSIGNMENT` 11 and 163 ms, `ALLOW_MARKER` 19 and 291 ms (measured by the implementer of S-08 (`8810f991`), 2026-12-28). Where `SIGALRM` exists, a run over the time limit of the hook refuses the commit; elsewhere the hook has no time limit | Open; `S3`; destination appendix 065 (unit B-10 adds the row) | KI-066-13 |
 | With the rule of plan D16, the quoted form of the commit hook lets pass, in a `.json` file, every value that meets its four conditions, a secret or not: a passphrase of words only, `abcd efgh ijkl mnop`, a token with no digit next to another word (measured 2026-12-28 on a prototype). The hook of S-08 (`8810f991`) refuses them; the hook of the sprint base `d8feaa60` does not (measured 2026-12-28) | `S0` (bypass of a security gate); limit pending acceptance by the human with the approval of amendment 3; until then S-17 does not run | KI-066-14 |
+| The dependency gate of `hooks/on_commit.py` does not read `constraints.txt`, `base.in`, `reqs/dev.txt` or `Requirements.txt`: `_is_manifest` asks for the lower-case text `requirements` in the path (the first three measured by the implementer of S-10 (`e0e8be14`), 2026-12-28; the fourth read in the code). A new dependency in such a file needs no `Dependency:` line. Older than this sprint | Open; `S2`; destination pending a human decision | KI-066-15 |
 
 ---
 
