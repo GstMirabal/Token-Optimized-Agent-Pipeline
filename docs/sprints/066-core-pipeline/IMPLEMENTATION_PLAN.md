@@ -2,7 +2,7 @@
 
 **Canonical path**: `docs/sprints/066-core-pipeline/IMPLEMENTATION_PLAN.md`
 **Branch**: `ai-sprint/066` · **Base**: `main` at `d8feaa60`
-**Status**: `EXECUTING` (approved by the human on 2026-12-27). Enmienda 1 (D14, B-13 a B-19): aprobada por el humano el 2026-12-28
+**Status**: `EXECUTING` (approved by the human on 2026-12-27). Enmienda 1 (D14, B-13 a B-19): aprobada por el humano el 2026-12-28. Enmienda 2 (D15, S-13 a S-15, I-09): pendiente de auditoría y de aprobación humana; ninguna de esas unidades se ejecuta antes
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
 > Phase 3, and **committed before Phase 5 approves it**: `agents.md §2 triple_lock`
@@ -50,7 +50,7 @@ Las diez formas de secreto a las que se refieren D5, `Tests` y el criterio de ab
 
 | ID | Decision | Rejected alternative and why | Check |
 | :--- | :--- | :--- | :--- |
-| D1 | Alcance: las 15 filas del apéndice 066 más `KI-066-1` y `KI-066-2`; `KI-066-3` a `KI-066-6` salen al apéndice 065. Tres oleadas, cada una con sus dos gates: hooks, instalador, gates y boot | Dos sprints: la parte de seguridad ya bloquea el despliegue, y las filas 7, 11, 13 y 14 estorban a los gates de este mismo sprint | `python3 scripts/check_task_scope.py --current-sprint` → exit 0 |
+| D1 | Alcance: las 15 filas del apéndice 066 más `KI-066-1` y `KI-066-2`; `KI-066-3` a `KI-066-6` y `KI-066-9` salen al apéndice 065. Tres oleadas, cada una con sus dos gates: hooks, instalador, gates y boot | Dos sprints: la parte de seguridad ya bloquea el despliegue, y las filas 7, 11, 13 y 14 estorban a los gates de este mismo sprint | `python3 scripts/check_task_scope.py --current-sprint` → exit 0 |
 | D2 | `KI-062-39` se cierra en el hook: `hooks/git_data.py` consulta el repositorio con un directorio git temporal sin su configuración (borrador del 063, reglas 1 a 7). Así el cierre no depende de quién escribió los archivos plantados | Rechazar layouts de `.git`: las rondas 1 y 2 del 063 hallaron layouts que lo evitan. Medir más el sandbox: solo dice quién puede escribir los archivos, y el programa se ejecuta igual | Tests de S-02 y S-03 → exit 0 |
 | D3 | `scripts/submodule_purity.py` usa el mismo aislamiento, aplicado a `.agents`, y un fallo de `git` sale con 2. Lee de la configuración real `core.filemode`, `core.ignorecase`, `core.symlinks` y `core.autocrlf`, los pasa como valores y copia `info/exclude`. Cambia la regla 5 del borrador, que lo dejaba fuera | Aislar sin esos valores: con `core.filemode=false` o una entrada en `info/exclude`, la consulta aislada ve cambios que no existen y el hook rechazaría cada commit del host (RV-66-4). Medir si el agente puede escribir el directorio git de `.agents`: el defecto está en ejecutar lo que nombra su configuración | Tests de S-05, uno por valor → exit 0 |
 | D4 | `hooks/on_push.py` compara la historia guardada: `git --no-replace-objects -c core.commitGraph=false`, con `GIT_GRAFT_FILE` en el dispositivo nulo | Rechazar el push si existe `.git/info/grafts` o un `refs/replace`: bloquea usos legítimos de ambos | Tests de S-06 → exit 0 |
@@ -64,6 +64,7 @@ Las diez formas de secreto a las que se refieren D5, `Tests` y el criterio de ab
 | D12 | `scripts/upstream_outbox.py`, que revisa el texto antes de publicarlo en un issue, conserva sus dos patrones sin filtros y añade el detector del hook con sus filtros, llamado sin ruta: las formas de `secret_forms_for(None)`, que incluyen la de D5. Un hallazgo que la marca eximiría en un commit cuenta aquí como hallazgo | Dejar solo sus dos patrones: la forma de D5 no protegería los issues públicos (RV-66-8). Cambiarlos por el detector: sus filtros dejarían pasar lo que hoy se rechaza | Tests de S-11 → exit 0 |
 | D13 | La enumeración que exige `RA-19` tras un `S0` se repite en B-12: cada llamada a `git` y cada escritura de los módulos que alcanza un hook. Medido: `status`, `diff` y `ls-files` ejecutan `core.fsmonitor`, y `log` ejecuta `gpg.program` si `log.showSignature` está activo y el commit lleva firma. Las llamadas a `git log` y `git show -s` que ningún hook ejecuta quedan en `KI-066-5`, con destino en el apéndice 065 | Limitarse a las vías medidas: lo prohíbe `RA-19`. Corregir aquí solo `session_state.py`: deja las demás llamadas con el mismo defecto (RV-66-20) | B-12 lista cada llamada con su resultado. Si un hook ejecuta una de `KI-066-5`, o aparece un `S0`, su corrección entra en este sprint salvo decisión humana |
 | D14 | Cuatro controles dejan de aprobar en silencio. **Ids de unidad**: `check_task_scope.py` (`PLAN_ROW`) y `check_sprint_refs.py` (`UNIT`, `UNIT_ID`) leen una letra, un guion, uno o más dígitos y una letra final opcional; en `check_task_scope.py` los ids de `task_scope.md` siguen sin filtro, como hoy. En `check_sprint_refs.py`, la parte de cada archivo que se compara con el plan acaba en el siguiente título `## `: en `agent_assignment.md` empieza en `## Staffing` y en `task_scope.md` en `## Work`. Así no se leen como unidades los grupos `K-<n>` de `## Dispatch groups` (RV-66-42) ni los hallazgos `F-<n>` de una sección posterior (RV-66-49). **Unidades en el registro de gates**: `check_gate_log.py` admite una columna `Unit` en la tabla de gates (la que tiene `Gate` y `Verdict`), situada después de `Verdict`; antes de `Verdict` es un aviso, porque la detección de filas comentadas lee las tres primeras celdas. Si está, las rondas y las notas se juzgan por gate y unidad, y los hallazgos por unidad y ronda, porque su tabla no tiene gate; `Remediation notes` y `Gate findings` deben llevarla también, y son avisos una celda `Unit` vacía y un id repetido en `Gate findings`. Si no está, esas reglas quedan como hoy. **Ids de hallazgo**: se comparan enteros, con la columna y sin ella. **Reproducción**: si los tests pasan en el padre (exit 0), `check_fix_reproduces.py` da `PASSES_ON_PARENT`, como hoy; un `error` de preparación en el padre y un exit distinto de 1 dan `WRONG_FAILURE`, como hoy; a esas reglas se añade una: con exit 1, el informe junit del padre debe leerse y tener al menos un test con `failure`, o el resultado es `WRONG_FAILURE` | Leer la unidad del texto de `Notes`: no tiene forma fija. Exigir la columna siempre: rechazaría los registros ya escritos. Filtrar los ids de `task_scope.md`: dejaría de avisar de uno con otra forma (RV-66-33). Un veredicto nuevo para el padre sin tests: `WRONG_FAILURE` ya dice que el fallo no es el del defecto | Tests de B-13, B-14, B-15 y B-17 → exit 0 |
+| D15 | Se cierran las vías medidas para saltarse los hooks nativos de git (`KI-066-7`, `KI-066-8`, `KI-066-10`), salvo una. **Líneas**: `hooks/on_push.py` separa cada línea por sus tres últimos espacios, porque un nombre de ref no puede llevarlos y la expresión de origen sí; rechaza la línea que no tenga cuatro campos o cuyos dos ids no sean 40 o 64 dígitos hexadecimales. **Clon parcial**: su consulta lleva `GIT_NO_LAZY_FETCH=1`. **Python aislado**: los tres hooks que escribe `scripts/install.py` arrancan con `python3 -I`, y `hooks/on_commit.py` arranca con `-I` los dos scripts hijos. Un hook ya instalado cuyo texto es exactamente el que escribía el instalador se sustituye; si el proyecto lo ha cambiado, no se toca y se imprime el aviso con la orden nueva. **Nombres prohibidos**: `is_forbidden_secret_file` quita los puntos y espacios finales del nombre antes de compararlo, y rechaza también los que son exactamente `.pem` o `.key`. **Límite aceptado por el humano el 2026-12-28**: un objeto de commit sobrescrito con su nombre antiguo pasa; el docstring de `hooks/on_push.py` lo dice | Ignorar la línea que no se entiende: es el defecto. `-E` en vez de `-I`: deja el directorio del script y el del usuario en la ruta. Sustituir también un hook cambiado: es del proyecto. Comprobar cada objeto con `git fsck`: coste por push sin medir, para un ataque que exige escribir en `.git/objects` | Tests de S-13 a S-15 e I-09 → exit 0 |
 
 ---
 
@@ -71,7 +72,7 @@ Las diez formas de secreto a las que se refieren D5, `Tests` y el criterio de ab
 
 Una fila es un commit. Las unidades que cambian el mismo archivo van en serie. Orden obligatorio además de ese:
 S-02 antes de S-03 y S-05; I-01 e I-02 antes de I-03; I-03 antes de I-08; I-06 antes de B-08; H2, B-09 y B-11
-en ese orden; B-08 antes de B-11; S-08 antes de S-11; B-01 antes de B-05; B-14 antes de B-16, B-18 y B-19; B-12 después de todas las demás salvo B-10,
+en ese orden; B-08 antes de B-11; S-08 antes de S-11; S-05 y S-10 antes de S-14; S-14 antes de S-15; I-04 antes de I-09; B-01 antes de B-05; B-14 antes de B-16, B-18 y B-19; B-12 después de todas las demás salvo B-10,
 que es la última.
 
 ### Oleada 1 — hooks
@@ -89,6 +90,9 @@ que es la última.
 | S-09 | `hooks/on_commit.py` | modify: tablas de `pyproject.toml`, D6; paired `tests/test_on_commit.py` (`KI-062-33`) | medium | `implementer_agent` |
 | S-10 | `hooks/on_commit.py` | modify: archivos de requirements, D6; paired `tests/test_on_commit.py` (`KI-062-32`) | medium | `implementer_agent` |
 | S-11 | `scripts/upstream_outbox.py` | modify: D12; paired `tests/test_upstream_outbox.py` | medium | `implementer_agent` |
+| S-13 | `hooks/on_push.py` | modify: D15 (líneas, clon parcial y el límite en el docstring); paired `tests/test_on_push.py` (`KI-066-7`) | high | `implementer_agent` |
+| S-14 | `hooks/on_commit.py` | modify: D15 (los dos scripts hijos arrancan con `-I`), con un test por script; paired `tests/test_on_commit.py` (`KI-066-8`) | medium | `implementer_agent` |
+| S-15 | `hooks/on_commit.py` | modify: D15 (nombres prohibidos sin sufijo o con puntos o espacios al final); paired `tests/test_on_commit.py` (`KI-066-10`) | medium | `implementer_agent` |
 | S-12 | `hooks/state_mirror.py` | modify: importa el framework antes que un `hooks/` del host, con un test con `PYTHONPATH`; paired `tests/test_state_mirror.py` (`KI-063-12`, RV-66-21) | low | `implementer_agent` |
 
 ### Oleada 2 — instalador
@@ -102,6 +106,7 @@ que es la última.
 | I-05 | `scripts/install.py` | modify: enlaces del bridge y borrado de skills retiradas; censo de `tests/test_hook_writes.py`; paired `tests/test_install_links.py` (`KI-063-6`, `KI-063-7`) | high | `implementer_agent` |
 | I-06 | `scripts/install.py` | modify: fecha de registro de D9; censo de `tests/test_hook_writes.py`; paired `tests/test_install.py` (`KI-063-13`) | medium | `implementer_agent` |
 | I-07 | `scripts/install.py` | modify: importa el `hooks/safe_write.py` del framework antes que el del host; paired `tests/test_install.py` (`KI-063-12`) | low | `implementer_agent` |
+| I-09 | `scripts/install.py` | modify: D15 (los tres hooks arrancan con `python3 -I` y se sustituye el texto antiguo del instalador, con las escrituras de I-04); censo de `tests/test_hook_writes.py`; paired `tests/test_install_links.py` (`KI-066-8`) | medium | `implementer_agent` |
 | I-08 | `scripts/session_start.py` | modify: los dos mensajes de `HOST_FILE_REFUSED` dicen que la instalación puede estar incompleta; paired `tests/test_session_protocol.py` (requisito 8 del borrador del instalador) | low | `implementer_agent` |
 
 ### Oleada 3 — gates y boot
@@ -117,7 +122,7 @@ que es la última.
 | B-07 | `workflows/start_workflow.md` | modify: la fila `read_graph` nombra `scripts/graph_update.py`; la sesión principal regenera `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` con `scripts/map_workflows.py`. Hecho cuando `map_workflows.py --check` sale con 0 y la fila no contiene `graphify update` (`KI-063-14`) | low | `doc_orchestrator` |
 | B-08 | `scripts/check_graph_usage.py` | modify: usa la fecha de I-06; paired `tests/test_check_graph_usage.py` (`KI-063-13`) | medium | `implementer_agent` |
 | B-09 | `docs/sprints/066-core-pipeline/HOOK_PAYLOAD_RECORD.md` | create: los datos que guarda H2, sin contenido de prompts. Hecho cuando tiene los campos de la sesión principal y los de un subagente, y los tres booleanos del subagente | low | `doc_orchestrator` |
-| B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify: al cierre, estado de las 15 filas del apéndice 066 y una fila en el 065 por cada uno de `KI-066-3` a `KI-066-6`, y por cada defecto de la sección `Sprint 066 intake` del registro de hosts con destino en el 065 (los que llevan `merge-into` comparten fila). Hecho cuando cada fila del 066 nombra su commit o su destino y el 065 tiene todas esas filas | low | `doc_orchestrator` |
+| B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify: al cierre, estado de las 15 filas del apéndice 066 y una fila en el 065 por cada uno de `KI-066-3` a `KI-066-6` y `KI-066-9`, y por cada defecto de la sección `Sprint 066 intake` del registro de hosts con destino en el 065 (los que llevan `merge-into` comparten fila). Hecho cuando cada fila del 066 nombra su commit o su destino y el 065 tiene todas esas filas | low | `doc_orchestrator` |
 | B-11 | `scripts/graph_first_guard.py` | modify: D10, después de B-09; paired `tests/test_graph_first_guard.py` (`KI-063-16`) | medium | `implementer_agent` |
 | B-13 | `scripts/check_task_scope.py` | modify: D14; paired `tests/test_check_task_scope.py` (`S117-task-scope-one-digit-ids`) | medium | `implementer_agent` |
 | B-14 | `scripts/check_gate_log.py` | modify: D14; paired `tests/test_check_gate_log.py` (`S117-gate-round-sequence-per-unit`, `S116-M6` y la parte 1 de `S117-gate-findings-id-tail-and-threshold`) | high | `implementer_agent` |
@@ -161,8 +166,8 @@ que es la última.
 | Field | Value | Reproduce |
 | :--- | :--- | :--- |
 | Delegation | `native` | `docs/active_state.json` `delegation_mode` |
-| Work units | 39 | Filas de las tablas Work: S 12, I 8, B 19 |
-| Subagents dispatched | hasta 39 de ejecución, más las Phases 2 a 4 y dos gates por oleada | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
+| Work units | 43 | Filas de las tablas Work: S 15, I 9, B 19 |
+| Subagents dispatched | hasta 43 de ejecución, más las Phases 2 a 4 y dos gates por oleada | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
 | Prior session ratio | 2.7 en esta sesión, con 218340 tokens de contexto | `python3 scripts/session_cost.py --bound` |
 
 La sesión se suspende al menos al final de cada oleada; `task_scope.md` fija los puntos.
@@ -181,6 +186,13 @@ La sesión se suspende al menos al final de cada oleada; `task_scope.md` fija lo
 | `submodule_purity.py` no aprueba cuando git falla (S-05) | **Yes** | La misma orden, con un archivo ajeno y la configuración rota → exit 0, "clean"; control sin romperla, exit 2 |
 | `submodule_purity.py` no carga un módulo del host (S-05) | **No** — protección: S-05 añade el import | medido por la auditoría (RV-66-31): en la base el script no carga ningún módulo `hooks` |
 | El push que reescribe `main` se rechaza con `replace` y con `grafts` (S-06) | **Yes** | `hooks/on_push.py` → exit 0 en los dos; control, exit 1. Con D4, `merge-base` da 1 en los dos y 0 en un avance normal |
+| Una reescritura de `main` con un espacio en el origen se rechaza, y una línea que no se entiende también (S-13) | **Yes** | medido el 2026-12-28 con el hook de S-06: `git push -f origin 'HEAD^{/c c}:refs/heads/main'` → exit 0 y `main` remota reescrita |
+| Un avance normal con un espacio en el origen pasa (S-13) | **No** — protección: la base ignora la línea | unverified en esta sesión: leído en `main()` |
+| El programa `uploadpack` de un clon parcial no se ejecuta (S-13) | **Yes** | medido el 2026-12-28: `hooks/on_push.py` → exit 1 y el programa se ejecuta; con `GIT_NO_LAZY_FETCH=1`, exit 1 y no se ejecuta |
+| Un `subprocess.py` en `PYTHONPATH` no anula los scripts hijos del hook (S-14) | **Yes** | medido el 2026-12-28 en un host desechable: hook con `-I` y `.agents` sucio → exit 0; control sin el módulo, exit 2. Con `-I`, los dos scripts dan el mismo código y la misma salida que sin el módulo |
+| `.pem`, `.key`, `server.pem.`, `server.pem` con un espacio final, `secrets.json` con un espacio final y `.env` con un espacio final se rechazan (S-15) | **Yes** | medido el 2026-12-28 con S-07 aplicada: función `is_forbidden_secret_file` → False en los seis; control `server.pem`, True |
+| Un `subprocess.py` en `PYTHONPATH` no anula los tres hooks nativos (I-09) | **Yes** | medido el 2026-12-28: `on_commit.py`, `on_commit_msg.py` y `on_push.py` → exit 0 en un caso que rechazan con 2, 1 y 1; con `-I`, 2, 1 y 1 |
+| Un hook con el texto antiguo del instalador se sustituye y uno cambiado por el proyecto queda igual (I-09) | **Yes** para el primero; el segundo es protección | leído en `scripts/install.py`: si el archivo nombra el script, la función termina sin cambiarlo |
 | `server.PEM`, `x.KEY`, `Secrets.json`, `CREDENTIALS.JSON` y `prod.ENV` se rechazan (S-07) | **Yes** | Función `is_forbidden_secret_file` → False en los cinco; control `server.pem`, True |
 | Las formas comunes de un secreto se detectan (S-08) | **Yes** | Función `find_hardcoded_secret` → no detecta ninguna de las diez formas probadas; control `API_KEY = "..."`, detectada. Prototipo de D5: nueve de las diez; falta `cfg["api_key"]` |
 | Dependencias en `pyproject.toml` (S-09) | **Yes** | `PACKAGE_NAME` sobre una línea con extras, con URL y con marcador → ningún nombre; sobre la lista en una línea → `dependencies` |
@@ -249,6 +261,7 @@ La sesión se suspende al menos al final de cada oleada; `task_scope.md` fija lo
 | Escrituras que I-01 encuentre en otros scripts que el instalador llama | Se anotan como `KI` con destino en el apéndice 064 |
 | Codex y Cursor | Apéndice 064, el sprint siguiente |
 | Los demás hallazgos del segundo host con destino en el 065, y la parte 2 de `S117-gate-findings-id-tail-and-threshold` (reglas que empiezan en un número de sprint del núcleo) | No son gates que aprueban en silencio, o piden una decisión de diseño que afecta a varios controles. Apéndice 065; B-10 añade las filas |
+| `KI-066-9`: cinco de los seis hooks de Claude Code de `claude/settings.hooks.json` arrancan `python3` sin `-I` | Su entorno es el del proceso de Claude Code, que una orden del agente no cambia (no medido). Cambiar esas órdenes exige que la mezcla del instalador retire las antiguas. Apéndice 065; B-10 añade la fila |
 | `KI-066-6`: en un host, `scripts/sync_agents_pin.py` no puede comprobar desde el sandbox si hay una versión nueva, y su aviso no nombra ni la versión ni el comando | No aprueba nada peligroso y el humano puede ejecutarlo en su terminal. Apéndice 065 (decisión humana del 2026-12-27); B-10 añade la fila |
 | `KI-066-5`: las llamadas a `git log` y `git show -s` que ningún hook ejecuta | Se ejecutan en la shell del agente o del humano, no en un hook (leído en los hooks de la plantilla; B-12 lo comprueba). Apéndice 065; B-10 añade la fila |
 | `KI-066-4`: `env_shielding_auditor.py` tiene sus propios patrones y no detecta las formas de D5 | Lo que se commitea lo protege el hook. Apéndice 065; B-10 añade la fila |
