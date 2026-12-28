@@ -836,3 +836,5 @@ change; the notice test against the code that I-03 to I-07 will leave.
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened none; highest none; next human approval
+
+**Human decision**: 2026-12-28; approval
