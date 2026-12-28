@@ -44,9 +44,10 @@ Tracking of atomic goals achieved during the session.
     - `[x]` S-15 `f5cde510`; closes KI-066-10
     - `[x]` S-16 `33005c18`; the docstring part of KI-066-8
     - `[x]` S-17 `af55e0cf`; closes KI-066-12 and KI-066-16
-    - `[x]` S-18 `6ea50607`; closes KI-066-15
+    - `[x]` S-18 `6ea50607`; closes KI-066-15; lines removed from a newly read file excuse the same name added elsewhere, as in the files read before, and no test covers it: input for the wave 1 gates
     - `[x]` S-19 `da987da4`; closes KI-066-17
     - `[x]` S-20 `404d82fa`; closes KI-066-18
+    - `[x]` S-12 `66eacc36`; a host `json.py` in `PYTHONPATH` would still hide the module of the standard library, read in the code and not measured: input for the wave 1 gates
 - [ ] **Wave 2**: installer (I-01 to I-10)
 - [ ] **Wave 3**: gates and boot (B-01 to B-20)
 
