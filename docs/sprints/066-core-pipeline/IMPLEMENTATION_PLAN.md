@@ -92,7 +92,7 @@ que es la última.
 | S-11 | `scripts/upstream_outbox.py` | modify: D12; paired `tests/test_upstream_outbox.py` | medium | `implementer_agent` |
 | S-13 | `hooks/on_push.py` | modify: D15 (líneas, ids de 64 dígitos, clon parcial y la frase del límite en el docstring, sin `covers every tool path`); paired `tests/test_on_push.py` (`KI-066-7`) | high | `implementer_agent` |
 | S-15 | `hooks/on_commit.py` | modify: D15 (nombres prohibidos sin sufijo o con puntos o espacios al final, borrado permitido y la frase del límite en el docstring, sin `every commit path` ni `covers them`); paired `tests/test_on_commit.py` (`KI-066-10`) | medium | `implementer_agent` |
-| S-16 | `hooks/on_commit_msg.py` | modify: solo el docstring: la frase del límite de D15, sin `every path into the repository` ni `closes the coverage hole`. Hecho cuando `grep` halla la frase y no halla esas dos, y `tests/test_code_craft_gates.py` pasa | low | `implementer_agent` |
+| S-16 | `hooks/on_commit_msg.py` | modify: solo el docstring: la frase del límite de D15, sin afirmar que cubre todas las vías ni que cierra el hueco de cobertura. Hecho cuando, sobre ese archivo, `grep -c "This native git hook catches mistakes"` da 1, `grep -c "every path"` da 0 (hoy 1) y `grep -c "coverage"` da 0 (hoy 1), y `tests/test_code_craft_gates.py` pasa | low | `implementer_agent` |
 | S-12 | `hooks/state_mirror.py` | modify: importa el framework antes que un `hooks/` del host, con un test con `PYTHONPATH`; paired `tests/test_state_mirror.py` (`KI-063-12`, RV-66-21) | low | `implementer_agent` |
 
 ### Oleada 2 — instalador
