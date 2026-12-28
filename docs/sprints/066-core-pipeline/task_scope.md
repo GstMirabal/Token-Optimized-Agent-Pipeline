@@ -635,3 +635,61 @@ result today.
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-60 (S0), RV-66-61 to RV-66-64 (S2); highest S0; next round 3
+
+## Amendment 2, audit round 3
+
+Diff audited, clause (c) scope of a later round: `git diff f855326f..ca0f11ea` (`HEAD`
+`ca0f11ea`), on the plan, `task_scope.md`, `agent_assignment.md`, `skill_assignment.md` and
+`SPRINT_LOG.md`. `git status --porcelain` was empty before this section was written.
+
+Measurements: the three hooks, `scripts/install.py` and the tests they name were read at `HEAD`;
+`--no-verify` was run with stub hooks in a throwaway repository under the session temporary
+directory, git 2.54.0 (Apple Git-157); living files were searched with line breaks joined for
+coverage claims about the three hooks, without sprint, audit, walkthrough, hotfix and roadmap
+records, `CHANGELOG.md` and `memory_index.json`. No test file and not the suite ran. Nothing was
+written in this repository's git data.
+
+### Round 2 findings
+
+| Id | Resolved | By what |
+| :--- | :--- | :--- |
+| RV-66-60 | Yes, by a proposed limit | D15 names the files of `.git/`, with `core.hooksPath` in its configuration, as proposed and accepted or not with the amendment; the fixed sentence says it; row `KI-066-11` records the measurement and `S0` (`suspected`). The claim on planted content left D15 |
+| RV-66-61 | Yes | The deletion of `main` followed by its creation is marked proposed, in D15 and in `SPRINT_LOG.md`. `PATH` is no longer named and falls under the environment, which the human accepted |
+| RV-66-62 | Yes, with a new defect | D15 drops the coverage claims of the three docstrings and of the installer texts; S-15 names its two phrases; S-16 and I-10 entered the plan. The done criterion of S-16 is RV-66-65 |
+| RV-66-63 | Yes | D15 names `PYTHONPATH` on the Claude Code hooks (`KI-066-9`) as accepted |
+| RV-66-64 | Yes | A protection row in `Tests` for modification, type change, rename into a forbidden name and gitlink; D15 limits the exception to the status `D` |
+
+### Findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-65 | S2 | Plan line 95 (row S-16); `hooks/on_commit_msg.py:9-10` | The done criterion says `grep` must not find `closes the coverage hole`. The file holds the phrase across two lines, so `grep -c "closes the coverage hole" hooks/on_commit_msg.py` prints 0 at `HEAD`, before any change (`grep -c "closes the coverage"` prints 1). A unit that removes the phrase of line 1, adds the sentence and keeps lines 9-10 meets the criterion with the coverage claim still there. `S2`: the row still orders the removal; only its check is blind to one of its two phrases | Write the criterion on text that sits on one line: `grep -c "coverage" hooks/on_commit_msg.py` prints 0 |
+| RV-66-66 | S3 | `SPRINT_LOG.md`, row `KI-066-8` | The row says "S-13 and S-15 state it in the docstrings of the two hooks". With this diff D15 gives the sentence to the three hooks, and S-16 writes the third. The row is incomplete, not false. `S3`: wording of a record | "S-13, S-15 and S-16 state it in the docstrings of the three hooks" |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| The fixed sentence, `--no-verify` | With stub hooks that exit 1: `git commit` and `git push` exit 1; with `--no-verify` both exit 0 and no hook ran, `commit-msg` included |
+| The fixed sentence, how each hook starts | `on_commit_msg.py` and `on_push.py` are started by their native hook only (`claude/settings.hooks.json` read, `grep` over `scripts/`, `hooks/`, `claude/`). `on_commit.py` is also the `PreToolUse` command, and D15 limits the sentence to its `pre-commit` run |
+| `KI-066-11`, sandbox | `rules/project_topology.md` says that the sandbox refuses the host `.git/config`; the row states that who can write it was not measured |
+| S-16 and I-10, subject and tests | One file each. `tests/test_code_craft_gates.py` exists and is the only dependent the graph reports for `on_commit_msg.py`. `tests/test_install_links.py` is created by I-03, earlier in the series. No test read by `grep` asserts a docstring or a printed text that S-13, S-15, S-16 or I-10 removes |
+| I-10, texts | The five expressions of the row match lines 971, 1014, 1044, 1071, 1103 and 1107 of `scripts/install.py`, each on one line; the `pre-push` notice holds the fixed path at line 1097 |
+| S-13 and S-15, texts | `covers every tool path`, `every commit path` and `covers them` each sit on one line of their hook |
+| Other living files | No other text found that claims that these hooks cover every path, commit or tool. Not counted: `CONTRIBUTING.md:8` (the message rule is enforced for terminal and IDE commits, no claim of every one), the comment of `tests/test_code_craft_gates.py:116` and of `tests/test_installer.sh` (history of why each hook was added), `rules/project_topology.md:33` (a residual risk, not a protection) |
+| Counts and sums | 43 units (S 15, I 9, B 19); spans 182246 and 222864 and total 1220401 reproduce from `Est. cost`; the `grep` of `skill_assignment.md` gives 35 |
+| Orders, ids, plan audit | I-04 before I-10 agrees in the plan, `task_scope.md` and `agent_assignment.md`; S-16 carries no order; `audit_plan.py` exit 0 |
+
+Not measured: who can write `.git/config` and who controls the environment of Claude Code
+(`KI-066-11`, `KI-066-9`, both `S0` (`suspected`); no unit measures either, so the approval of the
+amendment is what settles them); the sandbox refusal itself; a git older than 2.54; Windows; the
+`Tests` rows marked as measured in earlier rounds.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-65 (S2), RV-66-66 (S3); highest S2; next re-plan with human
