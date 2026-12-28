@@ -1001,3 +1001,8 @@ Not measured: the full suite; Windows; whether Claude Code shows the model the s
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-80 (S0), RV-66-81 (S2), RV-66-82 (S3); highest S0; next re-plan with human
+
+The human chose to correct the waiver inside S-17, to send KI-066-15 to appendix 065 and to audit
+that correction only.
+
+**Human decision**: 2026-12-28; re-plan
