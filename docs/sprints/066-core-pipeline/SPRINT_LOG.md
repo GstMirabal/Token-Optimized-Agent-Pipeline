@@ -32,6 +32,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` S-03 `6a80be88`
     - `[x]` S-04 `bb487487`
     - `[x]` S-05 `bba61068`; its agent stopped at a usage limit before reporting, and the main session ran the checks
+    - `[x]` S-06 `f3947b76`; other ways past the push hook are KI-066-7 and KI-066-8
 - [ ] **Wave 2**: installer (I-01 to I-08)
 - [ ] **Wave 3**: gates and boot (B-01 to B-19)
 
@@ -48,6 +49,8 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | `skills/env-shielding-auditor/scripts/env_shielding_auditor.py` scans with its own `SECRET_PATTERNS`, so the forms that unit S-08 adds to `hooks/on_commit.py` do not reach it (finding RV-66-8) | Open; `S2`; destination appendix 065 (unit B-10 adds the row) | KI-066-4 |
 | `git log` and `git show -s` run the `gpg.program` of the repository configuration when it sets `log.showSignature` and the commit has a signature. Measured 2026-12-27 in throwaway repositories; `--no-show-signature` and `git rev-list` do not run it. Callers without that option, listed from the syntax tree of the tracked Python files: `scripts/check_fix_reproduces.py`, `scripts/check_graph_usage.py`, `scripts/check_host_terms.py`, `scripts/detect_drift.py`, `scripts/session_probe.py`, `scripts/session_state.py`, `scripts/unit_cost.py`, `scripts/upstream_outbox.py`. No hook command of `claude/settings.hooks.json` was seen to run one of these calls (read) | Open; `S2`; destination appendix 065 (unit B-10 adds the row); unit B-12 checks that no hook runs them | KI-066-5 |
 | In a host, `scripts/sync_agents_pin.py` runs `git fetch --tags`, which writes `FETCH_HEAD` in `.git/modules/.agents`. The sandbox template denies that write, an accepted cost (`rules/project_topology.md`, row `git -C .agents fetch origin`). The script then prints `ping failed`, exits 0 and names no newer version and no command (read), while `workflows/start_workflow.md` row `lightweight_sync` says that the boot checks out a newer tag. `git ls-remote --tags` writes nothing and works in the sandbox (run 2026-12-27 in the nucleus). A fix keeps the signature check and the report of moved tags, which today comes from the fetch | Open; `S2`; destination appendix 065 (human decision 2026-12-27; unit B-10 adds the row). Until then the human runs the script in their own terminal | KI-066-6 |
+| `hooks/on_push.py` skips an input line that does not have four fields, and allows the push. A source expression that holds a space gives such a line. Measured 2026-12-28 in a throwaway repository, with the hook of S-06 (`f3947b76`): `git push -f origin 'HEAD^{/c c}:refs/heads/main'` exits 0 and rewrites the remote `main`. In a partial clone, the history query of the hook also runs the program that `remote.<name>.uploadpack` names; with `GIT_NO_LAZY_FETCH=1` it does not | Open; `S0` (bypass of a security gate); destination pending a human decision | KI-066-7 |
+| Two more ways past `hooks/on_push.py`, measured 2026-12-28 in throwaway repositories with the hook of S-06 (`f3947b76`): a loose commit object overwritten under its old name, and a `subprocess.py` on `PYTHONPATH`; in both the hook exits 0 on a rewrite. The second one needs the wrapper that `scripts/install.py` writes to start Python isolated | Open; `S0` (bypass of a security gate); destination pending a human decision | KI-066-8 |
 
 ---
 
