@@ -18,7 +18,7 @@ and `tests/test_hook_writes.py` where the row names the census (`jurisdictional_
 
 Orders that the table order holds: S-02 before S-03 and S-05; I-01 and I-02 before I-03;
 I-03 before I-08; I-06 before B-08; B-08 before B-11; human step H2 before B-09, B-09
-before B-11; B-01 before B-05 (finding RV-66-11); S-08 before S-11; S-10 before S-15; S-13 and S-15 before S-16; S-15 before S-17; S-17 before S-18; S-18 before S-20; S-11 before S-19; I-04 before I-10; B-14 before B-16, B-18 and B-19; S-18 before B-20; B-12 after every unit but B-10;
+before B-11; B-01 before B-05 (finding RV-66-11); S-08 before S-11; S-10 before S-15; S-13 and S-15 before S-16; S-15 before S-17; S-17 before S-18; S-18 before S-20; S-11 before S-19; I-04 before I-10; B-14 before B-16, B-18 and B-19; S-12 before S-21, S-21 before S-22, S-22 before S-23, S-23 before S-24; B-12 after every unit but B-10;
 B-10 last, because it records the state of the other rows. S-11, S-12 and B-12 entered
 the plan after audit round 1; S-12 changed its subject after audit round 2 (RV-66-20,
 RV-66-21).
@@ -48,6 +48,11 @@ RV-66-21).
 | S-19 | `scripts/upstream_outbox.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `da987da4` |
 | S-20 | `hooks/on_commit.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `404d82fa` |
 | S-12 | `hooks/state_mirror.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | yes | ✅ `66eacc36` |
+| S-21 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-22 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-23 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-24 | `tests/test_on_commit.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| S-25 | `hooks/git_data.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | yes | ⏳ |
 
 ### Wave 2 — installer
 
@@ -84,7 +89,6 @@ RV-66-21).
 | B-16 | `rules/qa_and_testing.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | B-18 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | B-19 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| B-20 | `rules/code_craft.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | B-12 | `docs/sprints/066-core-pipeline/SANDBOX_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 | B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
 
@@ -95,12 +99,13 @@ One structural subject per unit; units that share a subject run in table order.
 | Span | Sum of `Est. cost` |
 | :--- | :--- |
 | S-01 to S-07 (suspend) | 238640 |
-| S-08 to S-20, with S-12 last (suspend, end of wave 1) | 211882 |
+| S-08 to S-20, with S-12 last (suspend) | 211882 |
+| S-21 to S-25 (suspend, end of wave 1) | 39737 |
 | I-01 to I-02 (suspend) | 181558 |
 | I-03 to I-10, with I-08 last (suspend, end of wave 2) | 222864 |
 | B-01 to B-11, without B-10 (suspend) | 172040 |
-| B-13 to B-20, B-12 and B-10 (suspend, end of wave 3) | 225851 |
-| Total of the 48 units | 1252835 |
+| B-13 to B-19, B-12 and B-10 (suspend, end of wave 3) | 223053 |
+| Total of the 52 units | 1289774 |
 
 The sum covers execution units only, not the gates or the closeout.
 
@@ -110,8 +115,9 @@ Command: `python3 scripts/graph_query.py dependents <file>`, run on 2026-12-27.
 
 | Units | Subject | Dependents reported by the graph |
 | :--- | :--- | :--- |
-| S-03, S-07 to S-10, S-15, S-17, S-18, S-20 | `hooks/on_commit.py` | `hooks/on_commit_msg.py`, `scripts/upstream_outbox.py`, `tests/test_code_craft_gates.py`, `tests/test_on_commit.py` |
+| S-03, S-07 to S-10, S-15, S-17, S-18, S-20 to S-23 | `hooks/on_commit.py` | `hooks/on_commit_msg.py`, `scripts/upstream_outbox.py`, `tests/test_code_craft_gates.py`, `tests/test_on_commit.py` |
 | S-04 | `scripts/check_remediation_chain.py` | none |
+| S-25 | `hooks/git_data.py` | `hooks/on_commit.py`, `scripts/submodule_purity.py`, `tests/test_git_data.py` (run on 2026-12-28, after a rebuild of the graph) |
 | S-05 | `scripts/submodule_purity.py` | `tests/test_session_protocol.py`, `tests/test_submodule_purity.py` |
 | S-06, S-13 | `hooks/on_push.py` | none |
 | S-16 | `hooks/on_commit_msg.py` | `tests/test_code_craft_gates.py` |
@@ -130,7 +136,7 @@ Command: `python3 scripts/graph_query.py dependents <file>`, run on 2026-12-27.
 | B-14 | `scripts/check_gate_log.py` | `scripts/audit_cursor_era.py`, `scripts/check_plan_closure.py`, `scripts/check_role_artifact.py`, `scripts/model_ledger.py` |
 | B-17 | `scripts/check_sprint_refs.py` | none |
 | B-15 | `scripts/check_fix_reproduces.py` | `tests/test_check_fix_reproduces.py` |
-| S-01, S-02, I-01, B-07, B-09, B-10, B-12, B-16, B-18 to B-20 | test file, new module, documents | not queried: a new file or a document |
+| S-01, S-02, S-24, I-01, B-07, B-09, B-10, B-12, B-16, B-18, B-19 | test file, new module, documents | not queried: a new file or a document |
 
 The graph lists no `tests/test_install*.py` under `scripts/install.py`; those files
 exist and `skill_assignment.md` names them for I-03 to I-06. The list is therefore not complete.
