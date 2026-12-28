@@ -58,7 +58,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 
 | Friction Point | Resolution / Workaround | KI ID |
 | :--- | :--- | :--- |
-| The label `host-finding` does not exist in the GitHub repository (read 2026-12-27 on the labels page: 11 labels, none with that name). `.github/workflows/host-finding-intake.yml` runs its job only for an issue that has the label | Open; `S2`; human step H1 of the plan | KI-066-1 |
+| The label `host-finding` does not exist in the GitHub repository (read 2026-12-27 on the labels page: 11 labels, none with that name). `.github/workflows/host-finding-intake.yml` runs its job only for an issue that has the label | Closed 2026-12-28: the human created the label (step H1 of the plan) and the labels page lists it, 12 labels; the workflow was not run on a real issue; `S2` | KI-066-1 |
 | `scripts/submodule_purity.py` prints "clean" and exits 0 when `git status` fails. Measured 2026-12-27 in a throwaway host with an untracked file in `.agents`: exit 2 with a valid git configuration, exit 0 with a broken one | Fixed in unit S-05, `bba61068`; `S2` | KI-066-2 |
 | The `Procedures` section of three `SKILL.md` files holds only the two template items (`Define step-by-step logic here`, `Document I/O contracts`): `python-quality-auditor`, `env-shielding-auditor`, `topology-monitor`. Read 2026-12-27 at Phase 4.2 | Open; `S3`; destination appendix 065 (unit B-10 adds the row) | KI-066-3 |
 | `skills/env-shielding-auditor/scripts/env_shielding_auditor.py` scans with its own `SECRET_PATTERNS`, so the forms that unit S-08 (`8810f991`) adds to `hooks/on_commit.py` do not reach it (finding RV-66-8) | Open; `S2`; destination appendix 065 (unit B-10 adds the row) | KI-066-4 |
@@ -87,11 +87,18 @@ Transcribed here by `orchestrator` from the gate agents' emissions at **Phase 7*
 
 | Gate | Round | Verdict | Class | Severity | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
+| QA Gate 1 | 1 | REJECTED | charter | S1 | Wave 1, range `d8feaa60..db243f20`. `check_fix_reproduces.py` 0 (16 fix); `check_remediation_chain.py` 2, `chains: 6` (A-1 stop, to the human); `graph_battery.py` 2 on a graph older than S-17 (`af55e0cf`), 0 after a rebuild in a clone; `ruff` 0; `make verify` 0, 4057 passed; `quality_audit.py` 0. R1-1 S1, R1-2 S1, R1-3 S2, R1-4 S2, R1-5 S3, R1-6 S3. R1-2 meets abort criterion 3 of the plan |
 
 ### Gate findings
 
 | Round | ID | Severity | File:line | Check |
 | :--- | :--- | :--- | :--- | :--- |
+| 1 | R1-1 | S1 | `hooks/on_commit.py:1981` | S-18 (`6ea50607`): a line removed or changed in a file read for the first time, such as `leftpad<2` to `leftpad<3` in `constraints.txt`, excuses `leftpad>=1` added to `requirements.txt`. Commit hook: exit 1 at `d8feaa60`, exit 0 at `db243f20` (repeated by the main session) |
+| 1 | R1-2 | S1 | `hooks/on_commit.py:1557` | S-09 (`23dfa3cd`): a name in `[tool.uv] constraint-dependencies` of the base excuses the same name added to `[project] dependencies`. Commit hook: exit 1 at `d8feaa60`, exit 0 at `db243f20` (repeated by the main session) |
+| 1 | R1-3 | S2 | `docs/sprints/066-core-pipeline/SPRINT_LOG.md:1` | The A-1 stop was reached at S-10 (`e0e8be14`) and later units followed with no record of the stop: `check_remediation_chain.py` exits 0 for the range that ends at `23dfa3cd` and 2 for the one that ends at `e0e8be14` |
+| 1 | R1-4 | S2 | `hooks/git_data.py:10` | The docstring says that `core.fsmonitor` from the `GIT_CONFIG*` variables of the caller does not run; with `GIT_CONFIG_PARAMETERS` it runs |
+| 1 | R1-5 | S3 | `hooks/on_commit.py:1986` | S-09 (`23dfa3cd`): a package of a dev group, also added to `[project] dependencies`, passes; the base refuses it |
+| 1 | R1-6 | S3 | `docs/sprints/066-core-pipeline/SPRINT_LOG.md:121` | `Next Phase` was out of date; corrected with this record |
 
 ### Remediation notes
 
@@ -118,6 +125,6 @@ Transcribed here by `orchestrator` from the gate agents' emissions at **Phase 7*
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: UNLOCKED
-**Next Phase**: Phase 4, then the approval gate
+**Next Phase**: Phase 7 of wave 1, re-plan with the human after QA Gate 1 round 1
 
 *Certified under conventional commit standard: feat(scope): message #066*
