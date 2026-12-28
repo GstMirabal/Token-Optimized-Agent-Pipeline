@@ -26,8 +26,8 @@ Tracking of atomic goals achieved during the session.
     - `[x]` Human approval of the plan, 2026-12-27: `KI-066-4` and `KI-066-5` deferred to appendix 065, RV-66-28 to RV-66-31 applied without another round
     - `[x]` Intake of a second host, 2026-12-27: 20 findings of channel A, verdicts in `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md`; the boot had not listed them because the host was not in `.upstream_hosts.json`
     - `[x]` Plan amendment 1 (D14, B-13 to B-19): audit rounds 1 to 3 opened RV-66-32 to RV-66-50 and the loop stopped; re-plan by the human on 2026-12-28, RV-66-49 and RV-66-50 corrected; the re-plan audit round 1 opened none; approved by the human on 2026-12-28
-    - `[ ]` Plan amendment 2 (D15, S-13 and S-15): audit round 1 opened RV-66-51 (`S0`) to RV-66-59. On 2026-12-28 the human accepted the limit of D15: the native git hooks protect against mistakes and against content planted in the repository, not against whoever writes the command or its environment. S-14 and I-09 left the plan. Audit round 2 and human approval pending
-- [ ] **Wave 1**: hooks (S-01 to S-15)
+    - `[ ]` Plan amendment 2 (D15, S-13, S-15, S-16, I-10): audit rounds 1 and 2 opened RV-66-51 to RV-66-64, corrected. On 2026-12-28 the human accepted that the native git hooks do not stop whoever writes the command or its environment; S-14 and I-09 left the plan. Proposed and not accepted yet: the same limit for the files of `.git/` (KI-066-11), and that the push hook allows the deletion of `main`. Audit round 3 and human approval pending
+- [ ] **Wave 1**: hooks (S-01 to S-16)
     - `[x]` S-01 `8fc6fdd2`
     - `[x]` S-02 `055d1d2e`
     - `[x]` S-03 `6a80be88`
@@ -35,7 +35,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` S-05 `bba61068`; its agent stopped at a usage limit before reporting, and the main session ran the checks
     - `[x]` S-06 `f3947b76`; other ways past the push hook are KI-066-7 and KI-066-8
     - `[x]` S-07 `62b90f01`; other forbidden names that pass are KI-066-10
-- [ ] **Wave 2**: installer (I-01 to I-08)
+- [ ] **Wave 2**: installer (I-01 to I-10)
 - [ ] **Wave 3**: gates and boot (B-01 to B-19)
 
 ---
@@ -55,6 +55,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | (1) A `subprocess.py` on `PYTHONPATH` ends the three native git hooks and the two scripts that `hooks/on_commit.py` starts with exit 0, in cases they refuse. Measured 2026-12-28 in a throwaway host; with `python3 -I` each one refuses again, with the same output. (2) A loose commit object overwritten under its old name makes `hooks/on_push.py` allow a rewrite (measured with the hook of S-06, `f3947b76`) | `S0` (bypass of a security gate); both parts are a limit accepted by the human on 2026-12-28 (plan D15); S-13 and S-15 state it in the docstrings of the two hooks | KI-066-8 |
 | Five of the six hook commands of `claude/settings.hooks.json` start `python3` without `-I` (read 2026-12-28), so a module on `PYTHONPATH` can replace one they import. Their environment is that of the Claude Code process; whether an agent can change it was not measured | `S0` (`suspected`: the script side is measured, who controls that environment is not); limit accepted by the human on 2026-12-28 (plan D15) | KI-066-9 |
 | `is_forbidden_secret_file` in `hooks/on_commit.py` allows a file named exactly `.pem` or `.key`, and `server.pem`, `secrets.json` or `.env` followed by a space, and `server.pem` followed by a dot. Measured 2026-12-28 with S-07 (`62b90f01`) applied; the control `server.pem` is refused. Two more cases of the same function: a tab or U+00A0 at the end passes too, and the hook refuses the commit that removes a tracked `x.pem` | Open; `S0` (bypass of a security gate); unit S-15 | KI-066-10 |
+| With `core.hooksPath` set in `.git/config` to an empty directory, git runs none of the three native hooks: `git push -f` over a rewrite of `main` exits 0 (measured by audit round 2 of amendment 2, 2026-12-28; control exit 1). Who can write that file was not measured; `rules/project_topology.md` says that the sandbox refuses it | `S0` (`suspected`); limit proposed in plan D15, accepted or not with the approval of amendment 2 | KI-066-11 |
 
 ---
 
