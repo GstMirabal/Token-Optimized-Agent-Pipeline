@@ -68,7 +68,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` I-08 `bde352a5`; requirement 8 of the installer draft
     - `[x]` `make verify` at `bde352a5`: exit 0, 4028 passed, 1 skipped; `check_fix_reproduces.py` exit 0 for the six `fix(` commits of the wave
     - `[x]` A-1 stop, accepted by the human on 2026-12-28 for this chain and no other (plan D22): `check_remediation_chain.py --range d8feaa60..HEAD` gives `chains: 7`. The seventh is I-03 (`5809c9c5`), I-04 (`2c5962fa`), I-05 (`d3506279`) and I-10 (`cf3ec485`), and it is not in the list of plan D22. It appeared at I-04. The main session did not run the command after each `fix(` commit, as D22 orders, and committed I-05, I-06, I-07, I-10 and I-08 after the stop; it found the chain at the end of the wave
-    - `[ ]` Gates of wave 2: QA Gate 1 round 3 `REJECTED`; Tester Gate 2 not run
+    - `[ ]` Gates of wave 2: QA Gate 1 round 3 `REJECTED`; the human approved the corrections QG3-1 to QG3-3 on 2026-12-28 and accepted that the seventh chain grows with QG3-1 and QG3-2 and no other; Tester Gate 2 not run
 - [ ] **Wave 3**: gates and boot (B-01 to B-19)
 
 ---
@@ -183,6 +183,6 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: UNLOCKED
-**Next Phase**: human decision on R3-1 and R3-2, then the remediation of wave 2 and QA Gate 1 round 4
+**Next Phase**: remediation of wave 2 (QG3-1 to QG3-3), then QA Gate 1 round 4
 
 *Certified under conventional commit standard: feat(scope): message #066*
