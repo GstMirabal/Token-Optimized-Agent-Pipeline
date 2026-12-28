@@ -71,7 +71,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` QG3-1 `8f7d12e5`; closes R3-1. The main session repeated its reproduction: with `.agent_state` a link, exit 4 without the hook; after the remedy, exit 0 with the date stored
     - `[x]` QG3-2 `b142f7a3`; closes R3-2. A git hook that permissions keep from being written is recorded and the run goes on with exit 4: an addition of the implementer to the approved correction, kept by the main session, because a read-only `.git/hooks` would otherwise stop the whole install now that the hooks come first
     - `[x]` QG3-3 `79a84876`; closes R3-3
-    - `[ ]` Gates of wave 2: QA Gate 1 round 3 `REJECTED`; the human approved the corrections QG3-1 to QG3-3 on 2026-12-28 and accepted that the seventh chain grows with QG3-1 and QG3-2 and no other; QA Gate 1 round 4 `RECORD`; R4-1 (`S2`) needs a human decision before wave 3; Tester Gate 2 in progress
+    - `[ ]` Gates of wave 2: QA Gate 1 round 3 `REJECTED`; the human approved the corrections QG3-1 to QG3-3 on 2026-12-28 and accepted that the seventh chain grows with QG3-1 and QG3-2 and no other; QA Gate 1 round 4 `RECORD`; R4-1 (`S2`) needs a human decision before wave 3; Tester Gate 2 round 2 `REJECTED`; T2-1 and T2-2 (`S2`) need a human decision too
 - [ ] **Wave 3**: gates and boot (B-01 to B-19)
 
 ---
@@ -118,6 +118,7 @@ Transcribed here by `orchestrator` from the gate agents' emissions at **Phase 7*
 | QA Gate 1 | 3 | REJECTED | charter | S2 | Wave 2, first review, range `7756cc81..ea7b658c`. `check_fix_reproduces.py` 0 (22 fix); `check_remediation_chain.py` 2, `chains: 7`, the seven of D22; `graph_battery.py` 0; `ruff` 0; `make verify` 0, 4028 passed, 1 skipped; `quality_audit.py` 0. KI-063-6, KI-063-7 and KI-063-8 closed in every linked case run. R3-1 S2, R3-2 S2, R3-3 S3, R3-4 S3. First `S2` in I-03, so abort criterion 4 is not met |
 | QA Gate 1 | 4 | RECORD | testifying | S2 | Wave 2, diff `ea7b658c..c1f0628a`. R3-1, R3-2 and R3-3 closed; R3-4 stays by human decision. `check_fix_reproduces.py` 0 (24 fix); `check_remediation_chain.py` 2, the seven chains of D22; `graph_battery.py` 0; `ruff` 0; `quality_audit.py` 0; the steps of `make verify` run one by one, all 0, with the suite as one process per file: 4052 passed, 1 skipped. R4-1 S2, R4-2 S3, R4-3 S3 |
 | Tester Gate 2 | 1 | RECORD | testifying | S2 | Wave 1, range `d8feaa60..7756cc81`. The whole suite 0 and `make verify` 0, 3880 passed, 2 skipped each. 62 mutants, 57 killed; T1-1 names the call sites without a test. Each wave 1 row of the plan `Tests` was run through the real hooks against the base. T1-1 S2, T1-2 S3, T1-3 S3 |
+| Tester Gate 2 | 2 | REJECTED | charter | S2 | Wave 2, first review of this gate, range `7756cc81..1928df33`. Suite 0, 4052 passed, 1 skipped; the other steps of `make verify` 0; `check_fix_reproduces.py` 0; `check_remediation_chain.py` 2, the seven of D22; `graph_battery.py` 0. 90 mutants, 68 killed; T2-2 names the 6 that change behavior. T1-1 closed. T2-1 S2, T2-2 S2. First `S2` in I-05: abort criterion 4 not met |
 
 ### Gate findings
 
@@ -142,10 +143,12 @@ Transcribed here by `orchestrator` from the gate agents' emissions at **Phase 7*
 | 1 | T1-1 | S2 | `tests/test_on_commit.py:2496` | No test fails when `_git_bytes` or `_has_staged_blob` of `hooks/on_commit.py` loses the isolated environment, so the vector of KI-062-39 could return with a green suite; with either change a planted `core.fsmonitor` program runs. The code is correct today. Correction: a case with a staged manifest and one with a gitlink to an absent object |
 | 1 | T1-2 | S3 | `hooks/on_commit.py:145` | In a clone with `--filter=blob:none --sparse`, a commit that removes a file with an absent blob and adds a similar one is refused, and the message does not give the cause; the base accepts it |
 | 1 | T1-3 | S3 | `scripts/submodule_purity.py:180` | A file that only a `core.excludesFile` of the `.agents` configuration ignores counts as host content; the base accepts it. D3 names the settings that are read |
+| 2 | T2-1 | S2 | `scripts/install.py:324` | I-05 (`d3506279`): when permissions deny a bridge link, the error of `link_one` holds only the file name, not the path. `_bridge_permission_denied` of `scripts/session_start.py` looks for `.claude` in the output, so on Python 3.10 to 3.12 the host boot stops with exit 2; at `7756cc81` it is an advisory, exit 0. On 3.13 the text is found only because the traceback prints a source line that holds it. The gate simulated the older traceback; no 3.10 to 3.12 was run. The main session repeated the missing path on 3.13 |
+| 2 | T2-2 | S2 | `scripts/install.py:1501` | No test fails with each of these changes: (1) the profile links, lines 1501 and 1506, rooted at `dest.parent.parent`, which creates a file outside through a linked `.claude`; (2) line 1562, the git hooks after the bridge links; (3) line 728, an older registration date deleted when the settings write fails; (4) line 670, an unreadable date file that ends the run. The code is correct today |
 
 ### Remediation notes
 
-Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check prints `chains: 6`, the six chains of plan D22; the suite inside `make verify` gives 3880 passed and 2 skipped. The rows of round 2 were run on `ea7b658c`, before the first review of wave 2: `chains: 7`, the seven of D22; 4028 passed and 1 skipped. The rows of round 3 were run after QG3-3 (`79a84876`), except the fix replay and `make verify`, run on `b142f7a3` with the text of QG3-3 not yet committed: 24 fix commits, `chains: 7` with QG3-1 and QG3-2 in the seventh, 4052 passed and 1 skipped; the graph was rebuilt before its check.
+Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check prints `chains: 6`, the six chains of plan D22; the suite inside `make verify` gives 3880 passed and 2 skipped. The rows of round 2 were run on `ea7b658c`, before the first review of wave 2: `chains: 7`, the seven of D22; 4028 passed and 1 skipped. The rows of round 3 were run after QG3-3 (`79a84876`), except the fix replay and `make verify`, run on `b142f7a3` with the text of QG3-3 not yet committed: 24 fix commits, `chains: 7` with QG3-1 and QG3-2 in the seventh, 4052 passed and 1 skipped; the graph was rebuilt before its check. The rows of Tester Gate 2 round 1 are the same runs as those of QA Gate 1 round 3; no code changed between them and round 2 of that gate.
 
 | Gate | Round | Command | Exit |
 | :--- | :--- | :--- | :--- |
@@ -179,6 +182,10 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 | QA Gate 1 | 3 | `python3 scripts/check_task_scope.py --current-sprint` | 0 |
 | QA Gate 1 | 3 | `python3 scripts/check_gate_log.py --current-sprint` | 0 |
 | QA Gate 1 | 3 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+| Tester Gate 2 | 1 | `python3 scripts/check_fix_reproduces.py --range d8feaa60..HEAD` | 0 |
+| Tester Gate 2 | 1 | `python3 scripts/check_remediation_chain.py --range d8feaa60..HEAD` | 2 |
+| Tester Gate 2 | 1 | `python3 scripts/graph_battery.py` | 0 |
+| Tester Gate 2 | 1 | `make verify` | 0 |
 
 ---
 
@@ -200,6 +207,6 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: UNLOCKED
-**Next Phase**: Phase 7, Tester Gate 2 round 2 (wave 2); human decision on R4-1
+**Next Phase**: human decision on R4-1, T2-1 and T2-2, then the second remediation of wave 2
 
 *Certified under conventional commit standard: feat(scope): message #066*
