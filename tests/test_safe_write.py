@@ -1,5 +1,5 @@
 """Tests for hooks/safe_write.py (R7-5): no symbolic link below the root is
-followed on a read, a write or a delete, and a refusal raises."""
+followed on a read, a write, a creation or a delete, and a refusal raises."""
 from __future__ import annotations
 
 import os
@@ -388,3 +388,304 @@ def test_on_windows_a_delete_is_plain(
         with pytest.raises(safe_write.Refused):
             safe_write.delete_file(path, project)
     assert os.listdir(project) == ["kept"]
+
+
+def _planted_outside(project: Path) -> list[str]:
+    """Fills `outside` with a directory and a file; returns what it then holds."""
+    (_outside(project) / "b").mkdir()
+    (_outside(project) / "victim").write_bytes(b"secret")
+    return _tree(_outside(project))
+
+
+def _tree(top: Path) -> list[str]:
+    """Lists every entry below `top`, relative to it."""
+    return sorted(str(path.relative_to(top)) for path in top.rglob("*"))
+
+
+def _create(call: str, path: str, project: Path) -> None:
+    """Runs one of the two creating operations at `path`."""
+    if call == "directory":
+        safe_write.make_directory(path, project)
+    else:
+        safe_write.make_link(path, "text", project)
+
+
+def test_make_directory_creates_parents_and_accepts_an_existing_one(project: Path) -> None:
+    safe_write.make_directory("a/b/c", project)
+    (project / "a" / "b" / "c" / "kept").write_bytes(b"x")
+    before = _open_descriptors()
+
+    safe_write.make_directory("a/b/c", project)
+
+    assert _open_descriptors() == before
+    assert _tree(project) == ["a", "a/b", "a/b/c", "a/b/c/kept"]
+
+
+@pytest.mark.parametrize("target", ["b", "victim", "absent"])
+def test_make_directory_refuses_a_link_in_the_last_component(
+    project: Path, target: str
+) -> None:
+    """The link points at a directory, at a file and at nothing."""
+    before = _planted_outside(project)
+    (project / "a").mkdir()
+    (project / "a" / "dir").symlink_to(_outside(project) / target)
+
+    with pytest.raises(safe_write.Refused):
+        safe_write.make_directory("a/dir", project)
+
+    assert _tree(_outside(project)) == before
+    assert (project / "a" / "dir").is_symlink()
+
+
+@pytest.mark.parametrize("call", ["directory", "link"])
+@pytest.mark.parametrize("linked", ["a", "a/b"])
+@pytest.mark.parametrize("dangling", [False, True])
+def test_a_creation_through_a_linked_directory_is_refused(
+    project: Path, call: str, linked: str, dangling: bool
+) -> None:
+    before = _planted_outside(project)
+    (project / linked).parent.mkdir(parents=True, exist_ok=True)
+    outside = _outside(project)
+    (project / linked).symlink_to(outside / "absent" if dangling else outside)
+    descriptors = _open_descriptors()
+
+    with pytest.raises(safe_write.Refused):
+        _create(call, "a/b/new", project)
+
+    assert _open_descriptors() == descriptors
+    assert _tree(outside) == before
+
+
+@pytest.mark.parametrize("call", ["directory", "link"])
+def test_a_file_in_an_intermediate_component_is_refused(project: Path, call: str) -> None:
+    (project / "a").write_bytes(b"x")
+
+    with pytest.raises(safe_write.Refused):
+        _create(call, "a/new", project)
+
+    assert (project / "a").read_bytes() == b"x"
+
+
+def test_make_directory_refuses_a_file_at_the_path(project: Path) -> None:
+    (project / "file").write_bytes(b"x")
+    before = _open_descriptors()
+
+    with pytest.raises(safe_write.Refused):
+        safe_write.make_directory("file", project)
+
+    assert _open_descriptors() == before
+    assert (project / "file").read_bytes() == b"x"
+
+
+@pytest.mark.parametrize("target", ["../text", "/no/such/place", "victim"])
+def test_make_link_writes_the_target_text_and_creates_parents(
+    project: Path, target: str
+) -> None:
+    safe_write.make_link("a/b/link", target, project)
+
+    assert os.readlink(project / "a" / "b" / "link") == target
+
+
+@pytest.mark.parametrize("existing", ["b", "victim", "absent", "file", "directory"])
+def test_make_link_never_replaces_an_entry(project: Path, existing: str) -> None:
+    """A link to a directory, a file or nothing, a real file, a real directory."""
+    before = _planted_outside(project)
+    name = project / "name"
+    if existing == "file":
+        name.write_bytes(b"old")
+    elif existing == "directory":
+        name.mkdir()
+    else:
+        name.symlink_to(_outside(project) / existing)
+    entry = os.lstat(name).st_ino
+    descriptors = _open_descriptors()
+
+    with pytest.raises(FileExistsError):
+        safe_write.make_link("name", "text", project)
+
+    assert _open_descriptors() == descriptors
+    assert os.lstat(name).st_ino == entry
+    assert _tree(_outside(project)) == before
+
+
+@pytest.mark.parametrize("call", ["directory", "link"])
+def test_a_link_swapped_in_during_a_creation_is_not_followed(
+    project: Path, monkeypatch: pytest.MonkeyPatch, call: str
+) -> None:
+    """An intermediate directory becomes a link right before it is opened."""
+    before = _planted_outside(project)
+    (project / "a").mkdir()
+    real = safe_write._open_entry
+
+    def swap_then_open(name, flags, dir_fd, shown):
+        if name == "a":
+            (project / "a").rename(project / "moved")
+            (project / "a").symlink_to(_outside(project))
+        return real(name, flags, dir_fd, shown)
+
+    monkeypatch.setattr(safe_write, "_open_entry", swap_then_open)
+
+    with pytest.raises(safe_write.Refused):
+        _create(call, "a/new", project)
+
+    assert _tree(_outside(project)) == before
+
+
+def test_a_link_swapped_in_for_the_new_directory_is_refused(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The directory becomes a link between its mkdir and its open."""
+    before = _planted_outside(project)
+    real = os.mkdir
+
+    def mkdir_then_swap(name, mode=0o777, *, dir_fd=None):
+        real(name, mode, dir_fd=dir_fd)
+        os.rmdir(project / "new")
+        (project / "new").symlink_to(_outside(project))
+
+    monkeypatch.setattr(safe_write.os, "mkdir", mkdir_then_swap)
+
+    with pytest.raises(safe_write.Refused):
+        safe_write.make_directory("new", project)
+
+    assert _tree(_outside(project)) == before
+
+
+def test_a_link_swapped_in_for_the_new_link_is_not_followed(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A link takes the name right before the new link is made."""
+    before = _planted_outside(project)
+    real = os.symlink
+
+    def plant_then_link(target, name, *, dir_fd=None):
+        real(_outside(project) / "b", project / "name")
+        real(target, name, dir_fd=dir_fd)
+
+    monkeypatch.setattr(safe_write.os, "symlink", plant_then_link)
+
+    with pytest.raises(FileExistsError):
+        safe_write.make_link("name", "text", project)
+
+    assert _tree(_outside(project)) == before
+
+
+@pytest.mark.parametrize("call", ["directory", "link"])
+@pytest.mark.parametrize("path", ["../escape", "a/../../escape", "absolute", ""])
+def test_a_creation_outside_the_root_is_refused(
+    project: Path, call: str, path: str
+) -> None:
+    if path == "absolute":
+        path = str(_outside(project) / "escape")
+
+    with pytest.raises(safe_write.Refused):
+        _create(call, path, project)
+
+    assert sorted(os.listdir(project.parent)) == ["outside", "project"]
+    assert os.listdir(_outside(project)) == []
+
+
+@pytest.mark.parametrize("call", ["directory", "link"])
+def test_a_creation_on_an_unsupported_platform_creates_nothing(
+    project: Path, monkeypatch: pytest.MonkeyPatch, call: str
+) -> None:
+    monkeypatch.setattr(safe_write, "SUPPORTED", False)
+    monkeypatch.setattr(safe_write, "WINDOWS", False)
+
+    with pytest.raises(safe_write.Refused):
+        _create(call, "a/new", project)
+
+    assert os.listdir(project) == []
+
+
+def test_on_windows_creations_are_plain(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _windows(monkeypatch)
+    (project / "linked").symlink_to(_outside(project))
+
+    safe_write.make_directory("linked/made", project)
+    safe_write.make_directory("linked/made", project)
+    safe_write.make_link("a/link", "text", project)
+
+    assert os.listdir(_outside(project)) == ["made"]
+    assert os.readlink(project / "a" / "link") == "text"
+    with pytest.raises(FileExistsError):
+        safe_write.make_link("a/link", "other", project)
+    with pytest.raises(safe_write.Refused):
+        safe_write.make_directory("../escape", project)
+    with pytest.raises(safe_write.Refused):
+        safe_write.make_link("../escape", "text", project)
+
+
+@pytest.mark.parametrize("call", ["directory", "link"])
+@pytest.mark.parametrize("path", ["file/new", "file/deeper/new"])
+def test_on_windows_a_file_in_the_way_is_refused(
+    project: Path, monkeypatch: pytest.MonkeyPatch, call: str, path: str
+) -> None:
+    _windows(monkeypatch)
+    (project / "file").write_bytes(b"x")
+
+    with pytest.raises(safe_write.Refused):
+        _create(call, path, project)
+
+
+@pytest.fixture
+def umask():
+    """Sets the umask of the test and restores the previous one."""
+    previous = os.umask(0o022)
+    yield os.umask
+    os.umask(previous)
+
+
+@pytest.mark.parametrize("mask", [0o022, 0o077, 0o177])
+@pytest.mark.parametrize("mode", [0o755, 0o600, 0o666])
+def test_a_new_file_gets_exactly_the_given_mode(
+    project: Path, umask, mask: int, mode: int
+) -> None:
+    safe_write.make_directory("hooks", project)
+    umask(mask)
+
+    safe_write.replace_bytes("hooks/pre-commit", b"x", project, mode=mode)
+
+    assert (project / "hooks" / "pre-commit").stat().st_mode & 0o777 == mode
+
+
+@pytest.mark.parametrize("mask, expected", [(0o022, 0o644), (0o077, 0o600)])
+def test_a_new_file_without_a_mode_follows_the_umask(
+    project: Path, umask, mask: int, expected: int
+) -> None:
+    umask(mask)
+
+    safe_write.replace_bytes("file.json", b"x", project)
+
+    assert (project / "file.json").stat().st_mode & 0o777 == expected
+
+
+@pytest.mark.parametrize("own", [0o600, 0o755])
+def test_a_mode_does_not_change_a_replaced_file(project: Path, own: int) -> None:
+    target = project / "file.json"
+    target.write_bytes(b"old")
+    target.chmod(own)
+
+    safe_write.replace_bytes("file.json", b"new", project, mode=0o700)
+
+    assert target.stat().st_mode & 0o777 == own
+    assert target.read_bytes() == b"new"
+
+
+def test_the_mode_is_set_before_the_file_has_its_name(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = os.replace
+    seen: list[int] = []
+
+    def record_then_replace(source, destination, *, src_dir_fd, dst_dir_fd):
+        seen.append(os.stat(source, dir_fd=src_dir_fd).st_mode & 0o777)
+        real(source, destination, src_dir_fd=src_dir_fd, dst_dir_fd=dst_dir_fd)
+
+    monkeypatch.setattr(safe_write.os, "replace", record_then_replace)
+
+    safe_write.replace_bytes("pre-commit", b"x", project, mode=0o755)
+
+    assert seen == [0o755]
