@@ -58,8 +58,8 @@ RV-66-21).
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| I-01 | `docs/sprints/066-core-pipeline/INSTALLER_WRITE_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
-| I-02 | `hooks/safe_write.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | yes | ⏳ |
+| I-01 | `docs/sprints/066-core-pipeline/INSTALLER_WRITE_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ `13f12c4f` |
+| I-02 | `hooks/safe_write.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | yes | ✅ `df56eb74` |
 | I-03 | `scripts/install.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | I-04 | `scripts/install.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | I-05 | `scripts/install.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
