@@ -71,7 +71,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` QG3-1 `8f7d12e5`; closes R3-1. The main session repeated its reproduction: with `.agent_state` a link, exit 4 without the hook; after the remedy, exit 0 with the date stored
     - `[x]` QG3-2 `b142f7a3`; closes R3-2. A git hook that permissions keep from being written is recorded and the run goes on with exit 4: an addition of the implementer to the approved correction, kept by the main session, because a read-only `.git/hooks` would otherwise stop the whole install now that the hooks come first
     - `[x]` QG3-3 `79a84876`; closes R3-3
-    - `[ ]` Gates of wave 2: QA Gate 1 round 3 `REJECTED`; the human approved the corrections QG3-1 to QG3-3 on 2026-12-28 and accepted that the seventh chain grows with QG3-1 and QG3-2 and no other; Tester Gate 2 not run
+    - `[ ]` Gates of wave 2: QA Gate 1 round 3 `REJECTED`; the human approved the corrections QG3-1 to QG3-3 on 2026-12-28 and accepted that the seventh chain grows with QG3-1 and QG3-2 and no other; QA Gate 1 round 4 `RECORD`; R4-1 (`S2`) needs a human decision before wave 3; Tester Gate 2 in progress
 - [ ] **Wave 3**: gates and boot (B-01 to B-19)
 
 ---
@@ -116,6 +116,7 @@ Transcribed here by `orchestrator` from the gate agents' emissions at **Phase 7*
 | QA Gate 1 | 1 | REJECTED | charter | S1 | Wave 1, range `d8feaa60..db243f20`. `check_fix_reproduces.py` 0 (16 fix); `check_remediation_chain.py` 2, `chains: 6` (A-1 stop, to the human); `graph_battery.py` 2 on a graph older than S-17 (`af55e0cf`), 0 after a rebuild in a clone; `ruff` 0; `make verify` 0, 4057 passed; `quality_audit.py` 0. R1-1 S1, R1-2 S1, R1-3 S2, R1-4 S2, R1-5 S3, R1-6 S3. R1-2 meets abort criterion 3 of the plan |
 | QA Gate 1 | 2 | RECORD | testifying | S3 | Wave 1, diff `db243f20..4581f835`. R1-1 to R1-6 closed. `check_fix_reproduces.py` 0 (16 fix); `check_remediation_chain.py` 2, the six chains of D22 and no new link; `graph_battery.py` 0; `ruff` 0; `make verify` 0, 3880 passed; `quality_audit.py` 0. R2-1, R2-2 and R2-3 S3. KI-066-20 needs a human decision before the merge |
 | QA Gate 1 | 3 | REJECTED | charter | S2 | Wave 2, first review, range `7756cc81..ea7b658c`. `check_fix_reproduces.py` 0 (22 fix); `check_remediation_chain.py` 2, `chains: 7`, the seven of D22; `graph_battery.py` 0; `ruff` 0; `make verify` 0, 4028 passed, 1 skipped; `quality_audit.py` 0. KI-063-6, KI-063-7 and KI-063-8 closed in every linked case run. R3-1 S2, R3-2 S2, R3-3 S3, R3-4 S3. First `S2` in I-03, so abort criterion 4 is not met |
+| QA Gate 1 | 4 | RECORD | testifying | S2 | Wave 2, diff `ea7b658c..c1f0628a`. R3-1, R3-2 and R3-3 closed; R3-4 stays by human decision. `check_fix_reproduces.py` 0 (24 fix); `check_remediation_chain.py` 2, the seven chains of D22; `graph_battery.py` 0; `ruff` 0; `quality_audit.py` 0; the steps of `make verify` run one by one, all 0, with the suite as one process per file: 4052 passed, 1 skipped. R4-1 S2, R4-2 S3, R4-3 S3 |
 | Tester Gate 2 | 1 | RECORD | testifying | S2 | Wave 1, range `d8feaa60..7756cc81`. The whole suite 0 and `make verify` 0, 3880 passed, 2 skipped each. 62 mutants, 57 killed; T1-1 names the call sites without a test. Each wave 1 row of the plan `Tests` was run through the real hooks against the base. T1-1 S2, T1-2 S3, T1-3 S3 |
 
 ### Gate findings
@@ -135,6 +136,9 @@ Transcribed here by `orchestrator` from the gate agents' emissions at **Phase 7*
 | 3 | R3-2 | S2 | `scripts/install.py:980` | With `identity.config.json` in mode 000 the installer ends with a `PermissionError` traceback, exit 1 (I-03, `5809c9c5`); with `.agent_state` in mode 0555 it ends with exit 3 (I-06, `1c745793`). In both, none of the three git hooks is installed; at `7756cc81` both give exit 0 and three hooks (repeated by the main session) |
 | 3 | R3-3 | S3 | `scripts/install.py:481` | The `mkdir` of `_write_json` stays outside `hooks/safe_write.py`, and `INSTALLER_WRITE_ENUMERATION.md` does not justify it as D8 asks. It creates only the project root |
 | 3 | R3-4 | S3 | `scripts/install.py` | A host whose `.git/hooks` is a link to its own `../.githooks` gets no hooks and exit 4 at each install; at `7756cc81`, exit 0 and three hooks. It follows from D7, and no record names this layout |
+| 4 | R4-1 | S2 | `scripts/session_start.py:902` | The two boot messages for exit 4 say that a path is a link, a hard link or not a regular file or directory. Since QG3-1 (`8f7d12e5`) and QG3-2 (`b142f7a3`) the installer also gives exit 4 when permissions deny the date file or a git hook, so the cause is false there; the `Not written:` line of the installer, printed before it, is correct. The exit 4 text of `workflows/start_workflow.md:33` has the same gap |
+| 4 | R4-2 | S3 | `scripts/install.py:1362` | A directory at a git hook name (KI-066-22; the gate wrote KI-066-21) now ends the Claude install before settings and agents are installed, because the hooks come first; at `ea7b658c` the same error came last |
+| 4 | R4-3 | S3 | `scripts/install.py` | A mode 000 or invalid settings file, `.mcp.json`, `CLAUDE.md` or `.gitignore` still ends in a traceback, exit 1, as at `7756cc81`; the three git hooks are now installed in all of these cases except the settings files of a host |
 | 1 | T1-1 | S2 | `tests/test_on_commit.py:2496` | No test fails when `_git_bytes` or `_has_staged_blob` of `hooks/on_commit.py` loses the isolated environment, so the vector of KI-062-39 could return with a green suite; with either change a planted `core.fsmonitor` program runs. The code is correct today. Correction: a case with a staged manifest and one with a gitlink to an absent object |
 | 1 | T1-2 | S3 | `hooks/on_commit.py:145` | In a clone with `--filter=blob:none --sparse`, a commit that removes a file with an absent blob and adds a similar one is refused, and the message does not give the cause; the base accepts it |
 | 1 | T1-3 | S3 | `scripts/submodule_purity.py:180` | A file that only a `core.excludesFile` of the `.agents` configuration ignores counts as host content; the base accepts it. D3 names the settings that are read |
@@ -196,6 +200,6 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: UNLOCKED
-**Next Phase**: Phase 7, QA Gate 1 round 4 (wave 2)
+**Next Phase**: Phase 7, Tester Gate 2 round 2 (wave 2); human decision on R4-1
 
 *Certified under conventional commit standard: feat(scope): message #066*
