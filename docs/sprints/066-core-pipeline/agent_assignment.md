@@ -123,6 +123,7 @@ One unit is one commit. Units in the same row of the first table run in series b
 | I-03 before I-08 | Found at Phase 4.1: the I-08 messages describe the `HOST_FILE_REFUSED` behavior that D7 gives to I-03 |
 | S-08 before S-11; B-01 before B-05 | Audit round 1: RV-66-8, RV-66-11 |
 | S-10 before S-15; I-04 before I-10 | Plan amendment 2: each pair changes one file |
+| S-13 and S-15 before S-16 | Plan amendment 2: the test of S-16 reads the docstrings of the three hooks |
 | B-14 before B-16, B-18 and B-19 | Plan amendment 1: the documents describe what the check does |
 | B-08 before B-11 | Found at Phase 4.1: `scripts/check_graph_usage.py` imports `classify` from `scripts/graph_first_guard.py` |
 
