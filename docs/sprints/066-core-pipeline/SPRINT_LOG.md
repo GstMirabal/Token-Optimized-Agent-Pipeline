@@ -26,14 +26,16 @@ Tracking of atomic goals achieved during the session.
     - `[x]` Human approval of the plan, 2026-12-27: `KI-066-4` and `KI-066-5` deferred to appendix 065, RV-66-28 to RV-66-31 applied without another round
     - `[x]` Intake of a second host, 2026-12-27: 20 findings of channel A, verdicts in `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md`; the boot had not listed them because the host was not in `.upstream_hosts.json`
     - `[x]` Plan amendment 1 (D14, B-13 to B-19): audit rounds 1 to 3 opened RV-66-32 to RV-66-50 and the loop stopped; re-plan by the human on 2026-12-28, RV-66-49 and RV-66-50 corrected; the re-plan audit round 1 opened none; approved by the human on 2026-12-28
-- [ ] **Wave 1**: hooks (S-01 to S-12)
+    - `[ ]` Plan amendment 2 (D15, S-13 to S-15, I-09): audit and human approval pending
+- [ ] **Wave 1**: hooks (S-01 to S-15)
     - `[x]` S-01 `8fc6fdd2`
     - `[x]` S-02 `055d1d2e`
     - `[x]` S-03 `6a80be88`
     - `[x]` S-04 `bb487487`
     - `[x]` S-05 `bba61068`; its agent stopped at a usage limit before reporting, and the main session ran the checks
     - `[x]` S-06 `f3947b76`; other ways past the push hook are KI-066-7 and KI-066-8
-- [ ] **Wave 2**: installer (I-01 to I-08)
+    - `[x]` S-07 `62b90f01`; other forbidden names that pass are KI-066-10
+- [ ] **Wave 2**: installer (I-01 to I-09)
 - [ ] **Wave 3**: gates and boot (B-01 to B-19)
 
 ---
@@ -49,8 +51,10 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | `skills/env-shielding-auditor/scripts/env_shielding_auditor.py` scans with its own `SECRET_PATTERNS`, so the forms that unit S-08 adds to `hooks/on_commit.py` do not reach it (finding RV-66-8) | Open; `S2`; destination appendix 065 (unit B-10 adds the row) | KI-066-4 |
 | `git log` and `git show -s` run the `gpg.program` of the repository configuration when it sets `log.showSignature` and the commit has a signature. Measured 2026-12-27 in throwaway repositories; `--no-show-signature` and `git rev-list` do not run it. Callers without that option, listed from the syntax tree of the tracked Python files: `scripts/check_fix_reproduces.py`, `scripts/check_graph_usage.py`, `scripts/check_host_terms.py`, `scripts/detect_drift.py`, `scripts/session_probe.py`, `scripts/session_state.py`, `scripts/unit_cost.py`, `scripts/upstream_outbox.py`. No hook command of `claude/settings.hooks.json` was seen to run one of these calls (read) | Open; `S2`; destination appendix 065 (unit B-10 adds the row); unit B-12 checks that no hook runs them | KI-066-5 |
 | In a host, `scripts/sync_agents_pin.py` runs `git fetch --tags`, which writes `FETCH_HEAD` in `.git/modules/.agents`. The sandbox template denies that write, an accepted cost (`rules/project_topology.md`, row `git -C .agents fetch origin`). The script then prints `ping failed`, exits 0 and names no newer version and no command (read), while `workflows/start_workflow.md` row `lightweight_sync` says that the boot checks out a newer tag. `git ls-remote --tags` writes nothing and works in the sandbox (run 2026-12-27 in the nucleus). A fix keeps the signature check and the report of moved tags, which today comes from the fetch | Open; `S2`; destination appendix 065 (human decision 2026-12-27; unit B-10 adds the row). Until then the human runs the script in their own terminal | KI-066-6 |
-| `hooks/on_push.py` skips an input line that does not have four fields, and allows the push. A source expression that holds a space gives such a line. Measured 2026-12-28 in a throwaway repository, with the hook of S-06 (`f3947b76`): `git push -f origin 'HEAD^{/c c}:refs/heads/main'` exits 0 and rewrites the remote `main`. In a partial clone, the history query of the hook also runs the program that `remote.<name>.uploadpack` names; with `GIT_NO_LAZY_FETCH=1` it does not | Open; `S0` (bypass of a security gate); destination pending a human decision | KI-066-7 |
-| Two more ways past `hooks/on_push.py`, measured 2026-12-28 in throwaway repositories with the hook of S-06 (`f3947b76`): a loose commit object overwritten under its old name, and a `subprocess.py` on `PYTHONPATH`; in both the hook exits 0 on a rewrite. The second one needs the wrapper that `scripts/install.py` writes to start Python isolated | Open; `S0` (bypass of a security gate); destination pending a human decision | KI-066-8 |
+| `hooks/on_push.py` skips an input line that does not have four fields, and allows the push. A source expression that holds a space gives such a line. Measured 2026-12-28 in a throwaway repository, with the hook of S-06 (`f3947b76`): `git push -f origin 'HEAD^{/c c}:refs/heads/main'` exits 0 and rewrites the remote `main`. In a partial clone, the history query of the hook also runs the program that `remote.<name>.uploadpack` names; with `GIT_NO_LAZY_FETCH=1` it does not | Open; `S0` (bypass of a security gate); unit S-13 (human decision 2026-12-28) | KI-066-7 |
+| (1) A `subprocess.py` on `PYTHONPATH` ends the three native git hooks and the two scripts that `hooks/on_commit.py` starts with exit 0, in cases they refuse. Measured 2026-12-28 in a throwaway host; with `python3 -I` each one refuses again, with the same output. (2) A loose commit object overwritten under its old name makes `hooks/on_push.py` allow a rewrite (measured with the hook of S-06, `f3947b76`) | Open; `S0` (bypass of a security gate); (1) units S-14 and I-09; (2) limit accepted by the human on 2026-12-28, stated in the docstring of `hooks/on_push.py` by S-13 | KI-066-8 |
+| Five of the six hook commands of `claude/settings.hooks.json` start `python3` without `-I` (read 2026-12-28), so a module on `PYTHONPATH` can replace one they import. Their environment is that of the Claude Code process; whether an agent can change it was not measured | Open; `S2`; destination appendix 065 (unit B-10 adds the row) | KI-066-9 |
+| `is_forbidden_secret_file` in `hooks/on_commit.py` allows a file named exactly `.pem` or `.key`, and `server.pem`, `secrets.json` or `.env` followed by a space, and `server.pem` followed by a dot. Measured 2026-12-28 with S-07 (`62b90f01`) applied; the control `server.pem` is refused | Open; `S0` (bypass of a security gate); unit S-15 | KI-066-10 |
 
 ---
 
