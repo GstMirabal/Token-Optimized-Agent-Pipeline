@@ -8,8 +8,10 @@ objects of the repository as data: the git directory it uses is a new one, so
 no setting of the repository configuration reaches the query.
 
 The global and system configuration and the `GIT_CONFIG*` variables of the
-caller still apply, and a program they name still runs, `core.fsmonitor`
-excepted.
+caller still apply, and a program they name can still run. The queries set
+`core.fsmonitor` to `false`, but a value of `core.fsmonitor` in
+`GIT_CONFIG_PARAMETERS`, which `git -c` writes, replaces that `false`, so its
+program runs.
 
 The isolated queries read no other repository setting, no ref other than the
 current branch, no `info/attributes`, no replace ref, no graft and no global
