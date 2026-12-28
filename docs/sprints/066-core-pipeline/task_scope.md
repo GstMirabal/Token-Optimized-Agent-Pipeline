@@ -746,3 +746,51 @@ not exist yet.
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-67 (S2); highest S2; next round 2
+
+## Amendment 2 re-plan, audit round 2
+
+Diff audited: `git diff 611d9b53..f1f3efa3`; `git log --oneline 611d9b53..f1f3efa3` shows 4
+commits, all `docs(...)`. `git status --porcelain` was empty before this section was written.
+
+### Status of RV-66-67
+
+| Id | State | Evidence |
+| :--- | :--- | :--- |
+| RV-66-67 | Closed | Row S-16 and the check cell of D15 ask for tests. A prototype of the S-16 test, appended to `tests/test_code_craft_gates.py` on a copy of the tracked files, reads the full sentence in the three docstrings with line breaks joined: 1 failed and 24 passed at `HEAD`, 25 passed on a version that meets the rows, and 1 failed on each of the 12 partial versions (four per hook, the two of the finding included) and on each version that keeps a removed claim or wraps it over two lines |
+
+### Findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-68 | S2 | `agent_assignment.md:46` (`Mode` of S-16) against lines 26 and 126 | Line 26: `ruleset` marks a unit with no order constraint recorded in `## Execution order`. The diff adds `S-13 and S-15 before S-16` to that section (line 126) and leaves S-16 as `ruleset`. Same kind of contradiction as the S-06 item of RV-66-59 | Set the `Mode` of S-16 to `sequential` |
+| RV-66-69 | S2 | Plan line 109 (row I-10), "otro test que comprueba la ruta del aviso" | The row names no `script_path` for that test, and the default is `.agents/hooks/on_push.py`, the same text the notice holds fixed at `scripts/install.py:1097`. A test that calls `install_git_pre_push` with the default and expects that path passes at `HEAD`; a test that passes `hooks/on_push.py` fails at `HEAD`. The test of the texts does not read the path. The row still orders the change; a test that does not see its absence meets the criterion | In row I-10: the test calls `install_git_pre_push` with `script_path="hooks/on_push.py"` on a `pre-push` hook it did not write, and requires `python3 hooks/on_push.py "$@"` in the output |
+
+### Checked, no finding
+
+Measurements used one script under the session temporary directory, run with
+`venv_skillopt/bin/python -I`, on a copy of the tracked files that the script removed.
+
+| Claim | Result |
+| :--- | :--- |
+| S-16 test refuses no correct version | The sentence wrapped over three lines in each hook passes; no listed phrase is needed by that version |
+| I-10 test of the texts | Fails at `HEAD`; passes on a version without the five expressions; fails on each of nine versions that keep or wrap one of them in a docstring, a comment of a written hook (all three hooks) or a printed message. It runs in a temporary directory as `tests/test_install_links.py`, with `hooks_dir` under it |
+| Texts named by row I-10 | The four docstrings, the three written hooks and the printed messages hold the expressions in `scripts/install.py` (lines 971, 1014, 1044, 1071, 1103, 1107); the fixed path is at line 1097 |
+| Docstring criterion of S-13 and S-15 | Their rows name the sentence and the phrases to remove; the S-16 test, which runs after both and before the gates of wave 1, reads the two docstrings, and the check cell of D15 names it |
+| Coverage of the tests | They check the listed phrases, which the rows enumerate; the claim of another wording is not checked and no row states that it is |
+| `Tests` rows of S-16 and I-10 at base | `grep -c` of the start of the sentence prints 0 on the three hooks; both prototypes fail at `HEAD` |
+| Orders, subjects, cost | `S-13 and S-15 before S-16` agrees in the plan, `task_scope.md` and `agent_assignment.md`, and the table order holds it; one subject per unit; no unit of the plan but S-16 names `tests/test_code_craft_gates.py`; the diff changes no `Est. cost` |
+| `SPRINT_LOG.md`, line of amendment 2 | States the correction of RV-66-67 and the round and approval as pending; the two proposed points stay not accepted |
+| `audit_plan.py` on the plan | Exit 0 |
+
+Not measured: the test suite beyond `tests/test_code_craft_gates.py` and the two prototypes;
+the S-16 test against the docstrings that S-13 and S-15 will write; the I-10 test against the
+code that I-03 to I-07 will leave.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-68 (S2), RV-66-69 (S2); highest S2; next round 3
