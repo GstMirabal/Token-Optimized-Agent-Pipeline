@@ -27,15 +27,31 @@ Subcommands:
 (``agents.md §1 fail_closed_claims``). It checks exactly three families over
 the string fields ``title``, ``defect``, ``evidence.command``,
 ``evidence.output``, ``nucleus_artifact`` and ``proposed_change`` (an issue
-body is scanned whole):
+body is scanned whole). The other fields of an entry, ``recurs`` included, are
+not scanned:
 
 1. absolute paths: POSIX (``/`` + at least two path segments, not preceded by
    a word character, ``.``, ``~``, ``/``, ``:`` or ``-``) and Windows (a drive
    letter, ``:\\``, then a non-space);
 2. email addresses;
-3. the secret assignment forms ``SECRET_ASSIGNMENT`` and
-   ``UNQUOTED_ASSIGNMENT`` of ``hooks/on_commit.py``, imported rather than
-   copied so the two lists cannot diverge.
+3. secret assignments, found by either of two checks over the code of
+   ``hooks/on_commit.py``, imported rather than copied:
+
+   a. ``SECRET_ASSIGNMENT`` and ``UNQUOTED_ASSIGNMENT`` on the text as
+      written, with no filter: a placeholder value is a finding;
+   b. the hook's detector with no file path (the forms of
+      ``secret_forms_for(None)``) on the text with ``\\r\\n`` and ``\\r`` read
+      as ``\\n``, with the hook's filters: check b drops, for example, a
+      placeholder or a value under ``MIN_SECRET_LENGTH`` characters. The
+      waiver marker of the hook excuses nothing here, because an issue is
+      public.
+
+   What ``secret_forms_for`` documents as not detected is found here only
+   when check a finds it.
+
+Where ``SIGALRM`` exists, the scan of one text stops after
+``SCAN_TIME_LIMIT_SECONDS`` and reports the family ``scan-timeout``, which
+counts as a finding. A platform without ``SIGALRM`` has no time limit.
 
 The control is ``genericized: true``, which the host's human signs (``RA-15``).
 A finding reports the family and the field, never the matched text.
@@ -53,10 +69,13 @@ import json
 import os
 import re
 import shlex
+import signal
 import stat
 import subprocess
 import sys
 from collections import Counter
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -64,7 +83,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from _root import agents_root
 
-from hooks.on_commit import SECRET_ASSIGNMENT, UNQUOTED_ASSIGNMENT
+# `_credible_findings` is private, and is the one function of the hook that also
+# gives the findings its waiver marker excuses: `find_hardcoded_secret` drops
+# them and `announce_waivers` prints them.
+from hooks.on_commit import SECRET_ASSIGNMENT, UNQUOTED_ASSIGNMENT, _credible_findings
 
 CONFIG_PATH = Path("config/upstream_intake.json")
 IDENTITY_PATH = Path("config/framework_identity.json")
@@ -101,6 +123,9 @@ SCAN_FAMILIES = (
     ("secret-assignment", SECRET_ASSIGNMENT),
     ("secret-assignment", UNQUOTED_ASSIGNMENT),
 )
+# Longest scan of one text, in seconds. Some patterns of the hook take a time
+# quadratic in the length of a line (``KI-066-13``).
+SCAN_TIME_LIMIT_SECONDS = 60
 ISSUE_HEADING = re.compile(r"^###\s+(\S.*?)\s*$", re.MULTILINE)
 NO_RESPONSE = "_No response_"
 CHECKED_BOX = re.compile(r"^- \[[xX]\]", re.MULTILINE)
@@ -283,6 +308,61 @@ def parse_pin(pin: str) -> tuple[int, int, int] | None:
     return (int(match.group(1)), int(match.group(2)), int(match.group(3)))
 
 
+class _ScanTimeLimit(BaseException):
+    """Raised by the alarm. Not an ``Exception``, so no handler swallows it."""
+
+
+def _raise_scan_time_limit(signum: int, frame: object) -> None:
+    """Interrupts the running scan, a regular expression match included."""
+    raise _ScanTimeLimit
+
+
+@contextmanager
+def _scan_time_limit() -> Iterator[None]:
+    """Bounds the enclosed scan; does nothing on a platform without ``SIGALRM``."""
+    if not hasattr(signal, "SIGALRM"):
+        yield
+        return
+    previous = signal.signal(signal.SIGALRM, _raise_scan_time_limit)
+    signal.setitimer(signal.ITIMER_REAL, SCAN_TIME_LIMIT_SECONDS)
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+def _commit_would_find_secret(text: str) -> bool:
+    """Reports whether the hook's detector finds a secret, waived or not.
+
+    Args:
+        text: Free text written by a host. Its line endings are normalised
+            first, as the hook does with a staged file: a ``\\r`` hides a value
+            from the pattern anchored at the end of a line.
+
+    Returns:
+        bool: True when a finding survives the hook's filters.
+    """
+    lines = text.replace("\r\n", "\n").replace("\r", "\n")
+    return next(_credible_findings(lines, None), None) is not None
+
+
+def _collect_families(text: str, hits: list[str]) -> None:
+    """Appends each family that matches ``text`` to ``hits``, in declaration order.
+
+    ``hits`` keeps what was found when a time limit interrupts the run.
+
+    Args:
+        text: Free text written by a host.
+        hits: List that receives the family names, each once.
+    """
+    for family, pattern in SCAN_FAMILIES:
+        if family not in hits and pattern.search(text):
+            hits.append(family)
+    if "secret-assignment" not in hits and _commit_would_find_secret(text):
+        hits.append("secret-assignment")
+
+
 def scan_text(text: str) -> list[str]:
     """Return the genericization families that match ``text``.
 
@@ -290,12 +370,16 @@ def scan_text(text: str) -> list[str]:
         text: Free text written by a host.
 
     Returns:
-        list[str]: Family names, deduplicated, in declaration order.
+        list[str]: Family names, deduplicated, in declaration order; then
+        ``scan-timeout`` when the scan did not finish in
+        ``SCAN_TIME_LIMIT_SECONDS``.
     """
     hits: list[str] = []
-    for family, pattern in SCAN_FAMILIES:
-        if family not in hits and pattern.search(text):
-            hits.append(family)
+    try:
+        with _scan_time_limit():
+            _collect_families(text, hits)
+    except _ScanTimeLimit:
+        hits.append("scan-timeout")
     return hits
 
 

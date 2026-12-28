@@ -10,8 +10,10 @@ import copy
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +26,9 @@ CONFIG = json.loads((REPO / "config" / "upstream_intake.json").read_text(encodin
 
 sys.path.insert(0, str(REPO / "scripts"))
 import upstream_outbox
+
+sys.path.insert(0, str(REPO))
+from hooks.on_commit import find_hardcoded_secret
 
 ENTRY: dict[str, Any] = {
     "id": "H-7",
@@ -345,6 +350,97 @@ def test_scan_families(text: str, family: str) -> None:
 )
 def test_scan_ignores_relative_text(text: str) -> None:
     assert upstream_outbox.scan_text(text) == []
+
+
+# D12 (Sprint 066): the text of a public issue also goes through the detector of
+# the commit hook. The ten forms of D5, with an invented value built from pieces.
+LIVE = "q7Zr9w" + "Lm4Tn8Vb2x"
+COMMIT_FORMS = {
+    "const": f'const apiKey = "{LIVE}"',
+    "export-const": f'export const API_KEY = "{LIVE}"',
+    "object-key": f'{{"api_key": "{LIVE}"}}',
+    "key-own-line": f'  "api_key": "{LIVE}",',
+    "object-password": f'{{"password": "{LIVE}"}}',
+    "subscript": f'cfg["api_key"] = "{LIVE}"',
+    "named-argument": f'connect(password="{LIVE}")',
+    "attribute": f'self.password = "{LIVE}"',
+    "hyphenated": f'api-key = "{LIVE}"',
+    "shell-export": f"export API_KEY={LIVE}",
+}
+WAIVER = "  # secret-scan: " + "allow documented example"
+
+
+def _outbox_refuses(tmp_path: Path, line: str) -> None:
+    """Assert that ``check``, ``check-issue`` and ``export`` refuse ``line``."""
+    entry = _entry(evidence={"command": "x", "output": f"failed on:\n{line}"})
+    outbox = str(_outbox(tmp_path, entry))
+    body = tmp_path / "issue.md"
+    body.write_text(_issue(defect=f"failed on:\n{line}"), encoding="utf-8")
+    out = tmp_path / "exported.md"
+    check = _run("check", outbox)
+    labels = _run("check-issue", "--body-file", str(body))
+    export = _run("export", outbox, "--id", "H-7", "--out", str(out))
+    assert check.returncode == 2, check.stdout
+    assert check.stdout.splitlines() == [
+        "[FAIL] H-7: `genericized: true` but evidence.output: secret-assignment"
+    ]
+    assert labels.returncode == 0
+    assert "needs-genericization" in labels.stdout.splitlines()
+    assert export.returncode == 2
+    assert not out.exists()
+    for result in (check, labels, export):
+        assert LIVE not in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("line", COMMIT_FORMS.values(), ids=COMMIT_FORMS)
+def test_each_commit_secret_form_is_refused_without_echoing_it(tmp_path: Path, line: str) -> None:
+    _outbox_refuses(tmp_path, line)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [f'const apiKey = "{LIVE}"{WAIVER}', f"export API_KEY={LIVE}{WAIVER}"],
+    ids=["quoted", "export"],
+)
+def test_waiver_marker_excuses_nothing_in_an_issue(tmp_path: Path, line: str) -> None:
+    _outbox_refuses(tmp_path, line)
+
+
+@pytest.mark.parametrize("newline", ["\r\n", "\r"], ids=["crlf", "cr"])
+def test_unquoted_assignment_is_found_whatever_the_line_ending(newline: str) -> None:
+    text = f"### defect{newline}{newline}API_KEY={LIVE}{newline}{newline}end"
+    assert upstream_outbox.scan_text(text) == ["secret-assignment"]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        'PASSWORD = "' + 'changeme-now"',
+        'PASSWORD = "' + 'abc"',
+        'PASSWORD_FILE = "' + 'abcd1234efgh"',
+        "API_KEY=" + "$OTHER_KEY",
+    ],
+    ids=["placeholder", "short", "reference-name", "variable"],
+)
+def test_value_that_the_hook_filters_drop_is_still_refused(line: str) -> None:
+    assert find_hardcoded_secret(line + "\n") is None
+    assert upstream_outbox.scan_text(line) == ["secret-assignment"]
+
+
+def test_scan_over_the_time_limit_is_a_finding(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A scan that does not finish refuses the text; the alarm is then cleared."""
+    monkeypatch.setattr(upstream_outbox, "SCAN_TIME_LIMIT_SECONDS", 0.2)
+    slow = "SECRET" * 20000
+    started = time.monotonic()
+    assert upstream_outbox.scan_text(slow) == ["scan-timeout"]
+    assert time.monotonic() - started < 10
+    assert signal.getitimer(signal.ITIMER_REAL) == (0.0, 0.0)
+    body = tmp_path / "body.md"
+    body.write_text(_issue(defect=slow), encoding="utf-8")
+    assert upstream_outbox.main(["check-issue", "--body-file", str(body)]) == 0
+    assert "needs-genericization" in capsys.readouterr().out.splitlines()
 
 
 def test_genericized_entry_with_path_fails_without_echoing_it(tmp_path: Path) -> None:
