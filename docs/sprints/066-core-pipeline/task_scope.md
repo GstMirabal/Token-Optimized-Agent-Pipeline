@@ -466,3 +466,8 @@ No Work row of this file was changed. Rounds 1, 2 and 3 of amendment 1 follow th
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-49 (S2), RV-66-50 (S3); highest S2; next re-plan with human
+
+The human chose to correct RV-66-49 and RV-66-50 in the plan, with the design and the
+seven units unchanged, and to audit that correction only.
+
+**Human decision**: 2026-12-28; re-plan
