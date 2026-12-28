@@ -1201,3 +1201,60 @@ The human chose to correct RV-66-99 to RV-66-104, to fix KI-066-18 in this sprin
 S-20, and to audit that correction only.
 
 **Human decision**: 2026-12-28; re-plan
+
+## Amendment 3 second re-plan, audit round 1
+
+Diff audited: `git diff 0eda2bfc..dd17e2f6 -- docs/sprints/066-core-pipeline` (5 sprint records).
+
+Measurements used `git archive dd17e2f6` copies under the session scratchpad, each a throwaway git
+repository: one unchanged (`base`), one with a prototype of D20 and D18 (`proto`), and two mutants of
+`proto` for the skip sentence of D18. The hooks ran on further throwaway repositories. All values were
+invented. Control: a plain staged file gives exit 0 in `base` and `proto`.
+
+### Status of the earlier findings
+
+| Id | State | Proof |
+| :--- | :--- | :--- |
+| RV-66-99 | Closed | `requirements-dev/base.in` and `requirements/base.in` with a NUL byte: exit 2 in `base` and `proto` (`my-requirements/x.in` too); `tests/data/sample.in`: exit 0 in both. The new wording opens RV-66-105 and RV-66-106 |
+| RV-66-100 | Closed by plan | `KI-066-18` is `S1` with unit S-20 and D20; its `Out of scope` row and its B-10 row are gone. A gitlink `vendor.key`, added or moved, with `ignore = all`: `base` exit 0, `proto` exit 2 |
+| RV-66-101 | Closed | Row S-18 names the docstrings of `_is_manifest` and `_is_requirements_file`; the B-20 criterion adds `grep -cF "requirements*.txt"`, which gives 1 today, as `grep -c "passes unseen"` does |
+| RV-66-102 | Closed | The cell is `**Yes**` |
+| RV-66-103 | Closed | `SPRINT_LOG.md` says B-01 to B-20; the not-queried row of the dependents table says `B-18 to B-20` |
+| RV-66-104 | Closed | `Rechazos de más` names the case; `reqs/blob.txt` with a NUL byte: `base` exit 0, `proto` exit 2 |
+
+### Findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-105 | S2 | Plan `Tests`, the NUL row of S-18 | No path of the row is one that only condition 1 or 2 keeps refused. A mutant that skips every undecodable file with no entry of `MANIFESTS` in its path, and drops the second clause of D18, gives the four results of the row (0, 2, 2, 2) and passes the dependency tests (`-k "manifest or requirement or depend or bare_name or binary"`: 105 passed, 1 failed, the case that row S-18 removes). It gives exit 0 for `reqs/base.in`, `constraints.txt` and `reqs/blob.txt` with a NUL byte, where `proto` gives 2 | Add `constraints.txt` and `reqs/base.in` with a NUL byte to the row as refused |
+| RV-66-106 | S2 | Plan D18, "Un archivo que no se puede decodificar (...) se omite (...) solo si cumple a la vez" | The sentence covers every undecodable file and allows the skip only with no entry of `MANIFESTS` in the path. `docs/requirements/logo.png` has one, so the sentence refuses it. The hook of today admits it (`TEXT_MANIFEST_SUFFIXES`), and `tests/test_on_commit.py::test_binary_files_under_a_requirements_path_are_admitted` requires that; a mutant that follows the sentence to the letter fails that test (1 failed). The wording of the previous round did not reach such a file | Say "un archivo con un sufijo de `TEXT_MANIFEST_SUFFIXES`"; the files with another suffix stay omitted as today |
+| RV-66-107 | S3 | Plan `Work`, row S-18 | The `Raises` sections of `newly_added_dependencies` and `_staged_manifest_text` say that a path with a suffix of `TEXT_MANIFEST_SUFFIXES` that cannot be decoded refuses the commit. The skip of D18 makes that false for a `.in`, and the row names only the two other docstrings. B-20 sends the reader of the rule to `newly_added_dependencies`. `S3`: no text of the plan is false | Add the two `Raises` sections to the row |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| S-20 row that fails today | `vendor.key` added and moved, `ignore = all`: `base` 0, `proto` 2 |
+| S-20 protection row | No `ignore`, and `diff.ignoreSubmodules=all` in the repository configuration: exit 2 in both. Removal of `vendor.key`, and addition, move and removal of `vendor.lib`, under `ignore` = `all`, `dirty`, `untracked` and none: exit 0 in both |
+| Limit of D20 | `diff.ignoreSubmodules=all` through `GIT_CONFIG_*`, and an untracked `.gitmodules`: `base` 0, `proto` 2. `ignore = dirty` and `untracked` hide nothing at `HEAD` |
+| Callers of `get_staged_files` (`audit_three_file_standard`, `audit_secret_shielding`, `_run_commit_message_guards`, `hooks/on_commit_msg.py`) | A listed gitlink has no blob for the content scan (`_has_staged_blob`); only its name is judged. A gitlink replaced by a secret file, or a `requirements.txt` gitlink replaced by a file, is refused already at `HEAD` with `ignore = all`, so `_staged_manifest_sides` needs no option |
+| S-18 bare name row and no-read row | The eight paths: `base` 0, `proto` 1. The eight others: 0 in both |
+| Tests with `proto` | `tests/test_on_commit.py` in two parts: 139 passed and 1 failed (`REQUIREMENTS/base.txt`, removed by row S-18), then 596 passed. `tests/test_code_craft_gates.py`: 27 passed |
+| Counts and costs | 48 units (S 19, I 9, B 20), the same set in the plan, this file, `agent_assignment.md` and `skill_assignment.md`; spans 238640, 211882, 181558, 222864, 172040 and 225851, total 1252835; the skill `grep` gives 39; `graph_query.py dependents hooks/on_commit.py` gives the four files of the row |
+| Order, status lines, severities | S-18 before S-20 agrees in the plan, this file and `agent_assignment.md`; plan status, D1, B-10 and `SPRINT_LOG.md` agree on D16 to D20, `KI-066-18` (`S1`) and `KI-066-19` |
+
+Outside the diff: no finding.
+
+Not measured: the full suite; Windows; the code that the implementers of S-17 to S-20 will write;
+D16, D17 and D19, whose text did not change in this diff; `pip install` itself.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/066-core-pipeline/IMPLEMENTATION_PLAN.md` | 0 |
+| `python3 scripts/check_forge_ladder.py --sprint-dir docs/sprints/066-core-pipeline` | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-105 and RV-66-106 (S2), RV-66-107 (S3); highest S2; next round 2
