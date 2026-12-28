@@ -116,6 +116,9 @@ def get_staged_files(no_renames: bool = False,
                      skip_deletions: bool = False) -> list[str]:
     """Retrieves the list of files staged for the current commit.
 
+    A change of a gitlink is listed even when a `.gitmodules` or
+    `diff.ignoreSubmodules` says to ignore it.
+
     Args:
         no_renames: Disable rename detection, so a renamed file is listed
             under its old path as well as its new one.
@@ -131,7 +134,8 @@ def get_staged_files(no_renames: bool = False,
     """
     # `diff.relative` would list only the files under the current directory.
     command = [*GIT_COMMAND, "-c", "diff.relative=false",
-               "diff", "--cached", "--name-only", "-z"]
+               "diff", "--cached", "--name-only", "-z",
+               "--ignore-submodules=none"]
     if no_renames:
         command.append("--no-renames")
     if skip_deletions:

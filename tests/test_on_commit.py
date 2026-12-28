@@ -3776,3 +3776,86 @@ def test_every_announced_waiver_names_its_own_line(capsys):
         "'password' in a.js, line 1.",
         "'secret' in a.js, line 5.",
     ]
+
+
+# --- D20: a .gitmodules does not hide a gitlink (KI-066-18) ------------------
+
+
+def _set_gitlink(repo: Path, name: str, digit: str) -> None:
+    """Stages a gitlink at `name` whose commit id repeats `digit`."""
+    _git(repo, "update-index", "--add", "--cacheinfo", f"160000,{digit * 40},{name}")
+
+
+def _stage_ignoring_gitmodules(repo: Path, name: str) -> None:
+    """Stages a `.gitmodules` that asks git to ignore the gitlink at `name`."""
+    body = f'[submodule "m"]\n\tpath = {name}\n\turl = ./m\n\tignore = all\n'
+    _stage_bytes(repo, ".gitmodules", body.encode())
+
+
+def _staged_gitlink_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outside: Path,
+    change: str, name: str,
+) -> Path:
+    """Stages one gitlink change in a repository with the `pre-commit` hook.
+
+    Args:
+        tmp_path: Directory that becomes the repository root.
+        monkeypatch: Fixture used to drop the machine's git configuration.
+        outside: Directory outside the repository, for the hook.
+        change: `add`, `move` or `remove`.
+        name: Path of the gitlink.
+    """
+    repo = _committed_skill(tmp_path, monkeypatch)
+    if change != "add":
+        _set_gitlink(repo, name, "1")
+        _git(repo, "commit", "-q", "-m", "link")
+    _install_pre_commit(repo, outside)
+    if change == "remove":
+        _git(repo, "update-index", "--force-remove", name)
+    else:
+        _set_gitlink(repo, name, "2")
+    return repo
+
+
+@pytest.mark.parametrize("hiding", ["gitmodules", "nothing", "repository_config"])
+@pytest.mark.parametrize("change", ["add", "move"])
+def test_a_gitlink_at_a_forbidden_name_is_refused(
+    tmp_path, monkeypatch, outside, change, hiding
+):
+    repo = _staged_gitlink_change(tmp_path, monkeypatch, outside, change, "vendor.key")
+    if hiding == "gitmodules":
+        _stage_ignoring_gitmodules(repo, "vendor.key")
+    if hiding == "repository_config":
+        _git(repo, "config", "diff.ignoreSubmodules", "all")
+    result = _commit(repo)
+    assert result.returncode != 0, result.stdout + result.stderr
+    assert "Forbidden file staged: vendor.key\n" in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("ignored", [True, False], ids=["ignore_all", "no_ignore"])
+@pytest.mark.parametrize(("change", "name"), [
+    ("remove", "vendor.key"),
+    ("add", "vendor/sub"),
+    ("move", "vendor/sub"),
+    ("remove", "vendor/sub"),
+])
+def test_an_allowed_gitlink_change_is_committed(
+    tmp_path, monkeypatch, outside, change, name, ignored
+):
+    repo = _staged_gitlink_change(tmp_path, monkeypatch, outside, change, name)
+    if ignored:
+        _stage_ignoring_gitmodules(repo, name)
+    result = _commit(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("skip_deletions", [False, True])
+@pytest.mark.parametrize("no_renames", [False, True])
+def test_every_staged_list_holds_an_ignored_gitlink(
+    tmp_path, monkeypatch, no_renames, skip_deletions
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _set_gitlink(repo, "vendor/sub", "1")
+    _stage_ignoring_gitmodules(repo, "vendor/sub")
+    listed = on_commit.get_staged_files(no_renames, skip_deletions)
+    assert "vendor/sub" in listed
