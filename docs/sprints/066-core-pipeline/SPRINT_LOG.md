@@ -37,6 +37,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` S-06 `f3947b76`; other ways past the push hook are KI-066-7 and KI-066-8
     - `[x]` S-07 `62b90f01`; other forbidden names that pass are KI-066-10
     - `[x]` S-08 `8810f991`; its false positives are KI-066-12
+    - `[x]` S-09 `23dfa3cd`; a first pass that lost names of v4.45.0 was corrected before the commit
 - [ ] **Wave 2**: installer (I-01 to I-10)
 - [ ] **Wave 3**: gates and boot (B-01 to B-19)
 
