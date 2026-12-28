@@ -36,7 +36,7 @@ RV-66-21).
 | S-05 | `scripts/submodule_purity.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `bba61068` |
 | S-06 | `hooks/on_push.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `f3947b76` |
 | S-07 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ✅ `62b90f01` |
-| S-08 | `hooks/on_commit.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
+| S-08 | `hooks/on_commit.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `8810f991` |
 | S-09 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-10 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-11 | `scripts/upstream_outbox.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
