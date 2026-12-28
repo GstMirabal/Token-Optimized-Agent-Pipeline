@@ -53,6 +53,9 @@ first command of the plan table `Verification`, and `make verify`.
 | S-10 | OMNI; PY with `tests/test_on_commit.py`; `git show c8e8bfc4` | N/A | P1: OMNI for reading only |
 | S-11 | OMNI; PY with `tests/test_upstream_outbox.py` | N/A | P1: OMNI for reading only |
 | S-12 | none; PY with `tests/test_state_mirror.py` | N/A | P1: no packaging skill |
+| S-13 | none; PY with `tests/test_on_push.py` | N/A | P1: no packaging skill |
+| S-14 | OMNI; PY with `tests/test_on_commit.py`, `tests/test_submodule_purity.py` | N/A | P1: OMNI for reading only |
+| S-15 | OMNI; PY with `tests/test_on_commit.py` | N/A | P1: OMNI for reading only |
 | I-01 | OMNI on `scripts/install.py`; DOC; the call list of `tests/test_hook_writes.py`; requirement 1 of `docs/sprints/063-core-pipeline/INSTALLER_LINK_WRITES_DRAFT.md` | N/A | P1: OMNI for reading only |
 | I-02 | OMNI; PY with `tests/test_safe_write.py`, `tests/test_hook_writes.py` | N/A | P1: OMNI for reading only |
 | I-03 | OMNI; PY with `tests/test_install_links.py` (new), `tests/test_install.py`, `tests/test_install_nucleus_sandbox.py`, `tests/test_install_permission.py`, `tests/test_install_with_env_render.py`, `tests/test_hook_writes.py` | N/A | P1: OMNI for reading only |
@@ -61,6 +64,7 @@ first command of the plan table `Verification`, and `make verify`.
 | I-06 | OMNI; PY with `tests/test_install.py`, `tests/test_hook_writes.py` | N/A | P1: OMNI for reading only |
 | I-07 | OMNI; PY with `tests/test_install.py`; the `PYTHONPATH` run of plan `Tests` | N/A | P1: OMNI for reading only |
 | I-08 | OMNI; PY with `tests/test_session_protocol.py` | N/A | P1: OMNI for reading only |
+| I-09 | OMNI; same commands as I-03 | N/A | P1: OMNI for reading only |
 | B-01 | OMNI; PY with `tests/test_session_protocol.py`; the `PYTHONPATH` run of plan `Tests` | N/A | P1: OMNI for reading only |
 | B-02 | OMNI; PY with `tests/test_session_protocol.py` | N/A | P1: OMNI for reading only |
 | B-03 | OMNI; PY with `tests/test_bridge_state.py`, `tests/test_session_start.py` | N/A | P1: OMNI for reading only |
@@ -94,7 +98,7 @@ transcript files) reports the assignment totals `implementer_agent` 575,
 
 | Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Change a framework Python file with its paired test | S-01 to S-10, I-02 to I-08, B-01 to B-06, B-08, B-11 | a, b | `grep -cE -e '^. [SIB]-[0-9]+ . .hooks/' -e '^. [SIB]-[0-9]+ . .scripts/' -e '^. [SIB]-[0-9]+ . .tests/' PLAN` gives 25; `grep -c 'rules/project_topology' agents/implementer_agent.md` gives 0 | none | No skill packages it; `ruff`, `quality_audit.py` and pytest are the gates |
+| Change a framework Python file with its paired test | S-01 to S-15, I-02 to I-09, B-01 to B-06, B-08, B-11, B-13 to B-15, B-17 | a, b | `grep -cE -e '^. [SIB]-[0-9]+ . .hooks/' -e '^. [SIB]-[0-9]+ . .scripts/' -e '^. [SIB]-[0-9]+ . .tests/' PLAN` gives 35; `grep -c 'rules/project_topology' agents/implementer_agent.md` gives 0 | none | No skill packages it; `ruff`, `quality_audit.py` and pytest are the gates |
 | Reproduce a planted-file, hostile-repository or link defect as a test | S-02, S-03, S-05, S-06, I-02 to I-05 | a | `grep -cE -e '^. S-0[2356] ' -e '^. I-0[2-5] ' PLAN` gives 8 | none | pytest with `tmp_path` runs it; no description in the manifest names building a hostile repository |
 | Query git through an isolated git directory | S-02, S-03, S-05 | a | `grep -cE '^. S-0[235] ' PLAN` gives 3 | none | `hooks/git_data.py`, the subject of S-02, is what packages it |
 | Replace a direct write or link with a `hooks/safe_write.py` call | I-02 to I-05 | a | `grep -cE '^. I-0[2-5] ' PLAN` gives 4 | none | The module of I-02 packages it; `tests/test_hook_writes.py` checks it |
