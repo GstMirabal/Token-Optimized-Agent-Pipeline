@@ -892,3 +892,61 @@ RV-66-70 as a prototype; `ALLOW_MARKER` cost on the implementer's input.
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-70, RV-66-71, RV-66-72, RV-66-73, RV-66-74, RV-66-75, RV-66-76; highest S0; next round 2
+
+## Amendment 3, audit round 2
+
+Diff audited: `git diff ad60d81c..01ddccb1` (`HEAD` `01ddccb1`): the plan and `SPRINT_LOG.md`.
+`git status --porcelain` listed `hooks/on_commit.py` and `tests/test_on_commit.py` as modified (unit
+S-10, another agent); neither was read from the working tree.
+
+Measurements used `git archive` copies under `$TMPDIR` of `HEAD`, of `8810f991` (S-08) and of
+`d8feaa60` (base), and a second `HEAD` copy with a prototype of D16 as written: in
+`_credible_findings`, a `QUOTED_SECRET` match is dropped when the name, without `.example`, has the
+suffix `.json` and the value meets the four conditions. All values were invented. "Passes" means
+`find_hardcoded_secret` returns None.
+
+### Round 1 findings
+
+| Id | State | Proof |
+| :--- | :--- | :--- |
+| RV-66-70 | Closed as a record; the human's acceptance is pending | `KI-066-14` is its own row, `S0`, and D16 and `Out of scope` name it. Prototype: a value with a digit, a split token, a connection string with `=`, and `Bearer`, `bearer:`, `Basic`, `Token` with a token without digits are flagged |
+| RV-66-71 | Closed | D16 and `KI-066-14` state the residue as the rule ("every value that meets its four conditions, a secret or not"), and row S-17 requires the docstring to say it |
+| RV-66-72 | Closed | The waiver in a sibling `"//"` string on the same line passes, on another line it is flagged (both measured). The rejected column weighs the marker alone and `KI-066-12` names it. The message of the hook still gives another instruction (RV-66-77) |
+| RV-66-73 | Closed | Conditions 1 and 2 fix the set. U+00A0, U+3000, a literal tab and a double space are flagged |
+| RV-66-74 | Closed | The word-length rule is gone. A phrase with a digit is flagged, and `KI-066-12` lists it |
+| RV-66-75 | Closed | The rows hold `.json.example` and a one-word case; the 11/12 limit no longer exists. Removing any one of the four conditions from the prototype makes at least one protection case pass |
+| RV-66-76 | Closed | The plan and `KI-066-13` say "where `SIGALRM` exists" |
+
+### Findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-77 | S2 | `hooks/on_commit.py:1067` at `HEAD`, `_scan_file_for_secrets`; row S-17; D16, last two sentences | The refusal says to append `# secret-scan: allow <reason>` to the line, for every file. In a `.json` file, a line `"password": "Contraseña", # secret-scan: allow x` passes the hook (measured) and is not valid JSON. The working route, the marker inside a string, is written only in the sprint documents. `KI-066-12` is `S2` with "the waiver is its way out", and S-17 does not change the message | Row S-17 adds: for a `.json` file the message says to put the marker inside a string of the same line; one test of that message in the paired file. Or a `KI` row with destination 065, by human decision |
+| RV-66-78 | S3 | Plan `Tests`, protection row of S-17, "un valor que incumple una sola condición" | Three cases fail two conditions: a token with digits and a trailing space (1 and 3), and two words joined by U+00A0 or by U+3000 (1 and 2). A phrase in `.ts` or with no path fails none. Coverage holds: each condition has a case of its own (the no-digit token with a trailing space and the double space for 1; the phrase that contains U+00A0 for 2) | Delete "una sola", and write the trailing-space case with the token without digits only |
+| RV-66-79 | S3 | Plan D16, "Se sigue rechazando todo texto que no cumpla alguna"; `SPRINT_LOG.md`, row `KI-066-12`, "any other text in a JSON file stays refused" | Values that fail a condition pass at `HEAD` and in the prototype through the filters of S-08: under 8 characters, a placeholder marker (`Token ... expired` with `test` inside), a path, a leading `$`, a reference key such as `password_file`. `S3` and not higher because "sigue" and "stays" speak only of what is refused today, and S-17 keeps those filters | Add "of those that S-08 flags" to both sentences |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| First `Tests` row | The four phrases pass in `en.json`, the first also in `en.json.example` and `EN.JSON`; `HEAD` flags each |
+| Protection row | Every case is flagged by the prototype; in `.ts` and with no path the phrase is flagged |
+| Escapes and characters, on the text as written | `\n`, `\t` and `\"` are a backslash and a letter or quote, so they do not decide: a phrase that holds them passes. `\u0020` and any `\uXXXX` hold digits and are flagged, so a translation written with `ensure_ascii` stays refused. A superscript digit is flagged. U+200B is not a space. The first word `Bearer,` or `Bearer\t` passes, which the limit of D16 covers. "Without `:` at the end" differs between one colon and all only for `Bearer::` |
+| Credential shapes that pass in `.json` | A token without digits after `Authorization: Bearer`, after `ApiKey`, or before a word; a password of symbols without digits with a space; a URL with a letters-only password, no `=`, followed by a word. Each meets the four conditions, so D16 and `KI-066-14` cover them as written. No value with a digit passed because of D16 |
+| What the human was told | True for the cases it names. It names neither a password with symbols and no digits nor a connection URL; the rule in `KI-066-14` does. The approval request should quote the rule, not only the examples |
+| `KI-066-12`, `-13`, `-14` | Facts of `-12` and `-14` re-measured: `d8feaa60` passes the quoted JSON keys and `8810f991` flags them. `credentials` and `forgotPassword` flagged by S-08 and not by the base. The tracked files flagged outside test artifacts are the same three `.md` at base and `HEAD`, so S-08 affects none. Severities `S2`, `S3` and `S0` and destinations stand. Timings of `-13` not re-measured |
+| Waiver claim | True: same line passes, other line flagged, also for `Use at least 12 characters` and `Token expired` |
+| Existing tests and gates | `test_on_commit.py`: 45 failed, 557 passed in both copies, the same names (the copies have no git directory). `test_upstream_outbox.py` 105 and `test_code_craft_gates.py` 24 passed in both. `quality_audit.py` on the prototype hooks: 0 violations. `audit_plan.py`: exit 0 |
+| Unit S-17 | One subject, paired test, after S-15; the first `Tests` row fails on the parent, so the `fix(` commit has its reproduction |
+| Status line, ids, counts | The status line and `SPRINT_LOG.md` objective match the diff. The diff adds no unit; `agent_assignment.md` and `skill_assignment.md` still list S-17 and D1 names `KI-066-14` |
+
+Not measured: the full suite; Windows; who reads the `.json` files a waiver would change.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-77 (S2), RV-66-78 (S3), RV-66-79 (S3); highest S2; next round 3
