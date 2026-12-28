@@ -68,6 +68,9 @@ Tracking of atomic goals achieved during the session.
     - `[x]` I-08 `bde352a5`; requirement 8 of the installer draft
     - `[x]` `make verify` at `bde352a5`: exit 0, 4028 passed, 1 skipped; `check_fix_reproduces.py` exit 0 for the six `fix(` commits of the wave
     - `[x]` A-1 stop, accepted by the human on 2026-12-28 for this chain and no other (plan D22): `check_remediation_chain.py --range d8feaa60..HEAD` gives `chains: 7`. The seventh is I-03 (`5809c9c5`), I-04 (`2c5962fa`), I-05 (`d3506279`) and I-10 (`cf3ec485`), and it is not in the list of plan D22. It appeared at I-04. The main session did not run the command after each `fix(` commit, as D22 orders, and committed I-05, I-06, I-07, I-10 and I-08 after the stop; it found the chain at the end of the wave
+    - `[x]` QG3-1 `8f7d12e5`; closes R3-1. The main session repeated its reproduction: with `.agent_state` a link, exit 4 without the hook; after the remedy, exit 0 with the date stored
+    - `[x]` QG3-2 `b142f7a3`; closes R3-2. A git hook that permissions keep from being written is recorded and the run goes on with exit 4: an addition of the implementer to the approved correction, kept by the main session, because a read-only `.git/hooks` would otherwise stop the whole install now that the hooks come first
+    - `[x]` QG3-3 `79a84876`; closes R3-3
     - `[ ]` Gates of wave 2: QA Gate 1 round 3 `REJECTED`; the human approved the corrections QG3-1 to QG3-3 on 2026-12-28 and accepted that the seventh chain grows with QG3-1 and QG3-2 and no other; Tester Gate 2 not run
 - [ ] **Wave 3**: gates and boot (B-01 to B-19)
 
@@ -138,7 +141,7 @@ Transcribed here by `orchestrator` from the gate agents' emissions at **Phase 7*
 
 ### Remediation notes
 
-Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check prints `chains: 6`, the six chains of plan D22; the suite inside `make verify` gives 3880 passed and 2 skipped. The rows of round 2 were run on `ea7b658c`, before the first review of wave 2: `chains: 7`, the seven of D22; 4028 passed and 1 skipped.
+Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check prints `chains: 6`, the six chains of plan D22; the suite inside `make verify` gives 3880 passed and 2 skipped. The rows of round 2 were run on `ea7b658c`, before the first review of wave 2: `chains: 7`, the seven of D22; 4028 passed and 1 skipped. The rows of round 3 were run after QG3-3 (`79a84876`), except the fix replay and `make verify`, run on `b142f7a3` with the text of QG3-3 not yet committed: 24 fix commits, `chains: 7` with QG3-1 and QG3-2 in the seventh, 4052 passed and 1 skipped; the graph was rebuilt before its check.
 
 | Gate | Round | Command | Exit |
 | :--- | :--- | :--- | :--- |
@@ -162,6 +165,16 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 | QA Gate 1 | 2 | `python3 scripts/check_task_scope.py --current-sprint` | 0 |
 | QA Gate 1 | 2 | `python3 scripts/check_gate_log.py --current-sprint` | 0 |
 | QA Gate 1 | 2 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+| QA Gate 1 | 3 | `python3 scripts/check_fix_reproduces.py --range d8feaa60..HEAD` | 0 |
+| QA Gate 1 | 3 | `python3 scripts/check_remediation_chain.py --range d8feaa60..HEAD` | 2 |
+| QA Gate 1 | 3 | `python3 scripts/graph_battery.py` | 0 |
+| QA Gate 1 | 3 | `venv_skillopt/bin/python -m ruff check --no-cache .` | 0 |
+| QA Gate 1 | 3 | `make verify` | 0 |
+| QA Gate 1 | 3 | `venv_skillopt/bin/python scripts/quality_audit.py .` | 0 |
+| QA Gate 1 | 3 | `python3 scripts/check_host_terms.py` | 0 |
+| QA Gate 1 | 3 | `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| QA Gate 1 | 3 | `python3 scripts/check_gate_log.py --current-sprint` | 0 |
+| QA Gate 1 | 3 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 ---
 
@@ -183,6 +196,6 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: UNLOCKED
-**Next Phase**: remediation of wave 2 (QG3-1 to QG3-3), then QA Gate 1 round 4
+**Next Phase**: Phase 7, QA Gate 1 round 4 (wave 2)
 
 *Certified under conventional commit standard: feat(scope): message #066*
