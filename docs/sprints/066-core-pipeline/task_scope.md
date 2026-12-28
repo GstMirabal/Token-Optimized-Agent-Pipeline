@@ -1361,3 +1361,8 @@ not change in this diff; the code that the implementers will write; `pip install
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-110 (S2); highest S2; next re-plan with human
+
+The human chose to correct RV-66-110 with the enlarged product and one test per entry of the lists of
+D18, with the rule, the units and the cost unchanged, and to audit that correction only.
+
+**Human decision**: 2026-12-28; re-plan
