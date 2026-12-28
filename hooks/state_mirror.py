@@ -16,7 +16,9 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
+# Ahead of every other entry, so a `hooks` package on PYTHONPATH, the host's
+# included, is not imported instead.
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent)]
 from hooks import safe_write
 
 ACTIVE_STATE = Path("docs/active_state.json")
