@@ -18,7 +18,7 @@ and `tests/test_hook_writes.py` where the row names the census (`jurisdictional_
 
 Orders that the table order holds: S-02 before S-03 and S-05; I-01 and I-02 before I-03;
 I-03 before I-08; I-06 before B-08; B-08 before B-11; human step H2 before B-09, B-09
-before B-11; B-01 before B-05 (finding RV-66-11); S-08 before S-11; S-10 before S-15; B-14 before B-16, B-18 and B-19; B-12 after every unit but B-10;
+before B-11; B-01 before B-05 (finding RV-66-11); S-08 before S-11; S-10 before S-15; I-04 before I-10; B-14 before B-16, B-18 and B-19; B-12 after every unit but B-10;
 B-10 last, because it records the state of the other rows. S-11, S-12 and B-12 entered
 the plan after audit round 1; S-12 changed its subject after audit round 2 (RV-66-20,
 RV-66-21).
@@ -42,6 +42,7 @@ RV-66-21).
 | S-11 | `scripts/upstream_outbox.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | S-13 | `hooks/on_push.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | S-15 | `hooks/on_commit.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| S-16 | `hooks/on_commit_msg.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | S-12 | `hooks/state_mirror.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | yes | ⏳ |
 
 ### Wave 2 — installer
@@ -55,6 +56,7 @@ RV-66-21).
 | I-05 | `scripts/install.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | I-06 | `scripts/install.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | I-07 | `scripts/install.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| I-10 | `scripts/install.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | I-08 | `scripts/session_start.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | yes | ⏳ |
 
 ### Wave 3 — gates and boot
@@ -88,12 +90,12 @@ One structural subject per unit; units that share a subject run in table order.
 | Span | Sum of `Est. cost` |
 | :--- | :--- |
 | S-01 to S-07 (suspend) | 238640 |
-| S-08 to S-15, with S-12 last (suspend, end of wave 1) | 177529 |
+| S-08 to S-16, with S-12 last (suspend, end of wave 1) | 182246 |
 | I-01 to I-02 (suspend) | 181558 |
-| I-03 to I-08 (suspend, end of wave 2) | 218147 |
+| I-03 to I-10, with I-08 last (suspend, end of wave 2) | 222864 |
 | B-01 to B-11, without B-10 (suspend) | 172040 |
 | B-13 to B-19, B-12 and B-10 (suspend, end of wave 3) | 223053 |
-| Total of the 41 units | 1210967 |
+| Total of the 43 units | 1220401 |
 
 The sum covers execution units only, not the gates or the closeout.
 
@@ -107,8 +109,9 @@ Command: `python3 scripts/graph_query.py dependents <file>`, run on 2026-12-27.
 | S-04 | `scripts/check_remediation_chain.py` | none |
 | S-05 | `scripts/submodule_purity.py` | `tests/test_session_protocol.py`, `tests/test_submodule_purity.py` |
 | S-06, S-13 | `hooks/on_push.py` | none |
+| S-16 | `hooks/on_commit_msg.py` | `tests/test_code_craft_gates.py` |
 | I-02 | `hooks/safe_write.py` | `hooks/on_commit.py`, `hooks/state_mirror.py`, `hooks/telemetry.py`, `scripts/cursor_adapter.py`, `scripts/install.py`, `scripts/loop_guard.py`, `scripts/persist_session_context.py`, `scripts/session_start.py`, `scripts/session_state.py`, `tests/test_safe_write.py` |
-| I-03 to I-07 | `scripts/install.py` | `scripts/session_start.py`, `scripts/session_state.py` |
+| I-03 to I-07, I-10 | `scripts/install.py` | `scripts/session_start.py`, `scripts/session_state.py` |
 | I-08, B-01, B-02 | `scripts/session_start.py` | none |
 | B-03 | `scripts/bridge_state.py` | `hooks/on_init.py`, `scripts/session_start.py` |
 | B-04 | `scripts/loop_guard.py` | `tests/test_loop_guard.py` |
@@ -571,3 +574,64 @@ Between round 1 and round 2, on 2026-12-28, the human accepted that the native g
 protect against whoever writes the command or its environment (plan D15). S-14 and I-09 left the
 plan with that decision, so RV-66-51 to RV-66-54 have no unit: their subject is outside the limit.
 RV-66-55 to RV-66-59 are corrected in the plan and in `agent_assignment.md`.
+
+## Amendment 2, audit round 2
+
+Diff audited, clause (c) scope of a later round: `git diff 771e7bcc..f855326f` (`HEAD`
+`f855326f`), on the plan, `task_scope.md`, `agent_assignment.md`, `skill_assignment.md` and
+`SPRINT_LOG.md`. `git status --porcelain` was empty before this section was written.
+
+Measurements used throwaway repositories and a copy of `hooks/`, `scripts/` and `config/` under
+the session temporary directory, git 2.54.0 (Apple Git-157), `GIT_CONFIG_GLOBAL` at the null
+device except where a row says otherwise. The S-13 and S-15 rules were prototypes written for this
+round. No test file and not the suite ran. Nothing was written in this repository's git data.
+
+### Round 1 findings
+
+| Id | Resolved | By what |
+| :--- | :--- | :--- |
+| RV-66-51 | Yes, by decision | The limit in D15, which names `BASH_ENV` and `PATH`; S-14 and I-09 left the plan. `PATH` was not in the message to the human (RV-66-61) |
+| RV-66-52 | Yes, moot | No unit replaces a hook text: I-09 left the plan |
+| RV-66-53 | Yes, moot | Same: there is no new hook text to install |
+| RV-66-54 | Yes, with a new defect | `KI-066-9` is `S0` (`suspected`) with the human limit, and the plan cell no longer states what was not measured. The citation is RV-66-63 |
+| RV-66-55 | Yes | D15 (an id of 40 or 64 zeros is the absent ref), row S-13, a `Tests` row. Measured with the prototype: create, delete, tag and mixed lines pass, and a rewrite is refused, in SHA-1 and SHA-256 |
+| RV-66-56 | Partly | D15 drops the coverage claim of `hooks/on_push.py` and lists the ways past it. Still open: RV-66-60, RV-66-61 (the deletion of `main` as a human decision), RV-66-62 |
+| RV-66-57 | Yes | D15 and row S-15 allow a staged deletion; a `Tests` row. Missing protection test: RV-66-64 |
+| RV-66-58 | Yes | D15 removes every trailing dot and `str.isspace` character; a `Tests` row. Prototype: tab, line feed and U+00A0 cases refused |
+| RV-66-59 | Yes | D1 names the ids; S-06 is `sequential`; candidate lists and the count 41 updated; the warning text left with I-09 |
+
+### Findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-60 | S0 | Plan line 67 (D15); `SPRINT_LOG.md:29` | D15 says the native hooks protect against content planted in the repository, and excepts `core.hooksPath` only "en la orden". With `[core] hooksPath = empty` written in `.git/config`, `git push -f origin main` over a rewrite exits 0 and the remote `main` is the rewrite (control, same clone before the line: exit 1). git then runs none of the three hooks. No unit and no `KI` row states it, and the docstrings S-13 and S-15 will write repeat the narrower text. Entry point: a write of `.git/config`, which the sandbox refuses (`rules/project_topology.md:56`, read, not measured here): `suspected` as to who can write it, the same kind of write access as the forged object of `KI-066-8` (2). Not an `escape`: the claim is text added after round 1 | D15 and the two docstrings: `core.hooksPath` "en la orden o en la configuración del repositorio", and narrow "contenido plantado" to the content the hooks read; a `KI` row; the main session names it when it asks for approval |
+| RV-66-61 | S2 | Plan line 67 (D15) | D15 lists `PATH` and the deletion of `main` followed by its creation under "Límite ... aceptado por el humano el 2026-12-28". The message the human answered named neither, so the record states an acceptance that has not happened. RV-66-56 asked for a recorded human decision on the deletion | Mark the two as proposed, to be accepted with the approval of the amendment; after the approval the `**Human decision**` line covers them |
+| RV-66-62 | S2 | Plan line 67 (D15), rows S-13 and S-15; `hooks/on_commit.py:1-5`; `hooks/on_commit_msg.py:1,11` | D15 removes the claim of every path from `hooks/on_push.py` only. `on_commit.py` says "for every commit path into the repository" and that the native hook "covers them"; `on_commit_msg.py` says "for every path into the repository" and "closes the coverage hole". `--no-verify` skips both. "el de `hooks/on_commit.py` dice la parte que le toca" names no text and no done criterion (`agents.md §1 unambiguous_action`, `fail_closed_claims`), and no unit edits `on_commit_msg.py` | D15: S-15 removes "every commit path" from `on_commit.py` and states `--no-verify`, `core.hooksPath` and the environment; add one unit for the docstring of `on_commit_msg.py`, or a `KI` row with its destination |
+| RV-66-63 | S2 | Plan line 262 (`Out of scope`); `SPRINT_LOG.md:56` (`KI-066-9`) | Both send `KI-066-9` to the limit of D15. D15 is titled and worded as the limit of the native git hooks and does not mention the Claude Code hooks of `claude/settings.hooks.json`. The human did accept `KI-066-9` as a documented limit, and no decision text holds it | One sentence in D15: the same limit covers `PYTHONPATH` on the Claude Code hooks (`KI-066-9`) |
+| RV-66-64 | S2 | Plan `Tests`, lines 190 to 192; `tests/test_on_commit.py:1583-1588` | S-15 adds an exception to the refusal by name, and no `Tests` row keeps the other changes refused. The read tests that expect a refusal stage an addition. Today a modification, a type change to a symbolic link, a rename into `x.pem` and a gitlink named `vendor.key` are refused (measured with the prototype). An exception written as "the index holds no blob" would let the gitlink through, and one written as "not an addition" would let the modification and the type change through | A protection row for S-15: a modification of a tracked forbidden file and a rename into a forbidden name are still refused; the exception is the status `D` |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| What git sends to `pre-push` | One line per ref, always ended by a line feed, four fields from the right; a deletion starts with `(delete)`; nothing at all when the push is up to date, so no empty line |
+| S-13 split at the last three spaces | Source expressions with a space, a leading or trailing space inside braces, a tab, a carriage return, U+00A0 and U+2028: each rewrite refused. Python on this platform splits standard input only at the line feed. A line feed inside the expression reaches the hook and the line is refused (fail-closed). A source with a leading blank or a byte that is not UTF-8 failed before the hook ran |
+| S-13 ids | 40 and 64 digits, create, delete, two tags or refs in one push, delete and create in one push: allowed |
+| S-15 names | `.pem`, `.key`, `server.pem. . `, `.env.` refused; `.env.example ` and `.env.example.` allowed; names made only of dots or spaces are not refused, as at base. U+200B, U+FEFF and NUL at the end still pass, which D15 does not claim to stop |
+| S-15 staged changes | Deletion allowed, `git rm --cached` included, with a non-ASCII name and with a trailing space; rename into a forbidden name, between two forbidden names, and a copy with `diff.renames=copies`: refused; rename from a forbidden name to an allowed one: allowed, as at base, where only the new path is listed; deletion plus an added forbidden file: refused |
+| Counts and sums | 41 units (S 14, I 8, B 19); spans 238640, 177529, 181558, 218147, 172040, 223053 and total 1210967 reproduce from `Est. cost`; the `grep` of `skill_assignment.md` gives 33 |
+| Orders, one subject, plan audit | S-10 before S-15 agrees in the three documents; S-13 and S-15 each claim one file with its paired test; `audit_plan.py` exit 0 |
+| Leftovers | No row of S-14 or I-09 remains; the ranges "S-01 to S-15" and "S-08 to S-15" are spans with one id absent |
+
+Not measured: the sandbox refusal of `.git/config`; a partial clone with the prototype; a git
+older than 2.54; Windows; whether the `Tests` rows marked as measured in round 1 give the same
+result today.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-60 (S0), RV-66-61 to RV-66-64 (S2); highest S0; next round 3
