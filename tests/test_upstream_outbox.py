@@ -458,6 +458,44 @@ def test_ungenericized_draft_is_a_note(tmp_path: Path) -> None:
     assert "[NOTE] H-7: defect: posix-path" in result.stdout
 
 
+# D19 (Sprint 066, KI-066-17): `recurs` is published by `export`, so it is scanned.
+@pytest.mark.parametrize(
+    ("recurs", "family", "private"),
+    [
+        ("seen in /Users/example/hostproject/app.py", "posix-path", "hostproject"),
+        ("reported by owner@example.org", "email", "owner@example.org"),
+        (f"API_KEY={LIVE}", "secret-assignment", LIVE),
+    ],
+    ids=["path", "email", "secret"],
+)
+def test_recurs_with_private_content_is_refused_without_echoing_it(
+    tmp_path: Path, recurs: str, family: str, private: str
+) -> None:
+    outbox = str(_outbox(tmp_path, _entry(recurs=recurs)))
+    out = tmp_path / "exported.md"
+    check = _run("check", outbox)
+    export = _run("export", outbox, "--id", "H-7", "--out", str(out))
+    reason = f"`genericized: true` but recurs: {family}"
+    assert check.returncode == 2, check.stdout
+    assert check.stdout.splitlines() == [f"[FAIL] H-7: {reason}"]
+    assert export.returncode == 2, export.stdout
+    assert reason in export.stdout
+    assert not out.exists()
+    for result in (check, export):
+        assert private not in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("recurs", [None, "F-107-N1"], ids=["null", "id"])
+def test_recurs_that_is_null_or_an_id_passes(tmp_path: Path, recurs: str | None) -> None:
+    outbox = str(_outbox(tmp_path, _entry(recurs=recurs)))
+    out = tmp_path / "exported.md"
+    check = _run("check", outbox)
+    export = _run("export", outbox, "--id", "H-7", "--out", str(out))
+    assert check.returncode == 0, check.stdout + check.stderr
+    assert export.returncode == 0, export.stdout + export.stderr
+    assert out.is_file()
+
+
 @pytest.mark.parametrize(
     ("changes", "reason"),
     [

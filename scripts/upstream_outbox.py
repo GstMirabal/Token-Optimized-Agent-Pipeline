@@ -26,9 +26,10 @@ Subcommands:
 **The genericization scan is a pattern denylist and makes no coverage claim**
 (``agents.md §1 fail_closed_claims``). It checks exactly three families over
 the string fields ``title``, ``defect``, ``evidence.command``,
-``evidence.output``, ``nucleus_artifact`` and ``proposed_change`` (an issue
-body is scanned whole). The other fields of an entry, ``recurs`` included, are
-not scanned:
+``evidence.output``, ``nucleus_artifact``, ``proposed_change`` and ``recurs``
+when it is not null (an issue body is scanned whole). ``id``, ``pin``,
+``channel`` and ``status`` stay unscanned because they have a closed form or
+are not published. The three families:
 
 1. absolute paths: POSIX (``/`` + at least two path segments, not preceded by
    a word character, ``.``, ``~``, ``/``, ``:`` or ``-``) and Windows (a drive
@@ -395,6 +396,8 @@ def scan_entry(entry: dict[str, Any]) -> list[str]:
     fields = {name: entry[name] for name in SCANNED_FIELDS}
     fields["evidence.command"] = entry["evidence"]["command"]
     fields["evidence.output"] = entry["evidence"]["output"]
+    if entry["recurs"] is not None:
+        fields["recurs"] = entry["recurs"]
     return [f"{name}: {family}" for name, text in fields.items() for family in scan_text(text)]
 
 
