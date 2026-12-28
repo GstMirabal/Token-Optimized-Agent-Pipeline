@@ -515,3 +515,56 @@ B-13 to B-19 was changed.
 **Round result**: opened none; highest none; next human approval
 
 **Human decision**: 2026-12-28; approval
+
+## Amendment 2, audit round 1
+
+Diff audited, clause (a): `git diff 2298842e~1..9036c1ed` (`HEAD` `9036c1ed`): 5 commits, all
+`docs(...)`, on the plan, `task_scope.md`, `agent_assignment.md`, `skill_assignment.md` and
+`SPRINT_LOG.md`. `git status --porcelain` was empty before this section was written.
+
+Measurements used throwaway repositories and a copy of `hooks/` and `scripts/` under the session
+temporary directory, git 2.54.0 (Apple Git-157), Python 3.13.13, `GIT_CONFIG_GLOBAL` at the null
+device. No test file and not the suite ran. Nothing was written in this repository's git data.
+
+### Findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-51 | S0 | D15, row I-09; `scripts/install.py:990,1040,1080` (`#!/usr/bin/env bash`) | A variable of the same command ends each of the three native hooks before Python starts, so `python3 -I` does not help. With wrappers that already hold `python3 -I`: `git push -f` with `BASH_ENV=<file holding exit 0>` or with `BASH_FUNC_exec%%='() { :; }'` exits 0 and rewrites the remote `main` (control exit 1); `pre-commit` with a staged `x.pem` and `commit-msg` with a bad message exit 0 under `BASH_ENV` (controls 1). This is the family of `KI-066-8` (1). Measured: the first lines `#!/bin/bash -p`, `#!/usr/bin/env -S bash -p` and `#!/bin/sh` stop both variables; none of the three stops a `python3` placed first on `PATH` (push exit 0) | D15 and I-09: a first line that reads neither `BASH_ENV` nor exported functions, one test per variable per hook, and the replacement of RV-66-52 for every earlier text. If `#!/bin/sh`, drop `pipefail` or test on a shell without it. Record `PATH` in a `KI` row or in the limit of RV-66-56. A `KI` row for the finding |
+| RV-66-52 | S2 | D15, row I-09 and its `Tests` row; `scripts/install.py` history | The installer wrote two texts for `pre-commit` and `commit-msg`. Before `7d925de1` (v4.9.0) the comment line was `# Installed by .agents/scripts/install_claude.py` (`git log -p -L:install_git_pre_commit:scripts/install.py`, same for `commit_msg`). The installer never rewrote them, so a clone that installed then still holds that text. "El texto antiguo del instalador" (one text) leaves it without `-I`, as if the project had changed it | D15 and I-09: list every text the installer ever wrote (both comment lines, host and nucleus script paths), with one test per text |
+| RV-66-53 | S2 | D15, row I-09, `Human steps` H3, `Mechanisms` | The replacement runs only when `install.py` runs. `workflows/start_workflow.md:33`, clause (a): the nucleus and a `cursor` host with an intact mirror "only refresh the lock"; only a `claude` host reinstalls for a new commit. So the nucleus (its three hooks in `.git/hooks` hold the old text, read) and `cursor` hosts keep hooks without `-I` after the deploy, with no warning. H3 names "the graph hook copy and the bridge", not the git hooks, and states no done criterion for them | Name the invoker for both cases: H3 gains "run `python3 scripts/install.py --target claude` outside the sandbox; done when the three hooks hold the new first line and command"; for `cursor` hosts, a unit that reinstalls the hooks at boot, or a `KI` row with a destination |
+| RV-66-54 | S2 | `SPRINT_LOG.md`, row `KI-066-9`; plan `Out of scope`, row `KI-066-9` | It is the vector of `KI-066-8` (1) on the Claude Code hooks, graded `S2` and deferred because reachability "was not measured". `rules/qa_and_testing.md:80`: a finding without reproduction stays `S0` (`suspected`) and is measured before the sprint closes. The script side is reproduced: `python3 hooks/on_commit.py` with a `subprocess.py` on `PYTHONPATH` exits 0 (control 2). The plan cell also states as fact "que una orden del agente no cambia" and then "(no medido)" | Grade `KI-066-9` `S0` (`suspected`) with a measurement before the close, or record a human decision on it (the human has not seen the row). Write the plan cell as unmeasured only |
+| RV-66-55 | S2 | D15, "Líneas"; `hooks/on_push.py:36,48-51` | D15 accepts ids of 40 or 64 digits and keeps `ZERO_SHA = "0" * 40`. In a `--object-format=sha256` repository the hook of `HEAD` rejects a new branch, a branch deletion and a new tag (each exit 1, "Rejected non-fast-forward update"), and D15 as written leaves it so. No `Tests` row has a 64-digit line | S-13: an id of only zeros, of 40 or 64 digits, is the absent ref; one test in a SHA-256 repository for create and delete |
+| RV-66-56 | S2 | D15, "Límite aceptado"; row S-13; `hooks/on_push.py:1-9` | S-13 edits the docstring to state one limit. The same docstring says the hook "covers every tool path" and "Reject force-push". Measured on a rewrite of `main`: `git push -f --no-verify` exit 0; `git -c core.hooksPath=/dev/null push -f` exit 0; `git push origin :main` then `git push origin main` exit 0 and 0; each leaves the remote `main` rewritten. The deletion is allowed by the hook itself. `agents.md §1 fail_closed_claims`: a coverage claim over a subset states its subset | S-13 removes "covers every tool path" and states what the hook does not stop (`--no-verify`, `core.hooksPath`, delete then create, `PATH`, the forged object). Allowing a deletion of `main` is a human decision to record |
+| RV-66-57 | S2 | D15, "Nombres prohibidos"; row S-15; `hooks/on_commit.py:970` | The hook refuses the commit that removes a forbidden file: in a throwaway repository with a tracked `x.pem`, `git rm` then `git commit` exits 1, `CRITICAL VIOLATION`. S-15 adds names that pass today (`.key`, `server.pem ` and the like, removal exit 0), so a repository that tracks one can then remove it only with `--no-verify`. The defect for the older names predates the amendment and makes the remedy for a committed secret depend on skipping the gate | S-15: a staged deletion is not a forbidden file, with a test that stages a removal; or a `KI` row with a destination and the human decision |
+| RV-66-58 | S2 | D15, "quita los puntos y espacios finales"; row S-15 | After the decided rule, `server.pem` followed by a tab, a line feed, a carriage return, `.env` followed by a tab and `secrets.json` followed by U+00A0 still pass (the rule reimplemented beside the function; base also False). Staged end to end, `server.pem` followed by a tab commits with exit 0. Same family as the trailing space of `KI-066-10` (`fail_closed_claims`: replace the enumeration or narrow the claim) | Remove every trailing whitespace character and dot, with a tab case in the test; or D15 and the docstring state that only dot and space are removed, and why |
+| RV-66-59 | S3 | D1; `agent_assignment.md:37,135-144`; `scripts/install.py:1097` | D1 (alcance) was edited and does not name `KI-066-7`, `-8`, `-10`. S-06 keeps `Mode` `ruleset` though `## Execution order` now lists it. The `Candidates` unit lists omit S-13 to S-15 and "The 29 `Assignee (proposed)` values" is stale (43 units). The `pre-push` warning prints `.agents/hooks/on_push.py` in the nucleus too, and D15 asks for a warning with the new command | Add the three ids to D1; set S-06 to `sequential`; update the lists and the count; I-09 builds the warning from `script_path` |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| `KI-066-7`, lines | A source expression with a space gives a line of more than four fields (measured: `HEAD^{/a b} <id> refs/heads/x <id>`); the deletion line starts with `(delete)` and has four. Splitting at the last three spaces reads all of them. A line feed inside a source expression was not sent by git in the run (the push failed before the hook) |
+| `KI-066-7`, partial clone | The hook of `HEAD` runs `remote.origin.uploadpack` (exit 1, program ran); with `GIT_NO_LAZY_FETCH=1` exit 1, program did not run |
+| `KI-066-8` (1) | `on_commit.py`, `on_commit_msg.py`, `on_push.py`: 2, 1, 1 clean; 0, 0, 0 with the module on `PYTHONPATH`; 2, 1, 1 with `-I` |
+| S-14 | In a throwaway host with a dirty `.agents`, `python3 -I .agents/hooks/on_commit.py` exits 2 clean and 0 with the module; `submodule_purity.py` under `-I` exits 2 in both. `check_remediation_chain.py` imports the standard library only (read). `on_commit.py` starts no other Python script (read) |
+| `KI-066-10` | The six names return False at base; the decided rule, reimplemented, returns True for them |
+| `KI-066-9` count | Five of the six hook commands of `claude/settings.hooks.json` lack `-I` (read) |
+| Counts and sums | S 15, I 9, B 19, total 43; 187630, 228248 and 1231169 add up from the `Est. cost` column; the `grep` of `skill_assignment.md` gives 35 |
+| Orders | S-05 and S-10 before S-14, S-14 before S-15, I-04 before I-09 agree in the plan, `task_scope.md` and `agent_assignment.md`; the table order holds them |
+| Graph, plan audit | `graph_query.py dependents hooks/on_push.py` gives none, as the table says; `audit_plan.py` exit 0 |
+
+Not measured: a git older than 2.54 (whether it honours `GIT_NO_LAZY_FETCH`); Windows and a shell
+other than the macOS ones; a forged pack or alternate object store against the accepted limit; a
+hook file that is a symbolic link at I-09 (`safe_write.replace_bytes` refuses a destination that is
+not a regular file, read; I-04 is not written yet); whether an agent can set the environment of
+Claude Code; the census of `tests/test_hook_writes.py`.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-51 (S0), RV-66-52 to RV-66-58 (S2), RV-66-59 (S3); highest S0; next round 2
