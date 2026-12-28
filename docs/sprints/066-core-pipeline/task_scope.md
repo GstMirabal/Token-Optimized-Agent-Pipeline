@@ -471,3 +471,41 @@ The human chose to correct RV-66-49 and RV-66-50 in the plan, with the design an
 seven units unchanged, and to audit that correction only.
 
 **Human decision**: 2026-12-28; re-plan
+
+## Amendment 1 re-plan, audit round 1
+
+Diff audited, clause (a): `git diff 5bca8899..2e3e6593`. `git diff --stat` of that range shows
+3 files, 9 insertions and 3 deletions; `git log --oneline 5bca8899..2e3e6593` shows 3 commits,
+all `docs(...)`. `hooks/` and `tests/` changes in the working tree were left out.
+
+### Status of RV-66-49 and RV-66-50
+
+| Id | State | Evidence |
+| :--- | :--- | :--- |
+| RV-66-49 | Closed | D14, row B-17 and one new `Tests` row end both mirrors at the next `## ` heading (`git diff 5bca8899..2e3e6593`). Re-measured below |
+| RV-66-50 | Closed | D14 keeps the setup `error` rule and the exit-1 rule and adds the `failure` rule to them; both match `judge_pytest` as read |
+
+### Checked, no finding
+
+Measurements used scripts under `$TMPDIR` and `venv_skillopt/bin/python -I`.
+
+| Claim | Result |
+| :--- | :--- |
+| Measurement of 2026-12-28 over the 44 sprints with a plan | Reproduced: 44 directories; widened `UNIT`, `UNIT_ID` and `PLAN_ROW`, both mirrors bounded. `unit_findings`, `id_findings`, `limit_findings`, `ki_sha_findings` and `plan_findings`, called directly (without the sprint-number thresholds), add no finding; `plan_findings` on 059 drops 4 (`C-01b`, `C-01c`, `E-01b`, `E-01c`) |
+| D14 `failure` rule does not reject these exit-1 runs (pytest 9.1.1) | A strict xpass, a failing `unittest` subtest, a failing `subtests` fixture and a plain assert each leave at least one `<failure>` and no `<error>` in the junit report |
+| Bounded mirrors against records that are correct today | No record of the 44 gains a missing or an extra unit |
+| D14, rows B-15 and B-17, `Tests` rows | They state the same bounds and the same rules |
+| `SPRINT_LOG.md` line "rounds 1 to 3 opened RV-66-32 to RV-66-50" | Matches the three round result lines of amendment 1 |
+| `python3 skills/token-saver-auditor/scripts/audit_plan.py` on the plan | Exit 0 |
+
+Not measured: the vitest path (D14 does not change it) and no test file ran. No Work row of
+B-13 to B-19 was changed.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened none; highest none; next human approval
