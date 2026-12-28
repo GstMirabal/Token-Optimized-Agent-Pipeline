@@ -3206,3 +3206,197 @@ def test_a_removed_line_that_declares_nothing_excuses_nothing(
     before = {name: f"{old}\n"}
     after = {name: "", "requirements-new.txt": "requests\n"}
     assert _names_of_change(tmp_path, monkeypatch, before, after) == {"requests"}
+
+
+# --- KI-066-10: suffix-only and padded names; a deletion is allowed (D15) ---
+
+
+@pytest.mark.parametrize("filename", [
+    ".pem",
+    ".key",
+    ".KEY",
+    "deploy/.pem",
+    "server.pem.",
+    "server.pem ",
+    "server.pem\t",
+    "server.pem\n",
+    "server.pem\r",
+    "server.pem. \t .",
+    "secrets.json ",
+    "secrets.json\u00a0",
+    ".env ",
+    ".env\t",
+    ".env.",
+    ".pem.",
+    ".key ",
+    "x.PEM .",
+])
+def test_a_suffix_only_or_padded_secret_name_is_forbidden(filename):
+    assert on_commit.is_forbidden_secret_file(Path(filename))
+
+
+@pytest.mark.parametrize("filename", [
+    ".env.example",
+    ".env.example.",
+    ".env.example ",
+    "server.pem.example ",
+    ".",
+    "...",
+    " ",
+    " . .",
+    "pem",
+    "key",
+    "monkey",
+    "x.pem.txt",
+    "keys.pem/readme.md",
+])
+def test_an_ordinary_or_template_name_stays_allowed(filename):
+    assert not on_commit.is_forbidden_secret_file(Path(filename))
+
+
+def _repo_with_secrets_tracked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outside: Path, *names: str
+) -> Path:
+    """Commits `names` without the hook, then installs it as `pre-commit`."""
+    repo = _committed_skill(tmp_path, monkeypatch)
+    for name in names:
+        _commit_bytes(repo, name, f"material of {name}\n".encode() * 4)
+    _install_pre_commit(repo, outside)
+    return repo
+
+
+def _head_files(repo: Path) -> list[str]:
+    """Lists the files of the commit at HEAD."""
+    listed = subprocess.run(
+        ["git", "ls-tree", "-r", "-z", "--name-only", "HEAD"],
+        cwd=repo, capture_output=True, text=True, check=True,
+    ).stdout
+    return [name for name in listed.split("\0") if name]
+
+
+DOTENV = "." + "env"
+
+
+@pytest.mark.parametrize("name", ["x.pem", ".key", "server.pem\t", DOTENV, "secrets.json"])
+def test_a_commit_that_removes_a_forbidden_file_is_allowed(
+    tmp_path, monkeypatch, outside, name
+):
+    repo = _repo_with_secrets_tracked(tmp_path, monkeypatch, outside, name)
+    _git(repo, "rm", "-q", name)
+    result = _commit(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert name not in _head_files(repo)
+
+
+def test_a_removal_from_the_index_that_keeps_the_file_is_allowed(
+    tmp_path, monkeypatch, outside
+):
+    repo = _repo_with_secrets_tracked(tmp_path, monkeypatch, outside, DOTENV)
+    _git(repo, "rm", "-q", "--cached", DOTENV)
+    result = _commit(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert DOTENV not in _head_files(repo)
+    assert (repo / DOTENV).exists()
+
+
+@pytest.mark.parametrize("args", [
+    pytest.param(("-a",), id="commit_all"),
+    pytest.param(("--", "x.pem"), id="partial_commit"),
+    pytest.param(("--amend", "-a"), id="amend"),
+])
+def test_a_removal_is_allowed_on_the_index_of_the_commit(
+    tmp_path, monkeypatch, outside, args
+):
+    # A later commit, so that the amended one is not left empty.
+    repo = _repo_with_secrets_tracked(
+        tmp_path, monkeypatch, outside, "x.pem", "kept.txt"
+    )
+    (repo / "x.pem").unlink()
+    result = _commit(repo, *args)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "x.pem" not in _head_files(repo)
+
+
+def test_a_removal_is_allowed_in_a_merge_commit(tmp_path, monkeypatch, outside):
+    repo = _repo_with_secrets_tracked(tmp_path, monkeypatch, outside, "x.pem")
+    _git(repo, "checkout", "-q", "-b", "other")
+    _git(repo, "rm", "-q", "x.pem")
+    _git(repo, "-c", f"core.hooksPath={os.devnull}", "commit", "-q", "-m", "drop")
+    _git(repo, "checkout", "-q", "-")
+    _git(repo, "merge", "-q", "--no-ff", "--no-commit", "other")
+    result = _commit(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "x.pem" not in _head_files(repo)
+
+
+@pytest.mark.parametrize("payload", [
+    pytest.param("", id="native_pre_commit"),
+    pytest.param(_payload('git commit -m "chore(x): drop key #066"'), id="agent"),
+])
+def test_both_runs_allow_a_staged_removal(tmp_path, monkeypatch, outside, payload):
+    repo = _repo_with_secrets_tracked(tmp_path, monkeypatch, outside, "x.pem")
+    _git(repo, "rm", "-q", "x.pem")
+    result = _pre_commit(repo, payload)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def _modify(repo: Path) -> None:
+    _stage_bytes(repo, "x.pem", b"other material\n")
+
+
+def _to_symlink(repo: Path) -> None:
+    _stage_link(repo, "x.pem", "skills/old/notes.md")
+
+
+def _to_gitlink(repo: Path) -> None:
+    _git(repo, "update-index", "--cacheinfo", f"160000,{'1' * 40},x.pem")
+
+
+def _add_gitlink(repo: Path) -> None:
+    _git(repo, "update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},vendor.key")
+
+
+def _rename_into(repo: Path) -> None:
+    _git(repo, "mv", "skills/old/notes.md", "y.pem")
+
+
+def _rename_between(repo: Path) -> None:
+    _git(repo, "mv", "x.pem", "y.pem")
+
+
+def _delete_and_add(repo: Path) -> None:
+    _git(repo, "rm", "-q", "x.pem")
+    _stage_bytes(repo, "server.pem ", b"new material\n")
+
+
+@pytest.mark.parametrize(("change", "named"), [
+    pytest.param(_modify, "x.pem", id="modification"),
+    pytest.param(_to_symlink, "x.pem", id="type_change_to_symlink"),
+    pytest.param(_to_gitlink, "x.pem", id="type_change_to_gitlink"),
+    pytest.param(_add_gitlink, "vendor.key", id="gitlink"),
+    pytest.param(_rename_into, "y.pem", id="rename_into"),
+    pytest.param(_rename_between, "y.pem", id="rename_between"),
+    pytest.param(_delete_and_add, "server.pem ", id="removal_with_an_addition"),
+])
+def test_every_other_change_of_a_forbidden_file_is_refused(
+    tmp_path, monkeypatch, outside, change, named
+):
+    repo = _repo_with_secrets_tracked(tmp_path, monkeypatch, outside, "x.pem")
+    change(repo)
+    result = _commit(repo)
+    assert result.returncode != 0, result.stdout + result.stderr
+    assert f"Forbidden file staged: {named}\n" in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("name", [
+    ".pem", ".key", "server.pem.", "server.pem ", "server.pem\t", "secrets.json\u00a0",
+])
+def test_a_commit_that_adds_a_padded_secret_name_is_refused(
+    tmp_path, monkeypatch, outside, name
+):
+    repo = _repo_with_secrets_tracked(tmp_path, monkeypatch, outside)
+    _stage_bytes(repo, name, b"material\n")
+    result = _commit(repo)
+    assert result.returncode != 0, result.stdout + result.stderr
+    assert f"Forbidden file staged: {name}\n" in result.stdout + result.stderr
+    assert name not in _head_files(repo)

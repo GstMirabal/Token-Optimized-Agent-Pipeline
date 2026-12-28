@@ -1,8 +1,12 @@
-"""Secret and integrity gates for every commit path into the repository.
+"""Secret and integrity gates for commits, run as two hooks.
 
-The Claude Code ``PreToolUse`` hook only sees commits the agent makes through
-its Bash tool. A commit typed in a terminal, made from an IDE, or produced by
-any other tool bypasses that path — this native ``pre-commit`` hook covers them.
+The Claude Code ``PreToolUse`` hook judges commits the agent makes through its
+Bash tool. The native ``pre-commit`` hook judges a commit typed in a terminal or
+made from an IDE, where git runs it.
+
+Of the native ``pre-commit`` run, not of the ``PreToolUse`` run:
+This native git hook catches mistakes. It does not stop whoever writes the git
+command, its environment or the files of .git/: --no-verify skips it.
 
 invoked_by: .git/hooks/pre-commit, installed by scripts/install.py.
 
@@ -107,12 +111,15 @@ def isolated_git() -> Iterator[dict[str, str]]:
 
 
 @isolated_git()
-def get_staged_files(no_renames: bool = False) -> list[str]:
+def get_staged_files(no_renames: bool = False,
+                     skip_deletions: bool = False) -> list[str]:
     """Retrieves the list of files staged for the current commit.
 
     Args:
         no_renames: Disable rename detection, so a renamed file is listed
             under its old path as well as its new one.
+        skip_deletions: Leave out the changes with status `D`. With rename
+            detection, the new path of a rename is still listed.
 
     Returns:
         The staged paths, exactly as git stores them.
@@ -126,6 +133,8 @@ def get_staged_files(no_renames: bool = False) -> list[str]:
                "diff", "--cached", "--name-only", "-z"]
     if no_renames:
         command.append("--no-renames")
+    if skip_deletions:
+        command.append("--diff-filter=d")
     try:
         result = subprocess.run(
             command, env=_git_environment[-1], capture_output=True, check=True
@@ -630,22 +639,35 @@ def _is_dotenv_file(name: str) -> bool:
     return name == ".env" or name.startswith(".env.")
 
 
+def _without_trailing_dots_and_blanks(name: str) -> str:
+    """Removes every dot and `str.isspace` character from the end of a name."""
+    end = len(name)
+    while end and (name[end - 1] == "." or name[end - 1].isspace()):
+        end -= 1
+    return name[:end]
+
+
 def is_forbidden_secret_file(path: Path) -> bool:
     """Reports whether staging this path is a hard secret-shielding violation.
+
+    The file name is compared without the dots and `str.isspace` characters at
+    its end. A character that `str.isspace` does not count, such as U+200B or
+    U+FEFF, is not removed, so `server.pem` followed by one is allowed.
 
     Args:
         path: Path of a staged file.
 
     Returns:
         True for dotenv files matched by name, for `.env`/`.pem`/`.key`
-        suffixes, and for `secrets.json` / `credentials.json`, all compared
-        without case, because a case-insensitive filesystem opens `X.KEY` as
-        `x.key`. The `ALLOW_MARKER` does not unlock this boundary.
+        suffixes, for the names `.pem` and `.key`, and for `secrets.json` /
+        `credentials.json`, all compared without case, because a
+        case-insensitive filesystem opens `X.KEY` as `x.key`. The
+        `ALLOW_MARKER` does not unlock this boundary.
     """
-    name = path.name.casefold()
+    name = _without_trailing_dots_and_blanks(path.name).casefold()
     return (
         Path(name).suffix in (".env", ".pem", ".key")
-        or name in ("secrets.json", "credentials.json")
+        or name in (".pem", ".key", "secrets.json", "credentials.json")
         or _is_dotenv_file(name)
     )
 
@@ -1071,8 +1093,12 @@ def _scan_file_for_secrets(file_path: str) -> str | None:
 
 @isolated_git()
 def audit_secret_shielding() -> bool:
-    """Certifies secret shielding (agents.md §3 secret_sovereignty / RA-09)."""
-    staged_files = get_staged_files()
+    """Certifies secret shielding (agents.md §3 secret_sovereignty / RA-09).
+
+    A change with status `D` is not judged: removing a forbidden file is how a
+    secret leaves the repository.
+    """
+    staged_files = get_staged_files(skip_deletions=True)
 
     violations = []
     for file_path in staged_files:
