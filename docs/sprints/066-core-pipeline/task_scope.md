@@ -839,3 +839,56 @@ change; the notice test against the code that I-03 to I-07 will leave.
 **Round result**: opened none; highest none; next human approval
 
 **Human decision**: 2026-12-28; approval
+
+## Amendment 3, audit round 1
+
+Diff audited: `git diff fb3f12d6..723969ea` (`HEAD` `723969ea`): 5 commits, all `docs(...)`, on the
+plan, `task_scope.md`, `agent_assignment.md`, `skill_assignment.md` and `SPRINT_LOG.md`.
+`git status --porcelain` listed `hooks/on_commit.py` and `tests/test_on_commit.py` as modified
+(unit S-09, another agent); neither was read from the working tree.
+
+Measurements used a `git archive HEAD` copy under `$TMPDIR` and, in a second copy, a prototype of
+D16: a filter in `_credible_findings` that drops a `QUOTED_SECRET` match when the path ends in
+`.json` (after `.example`), the value has two or more words and no word of 12 or more characters
+holds a digit. It was run with `str.split()` and with `split(" ")`. All values were invented.
+"Passes" below means `find_hardcoded_secret` returns None; `HEAD` flags each of those lines.
+
+### Findings
+
+| Id | Severity | Location | Evidence | Smallest correction |
+| :--- | :--- | :--- | :--- | :--- |
+| RV-66-70 | S0 | Plan D16, "Residuo declarado"; `SPRINT_LOG.md`, row `KI-066-12` | The prototype passes, in `en.json`, values that `HEAD` refuses: a passphrase of short words; a password with one space; four groups of four letters (the shape of an app password); `Basic` or `Bearer` followed by a token with no digit; `Bearer` followed by a 10-character token with digits; a 20-character token split into three groups; `Host=...; Port=...; Pwd=<7 characters>`. A gate that lets a secret pass is `S0` (`rules/qa_and_testing.md:110`, "bypass of a security gate"). The limits accepted before (`KI-066-8`, `-9`, `-11`) each have a row with severity and the human's acceptance; this one has neither, and the `KI-066-12` row names only the text that stays refused. The human has read a narrower consequence (a password with spaces) than the residue | Either record the pass as its own `KI` row (`S0`) and ask the human to accept it by name, with those shapes; or narrow D16 to "no word holds a digit" and record what remains. By inspection the narrower rule refuses the short token, the split token, the password with a space and the connection string (each holds a digit), keeps the three texts of the `Tests` row, still passes the passphrase, the letter groups and the no-digit `Basic`/`Bearer`, and refuses a text with a number |
+| RV-66-71 | S2 | Plan D16, "Residuo declarado" | "un secreto largo sin cifras precedido de otra palabra": a 20-character token with no digit **followed** by a word also passes (measured), and a connection string is not "una contraseña". The list is a subset of the rule's effect (`agents.md §1 fail_closed_claims`: replace the enumeration or narrow the claim) | State the residue as the rule itself: in a `.json`, `QUOTED_SECRET` flags no value of two or more words in which no word of 12 or more characters holds a digit, whatever it holds. The list stays as examples. The S-17 docstring copies that sentence |
+| RV-66-72 | S2 | Plan D16, "JSON no tiene comentarios, así que ahí no cabe la marca de excepción"; `SPRINT_LOG.md`, row `KI-066-12`; `hooks/on_commit.py` `ALLOW_MARKER`, `_suppression_reason` | The marker is read anywhere on the line, a JSON string included. `{"password": "Contraseña", "//": "# secret-scan: allow ui label"}` is valid JSON and `HEAD` returns None; the same holds with the marker inside the value. So a remedy without code exists, for the one-word text too. It also waives every finding of its line: the same line with a 20-character token added returns None. D16 rests on the opposite and its rejected alternatives do not weigh this one | Replace the sentence with the measured fact, add the marker-in-a-string alternative to the rejected column with its reason (it changes the data file, and it waives the whole line, which is the whole file when minified), and name it in the `KI-066-12` row as the route for what stays refused. Tell the human before the approval |
+| RV-66-73 | S2 | Plan D16, "dos o más palabras separadas por espacios"; row S-17 | "Espacios" does not fix the set. With `str.split()` a password joined by U+00A0 or U+3000 passes; with `split(" ")` it is flagged (both measured). D15 of the same plan says `str.isspace` where it means it (`agents.md §1 unambiguous_action`). No `Tests` row covers it | D16 says which: U+0020 only (`value.split(" ")`) refuses more. Add the U+00A0 case to the S-17 test |
+| RV-66-74 | S2 | Plan D16, last sentence; `SPRINT_LOG.md`, row `KI-066-12` ("unit S-17 for a phrase in a JSON file") | Only one-word texts are declared as still refused. Phrases that hold a word of 12 or more with a digit are refused too: `Password (min. 8-characters)`, a phrase with a versioned URL, and `Requirements:\n8 or more characters`, where the JSON escape `\n` joins two words into one (all three flagged by the prototype) | Add "and a phrase with a word of 12 or more characters that holds a digit (a URL, `8-characters)`, words joined by `\n`)" to D16 and to the `KI-066-12` row |
+| RV-66-75 | S2 | Plan `Tests`, the two S-17 rows | D16 names `.json.example`, keeps one-word texts refused and fixes a threshold of 12; no row has a `.json.example` path, a one-word case or the 11/12 boundary. The protection row holds only 20-character tokens (`rules/qa_and_testing.md:112`, edge case without a test) | Add to the protection row: `"password": "Contraseña"` flagged; a phrase with an 11-character word with a digit passes and with a 12-character one is flagged; and to the first row the same phrase in `en.json.example` passes |
+| RV-66-76 | S3 | Plan `Out of scope`, row `KI-066-13` ("No deja pasar nada"); `SPRINT_LOG.md`, row `KI-066-13` | The docstring of `hooks/on_commit.py` says that a platform without `SIGALRM` has no time limit and that a slow enough input skips the `PreToolUse` gate. The claim holds only where `SIGALRM` exists. Re-measured: `SECRET_ASSIGNMENT` 25 ms at 3000 characters and 394 ms at 12000 on a run of secret words, so the severity and the destination stand | Add "where `SIGALRM` exists" to the plan cell |
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| Texts and secrets that the plan names | `Enter your password`, `Confirm password`, `Introduce tu contraseña` pass in `.json` and `.json.example` and are flagged in `.ts` and with no path. A 20-character token is flagged alone, with a leading or a trailing space, after `Bearer` and `Basic`, and in a connection string |
+| Other patterns on the same line | `QUERY_STRING_SECRET` and `EXPORT_SECRET` still flag inside a phrase; nothing else stops being flagged. A second finding on a minified line is still flagged |
+| Private key on one JSON line | Flagged with `\n` escapes and with spaces, because the body holds digits. With the escapes only `QUOTED_SECRET` catches it (`PRIVATE_KEY_BLOCK` does not read `\n`); under a key without a secret word it passes at `HEAD` too |
+| Escapes `\n`, `\t`, `\u0020` | They are not spaces in the text, so the value stays one word and is flagged |
+| `secret_forms_for(None)` (S-11) | Same tuple in `HEAD` and prototype; with no path the rule does not apply |
+| Filter chain, waiver | The filter fits in `_credible_findings` next to the other value filters, so `announce_waivers` and the detector agree. `tests/test_on_commit.py` and `tests/test_upstream_outbox.py`: 605 passed, 45 failed, the same 45 names in `HEAD` copy and prototype (the copy has no git directory) |
+| Abort criterion 2, the ten forms of D5 | S-17 only removes findings; criterion 2 judges S-08. A form whose `V` is one word is unaffected |
+| `KI-066-12` severity | `S2`, a false refusal with a route (RV-66-72) |
+| Unit S-17 | One subject, paired test, after S-15 in the three documents; tracked `.json` files need no change |
+| Counts, sums, ids | 44 units, total 1230502, span S-08 to S-12 192347 (9 units), S 16, I 9, B 19, `skill_assignment.md` grep 36, 7 units on `hooks/on_commit.py` |
+| `audit_plan.py` on the plan | Exit 0 |
+
+Not measured: the full suite; `quality_audit.py` on the prototype; Windows; the narrower rule of
+RV-66-70 as a prototype; `ALLOW_MARKER` cost on the implementer's input.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened RV-66-70, RV-66-71, RV-66-72, RV-66-73, RV-66-74, RV-66-75, RV-66-76; highest S0; next round 2
