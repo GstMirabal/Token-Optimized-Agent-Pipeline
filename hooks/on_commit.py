@@ -37,6 +37,7 @@ Time limit:
     ``PreToolUse`` gate. Importing this module starts no timer.
 """
 
+import bisect
 import codecs
 import itertools
 import json
@@ -835,6 +836,46 @@ def _is_test_artifact(path: Path) -> bool:
     )
 
 
+def _is_json_file(path: Path | None) -> bool:
+    """Tells whether a path is a `.json` or `.json.example` file, in any case."""
+    if path is None:
+        return False
+    return Path(path.name.lower().removesuffix(".example")).suffix == ".json"
+
+
+# The first words that announce a credential after them.
+CREDENTIAL_SCHEMES = ("bearer", "basic", "token")
+
+
+def _is_json_phrase(value: str) -> bool:
+    """Tells whether a quoted value in a `.json` file is a phrase, not flagged.
+
+    The four conditions, on the text as written in the file (an escape such as
+    `\\t` is two characters):
+
+    1. two or more words separated by exactly one U+0020, none at the start or
+       the end;
+    2. no other `str.isspace` character;
+    3. no `str.isdigit` character and no `=`;
+    4. the first word, compared without case and without a trailing `:`, is not
+       `bearer`, `basic` or `token`.
+
+    In a `.json` file every value that meets them passes, a secret or not.
+
+    Args:
+        value: The text between the quotes.
+
+    Returns:
+        True when the value meets the four conditions.
+    """
+    words = value.split(" ")
+    if len(words) < 2 or not all(words):
+        return False
+    if any(c.isspace() or c.isdigit() or c == "=" for word in words for c in word):
+        return False
+    return words[0].casefold().rstrip(":") not in CREDENTIAL_SCHEMES
+
+
 # A gate with no way to comply is a gate that gets disabled, and then it
 # catches nothing. Three value-side rules in three rounds of this unit each
 # narrowed the last and each was wrong in a new direction — exempting every
@@ -844,30 +885,32 @@ def _is_test_artifact(path: Path) -> bool:
 # on what reads it. Every production secret scanner ships an allowlist for
 # that reason; this one ships a marker.
 #
-# The reason is MANDATORY and the marker is printed at commit time. A silent
+# The reason is MANDATORY and every waiver is announced at commit time. A silent
 # bypass is how RA-09 gets defeated by the control meant to enforce it; a
-# declared one is an audit trail.
+# declared one is an audit trail. After `allow` come one or more U+0020 and then
+# a letter or a digit (`[^\W_]` is `str.isalnum`), so the quote or the `*/` that
+# closes an empty marker is not a reason. The reason stays in the file: nothing
+# separates it from a value that follows it on the line.
 ALLOW_MARKER = re.compile(
-    r"#[ \t]*secret-scan:[ \t]*allow[ \t]+(?P<reason>\S.*?)[ \t]*$",
-    re.IGNORECASE | re.MULTILINE,
+    r"#[ \t]*secret-scan:[ \t]*allow +[^\W_]",
+    re.IGNORECASE,
 )
 
 
-def _suppression_reason(content: str, offset: int) -> str | None:
-    """Returns the declared reason waiving a finding, if one is on its line.
+def _is_waived(content: str, offset: int) -> bool:
+    """Tells whether the line of a finding carries a marker with a reason.
 
     Args:
         content: Full text of the file being scanned.
         offset: Character offset where the candidate match begins.
 
     Returns:
-        The reason text, or None when the line carries no marker.
+        True when the line holds `ALLOW_MARKER`.
     """
     start = content.rfind("\n", 0, offset) + 1
     end = content.find("\n", offset)
     line = content[start:] if end == -1 else content[start:end]
-    marker = ALLOW_MARKER.search(line)
-    return marker.group("reason") if marker else None
+    return bool(ALLOW_MARKER.search(line))
 
 
 def _unquote(value: str) -> str:
@@ -887,7 +930,8 @@ def _unquote(value: str) -> str:
 def _credible_findings(content: str, path: Path | None):
     """Yields every match that survives the exclusions, with its waiver.
 
-    A value that two forms match is yielded once.
+    A value that two forms match is yielded once. In a `.json` file,
+    `QUOTED_SECRET` leaves out the values of `_is_json_phrase`.
 
     One filter chain shared by the detector and the waiver announcer, so the
     two can never disagree about what counts as a finding.
@@ -897,16 +941,17 @@ def _credible_findings(content: str, path: Path | None):
         path: Path of that file, used to select the format-specific patterns.
 
     Yields:
-        Tuples of the offending identifier and the reason waiving it, or None
-        when no waiver is declared on that line.
+        Tuples of the offending identifier, whether its line waives it, and the
+        offset where the match begins.
     """
     matches = itertools.chain.from_iterable(
         form.finditer(content) for form in secret_forms_for(path)
     )
     reported: set[int] = set()
+    is_json = _is_json_file(path)
     # Start, end and waiver of the last line read. Reading the line again for
     # each of its matches is quadratic on one long line.
-    line: tuple[int, int, str | None] = (0, -1, None)
+    line: tuple[int, int, bool] = (0, -1, False)
     for match in matches:
         value = _unquote(match.group("value"))
 
@@ -928,6 +973,9 @@ def _credible_findings(content: str, path: Path | None):
             continue
         if any(marker in value.lower() for marker in PLACEHOLDER_MARKERS):
             continue
+        # The text between the quotes as written, before `_unquote`.
+        if is_json and match.re is QUOTED_SECRET and _is_json_phrase(match.group("value")):
+            continue
 
         # LAST, because it is the only filter that scans backwards through the
         # file. Ordered before the cheap tests it made the whole scan
@@ -945,8 +993,8 @@ def _credible_findings(content: str, path: Path | None):
             end = content.find("\n", offset)
             line = (content.rfind("\n", 0, offset) + 1,
                     len(content) if end == -1 else end,
-                    _suppression_reason(content, offset))
-        yield match.group("name"), line[2]
+                    _is_waived(content, offset))
+        yield match.group("name"), line[2], offset
 
 
 def find_hardcoded_secret(content: str, path: Path | None = None) -> str | None:
@@ -959,14 +1007,17 @@ def find_hardcoded_secret(content: str, path: Path | None = None) -> str | None:
     Returns:
         The offending variable name, or None when nothing credible is found.
     """
-    for name, waiver in _credible_findings(content, path):
-        if waiver is None:
+    for name, waived, _ in _credible_findings(content, path):
+        if not waived:
             return name
     return None
 
 
 def announce_waivers(content: str, path: Path, file_path: str) -> None:
     """Prints every waiver that actually suppressed a finding.
+
+    Each line names the key, the file and the line number. No other text of the
+    waived line is printed, the reason included: it is read in the file.
 
     Announcing `ALLOW_MARKER` matches instead would report a waiver for any
     line that merely mentions the marker — the row of IMPLEMENTATION_PLAN.md
@@ -979,12 +1030,19 @@ def announce_waivers(content: str, path: Path, file_path: str) -> None:
         path: Path of that file, for format selection.
         file_path: Path as staged, used in the message.
     """
-    for name, waiver in _credible_findings(content, path):
-        if waiver:
-            print(
-                f"ℹ️  [ON_COMMIT] Secret scan waived for '{name}' "
-                f"in {file_path}: {waiver}"
-            )
+    waived_findings = [(name, offset)
+                       for name, waived, offset in _credible_findings(content, path)
+                       if waived]
+    if not waived_findings:
+        return
+    # One pass over the file: counting from the start for each finding is
+    # quadratic on many waived lines.
+    breaks = [match.start() for match in re.finditer("\n", content)]
+    for name, offset in waived_findings:
+        print(
+            f"ℹ️  [ON_COMMIT] Secret scan waived for '{name}' "
+            f"in {file_path}, line {bisect.bisect_left(breaks, offset) + 1}."
+        )
 
 
 def _blob_unless_absent(path: str) -> bytes | None:
@@ -1050,6 +1108,15 @@ def _staged_text(file_path: str) -> str | None:
     return text.replace("\ufeff", "").replace("\r\n", "\n").replace("\r", "\n")
 
 
+JSON_WAIVER_REMEDY = (
+    'If this is a false positive, add , "//": "# secret-scan: allow <reason>" '
+    'right after that value, on the same line; if that object already has "//", '
+    'use another key, such as "//2"; in an array of strings, put the marker '
+    "inside the string. The reason is required and starts with a letter or a "
+    "digit. The waiver is printed on every commit."
+)
+
+
 def _scan_file_for_secrets(file_path: str) -> str | None:
     """Scans one staged file and returns its violation message, if any.
 
@@ -1083,11 +1150,15 @@ def _scan_file_for_secrets(file_path: str) -> str | None:
     # to disable it gets disabled: the affordance existed one round before this
     # message did, and a host that cannot find it is in the same position as a
     # host without it.
-    return (
-        f"Hardcoded secret assigned to '{leak}' in {file_path}. "
+    found = f"Hardcoded secret assigned to '{leak}' in {file_path}. "
+    # A comment after the line would break a JSON file.
+    if _is_json_file(path):
+        return found + JSON_WAIVER_REMEDY
+    return found + (
         "If this is a false positive, append "
         "`# secret-scan: allow <reason>` to that line — the reason "
-        "is required and the waiver is printed on every commit."
+        "is required and the waiver is printed on every commit. "
+        "The reason starts with a letter or a digit."
     )
 
 

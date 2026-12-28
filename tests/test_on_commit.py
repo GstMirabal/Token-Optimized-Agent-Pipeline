@@ -1033,7 +1033,7 @@ def test_the_waiver_announcement_names_the_finding_it_suppressed(capsys):
     line = "api_key: 9f2a4c8e1b7d3a5690b4e2c1f8a7d6e3  # secret-scan: allow rotated by CI\n"
     on_commit.announce_waivers(line, Path("values.yaml"), "values.yaml")
     out = capsys.readouterr().out
-    assert "'api_key'" in out and "rotated by CI" in out
+    assert "'api_key'" in out and "line 1" in out
 
 
 def test_the_block_message_carries_the_remedy(tmp_path, monkeypatch, capsys):
@@ -3400,3 +3400,217 @@ def test_a_commit_that_adds_a_padded_secret_name_is_refused(
     assert result.returncode != 0, result.stdout + result.stderr
     assert f"Forbidden file staged: {name}\n" in result.stdout + result.stderr
     assert name not in _head_files(repo)
+
+
+# --- D16 / D17: phrases in a .json, and a waiver that needs a reason ---------
+#
+# Every value is invented and joined at run time.
+
+LETTERS = "qZkRmWvT" + "bNxLpHsJ"
+BEHIND = "Vd" + "Kp7mQx2RtZ9wLs"
+
+JSON_REMEDY = (
+    'If this is a false positive, add , "//": "# secret-scan: allow <reason>" '
+    'right after that value, on the same line; if that object already has "//", '
+    'use another key, such as "//2"; in an array of strings, put the marker '
+    "inside the string. The reason is required and starts with a letter or a "
+    "digit. The waiver is printed on every commit."
+)
+
+
+def _refusal(tmp_path, monkeypatch, capsys, filename: str, body: str) -> str:
+    """Stages one file that the gate must refuse and returns what it printed."""
+    _isolate_git(monkeypatch)
+    _repo_with_staged(tmp_path, {filename: body})
+    monkeypatch.chdir(tmp_path)
+    assert not on_commit.audit_secret_shielding()
+    return capsys.readouterr().out
+
+
+def _without_duplicate_keys(pairs: list) -> dict:
+    assert len({key for key, _ in pairs}) == len(pairs), "duplicate key"
+    return dict(pairs)
+
+
+@pytest.mark.parametrize("filename", ["en.json", "en.json.example"])
+def test_the_refusal_of_a_json_file_gives_the_json_remedy(
+        tmp_path, monkeypatch, capsys, filename):
+    body = '{\n  "password": "Contrase\u00f1a"\n}\n'
+    out = _refusal(tmp_path, monkeypatch, capsys, filename, body)
+    assert out == (
+        "\u274c [ON_COMMIT] Secret Violation: Hardcoded secret assigned to "
+        f"'password' in {filename}. {JSON_REMEDY}\n"
+    )
+
+
+@pytest.mark.parametrize("template", [
+    '{{\n  "password": "Contrase\u00f1a"{member}\n}}\n',
+    '{{\n  "password": "Contrase\u00f1a"{member},\n  "title": "Login"\n}}\n',
+    '{{\n  "form": {{\n    "password": "Contrase\u00f1a"{member}\n  }}\n}}\n',
+    '{{"title": "Login", "password": "Contrase\u00f1a"{member}, "a": 1}}\n',
+], ids=["last-member", "not-last", "nested", "one-line"])
+def test_the_member_of_the_json_remedy_waives_and_keeps_the_json_valid(template):
+    member = JSON_REMEDY.split("add ")[1].split(" right after")[0]
+    body = template.format(member=member.replace("<reason>", "ui label"))
+    json.loads(body, object_pairs_hook=_without_duplicate_keys)
+    assert on_commit.find_hardcoded_secret(body, Path("en.json")) is None
+
+
+def test_a_second_member_under_another_key_waives_a_second_value():
+    body = (
+        '{\n  "password": "Contrase\u00f1a", "//": "# secret-scan: allow ui label",\n'
+        '  "api_key": "' + LETTERS + '", "//2": "# secret-scan: allow ui label"\n}\n'
+    )
+    json.loads(body, object_pairs_hook=_without_duplicate_keys)
+    assert on_commit.find_hardcoded_secret(body, Path("en.json")) is None
+
+
+def test_the_refusal_of_another_file_asks_for_the_marker_on_the_line(
+        tmp_path, monkeypatch, capsys):
+    body = f'password = "{LIVE}"\n'
+    out = _refusal(tmp_path, monkeypatch, capsys, "app.py", body)
+    assert out == (
+        "\u274c [ON_COMMIT] Secret Violation: Hardcoded secret assigned to "
+        "'password' in app.py. If this is a false positive, append "
+        "`# secret-scan: allow <reason>` to that line \u2014 the reason is "
+        "required and the waiver is printed on every commit. The reason starts "
+        "with a letter or a digit.\n"
+    )
+
+
+@pytest.mark.parametrize("filename,value", [
+    ("en.json", "Enter your password"),
+    ("en.json", "Confirm password"),
+    ("en.json", "Introduce tu contrase\u00f1a"),
+    ("en.json", "Mot de passe oubli\u00e9 ?"),
+    ("en.json.example", "Enter your password"),
+    ("locale/EN.JSON", "Enter your password"),
+], ids=["enter", "confirm", "spanish", "french", "example", "upper-case"])
+def test_a_phrase_in_a_json_file_is_not_flagged(filename, value):
+    body = f'{{"password": "{value}"}}\n'
+    assert on_commit.find_hardcoded_secret(body, Path(filename)) is None
+
+
+NOT_A_PHRASE = {
+    "trailing-space": LETTERS + " ",
+    "leading-space": " " + LETTERS,
+    "two-spaces": LETTERS + "  word",
+    "one-word": "Contrase\u00f1a",
+    "no-break-space": LETTERS + "\u00a0" + LETTERS,
+    "ideographic-space": LETTERS + "\u3000" + LETTERS,
+    "phrase-with-no-break-space": "Enter your\u00a0password",
+    "phrase-with-tab": "Enter your\tpassword",
+    "digit": "my " + "passw0rd",
+    "split-token": "sk abc1 " + "def2 ghi3",
+    "number": "Use at least 12 characters",
+    "superscript-digit": "my password \u00b2",
+    "connection-string": "Server=db;User Id=sa;" + "Password=secretword;",
+    "equals": "a phrase = " + "value",
+    "bearer": "Bearer " + LETTERS,
+    "bearer-colon": "bearer: " + LETTERS,
+    "basic": "Basic " + LETTERS,
+    "token": "Token " + LETTERS,
+    "upper-bearer": "BEARER " + LETTERS,
+}
+
+
+@pytest.mark.parametrize("value", NOT_A_PHRASE.values(), ids=NOT_A_PHRASE)
+def test_a_json_value_that_is_not_a_phrase_is_flagged(value):
+    body = f'{{"password": "{value}"}}\n'
+    assert on_commit.find_hardcoded_secret(body, Path("en.json")) == "password"
+
+
+@pytest.mark.parametrize("path", [Path("a.ts"), Path("a.jsonc"), Path("a.yaml"), None],
+                         ids=["ts", "jsonc", "yaml", "no-path"])
+def test_a_phrase_outside_a_json_file_is_flagged(path):
+    body = '{"password": "Enter your password"}\n'
+    assert on_commit.find_hardcoded_secret(body, path) == "password"
+
+
+def test_the_other_forms_still_flag_a_phrase_in_a_json_file():
+    body = 'password = "' + 'Enter your password"\n'
+    assert on_commit.find_hardcoded_secret(body, Path("en.json")) == "password"
+
+
+def _marked(token: str, opening: str, closing: str = "") -> str:
+    """One line with a finding, then `opening`, a reason, `closing` and a token."""
+    return f'password: "{LIVE}" {opening}legacyreason {token}{closing}'
+
+
+@pytest.mark.parametrize("filename,line", [
+    ("a.json", '{"password": "' + LIVE + '", "//": "# secret-scan: allow legacyreason '
+               + BEHIND + '"}'),
+    ("a.jsonc", _marked(BEHIND, "// # secret-scan: allow ")),
+    ("a.yaml", '{password: "' + LIVE + '", n: "# secret-scan: allow legacyreason", o: '
+               + BEHIND + "}"),
+    ("a.js", _marked(BEHIND, "/* # secret-scan: allow ", " */")),
+    ("a.html", _marked(BEHIND, "<!-- # secret-scan: allow ", " -->")),
+    ("a.csv", _marked(BEHIND, ",# secret-scan: allow ")),
+    ("a.tsv", _marked(BEHIND, "\t# secret-scan: allow ")),
+    ("a.txt", _marked(BEHIND, ". # secret-scan: allow ")),
+], ids=["json", "jsonc", "yaml", "js", "html", "csv", "tsv", "txt"])
+def test_the_announcement_prints_no_text_of_the_line(
+        tmp_path, monkeypatch, capsys, filename, line):
+    _isolate_git(monkeypatch)
+    _repo_with_staged(tmp_path, {filename: "\n\n" + line + "\n"})
+    monkeypatch.chdir(tmp_path)
+    assert on_commit.audit_secret_shielding()
+    out = capsys.readouterr().out
+    assert out == (
+        "\u2139\ufe0f  [ON_COMMIT] Secret scan waived for 'password' "
+        f"in {filename}, line 3.\n"
+    )
+
+
+@pytest.mark.parametrize("filename,tail", [
+    ("a.json", ', "//": "# secret-scan: allow "}'),
+    ("a.json", ', "//": "# secret-scan: allow"}'),
+    ("a.jsonc", ', "//": "# secret-scan: allow "}'),
+    ("a.js", " /* # secret-scan: allow */"),
+    ("a.html", " <!-- # secret-scan: allow -->"),
+    ("a.tsv", "\t# secret-scan: allow\t" + BEHIND),
+    ("a.py", "  # secret-scan: allow <reason>"),
+    ("a.py", "  # secret-scan: allowed by CI"),
+    ("a.py", "  # secret-scan: allow _private"),
+    ("a.py", "  # secret-scan: allow \u00a0x"),
+    ("a.py", "  # secret-scan: allow    "),
+], ids=["quote", "quote-no-space", "jsonc", "star-slash", "html-close", "tab",
+        "angle", "allowed", "underscore", "no-break-space", "blanks"])
+def test_a_marker_without_a_reason_waives_nothing(filename, tail):
+    line = f'password: "{LIVE}"' + tail + "\n"
+    assert on_commit.find_hardcoded_secret(line, Path(filename)) == "password"
+
+
+@pytest.mark.parametrize("filename,reason", [
+    ("a.yaml", "rotated by CI"),
+    ("a.py", "clave p\u00fablica de l'\u00e9quipe (demo)"),
+    ("a.py", "\u00faltima rotaci\u00f3n"),
+    ("a.py", "2027 rotation"),
+    ("a.py", "   three spaces before the reason"),
+], ids=["yaml", "accents", "accented-first", "digit-first", "several-spaces"])
+def test_a_marker_with_a_reason_waives_and_names_its_line(filename, reason, capsys):
+    content = f'first: 1\nsecond: 2\npassword: "{LIVE}"  # secret-scan: allow {reason}\n'
+    path = Path(filename)
+    assert on_commit.find_hardcoded_secret(content, path) is None
+    on_commit.announce_waivers(content, path, filename)
+    assert capsys.readouterr().out.endswith(
+        f"waived for 'password' in {filename}, line 3.\n")
+
+
+def test_every_announced_waiver_names_its_own_line(capsys):
+    """Two forms find these in an order that is not the order of the lines."""
+    marker = "  # secret-scan: allow demo\n"
+    content = (
+        f'const password = "{LIVE}"{marker}'
+        "plain line\n"
+        f"API_KEY={LIVE}{marker}"
+        "plain line\n"
+        f'const secret = "{LIVE}"{marker}'
+    )
+    on_commit.announce_waivers(content, Path("a.js"), "a.js")
+    found = sorted(capsys.readouterr().out.splitlines())
+    assert [line.split("for ")[1] for line in found] == [
+        "'API_KEY' in a.js, line 3.",
+        "'password' in a.js, line 1.",
+        "'secret' in a.js, line 5.",
+    ]
