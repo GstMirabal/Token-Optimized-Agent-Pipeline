@@ -1419,3 +1419,53 @@ this diff; the code that the implementers will write; `pip install` itself.
 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 
 **Round result**: opened RV-66-111 (S2), RV-66-112 (S2), RV-66-113 (S3); highest S2; next round 2
+
+## Amendment 3 third re-plan, audit round 2
+
+Diff audited: `git diff 58e44311..3df4525b -- docs/sprints/066-core-pipeline` (3 sprint records).
+
+Measurements used two `git archive HEAD` copies in the session scratchpad: `base` (unchanged) and
+`proto` (D18 as written, with the seven lists as module constants; D16, D17 and D20 are not part of
+it). The auditor wrote a new oracle of D18 and new versions of `proto` with one part of D18 wrong.
+The path measurements call the functions of the hook, with `_manifest_text` set to return None.
+
+### Status of the earlier findings
+
+| Id | State | Proof |
+| :--- | :--- | :--- |
+| RV-66-111 | Closed | The product holds `app.xconstraints`, `GNUmakefile`, `makefile-deps` and `Node_Modules/`, and the row claims its own paths only. The five versions of the finding differ from D18 in 50 (first dot segment), 50 (whole word), 20 (end of the name), 20 (start of the stem) and 87 (`VENDORED` without case) paths |
+| RV-66-112 | Closed | The sentence is not in the Work row of S-18. `grep -rn -E "una en una\|partes de D18"` on the sprint directory finds it only where the two audit and log records quote the earlier texts |
+| RV-66-113 | Closed | The row says that the refusal is checked only for a path that `_is_manifest` accepts. Under that reading `base` differs from D18 in 980 paths, the figure of the cell |
+
+### Findings
+
+None.
+
+### Checked, no finding
+
+| Claim | Result |
+| :--- | :--- |
+| Figures of the product row | 18 folders, 20 names and 13 suffixes give 4680 distinct paths; `proto` differs from D18 in 0; `base` in 980. The row fails at `HEAD`, so `**Yes**` is true |
+| Figures of the entry-removal row | 27 entries (3, 2, 3, 3, 3, 4, 9); each removal changes at least one path; the smallest is `configure.in`, 20 paths |
+| Entry-removal row at `HEAD` | The three constants for the name words, the folders and the templates do not exist, as the `**Yes**` cell says; each of the 19 entries of the four existing constants changes a path |
+| The claim of the product row against what it proves | The row names the three checks and limits itself to the listed paths; the line row and the NUL row, not in this diff, cover the reading through the hook |
+| Work row of S-18 after the removal | The other instructions are unchanged; "el código las lee en cada llamada" is tested by the entry-removal row |
+| Existing tests on `proto` (`-k "manifest or requirement or depend or bare_name or binary"`) | 104 passed, 2 failed: `REQUIREMENTS/base.txt`, the case that row S-18 removes, and `binary_bytes`, which fails the same way on `base` (the copy) and passes in the repository |
+| Agreement of the records | The plan status, the `SPRINT_LOG.md` objective and the round 1 section say: round 1 corrected, round 2 and human approval pending. No unit, order or cost changes |
+
+Outside the diff: no finding.
+
+Not measured: the two models that the measured cell names, other than through the figures that a
+third model reproduces; the hook runs of the five versions, the line row, the NUL row and the
+not-read row, whose text did not change in this diff; the full suite; Windows; D16, D17, D19 and
+D20; the code that the implementers will write; `pip install` itself.
+
+### Commands before reporting
+
+| Command | Exit |
+| :--- | :--- |
+| `python3 skills/token-saver-auditor/scripts/audit_plan.py docs/sprints/066-core-pipeline/IMPLEMENTATION_PLAN.md` | 0 |
+| `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+
+**Round result**: opened none; highest none; next human approval
