@@ -78,6 +78,15 @@ Tracking of atomic goals achieved during the session.
     - `[x]` QG5-2 `4918f828`; closes R5-2
     - `[x]` Gates of wave 2: QA Gate 1 round 3 `REJECTED`; the human approved the corrections QG3-1 to QG3-3 on 2026-12-28 and accepted that the seventh chain grows with QG3-1 and QG3-2 and no other; QA Gate 1 round 4 `RECORD`; Tester Gate 2 round 2 `REJECTED`; the human approved the corrections QG4-1 to QG4-4 on 2026-12-29 and accepted that the seventh chain grows with QG4-1, an eighth of `bde352a5` and QG4-2, and no other; QA Gate 1 round 5 `REJECTED`; T2-1 and then R5-1 are `S2` in I-05 in consecutive rounds, so abort criterion 4 stops the installer until it is re-planned with the human; re-planned with the human on 2026-12-29 (plan D23); QA Gate 1 round 6 `RECORD`; Tester Gate 2 round 3 `RECORD`, so wave 3 starts as the human ordered on 2026-12-28; T3-1 and T3-2 (`S2`) are open and need a human decision before the close
 - [ ] **Wave 3**: gates and boot (B-01 to B-19)
+    - `[x]` B-01 `2d9952c5`, B-04 `09a1a062` and B-05 `853cb21b`; with I-07, close KI-063-12
+    - `[x]` B-02 `06ae18c3`; closes KI-063-10 in the boot. `scripts/bridge_state.py` run by itself keeps the traceback: KI-066-24
+    - `[x]` B-03 `39e2588b`; closes KI-063-11. As D11 orders, a stale nucleus `.claude/settings.json` takes the existing reinstall path, so a file that is not JSON now stops the boot with exit 2, because the installer fails on it; at `f5e1eabf` the triage of the same clone gave 0 with no line (measured by the main session, 2026-12-29)
+    - `[x]` B-06 `d5d8460f`; the part of KI-063-14 in `scripts/session_probe.py`
+    - `[x]` B-08 `edb0c233`; closes KI-063-13. Row `graph_usage_check` of `workflows/close_workflow.md` does not name the new cause of exit 2: KI-066-25
+    - `[x]` Chain check after each of the seven commits: `chains: 8`, unchanged; `check_fix_reproduces.py --range f5e1eabf..HEAD` exit 0, 7 commits (reported by the implementer)
+    - `[x]` B-07 `e249b5ff`; the other part of KI-063-14
+    - `[x]` B-09 `99f0af6e`; `HOOK_PAYLOAD_RECORD.md`
+    - `[x]` H2, run by the human on 2026-12-29: the first run stopped at a denied command, the second ended `COMPLETE`. It confirms D10
 
 ---
 
@@ -109,6 +118,8 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | `main()` of `scripts/install.py` decides the mode with `(AGENTS_DIR / ".git").is_dir()`, not with `is_nucleus` of `scripts/_mode.py`. In a linked worktree of the nucleus `.git` is a file, so it installs as in a host, into the parent directory of the worktree. Measured 2026-12-28 in a throwaway clone at `19291884`: `install.py --target claude` exits 0 and creates `.claude/`, `.mcp.json`, `CLAUDE.md`, `.gitignore` and `identity.config.json` there; control in the main checkout of the clone: `Nucleus detected`. Found by the author of I-01 (`13f12c4f`). Older than this sprint | Open; `S2`; destination appendix 065 by decision of the human on 2026-12-28 (unit B-10 adds the row) | KI-066-21 |
 | With a FIFO at the name of a git hook, `_install_git_hook` of `scripts/install.py` blocks when it reads it; with a directory there it raises `IsADirectoryError`. Measured 2026-12-28 in temporary directories for `pre-commit`, with the same result at `5c17d2cc` and at `bde352a5`. Found by the implementer of I-04 (`2c5962fa`). Older than this sprint. Since QG3-2 (`b142f7a3`) the hooks come first, so with a directory there the install ends before settings and agents are installed (R4-2) | Open; `S3`; destination appendix 065 by decision of the human on 2026-12-28 (unit B-10 adds the row) | KI-066-22 |
 | Where links cannot be created, `_copy_below_root` of `scripts/install.py` leaves a partial copy when a write fails midway, and the next install skips it as an entry that is not its own (run by QA Gate 1 round 6 with an injected denial, 2026-12-29); the remedy that exit 3 prints does not complete it (R6-1). Older than this sprint | Limit accepted by the human on 2026-12-29 (plan D23); `S3` | KI-066-23 |
+| `python3 scripts/bridge_state.py` ends in a `PermissionError` traceback when `.cursor` has no search permission, and `hooks/on_init.py` calls `mirror_missing` without a catch for the same error (read in the code 2026-12-29 by the implementer of B-02 (`06ae18c3`), not run). Older than this sprint | Open; `S3`; destination to be decided by the human | KI-066-24 |
+| Row `graph_usage_check` of `workflows/close_workflow.md` lists the causes of exit 2 of `scripts/check_graph_usage.py`. Since B-08 (`edb0c233`) a registration date that is unusable or later than the run is one more, and the `judged from:` line is printed; the row names neither. No unit of the plan edits that file | Open; `S2`; needs a human decision on a new unit | KI-066-25 |
 
 ---
 
@@ -246,6 +257,6 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: UNLOCKED
-**Next Phase**: Phase 6, wave 3 (B-01 onward); H2 by the human before B-09
+**Next Phase**: Phase 6, wave 3: QG6-1, QG6-2, B-11, then B-13 to B-19, B-12 and B-10
 
 *Certified under conventional commit standard: feat(scope): message #066*
