@@ -81,11 +81,11 @@ RV-66-21).
 | B-07 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `e249b5ff` |
 | B-08 | `scripts/check_graph_usage.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `edb0c233` |
 | B-09 | `docs/sprints/066-core-pipeline/HOOK_PAYLOAD_RECORD.md` | create | low | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ `99f0af6e` |
-| B-11 | `scripts/graph_first_guard.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
-| B-13 | `scripts/check_task_scope.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| B-14 | `scripts/check_gate_log.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
-| B-15 | `scripts/check_fix_reproduces.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| B-17 | `scripts/check_sprint_refs.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| B-11 | `scripts/graph_first_guard.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ✅ `adb2d476` |
+| B-13 | `scripts/check_task_scope.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `5da36e37` |
+| B-14 | `scripts/check_gate_log.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `1f4e0ad9` |
+| B-15 | `scripts/check_fix_reproduces.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `55503599` |
+| B-17 | `scripts/check_sprint_refs.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `110fb3c9` |
 | B-16 | `rules/qa_and_testing.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | B-18 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | B-19 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
@@ -1616,4 +1616,5 @@ Human decision, 2026-12-29, after Tester Gate 2 round 3: T3-1 and T3-2 are corre
 | ID | Subject | Change | Committer | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | QG6-1 | `scripts/install.py` | T3-2: the command that the exit 3 line gives repeats the target and the profile option of the denied run. Paired `tests/test_install.py` | `implementer_agent` | ✅ `f3c25b53` |
-| QG6-2 | `tests/test_install.py` | T3-1, tests only: a copied source that holds a link to a file, and the remedy text for a source that cannot be read | `implementer_agent` | ⏳ |
+| QG6-2 | `tests/test_install.py` | T3-1, tests only: a copied source that holds a link to a file, and the remedy text for a source that cannot be read | `implementer_agent` | ✅ `c50bdbb0` |
+| QG6-3 | `scripts/install.py` | KI-066-26, added by the human on 2026-12-29: the command that the exit 2 refusal of `sandbox.excludedCommands` gives repeats the target and the profile option of the refused run. Paired `tests/test_install.py` | `implementer_agent` | ⏳ |
