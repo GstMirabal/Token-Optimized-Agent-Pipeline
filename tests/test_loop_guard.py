@@ -5,6 +5,8 @@ guard proven only on the happy path is the PR #28 defect with a counter
 attached: a verdict computed on every run and consulted on none.
 """
 import json
+import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -298,3 +300,36 @@ def test_the_anchor_keeps_its_json_format(repo):
     written = (repo / ANCHOR).read_bytes()
     expected = json.dumps(json.loads(written), indent=2) + "\n"
     assert written == expected.encode("utf-8")
+
+
+# Runs the script's imports, not the script, and prints what `hooks` resolved to.
+_IMPORT_PROBE = """
+import runpy, sys
+runpy.run_path(sys.argv[1], run_name="probe")
+print(sys.modules["hooks.safe_write"].__file__)
+"""
+
+
+@pytest.mark.parametrize("regular", [True, False], ids=["regular", "namespace"])
+def test_loop_guard_imports_its_own_hooks_over_a_host_package(tmp_path, regular):
+    repo = Path(__file__).resolve().parents[1]
+    framework, host = tmp_path / "framework", tmp_path / "host"
+    for name in ("scripts", "hooks"):
+        shutil.copytree(repo / name, framework / name,
+                        ignore=shutil.ignore_patterns("__pycache__"))
+    (host / "hooks").mkdir(parents=True)
+    ran = tmp_path / "host_module_ran"
+    body = f"import pathlib\npathlib.Path({str(ran)!r}).touch()\n"
+    for name in (("__init__.py", "safe_write.py") if regular else ("safe_write.py",)):
+        (host / "hooks" / name).write_text(body)
+
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", _IMPORT_PROBE,
+         str(framework / "scripts" / "loop_guard.py")],
+        cwd=tmp_path, env={**os.environ, "PYTHONPATH": str(host)},
+        capture_output=True, text=True, check=False)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    loaded = Path(result.stdout.strip())
+    assert loaded == (framework / "hooks" / "safe_write.py").resolve()
+    assert not ran.exists()
