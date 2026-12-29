@@ -127,6 +127,9 @@ HOST_FILE_REFUSED = 4
 REPLACE_REMEDY = "Replace it with a real file or directory and run the installer again."
 # Destinations refused during this run, in order, each once.
 REFUSED_HOST_FILES: list[Path] = []
+# What the exit 3 line proposes to run again: main() stores the target and the
+# profile option of its run.
+RERUN = {"target": "claude", "options": ""}
 RENDER_OWNED_RE = re.compile(r"^.+ -I .+/scripts/with_env\.py \S+$")
 TRANSCRIPT_MARKER = "{{PROJECT_TRANSCRIPT_DIR}}"
 TRANSCRIPT_PREFIX = "~/.claude/projects/"
@@ -481,6 +484,20 @@ def install_command(target: str, nucleus: bool) -> str:
     return f"python3 {prefix}scripts/install.py --target {target}"
 
 
+def _remember_run(args: argparse.Namespace) -> None:
+    """Stores in RERUN what a command has to repeat to do this run again.
+
+    The profile value is kept as given: a relative path is resolved against the
+    host directory in the repeated run too.
+
+    Args:
+        args: Parsed CLI arguments.
+    """
+    chosen = (("--profile", args.profile), ("--profile-path", args.profile_path))
+    RERUN.update(target=args.target, options="".join(
+        f" {flag}={shlex.quote(value)}" for flag, value in chosen if value))
+
+
 def _report_write_denied(dest: Path) -> None:
     """Print the one-line advisory for a denied bridge write to stderr.
 
@@ -493,7 +510,8 @@ def _report_write_denied(dest: Path) -> None:
         shown = dest
     print(
         f"⚠️  PermissionError: cannot write {shown} (agent sandbox protects it). "
-        f"Run `{install_command('claude', is_nucleus())}` outside the sandbox.",
+        f"Run `{install_command(RERUN['target'], is_nucleus())}{RERUN['options']}` "
+        "outside the sandbox.",
         file=sys.stderr,
     )
 
@@ -1713,6 +1731,7 @@ def main() -> int:
     )
     args = parser.parse_args()
     REFUSED_HOST_FILES.clear()
+    _remember_run(args)
     from cursor_adapter import install_cursor_bridge
 
     if (AGENTS_DIR / ".git").is_dir():

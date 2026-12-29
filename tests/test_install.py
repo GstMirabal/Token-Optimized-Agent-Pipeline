@@ -9,6 +9,8 @@ import errno
 import importlib
 import json
 import os
+import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -1234,3 +1236,102 @@ def test_an_unreadable_date_file_is_recorded_and_the_run_goes_on(
     assert "graph_first_guard.py" not in settings
     assert (tmp_path / "identity.config.json").is_file()
     assert date.read_text() == "{}"
+
+
+# --- the exit 3 line repeats the options of the denied run (QG6-1, T3-2) -------
+
+PROPOSED = re.compile(r"Run `(.+)` outside the sandbox\.")
+AWKWARD_NAME = "team profile $HOME;(x) 'q'"
+
+
+def _throwaway_host(tmp_path: Path) -> Path:
+    """Build a host whose `.agents` is a copy of this framework with a `.git` file."""
+    host = tmp_path / "host"
+    framework = host / ".agents"
+    for name in ("scripts", "hooks", "claude", "commands", "agents", "rules", "config",
+                 "docs/standards/templates"):
+        shutil.copytree(REPO / name, framework / name,
+                        ignore=shutil.ignore_patterns("__pycache__", ".env*"))
+    (framework / "skills").mkdir()
+    subprocess.run(["git", "init", "-q", str(host)], check=True)
+    subprocess.run(["git", "init", "-q", "--separate-git-dir", str(tmp_path / "gitdir"),
+                    str(framework)], check=True)
+    assert (framework / ".git").is_file()
+    return host
+
+
+def _run_installer(host: Path, command: str) -> subprocess.CompletedProcess:
+    """Run one command line in a shell at the host root, with a throwaway home."""
+    home = host.parent / "home"
+    home.mkdir(exist_ok=True)
+    env = {**os.environ, "HOME": str(home), "AGENTS_GRAPH_HOME": str(home / "graph"),
+           "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ['PATH']}",
+           "PYTHONDONTWRITEBYTECODE": "1"}
+    return subprocess.run(command, shell=True, cwd=host, env=env, capture_output=True,
+                          text=True, check=False)
+
+
+@needs_permissions
+@pytest.mark.parametrize(("target", "option", "form"), [
+    ("claude", "--profile-path", "relative"),
+    ("claude", "--profile-path", "absolute"),
+    ("claude", "--profile", "name"),
+    ("both", "--profile-path", "relative"),
+    ("both", None, None),
+])
+def test_the_command_proposed_on_exit_3_repeats_the_denied_run(
+        tmp_path: Path, target: str, option: str | None, form: str | None) -> None:
+    host = _throwaway_host(tmp_path)
+    parent = {"relative": host, "absolute": tmp_path, "name": host / ".agents" / "profiles",
+              None: tmp_path}[form]
+    profile = parent / AWKWARD_NAME
+    (profile / "agents").mkdir(parents=True)
+    (profile / "agents" / "extra.md").write_text("---\nname: extra\ndescription: x\n---\nbody\n")
+    value = {"relative": AWKWARD_NAME, "absolute": str(profile), "name": AWKWARD_NAME,
+             None: None}[form]
+    options = ["--target", target, *([option, value] if option else [])]
+    settings = host / ".claude" / "settings.json"
+    settings.parent.mkdir()
+    settings.write_text("{}")
+    settings.chmod(0o444)
+
+    try:
+        first = _run_installer(
+            host, shlex.join(["python3", ".agents/scripts/install.py", *options]))
+    finally:
+        settings.chmod(0o644)
+
+    assert first.returncode == 3, first.stdout + first.stderr
+    proposed = PROPOSED.search(first.stderr).group(1)
+    assert not (host / ".claude" / "agents" / "extra.md").exists()
+
+    second = _run_installer(host, proposed)
+
+    assert second.returncode == 0, proposed + second.stdout + second.stderr
+    installed = host / ".claude" / "agents" / "extra.md"
+    assert installed.is_file() == (option is not None), proposed
+    assert (host / ".cursor").is_dir() == (target == "both"), proposed
+
+
+@needs_permissions
+@pytest.mark.parametrize("nucleus", [False, True], ids=["host", "nucleus"])
+@pytest.mark.parametrize("target", ["claude", "both"])
+def test_the_command_proposed_on_exit_3_names_the_target_of_the_run(
+        request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+        capsys: pytest.CaptureFixture[str], target: str, nucleus: bool) -> None:
+    install = _project_of(request, tmp_path, nucleus)
+    monkeypatch.setattr(install, "is_nucleus", lambda: nucleus)
+    settings = tmp_path / ".claude" / "settings.json"
+    settings.parent.mkdir()
+    settings.write_text("{}")
+    settings.chmod(0o444)
+
+    try:
+        with pytest.raises(SystemExit):
+            _run_target(install, monkeypatch, target)
+    finally:
+        settings.chmod(0o644)
+
+    prefix = "" if nucleus else ".agents/"
+    assert PROPOSED.search(capsys.readouterr().err).group(1) == (
+        f"python3 {prefix}scripts/install.py --target {target}")
