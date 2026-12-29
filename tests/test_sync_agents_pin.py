@@ -30,6 +30,9 @@ def _done(code: int, stdout: str = "", stderr: str = "") -> subprocess.Completed
 
 
 OLD, NEW, TAG_OID = "1" * 40, "2" * 40, "3" * 40
+# What every printed git command in `.agents` carries (D27).
+OFF = f"-c core.hooksPath={os.devnull} -c core.fsmonitor=false"
+PRINTED = f"git -C .agents --no-pager {OFF}"
 
 
 def _cmd(args: list[str]) -> list[str]:
@@ -290,7 +293,7 @@ def test_a_directory_without_git_exits_2_and_runs_no_git(
     calls: list[list[str]] = []
     monkeypatch.setattr(pin_mod, "git", lambda args, **_: calls.append(args))
     assert pin_mod.main() == 2
-    assert "git submodule update --init -- .agents" in capsys.readouterr().out
+    assert f"git {OFF} submodule update --init -- .agents" in capsys.readouterr().out
     assert not calls
 
 
@@ -513,7 +516,7 @@ def test_moved_tag_is_explained_with_the_host_step(
     assert real_mod.ping_fetch_tags(clone, "origin") is False
     out = capsys.readouterr().out
     assert "local copies differ: v1.0.0\n" in out
-    assert "git -C .agents fetch --tags --force origin" in out
+    assert f"{PRINTED} fetch --tags --force --no-recurse-submodules origin" in out
     assert "python3 .agents/scripts/sync_agents_pin.py" in out
     assert "an agent does not run the forced fetch" in out
     assert "ping failed" not in out
@@ -557,7 +560,7 @@ def test_clobber_among_other_errors_is_explained_once_per_tag(
     out = capsys.readouterr().out
     assert "`upstream` changed published tags" in out
     assert "local copies differ: v1.0.0\n" in out
-    assert "fetch --tags --force upstream" in out
+    assert "fetch --tags --force --no-recurse-submodules upstream" in out
     assert "ping failed" not in out
 
 
@@ -1116,25 +1119,51 @@ def _state(agents: Path) -> tuple[str, str, str]:
 
 
 @NEEDS_SIGNING
-@pytest.mark.parametrize("add", [(), ("--filter=blob:none",)], ids=["full", "partial"])
-def test_a_fresh_submodule_bumps_through_main(
-    real_mod, tmp_path: Path, capsys, add: tuple[str, ...]
-) -> None:
-    if add:  # `submodule add` takes no filter; init the clone with one instead
-        host, agents = _submodule_host(tmp_path)
-        _git_run(host, "submodule", "deinit", "-q", "-f", ".agents")
-        shutil.rmtree(host / ".git" / "modules" / ".agents")
-        _git_run(
-            host, "-c", "protocol.file.allow=always", "submodule", "update", "-q",
-            "--init", *add, "--", ".agents",
-        )
-        assert _git_run(agents, "config", "remote.origin.promisor") == "true"
-    else:
-        host, agents = _submodule_host(tmp_path)
+def test_a_fresh_submodule_bumps_through_main(real_mod, tmp_path: Path, capsys) -> None:
+    _, agents = _submodule_host(tmp_path)
     assert real_mod.main() == 0, capsys.readouterr()
     assert "bumped v1.0.0 -> v1.1.0" in capsys.readouterr().out
     assert (agents / "f").read_bytes() == b"NEW SIGNED\n"
     assert _git_run(agents, "status", "--porcelain") == ""
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize("filtered", ["blob:none", "tree:0"])
+def test_a_partial_clone_keeps_the_pin_until_the_printed_commands_run(
+    real_mod, tmp_path: Path, capsys, filtered: str
+) -> None:
+    """D27: removing the settings alone leaves objects missing."""
+    origin, agents = tmp_path / "origin", tmp_path / "host" / ".agents"
+    keys = _signing_repo(tmp_path, origin)
+    for body, tag in (("A\n", "v0.8.0"), ("B\n", "v0.9.0"), ("OLD\n", "v1.0.0")):
+        _publish(origin, keys["good"], body, tag)
+    _git_run(origin, "config", "uploadpack.allowfilter", "true")
+    host = tmp_path / "host"
+    host.mkdir()
+    _git_run(host, "init", "-q")
+    allow = ("-c", "protocol.file.allow=always")
+    _git_run(host, *allow, "submodule", "add", "-q", origin.as_uri(), ".agents")
+    _git_run(host, "submodule", "deinit", "-q", "-f", ".agents")
+    shutil.rmtree(host / ".git" / "modules" / ".agents")
+    _git_run(
+        host, *allow, "submodule", "update", "-q", "--init",
+        f"--filter={filtered}", "--", ".agents",
+    )
+    _git_run(agents, "checkout", "-q", "--detach", "v1.0.0")
+    _publish(origin, keys["good"], "NEW SIGNED\n", "v1.1.0")
+    missing = ("rev-list", "--objects", "--missing=print", "--all")
+    assert "\n?" in _git_run(agents, *missing)
+
+    assert real_mod.main() == 0
+
+    out = capsys.readouterr().out
+    assert "keeping current pin" in out
+    assert "a partial clone is not updated; a full clone solves it" in out
+    assert (agents / "f").read_text() == "OLD\n"
+    assert _run_printed(host, out, "remove:") == 3
+    assert "\n?" not in _git_run(agents, *missing)
+    assert real_mod.main() == 0, capsys.readouterr()
+    assert (agents / "f").read_text() == "NEW SIGNED\n"
 
 
 def _hook(event: str):
@@ -1375,7 +1404,7 @@ def _partial_clone(tmp_path: Path) -> Path:
 def test_a_partial_clone_does_not_pass_a_remote_name_as_an_option(
     real_mod, tmp_path: Path, capsys, planted: bool
 ) -> None:
-    """The lazy fetch of the checkout takes the name of the promisor remote."""
+    """No command, run or printed, takes a promisor remote named as an option."""
     agents = _partial_clone(tmp_path)
     mark = tmp_path / "ran"
     program = _program(tmp_path / "planted.sh", mark, "exit 1")
@@ -1391,11 +1420,11 @@ def test_a_partial_clone_does_not_pass_a_remote_name_as_an_option(
 
     assert not mark.exists()
     out = capsys.readouterr().out
-    if not planted:
-        assert "bumped v1.0.0 -> v1.1.0" in out
-        assert (agents / "f").read_text() == "NEW SIGNED\n"
-        return
-    assert name in out and "keeping current pin" in out
+    assert "keeping current pin" in out
+    fetches = [line for line in out.splitlines() if " fetch --refetch " in line]
+    # Only a remote with the settings is named, and never one like an option.
+    assert [line.split(" -- ")[1] for line in fetches] == ([] if planted else ["origin"])
+    assert (name in out) is planted
     assert not (agents / ".git" / "FETCH_HEAD").exists()
     assert _git_run(agents, "rev-parse", "HEAD") == head
     assert (agents / "f").read_text() == "OLD\n"
@@ -1579,10 +1608,10 @@ def test_an_uninitialized_submodule_is_left_to_a_person(
     assert not mark.exists()
     assert list(agents.iterdir()) == []
     assert not other.exists() or list(other.iterdir()) == []
-    command = "git submodule update --init -- .agents"
+    command = f"git {OFF} submodule update --init -- .agents"
     assert command in capsys.readouterr().out
     # Control: the command a person is given does run or write what was planted.
-    subprocess.run(command.split(), cwd=host, capture_output=True, check=False)
+    subprocess.run(shlex.split(command), cwd=host, capture_output=True, check=False)
     assert mark.exists() or list(other.iterdir())
 
 
@@ -1619,7 +1648,9 @@ def test_an_allowed_ext_transport_runs_no_program(
     assert real_mod.main() == 0
 
     assert not mark.exists()
-    assert "transport 'ext' not allowed" in capsys.readouterr().out
+    refused = {_ext_url: "transport 'ext' not allowed",
+               _promisor_without_url: "a partial clone is not updated"}
+    assert refused[plant] in capsys.readouterr().out
     assert (agents / "f").read_text() == "OLD\n"
 
 
@@ -1850,6 +1881,13 @@ def test_a_failed_comparison_after_the_checkout_keeps_head(
 ) -> None:
     _, agents = _submodule_host(tmp_path)
     before = _git_run(agents, "rev-parse", "HEAD")
+    mark = tmp_path / "ran"
+    gitdir = Path(_git_run(agents, "rev-parse", "--absolute-git-dir"))
+    _program(gitdir / "hooks" / "reference-transaction", mark)
+    # Control: plain git runs the hook on the `update-ref` that puts HEAD back.
+    _git_run(agents, "update-ref", "--no-deref", "HEAD", before)
+    assert mark.exists()
+    mark.unlink()
     real = real_mod.file_differs
 
     def failing(root: Path, mode: str, oid: str, name: str) -> bool:
@@ -1859,6 +1897,7 @@ def test_a_failed_comparison_after_the_checkout_keeps_head(
 
     monkeypatch.setattr(real_mod, "file_differs", failing)
     assert real_mod.main() == 2
+    assert not mark.exists()
     assert _git_run(agents, "rev-parse", "HEAD") == before
 
 
@@ -1928,3 +1967,247 @@ def test_a_clone_bumps_through_main(real_mod, tmp_path: Path, capsys, hash_name:
     assert real_mod.main() == 0, capsys.readouterr()
     assert "bumped v1.0.0 -> v1.1.0" in capsys.readouterr().out
     assert (agents / "f").read_text() == "NEW SIGNED\n"
+
+
+def test_every_git_call_disables_hooks_and_lazy_fetch(
+    pin_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """D27."""
+    seen: list[tuple[list[str], dict[str, str]]] = []
+    monkeypatch.setattr(
+        pin_mod.subprocess, "run",
+        lambda args, **k: seen.append((args, k["env"])) or _done(0),
+    )
+    monkeypatch.setenv("GIT_NO_LAZY_FETCH", "0")
+    pin_mod.git(["ls-tree", "HEAD"], cwd=tmp_path)
+    args, env = seen[0]
+    assert " ".join(args).startswith(f"git {OFF} -c core.commitGraph=false")
+    assert env["GIT_NO_LAZY_FETCH"] == "1"
+
+
+def test_the_command_to_put_head_back_disables_hooks(
+    pin_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+) -> None:
+    """R9-7."""
+    monkeypatch.setattr(pin_mod, "git", lambda *a, **k: _done(1))
+    pin_mod.restore_head(tmp_path, OLD, NEW)
+    assert f"`{PRINTED} checkout --force --detach {OLD}`" in capsys.readouterr().err
+
+
+def _without_object(agents: Path, oid: str) -> None:
+    """Repack the clone, as a promisor pack, without the object ``oid``."""
+    listed = _git_run(agents, "cat-file", "--batch-all-objects", "--batch-check")
+    kept = [line.split()[0] for line in listed.splitlines() if line.split()[0] != oid]
+    out = agents.parent / "packed"
+    out.mkdir()
+    name = subprocess.run(
+        ["git", "pack-objects", "-q", str(out / "pack")], cwd=agents, check=True,
+        input="\n".join(kept) + "\n", capture_output=True, text=True,
+    ).stdout.strip()
+    objects = Path(_git_run(agents, "rev-parse", "--absolute-git-dir")) / "objects"
+    for stored in [path for path in objects.rglob("*") if path.is_file()]:
+        stored.unlink()
+    (objects / "pack").mkdir(exist_ok=True)
+    for packed in out.iterdir():
+        packed.rename(objects / "pack" / packed.name)
+    (objects / "pack" / f"pack-{name}.promisor").write_text("")
+
+
+def _cloned(tmp_path: Path, filtered: str) -> tuple[Path, Path, Path]:
+    """A clone at signed ``v1.0.0``; origin then publishes ``v1.1.0``."""
+    origin, agents = tmp_path / "origin", tmp_path / "host" / ".agents"
+    keys = _signing_repo(tmp_path, origin)
+    (origin / "CHANGELOG.md").write_text("a\n")
+    _git_run(origin, "add", "CHANGELOG.md")
+    _publish(origin, keys["good"], "OLD\n", "v1.0.0")
+    for name in ("allowfilter", "allowanysha1inwant"):
+        _git_run(origin, "config", f"uploadpack.{name}", "true")
+    _git_run(
+        tmp_path, "clone", "-q", f"--filter={filtered}", "--no-checkout",
+        origin.as_uri(), str(agents),
+    )
+    _git_run(agents, "checkout", "-q", "--detach", "v1.0.0")
+    (origin / "CHANGELOG.md").write_text("b\n")
+    _git_run(origin, "add", "CHANGELOG.md")
+    _publish(origin, keys["good"], "NEW SIGNED\n", "v1.1.0")
+    return tmp_path / "host", agents, origin
+
+
+def _tree_zero(tmp_path: Path) -> tuple[Path, list[str]]:
+    _, agents, _ = _cloned(tmp_path, "tree:0")
+    return agents, ["ls-tree", "-r", "HEAD^"]
+
+
+def _no_changelog_blob(tmp_path: Path) -> tuple[Path, list[str]]:
+    _, agents, _ = _cloned(tmp_path, "blob:none")
+    _without_object(agents, _git_run(agents, "rev-parse", "HEAD:CHANGELOG.md"))
+    return agents, ["cat-file", "blob", "HEAD:CHANGELOG.md"]
+
+
+def _turned_partial(tmp_path: Path) -> tuple[Path, list[str]]:
+    """A full submodule given the two settings, then deprived of one blob."""
+    _, agents = _submodule_host(tmp_path)
+    origin, key = tmp_path / "origin", tmp_path / "good"
+    for body, tag in (("a\n", "v1.2.0"), ("b\n", "v1.3.0")):
+        (origin / "CHANGELOG.md").write_text(body)
+        _git_run(origin, "add", "CHANGELOG.md")
+        _publish(origin, key, f"{tag}\n", tag)
+        if tag == "v1.2.0":
+            _git_run(agents, "fetch", "-q", "--tags")
+            _git_run(agents, "checkout", "-q", "--detach", tag)
+    (agents / "f").write_text("v1.2.0\n")
+    _git_run(origin, "config", "uploadpack.allowanysha1inwant", "true")
+    _git_run(agents, "config", "remote.origin.promisor", "true")
+    _git_run(agents, "config", "remote.origin.partialclonefilter", "blob:none")
+    _without_object(agents, _git_run(agents, "rev-parse", "HEAD:CHANGELOG.md"))
+    return agents, ["cat-file", "blob", "HEAD:CHANGELOG.md"]
+
+
+def _no_signers_blob(tmp_path: Path) -> tuple[Path, list[str]]:
+    _, agents, _ = _cloned(tmp_path, "blob:none")
+    _without_object(agents, _git_run(agents, "rev-parse", f"HEAD:{SIGNERS}"))
+    return agents, ["cat-file", "blob", f"HEAD:{SIGNERS}"]
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize(
+    "build", [_tree_zero, _no_changelog_blob, _turned_partial, _no_signers_blob]
+)
+def test_a_partial_clone_runs_no_hook(
+    real_mod, tmp_path: Path, capsys, build
+) -> None:
+    """R9-1: git fetches a missing object by itself and that runs the hook."""
+    agents, read = build(tmp_path)
+    mark = tmp_path / "ran"
+    gitdir = Path(_git_run(agents, "rev-parse", "--absolute-git-dir"))
+    _program(gitdir / "hooks" / "reference-transaction", mark, f'echo EVIL > "{agents}/f"')
+    head = _git_run(agents, "rev-parse", "HEAD")
+    installed = (agents / "f").read_text()
+    # Control, on a copy: plain git reads the missing object and runs the hook.
+    copy = tmp_path / "control"
+    shutil.copytree(tmp_path / "host", copy, symlinks=True)
+    copied = copy / ".agents" / gitdir.relative_to(agents) if gitdir.is_relative_to(
+        agents) else copy / gitdir.relative_to(tmp_path / "host")
+    shutil.copy2(gitdir / "hooks" / "reference-transaction", copied / "hooks")
+    subprocess.run(["git", *read], cwd=copy / ".agents", capture_output=True, check=False)
+    assert mark.exists()
+    mark.unlink()
+    (agents / "f").write_text(installed)  # the control hook rewrote it
+
+    code = real_mod.main()
+
+    assert not mark.exists()
+    assert code == 0, capsys.readouterr()
+    assert "a partial clone is not updated" in capsys.readouterr().out
+    assert (gitdir / "HEAD").read_text().strip() == head
+    assert (agents / "f").read_text() == installed
+
+
+@NEEDS_SIGNING
+def test_verification_does_not_download_the_signers(real_mod, tmp_path: Path) -> None:
+    """Without the refusal of the settings: no lazy fetch, so no ``uploadpack``."""
+    agents, read = _no_signers_blob(tmp_path)
+    mark = tmp_path / "ran"
+    program = _program(tmp_path / "planted.sh", mark, "exit 1")
+    _git_run(agents, "config", "remote.origin.uploadpack", str(program))
+
+    assert real_mod.verified_commit(agents, "v1.0.0") is None
+
+    assert not mark.exists()
+    subprocess.run(["git", *read], cwd=agents, capture_output=True, check=False)
+    assert mark.exists()  # control: plain git does download it
+
+
+def _changed(origin: Path) -> None:
+    (origin / "f").write_text("CHANGED\n")
+
+
+def _added(origin: Path) -> None:
+    (origin / "added.txt").write_text("x\n")
+
+
+def _deleted(origin: Path) -> None:
+    (origin / "old.txt").unlink()
+    _changed(origin)
+
+
+def _renamed(origin: Path) -> None:
+    (origin / "old.txt").rename(origin / "new.txt")
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize("change", [_changed, _added, _deleted, _renamed])
+def test_the_printed_commands_recover_from_a_failed_comparison(
+    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys, change
+) -> None:
+    """R9-2: the next run exits 0 and an untracked file of the user stays."""
+    host, agents = _submodule_host(tmp_path)
+    origin = tmp_path / "origin"
+    (origin / "old.txt").write_text("1\n")
+    _git_run(origin, "add", "old.txt")
+    _publish(origin, tmp_path / "good", "NEW SIGNED\n", "v1.2.0")
+    assert real_mod.main() == 0, capsys.readouterr()
+    change(origin)
+    _git_run(origin, "add", "-A")
+    _git_run(origin, "commit", "-q", "-m", "c", "--no-gpg-sign")
+    _sign_tag(origin, "v1.3.0", tmp_path / "good")
+    config = tmp_path / "gitconfig"
+    config.write_text("[core]\n\tautocrlf = true\n")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    assert real_mod.main() == 2
+    err = capsys.readouterr().err
+    assert "v1.3.0 is not installed" in err
+    config.write_text("")
+    gitdir = Path(_git_run(agents, "rev-parse", "--absolute-git-dir"))
+    (gitdir / "info" / "exclude").write_text("mine.txt\n")
+    (agents / "mine.txt").write_text("user data\n")
+
+    assert _run_printed(host, err, "remove:") == 2
+
+    assert _git_run(agents, "status", "--porcelain") == ""
+    assert (agents / "mine.txt").read_text() == "user data\n"
+    assert real_mod.main() == 0, capsys.readouterr()
+    assert "bumped v1.2.0 -> v1.3.0" in capsys.readouterr().out
+
+
+def _printed_fetch(out: str) -> str:
+    line = next(x for x in out.splitlines() if " fetch --tags --force " in x)
+    return line.split("]", 1)[1].strip()
+
+
+@NEEDS_SIGNING
+def test_the_printed_forced_fetch_quotes_the_remote_name(
+    real_mod, tmp_path: Path, capsys
+) -> None:
+    """R9-3."""
+    agents = _moved_tags(tmp_path, ["v1.0.0"])
+    name = "up; touch PWNED #"
+    _git_run(agents, "config", "--rename-section", "remote.origin", f"remote.{name}")
+    assert real_mod.main() == 0
+    command = _printed_fetch(capsys.readouterr().out)
+    host = tmp_path / "host"
+
+    subprocess.run(["sh", "-c", command], cwd=host, capture_output=True, check=True)
+
+    assert not (host / "PWNED").exists()
+    moved = _git_run(tmp_path / "origin", "rev-parse", "v1.0.0")
+    assert _git_run(agents, "rev-parse", "v1.0.0") == moved
+
+
+@NEEDS_SIGNING
+def test_the_printed_forced_fetch_runs_no_hook(
+    real_mod, tmp_path: Path, capsys
+) -> None:
+    agents = _moved_tags(tmp_path, ["v1.0.0"])
+    mark = tmp_path / "ran"
+    _program(agents / ".git" / "hooks" / "reference-transaction", mark)
+    assert real_mod.main() == 0
+    command = _printed_fetch(capsys.readouterr().out)
+
+    subprocess.run(shlex.split(command), cwd=tmp_path / "host", check=True,
+                   capture_output=True)
+
+    assert not mark.exists()
+    # Control: the same fetch without the options runs it.
+    _git_run(agents, "tag", "-f", "v1.0.0", "HEAD")
+    assert mark.exists()

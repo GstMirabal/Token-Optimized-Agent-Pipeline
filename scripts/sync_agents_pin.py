@@ -24,10 +24,15 @@ repository configuration of ``.agents`` (scopes ``local`` and ``worktree``, file
 they include counted) that ``ALLOWED_SETTINGS`` does not list, with a value it
 accepts, refuses the update; so does an ``info/attributes`` file, and a work
 tree that is not ``.agents``. This is checked before the fetch and again before
-the install. The fetch, ``git status``, ``git fsck`` and the checkout run with
-the hooks path and fsmonitor off; the fetch does not enter submodules, and
-neither does ``git status`` or the checkout report. Every git call of this
-script may use only the transports of ``PROTOCOLS``, whatever the environment or a setting allows.
+the install. The fetch does not enter submodules, and neither does ``git
+status`` or the checkout report.
+
+Every git call of this script runs with the hooks path and fsmonitor off and
+with ``GIT_NO_LAZY_FETCH=1``, and may use only the transports of ``PROTOCOLS``,
+whatever the environment or a setting allows. A partial clone is not updated
+(``D27``, ``KI-066-44``): its settings are not accepted. The script prints their
+removal and the ``git fetch --refetch`` that downloads what the clone lacks. A
+git older than 2.45 may ignore the variable.
 
 The result is compared to the signed commit (``D26``): each file it lists is
 read from disk, without git filters or index, and hashed as a git blob; its
@@ -49,16 +54,15 @@ Limits, not checked:
 - the user's global and system configuration, and ``GIT_CONFIG*`` variables, are
   not checked: a filter, a configured hook or ``core.sshCommand`` they define
   can run;
-- files that the signed commit does not list are left to ``git status``, which
-  does not report one that ``info/exclude`` or another ignore rule hides;
+- files that the signed commit does not list are not compared;
 - the content of a nested repository (a gitlink entry) is not compared;
 - a run that is killed between the checkout and the comparison leaves HEAD at
   the new commit, and the next run does not compare it;
 - a filesystem that does not keep the execute bit refuses the bump;
 - a setting or file written by another process between a check and its use is
   not seen;
-- the command printed for a missing ``.git`` runs with whatever settings an
-  earlier git directory kept in the host holds;
+- the command printed for a missing ``.git`` runs with the settings an earlier
+  git directory kept in the host holds, hooks path and fsmonitor apart;
 - files under ``remotes/`` and ``branches/`` of the git directory, which also
   define remotes, are not checked.
 
@@ -143,7 +147,7 @@ ALLOWED_SETTINGS = tuple(
         # Turns on ``config.worktree``, whose keys are checked too.
         (r"extensions\.worktreeconfig", ANY),
         # Written by clone, with --filter and --no-tags included.
-        (r"remote\..+\.(?:url|fetch|promisor|partialclonefilter)", ANY),
+        (r"remote\..+\.(?:url|fetch)", ANY),
         (r"remote\..+\.tagopt", r"--tags|--no-tags"),
         (r"branch\..+\.(?:remote|merge)", ANY),
         # Written by --recurse-submodules and submodule init.
@@ -157,6 +161,12 @@ ALLOWED_SETTINGS = tuple(
 )
 Blocker = tuple[str, str, str]  # what blocks, command to look, command to remove
 NO_PROGRAMS = ("-c", f"core.hooksPath={os.devnull}", "-c", "core.fsmonitor=false")
+# How a printed git command starts: no hook, monitor or pager of the repository.
+PRINTED_GIT = f"git -C .agents --no-pager {shlex.join(NO_PROGRAMS)}"
+# The settings that make git treat the repository as a partial clone.
+PARTIAL_CLONE = re.compile(
+    r"extensions\.partialclone|remote\.(.+)\.(?:promisor|partialclonefilter)"
+)
 # Lookup files that can answer for an object without it being read.
 NO_SHORTCUTS = ("-c", "core.commitGraph=false", "-c", "core.multiPackIndex=false")
 
@@ -167,12 +177,13 @@ def git(
     timeout: int | None = GIT_TIMEOUT_S,
     errors: str = "backslashreplace",
 ) -> subprocess.CompletedProcess[str]:
-    """Run git with prompts, replacement refs and lookup shortcuts disabled.
+    """Run git with prompts, replacement refs, hooks and lazy fetch disabled.
 
     ``GIT_ALLOW_PROTOCOL`` is set to ``PROTOCOLS``, over any value inherited.
 
-    Every call gets ``NO_SHORTCUTS``: the commit-graph and the multi-pack index
-    are off. Does not raise on non-zero exit.
+    Every call gets ``NO_PROGRAMS`` (hooks path and fsmonitor off) and
+    ``NO_SHORTCUTS`` (commit-graph and multi-pack index off). Does not raise on
+    non-zero exit.
 
     Args:
         args: Arguments after ``git``.
@@ -187,9 +198,10 @@ def git(
     env["GIT_TERMINAL_PROMPT"] = "0"
     env["LC_ALL"] = "C"  # git output is parsed; translations would hide it
     env["GIT_NO_REPLACE_OBJECTS"] = "1"  # read the object the id names
+    env["GIT_NO_LAZY_FETCH"] = "1"  # a download runs programs of its own
     env["GIT_ALLOW_PROTOCOL"] = PROTOCOLS
     return subprocess.run(
-        ["git", *NO_SHORTCUTS, *args],
+        ["git", *NO_PROGRAMS, *NO_SHORTCUTS, *args],
         cwd=cwd,
         capture_output=True,
         encoding="utf-8",
@@ -303,7 +315,8 @@ def report_clobbered_tags(remote: str, tags: list[str]) -> None:
             "Then, in your own terminal, from the host root (an agent does not run "
             "the forced fetch):"
         ),
-        f"    git -C .agents fetch --tags --force {remote}",
+        (f"    {PRINTED_GIT} fetch --tags --force --no-recurse-submodules "
+         f"{shlex.quote(remote)}"),
         "    python3 .agents/scripts/sync_agents_pin.py",
         (
             "The second command checks the signature of the newest tag before it "
@@ -328,7 +341,7 @@ def ping_fetch_tags(root: Path, remote: str) -> bool:
         bool: True when the fetch succeeded.
     """
     result = git(
-        [*NO_PROGRAMS, "fetch", "--tags", "--no-recurse-submodules", remote],
+        ["fetch", "--tags", "--no-recurse-submodules", remote],
         cwd=root,
         timeout=FETCH_TIMEOUT_S,
     )
@@ -354,7 +367,6 @@ def porcelain(root: Path) -> list[str] | None:
         list[str] | None: Dirty paths, empty when clean; None when git failed.
     """
     args = [
-        *NO_PROGRAMS,
         # A nested repository is not entered: its own settings would apply.
         "status", "--porcelain", "-uall", "--ignore-submodules=dirty",
     ]
@@ -396,9 +408,9 @@ def version_tags(root: Path) -> list[str]:
 def checkout_tag(root: Path, tag: str, commit: str) -> bool:
     """Detach HEAD at ``commit``, the commit of the verified ``tag``.
 
-    Hooks, fsmonitor and submodule recursion are off, and ``--quiet`` keeps git
-    from running a status inside a nested repository to report local changes;
-    ``git`` turns off the commit-graph file (which can name another tree for a
+    Submodule recursion is off, and ``--quiet`` keeps git from running a status
+    inside a nested repository to report local changes; ``git`` turns off hooks,
+    fsmonitor, the commit-graph file (which can name another tree for a
     commit) and the multi-pack index.
 
     Args:
@@ -410,7 +422,6 @@ def checkout_tag(root: Path, tag: str, commit: str) -> bool:
         bool: True when git exited 0.
     """
     args = [
-        *NO_PROGRAMS,
         # The suffix keeps a branch named as the id from taking its place.
         "checkout", "--quiet", "--no-recurse-submodules", "--detach",
         f"{commit}^{{commit}}",
@@ -435,16 +446,13 @@ def objects_intact(root: Path) -> bool:
     Returns:
         bool: True when git exited 0.
     """
-    args = [
-        *NO_PROGRAMS,
-        "fsck", "--full", "--no-dangling", "--no-reflogs", "--no-progress",
-    ]
+    args = ["fsck", "--full", "--no-dangling", "--no-reflogs", "--no-progress"]
     result = git(args, cwd=root, timeout=FSCK_TIMEOUT_S)
     if result.returncode != 0:
         err = (result.stderr or result.stdout).strip().replace("\n", " ")[:200]
         print(
             f"[sync_agents_pin] `git fsck` of `.agents` failed ({err}). "
-            "A person runs `git -C .agents fsck --full` before any bump."
+            f"A person runs `{PRINTED_GIT} fsck --full` before any bump."
         )
         return False
     return True
@@ -609,8 +617,7 @@ def setting_allowed(key: str, value: str) -> bool:
     """True when ``ALLOWED_SETTINGS`` lists ``key`` and accepts ``value``.
 
     A key whose subsection (the name of a remote, branch or submodule) starts
-    with a dash is refused, because git can put that name on a command line: the
-    lazy fetch of a partial clone does so with the remote name.
+    with a dash is refused, because git can put that name on a command line.
 
     Args:
         key: Configuration key as ``git config --list`` prints it.
@@ -638,10 +645,13 @@ def setting_blocker(key: str, origin: str) -> Blocker:
         Blocker: What blocks, the command to look, the command to remove.
     """
     path = shlex.quote(origin.removeprefix("file:"))
-    call = f"git -C .agents config --file {path}"
+    call = f"{PRINTED_GIT} config --file {path}"
     name = shlex.quote(key)
     return (
-        f"setting {key!r} in {origin.removeprefix('file:')}",
+        f"setting {key!r} in {origin.removeprefix('file:')}" + (
+            " (a partial clone is not updated; a full clone solves it)"
+            if PARTIAL_CLONE.fullmatch(key) else ""
+        ),
         f"{call} --get-all {name}",
         f"{call} --unset-all {name}",
     )
@@ -673,6 +683,28 @@ def config_entries(root: Path) -> list[tuple[str, str, str, str]] | None:
     return entries
 
 
+def download_blockers(settings: dict[str, str]) -> list[Blocker]:
+    """The download that completes a partial clone once its settings are gone.
+
+    Removing the settings alone leaves objects missing and ``git fsck`` failing.
+
+    Args:
+        settings: Value of each repository setting.
+
+    Returns:
+        list[Blocker]: One per partial clone remote that has a URL.
+    """
+    found = [match for match in map(PARTIAL_CLONE.fullmatch, settings) if match]
+    names = dict.fromkeys(match[1] or settings[match[0]] for match in found)
+    fetch = f"{PRINTED_GIT} fetch --refetch --tags --no-recurse-submodules --"
+    return [
+        ("objects a partial clone lacks; download them after the removals", "",
+         f"{fetch} {shlex.quote(name)}")
+        for name in names
+        if f"remote.{name}.url" in settings and not name.startswith("-")
+    ]
+
+
 def settings_blockers(root: Path) -> list[Blocker] | None:
     """Refused settings and ``info/attributes`` of the repository.
 
@@ -702,7 +734,7 @@ def settings_blockers(root: Path) -> list[Blocker] | None:
             f"cat {path}",
             f"mv {path} {shlex.quote(attributes + '.disabled')}",
         ))
-    return blockers
+    return blockers + download_blockers({key: value for *_, key, value in entries})
 
 
 def moves_work_tree(root: Path, git_dir: str, key: str, value: str) -> bool:
@@ -742,7 +774,7 @@ def work_tree_blockers(root: Path, top: str | None) -> list[Blocker]:
     """
     what = f"the work tree of git is not `.agents` ({top or 'bare repository'})"
     look = (
-        "git -C .agents config --show-origin --show-scope --get-regexp "
+        f"{PRINTED_GIT} config --show-origin --show-scope --get-regexp "
         "'^core\\.(worktree|bare)$'"
     )
     git_dir = read_git(root, ["rev-parse", "--absolute-git-dir"])
@@ -792,13 +824,14 @@ def report_blockers(
     if blockers is None:
         blockers = [(
             "its git configuration cannot be read",
-            "git -C .agents config --show-origin --show-scope --list",
+            f"{PRINTED_GIT} config --show-origin --show-scope --list",
             "",
         )]
     lines = [f"{outcome}. `.agents` could run a program or install other files:"]
     for what, look, remove in blockers:
         lines.append(f"  {what}")
-        lines.append(f"    look:   {look}")
+        if look:
+            lines.append(f"    look:   {look}")
         if remove:
             lines.append(f"    remove: {remove}")
     lines.append(
@@ -906,7 +939,8 @@ def file_differs(root: Path, mode: str, oid: str, name: str) -> bool:
 
 
 def files_match(
-    root: Path, entries: set[tuple[str, str, str]], before: str, outcome: str
+    root: Path, entries: set[tuple[str, str, str]], before: str, outcome: str,
+    held: str | None = None,
 ) -> bool:
     """Compare ``entries`` with the disk and print what to do about differences.
 
@@ -915,6 +949,7 @@ def files_match(
         entries: From ``tree_entries``.
         before: Commit installed before this bump.
         outcome: What the script did, with its subject.
+        held: Commit whose files the checkout wrote; None before a checkout.
 
     Returns:
         bool: True when no entry differs.
@@ -924,23 +959,19 @@ def files_match(
     )
     if not altered:
         return True
-    index = read_git(
-        root, ["rev-parse", "--path-format=absolute", "--git-path", "index"]
-    )
-    if not index:
-        raise RuntimeError("git cannot name the index of `.agents`")
-    git_off = f"git -C .agents {shlex.join(NO_PROGRAMS)}"
     names = shortened([repr(name) for name in altered])
     keys = r"^(core\.(autocrlf|eol|filemode|attributesfile)|filter\.)"
+    # ``read-tree`` drops the index flags and lists the files the checkout added,
+    # so the forced checkout removes them and no untracked file.
     lines = (
         f"{outcome}: files of `.agents` differ from their commit: {names}",
         ("Causes: a local edit (an index flag can hide it from `git status`), a "
          "line-ending, filter or attributes setting, or lost execute bits."),
-        f"    look:   git -C .agents config --show-origin --get-regexp '{keys}'",
+        f"    look:   {PRINTED_GIT} config --show-origin --get-regexp '{keys}'",
         ("A person removes the cause, saves any edit to keep, then from the host "
          "root discards the rest and re-runs `/agents:start`:"),
-        f"    remove: rm {shlex.quote(index)}",
-        f"    remove: {git_off} checkout --force --detach {before}",
+        f"    remove: {PRINTED_GIT} read-tree {held or before}",
+        f"    remove: {PRINTED_GIT} checkout --force --detach {before}",
     )
     for line in lines:
         print(f"[sync_agents_pin] {line}", file=sys.stderr)
@@ -967,7 +998,8 @@ def install(root: Path, tag: str, before: str, commit: str) -> bool:
     installed = False
     try:
         installed = checkout_tag(root, tag, commit) and files_match(
-            root, release, before, f"{tag} is not installed, HEAD stays at {before}"
+            root, release, before, f"{tag} is not installed, HEAD stays at {before}",
+            held=commit,
         )
     finally:
         if not installed:
@@ -983,12 +1015,12 @@ def restore_head(root: Path, before: str, commit: str) -> None:
         before: Commit installed before the checkout.
         commit: Commit of the checkout.
     """
-    args = [*NO_PROGRAMS, "update-ref", "--no-deref", "HEAD", before, commit]
+    args = ["update-ref", "--no-deref", "HEAD", before, commit]
     moved = git(args, cwd=root).returncode != 0
     if moved and read_git(root, ["rev-parse", "HEAD"]) != before:
         print(
             f"[sync_agents_pin] HEAD could not be put back to {before}; a "
-            f"person runs `git -C .agents checkout --force --detach {before}`",
+            f"person runs `{PRINTED_GIT} checkout --force --detach {before}`",
             file=sys.stderr,
         )
 
@@ -1145,7 +1177,8 @@ def main() -> int:
     if not (root / ".git").exists():
         print(
             "[sync_agents_pin] `.agents` is not a git checkout. A person runs "
-            "this from the host root: git submodule update --init -- .agents\n"
+            f"this from the host root: git {shlex.join(NO_PROGRAMS)} "
+            "submodule update --init -- .agents\n"
             "[sync_agents_pin] Settings that an earlier checkout left under "
             "`.git/modules` of the host apply to that command."
         )
