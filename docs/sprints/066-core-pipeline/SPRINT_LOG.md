@@ -88,6 +88,12 @@ Tracking of atomic goals achieved during the session.
     - `[x]` B-09 `99f0af6e`; `HOOK_PAYLOAD_RECORD.md`
     - `[x]` QG6-1 `f3c25b53`; closes T3-2. The commit is in no chain, because the line it changes is older than the range; `chains: 8`, unchanged
     - `[x]` B-21 `9c23b41e`; closes KI-066-25
+    - `[x]` QG6-2 `c50bdbb0`; closes T3-1. The implementer reports that `lstat` and `REPLACE_REMEDY` each make its tests fail
+    - `[x]` B-11 `adb2d476`; closes KI-063-16. The hook installed in `.claude/` is the old copy until human step H3
+    - `[x]` B-13 `5da36e37` and B-17 `110fb3c9`; unit ids of D14. Sprint 059 loses four false findings when `plan_findings` is called on it; no command-line result of the 45 sprint directories changes (reported by the implementer)
+    - `[x]` B-14 `1f4e0ad9`; the `Unit` column of D14. Every message of the column rules is a finding with exit 2
+    - `[x]` B-15 `55503599`; a parent run with exit 1 and no `failure` in its junit report is now `WRONG_FAILURE`
+    - `[x]` Chain check after each of the five `fix(` commits: `chains: 8`, unchanged; `check_fix_reproduces.py --range d8feaa60..HEAD` at `110fb3c9`: exit 0, 40 commits; full suite: 4164 passed, 1 skipped (reported by the implementer)
     - `[x]` H2, run by the human on 2026-12-29: the first run stopped at a denied command, the second ended `COMPLETE`. It confirms D10
 
 ---
@@ -122,7 +128,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | Where links cannot be created, `_copy_below_root` of `scripts/install.py` leaves a partial copy when a write fails midway, and the next install skips it as an entry that is not its own (run by QA Gate 1 round 6 with an injected denial, 2026-12-29); the remedy that exit 3 prints does not complete it (R6-1). Older than this sprint | Limit accepted by the human on 2026-12-29 (plan D23); `S3` | KI-066-23 |
 | `python3 scripts/bridge_state.py` ends in a `PermissionError` traceback when `.cursor` has no search permission, and `hooks/on_init.py` calls `mirror_missing` without a catch for the same error (read in the code 2026-12-29 by the implementer of B-02 (`06ae18c3`), not run). Older than this sprint | Open; `S3`; destination appendix 065 by decision of the human on 2026-12-29 (unit B-10 adds the row) | KI-066-24 |
 | Row `graph_usage_check` of `workflows/close_workflow.md` lists the causes of exit 2 of `scripts/check_graph_usage.py`. Since B-08 (`edb0c233`) a registration date that is unusable or later than the run is one more, and the `judged from:` line is printed; the row names neither. No unit of the plan edits that file | Closed by B-21 (`9c23b41e`), a unit the human added on 2026-12-29; `S2` | KI-066-25 |
-| The refusal of `sandbox.excludedCommands` (exit 2, `report_surviving_exclusions` of `scripts/install.py`) says to run `install.py --target claude` again, without the profile and the target of the refused run: the same defect as T3-2 in another message (read in the code 2026-12-29 by the implementer of QG6-1 (`f3c25b53`), not run) | Open; `S2`; needs a human decision | KI-066-26 |
+| The refusal of `sandbox.excludedCommands` (exit 2, `report_surviving_exclusions` of `scripts/install.py`) says to run `install.py --target claude` again, without the profile and the target of the refused run: the same defect as T3-2 in another message (read in the code 2026-12-29 by the implementer of QG6-1 (`f3c25b53`), not run) | Open; `S2`; the human added QG6-3 on 2026-12-29 to correct it | KI-066-26 |
 
 ---
 
