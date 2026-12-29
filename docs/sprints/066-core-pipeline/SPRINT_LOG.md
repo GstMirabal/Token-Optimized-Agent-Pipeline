@@ -56,7 +56,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` S-25 `3e7ceedd`; closes R1-4
     - `[x]` Gates: QA Gate 1 round 2 and Tester Gate 2 round 1, both `RECORD`
     - `[x]` QG1-1 `0175b268`; closes T1-1: the main session removed the isolation of each of the two queries in a clone, and the two cases of that query fail
-- [ ] **Wave 2**: installer (I-01 to I-10)
+- [x] **Wave 2**: installer (I-01 to I-10)
     - `[x]` I-01 `13f12c4f`; 17 census calls and 5 `safe_write` writes; the delete of the legacy bridge lock stays outside `hooks/safe_write.py`, justified in F1 of that file
     - `[x]` I-02 `df56eb74`; `make_directory`, `make_link` and the `mode` argument of `replace_bytes`. For I-04: `mode` does not change an existing hook that lost its executable bit. For I-05: `Refused` is an `OSError`, so `link_one` must handle it before its copy fallback, which would follow the link
     - `[x]` I-03 `5809c9c5`; closes KI-063-8. An `identity.config.json` that is a link to an existing file is now refused with exit 4, so the case of `tests/test_install.py` that expected silence changed with it
@@ -76,7 +76,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` QG4-4 `202105ac`; closes T2-2. The implementer reports that each of the four changes named in T2-2 makes its new test fail
     - `[x]` QG5-1 `b6d0e31a`; closes R5-1. The main session repeated its reproduction with links disabled: exit 4 with nothing at the destination; after the remedy, exit 0 and the copy holds the entries of its source
     - `[x]` QG5-2 `4918f828`; closes R5-2
-    - `[ ]` Gates of wave 2: QA Gate 1 round 3 `REJECTED`; the human approved the corrections QG3-1 to QG3-3 on 2026-12-28 and accepted that the seventh chain grows with QG3-1 and QG3-2 and no other; QA Gate 1 round 4 `RECORD`; Tester Gate 2 round 2 `REJECTED`; the human approved the corrections QG4-1 to QG4-4 on 2026-12-29 and accepted that the seventh chain grows with QG4-1, an eighth of `bde352a5` and QG4-2, and no other; QA Gate 1 round 5 `REJECTED`; T2-1 and then R5-1 are `S2` in I-05 in consecutive rounds, so abort criterion 4 stops the installer until it is re-planned with the human; re-planned with the human on 2026-12-29 (plan D23); QA Gate 1 round 6 `RECORD`
+    - `[x]` Gates of wave 2: QA Gate 1 round 3 `REJECTED`; the human approved the corrections QG3-1 to QG3-3 on 2026-12-28 and accepted that the seventh chain grows with QG3-1 and QG3-2 and no other; QA Gate 1 round 4 `RECORD`; Tester Gate 2 round 2 `REJECTED`; the human approved the corrections QG4-1 to QG4-4 on 2026-12-29 and accepted that the seventh chain grows with QG4-1, an eighth of `bde352a5` and QG4-2, and no other; QA Gate 1 round 5 `REJECTED`; T2-1 and then R5-1 are `S2` in I-05 in consecutive rounds, so abort criterion 4 stops the installer until it is re-planned with the human; re-planned with the human on 2026-12-29 (plan D23); QA Gate 1 round 6 `RECORD`; Tester Gate 2 round 3 `RECORD`, so wave 3 starts as the human ordered on 2026-12-28; T3-1 and T3-2 (`S2`) are open and need a human decision before the close
 - [ ] **Wave 3**: gates and boot (B-01 to B-19)
 
 ---
@@ -127,6 +127,7 @@ Transcribed here by `orchestrator` from the gate agents' emissions at **Phase 7*
 | QA Gate 1 | 6 | RECORD | testifying | S3 | Wave 2, diff `36163d9b..0ef1d55c`. R5-1 and R5-2 closed, both reproduced. `check_fix_reproduces.py` 0 (27 fix); `check_remediation_chain.py` 2, the eight of D22 with QG5-1 (D23); `graph_battery.py` 0; `make verify` 0, 4074 passed, 1 skipped. R6-1 S3: after a write denied midway, the exit 3 remedy does not complete the copy (KI-066-23) |
 | Tester Gate 2 | 1 | RECORD | testifying | S2 | Wave 1, range `d8feaa60..7756cc81`. The whole suite 0 and `make verify` 0, 3880 passed, 2 skipped each. 62 mutants, 57 killed; T1-1 names the call sites without a test. Each wave 1 row of the plan `Tests` was run through the real hooks against the base. T1-1 S2, T1-2 S3, T1-3 S3 |
 | Tester Gate 2 | 2 | REJECTED | charter | S2 | Wave 2, first review of this gate, range `7756cc81..1928df33`. Suite 0, 4052 passed, 1 skipped; the other steps of `make verify` 0; `check_fix_reproduces.py` 0; `check_remediation_chain.py` 2, the seven of D22; `graph_battery.py` 0. 90 mutants, 68 killed; T2-2 names the 6 that change behavior. T1-1 closed. T2-1 S2, T2-2 S2. First `S2` in I-05: abort criterion 4 not met |
+| Tester Gate 2 | 3 | RECORD | testifying | S2 | Wave 2, diff `1928df33..41a26292`. T2-1 and T2-2 closed. `make verify` 0, 4074 passed, 1 skipped; `check_fix_reproduces.py` 0 (27 fix); `check_remediation_chain.py` 2, the eight of D22 and D23; `graph_battery.py` 0. 26 mutants, 22 killed. T3-1 S2: links in a copied source and the source remedy have no test. T3-2 S2: the exit 3 remedy drops the profile |
 
 ### Gate findings
 
@@ -156,6 +157,8 @@ Transcribed here by `orchestrator` from the gate agents' emissions at **Phase 7*
 | 1 | T1-3 | S3 | `scripts/submodule_purity.py:180` | A file that only a `core.excludesFile` of the `.agents` configuration ignores counts as host content; the base accepts it. D3 names the settings that are read |
 | 2 | T2-1 | S2 | `scripts/install.py:324` | I-05 (`d3506279`): when permissions deny a bridge link, the error of `link_one` holds only the file name, not the path. `_bridge_permission_denied` of `scripts/session_start.py` looks for `.claude` in the output, so on Python 3.10 to 3.12 the host boot stops with exit 2; at `7756cc81` it is an advisory, exit 0. On 3.13 the text is found only because the traceback prints a source line that holds it. The gate simulated the older traceback; no 3.10 to 3.12 was run. The main session repeated the missing path on 3.13 |
 | 2 | T2-2 | S2 | `scripts/install.py:1501` | No test fails with each of these changes: (1) the profile links, lines 1501 and 1506, rooted at `dest.parent.parent`, which creates a file outside through a linked `.claude`; (2) line 1562, the git hooks after the bridge links; (3) line 728, an older registration date deleted when the settings write fails; (4) line 670, an unreadable date file that ends the run. The code is correct today |
+| 3 | T3-1 | S2 | `scripts/install.py:297` | No test fails when `_read_source` uses `lstat` in place of `stat`, although `skills/django-expert-3rd/SKILL.md` is a tracked link and the install without links would then end with exit 1; and none fails when the remedy for an unreadable source is replaced by `REPLACE_REMEDY`. The code is correct today |
+| 3 | T3-2 | S2 | `scripts/install.py:371` | When permissions deny a profile link, the exit 3 line gives the install command without `--profile-path`; that command exits 0 and the profile is not installed. The same text was already printed at `7756cc81` for a denied settings file; QG4-1 (`74675a6b`) extends it to links |
 
 ### Remediation notes
 
@@ -243,6 +246,6 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: UNLOCKED
-**Next Phase**: Phase 7, Tester Gate 2 round 3 (wave 2)
+**Next Phase**: Phase 6, wave 3 (B-01 onward); H2 by the human before B-09
 
 *Certified under conventional commit standard: feat(scope): message #066*
