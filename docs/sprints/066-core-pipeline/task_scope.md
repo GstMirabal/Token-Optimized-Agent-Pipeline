@@ -103,8 +103,8 @@ RV-66-21).
 | B-30 | `scripts/sync_agents_pin.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `4c43b767` |
 | B-31 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `f9b4fbea` |
 | B-32 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `84dd9e05` |
-| B-33 | `scripts/sync_agents_pin.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| B-34 | `scripts/install_broker.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | yes | ⏳ |
+| B-33 | `scripts/sync_agents_pin.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `35169db8` |
+| B-34 | `scripts/install_broker.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | yes | ✅ `e8d0196c` |
 
 ## Jurisdiction and cost
 
