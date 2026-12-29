@@ -42,7 +42,7 @@ multiplies the inconsistency rather than resolving it.
 | **3** | `rebuild_ledger` | Write the missing `CHANGELOG.md` `[Unreleased]` entries **from the commit bodies and the diffs**. **Inventing is prohibited**: what a commit does not state is not written. A reconstructed entry that guesses intent is worse than an absent one, because it reads as evidence. |
 | **4** | `rebuild_phase` | Reconstruct the roadmap phase record, marked as reconstructed and citing the commit range it was derived from. The root is decided by `scripts/_mode.py`: in nucleus mode write under `docs/roadmaps/` of the nucleus; in submodule mode write under `docs/roadmaps/` at the host root, never under `.agents/docs/roadmaps/` (`agents.md §3 jurisdiction`; `scripts/submodule_purity.py` refuses the close when `git -C .agents status --porcelain` is non-empty). |
 | **5** | `resync_state` | Update `docs/active_state.json` and refresh `.agent_state/mirror.json`. The next `close` writes `last_close_commit`, which restores the baseline drift detection needs. |
-| **6** | `rebuild_graph` | `graphify update .` — the graph predates the drifted work by definition. |
+| **6** | `rebuild_graph` | `.agents/venv_skillopt/bin/python -I .agents/scripts/graph_update.py` (nucleus: `venv_skillopt/bin/python -I scripts/graph_update.py`) — the graph predates the drifted work by definition. |
 | **7** | `regate` | `make verify` green, including the full test suite. Reconciliation that leaves a gate red has traded one inconsistency for another. |
 | **8** | `declare_unrecoverable` | State plainly what could **not** be reconstructed. An unreconstructable item that is named is a record; one that is quietly filled in with a plausible guess is a fabrication. |
 
