@@ -101,8 +101,8 @@ RV-66-21).
 | B-28 | `workflows/reconciliation_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `bbe5012e` |
 | B-29 | `workflows/reverse_documentation_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `60e78ac9` |
 | B-30 | `scripts/sync_agents_pin.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `4c43b767` |
-| B-31 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| B-32 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
+| B-31 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `f9b4fbea` |
+| B-32 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ `84dd9e05` |
 
 ## Jurisdiction and cost
 
