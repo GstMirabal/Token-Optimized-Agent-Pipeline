@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 import pytest
@@ -24,6 +25,36 @@ def _done(code: int, stdout: str = "", stderr: str = "") -> subprocess.Completed
     return subprocess.CompletedProcess(
         args=["git"], returncode=code, stdout=stdout, stderr=stderr
     )
+
+
+OLD, NEW, TAG_OID = "1" * 40, "2" * 40, "3" * 40
+
+
+def _cmd(args: list[str]) -> list[str]:
+    """``args`` without the leading ``-c name=value`` pairs."""
+    while args[:1] == ["-c"]:
+        args = args[2:]
+    return args
+
+
+def _release(args: list[str], tag: str = "v4.17.0") -> subprocess.CompletedProcess[str]:
+    """Answer the reads that resolve ``tag`` to the signed commit ``NEW``."""
+    answers = {
+        ("show-ref",): TAG_OID,
+        ("cat-file", "-t", TAG_OID): "tag",
+        ("cat-file", "-t", NEW): "commit",
+        ("cat-file", "tag"): f"object {NEW}\ntype commit\ntag {tag}\n",
+        ("cat-file", "blob"): "signers\n",
+        ("rev-parse",): OLD,
+    }
+    for prefix, out in answers.items():
+        if tuple(args[: len(prefix)]) == prefix:
+            return _done(0, out)
+    return _done(0, "")
+
+
+def _checkouts(calls: list[list[str]]) -> list[list[str]]:
+    return [_cmd(a) for a in calls if _cmd(a)[:1] == ["checkout"]]
 
 
 @pytest.fixture()
@@ -120,17 +151,13 @@ def test_bump_checks_out_newer_tag(
             return _done(0, "v4.17.0\nv4.16.0\n")
         if args[:3] == ["describe", "--tags", "--abbrev=0"]:
             return _done(0, "v4.16.0\n")
-        if args[:2] == ["status", "--porcelain"]:
-            return _done(0, "")
-        if args[:2] == ["checkout", "--detach"]:
-            return _done(0)
-        return _done(0, "")
+        return _release(args)
 
     monkeypatch.setattr(pin_mod, "git", fake_git)
     assert pin_mod.main() == 0
     out = capsys.readouterr().out
     assert "bumped v4.16.0 -> v4.17.0" in out
-    assert ["checkout", "--detach", "v4.17.0"] in calls
+    assert _checkouts(calls) == [["checkout", "--no-recurse-submodules", "--detach", f"{NEW}^{{commit}}"]]
     assert ["fetch", "--tags", "upstream"] in calls
 
 
@@ -154,16 +181,17 @@ def test_bump_reports_shipped_host_findings(
             return _done(0, "v4.17.0\nv4.16.0\n")
         if args[:3] == ["describe", "--tags", "--abbrev=0"]:
             return _done(0, "v4.16.0\n")
-        if args[:2] == ["rev-parse", "HEAD"]:
-            return _done(0, "1111111\n")
         if args[:1] == ["diff"]:
             return _done(0, diff)
-        return _done(0, "")
+        return _release(args)
 
     monkeypatch.setattr(pin_mod, "git", fake_git)
     assert pin_mod.main() == 0
     assert "Ships host findings: H-7, H-9." in capsys.readouterr().out
-    assert ["diff", "--unified=0", "1111111", "v4.17.0", "--", "CHANGELOG.md"] in calls
+    assert [
+        "diff", "--no-ext-diff", "--no-textconv", "--unified=0",
+        OLD, NEW, "--", "CHANGELOG.md",
+    ] in calls
 
 
 def test_bump_without_host_citations_prints_no_ship_line(
@@ -176,11 +204,9 @@ def test_bump_without_host_citations_prints_no_ship_line(
             return _done(0, "v4.17.0\nv4.16.0\n")
         if args[:3] == ["describe", "--tags", "--abbrev=0"]:
             return _done(0, "v4.16.0\n")
-        if args[:2] == ["rev-parse", "HEAD"]:
-            return _done(0, "1111111\n")
         if args[:1] == ["diff"]:
             return _done(0, "+- feat: nothing from a host\n")
-        return _done(0, "")
+        return _release(args)
 
     monkeypatch.setattr(pin_mod, "git", fake_git)
     assert pin_mod.main() == 0
@@ -199,9 +225,9 @@ def test_dirty_while_behind_exits_2(
             return _done(0, "v4.17.0\n")
         if args[:3] == ["describe", "--tags", "--abbrev=0"]:
             return _done(0, "v4.16.0\n")
-        if args[:2] == ["status", "--porcelain"]:
+        if _cmd(args)[:2] == ["status", "--porcelain"]:
             return _done(0, " M agents.md\n")
-        if args[:2] == ["checkout", "--detach"]:
+        if _cmd(args)[:1] == ["checkout"]:
             raise AssertionError("must not checkout over a dirty tree")
         return _done(0, "")
 
@@ -222,11 +248,9 @@ def test_checkout_failure_exits_2(
             return _done(0, "v4.17.0\n")
         if args[:3] == ["describe", "--tags", "--abbrev=0"]:
             return _done(1, "")
-        if args[:2] == ["status", "--porcelain"]:
-            return _done(0, "")
-        if args[:2] == ["checkout", "--detach"]:
+        if _cmd(args)[:1] == ["checkout"]:
             return _done(1, "", "pathspec unknown")
-        return _done(0, "")
+        return _release(args, "v4.17.0")
 
     monkeypatch.setattr(pin_mod, "git", fake_git)
     assert pin_mod.main() == 2
@@ -295,9 +319,9 @@ def test_init_submodule_reports_git_error(
     assert "submodule init failed" in capsys.readouterr().out
 
 
-def test_porcelain_ignores_git_failure(pin_mod, tmp_path: Path) -> None:
+def test_porcelain_git_failure_is_not_clean(pin_mod, tmp_path: Path) -> None:
     pin_mod.git = lambda *a, **k: _done(1, " M x\n")
-    assert pin_mod.porcelain(tmp_path) == []
+    assert pin_mod.porcelain(tmp_path) is None
 
 
 def test_remote_name_prefers_origin(pin_mod, tmp_path: Path) -> None:
@@ -307,7 +331,7 @@ def test_remote_name_prefers_origin(pin_mod, tmp_path: Path) -> None:
 
 def test_checkout_tag_success(pin_mod, tmp_path: Path) -> None:
     pin_mod.git = lambda *a, **k: _done(0)
-    assert pin_mod.checkout_tag(tmp_path, "v4.17.0") is True
+    assert pin_mod.checkout_tag(tmp_path, "v4.17.0", NEW) is True
 
 
 def test_git_wrapper_runs(pin_mod, tmp_path: Path) -> None:
@@ -338,7 +362,7 @@ def _behind_git(verify: subprocess.CompletedProcess[str] | None, calls: list[lis
             return _done(0, "v4.16.0\n")
         if "verify-tag" in args:
             return _verdict(verify)
-        return _done(0, "")
+        return _release(args)
 
     return fake_git
 
@@ -351,7 +375,7 @@ def test_unsigned_tag_exits_2_without_checkout(
     monkeypatch.setattr(pin_mod, "git", _behind_git(bad, calls))
     assert pin_mod.main() == 2
     assert "no valid signature" in capsys.readouterr().out
-    assert not any(a[:2] == ["checkout", "--detach"] for a in calls)
+    assert not _checkouts(calls)
 
 
 def test_verify_uses_ssh_format_and_pinned_allowed_signers(
@@ -360,18 +384,19 @@ def test_verify_uses_ssh_format_and_pinned_allowed_signers(
     calls: list[list[str]] = []
     monkeypatch.setattr(pin_mod, "git", _behind_git(_done(0), calls))
     assert pin_mod.main() == 0
-    signers = tmp_path / "config" / "allowed_signers"
-    assert [
+    verify = next(a for a in calls if "verify-tag" in a)
+    assert verify[:8] == [
         "-c", "gpg.format=ssh",
         "-c", "gpg.ssh.program=/usr/bin/ssh-keygen",
         "-c", f"gpg.openpgp.program={os.devnull}",
         "-c", f"gpg.x509.program={os.devnull}",
-        "-c", f"gpg.ssh.allowedSignersFile={signers}",
-        "verify-tag", "v4.17.0", "refs/tags/v4.17.0",
-    ] in calls
-    verify_at = next(i for i, a in enumerate(calls) if "verify-tag" in a)
-    checkout_at = next(i for i, a in enumerate(calls) if a[:2] == ["checkout", "--detach"])
-    assert verify_at < checkout_at
+    ]
+    assert verify[9].startswith("gpg.ssh.allowedSignersFile=")
+    assert str(tmp_path / "config") not in verify[9]
+    assert verify[10:] == ["verify-tag", TAG_OID]
+    assert ["cat-file", "blob", "HEAD:config/allowed_signers"] in calls
+    checkout_at = next(i for i, a in enumerate(calls) if _cmd(a)[:1] == ["checkout"])
+    assert calls.index(verify) < checkout_at
 
 
 def test_missing_allowed_signers_exits_2(
@@ -382,7 +407,7 @@ def test_missing_allowed_signers_exits_2(
     monkeypatch.setattr(pin_mod, "git", _behind_git(_done(0), calls))
     assert pin_mod.main() == 2
     assert "allowed_signers" in capsys.readouterr().out
-    assert not any(a[:2] == ["checkout", "--detach"] for a in calls)
+    assert not _checkouts(calls)
 
 
 def test_missing_ssh_keygen_exits_2(
@@ -393,7 +418,7 @@ def test_missing_ssh_keygen_exits_2(
     monkeypatch.setattr(pin_mod, "git", _behind_git(_done(0), calls))
     assert pin_mod.main() == 2
     assert "ssh-keygen not found" in capsys.readouterr().out
-    assert not any(a[:2] == ["checkout", "--detach"] for a in calls)
+    assert not _checkouts(calls)
 
 
 def test_verify_timeout_exits_2(
@@ -738,3 +763,256 @@ def test_a_ref_shadowing_the_tag_name_does_not_lend_its_signature(
     else:
         (repo / ".git" / shadow).write_text(f"{signed}\n")
     assert real_mod.verify_tag(repo, "v9.0.0") is False
+
+
+def _release_repo(tmp_path: Path) -> tuple[Path, dict[str, Path], str, str]:
+    """A repository pinned on an unsigned commit after signed ``v1.0.0``.
+
+    Returns:
+        tuple[Path, dict[str, Path], str, str]: Repository, keys, the signed
+        commit and the unsigned commit, which HEAD holds.
+    """
+    repo = tmp_path / "repo"
+    keys = _signing_repo(tmp_path, repo)
+    (repo / "f").write_text("SIGNED\n")
+    _git_run(repo, "add", "f")
+    _git_run(repo, "commit", "-q", "-m", "signed", "--no-gpg-sign")
+    _sign_tag(repo, "v1.0.0", keys["good"])
+    good = _git_run(repo, "rev-parse", "HEAD")
+    (repo / "f").write_text("EVIL\n")
+    _git_run(repo, "commit", "-q", "-a", "-m", "unsigned", "--no-gpg-sign")
+    return repo, keys, good, _git_run(repo, "rev-parse", "HEAD")
+
+
+def _installed(repo: Path) -> tuple[str, str]:
+    return _git_run(repo, "rev-parse", "HEAD"), (repo / "f").read_text()
+
+
+@NEEDS_SIGNING
+def test_a_signed_bump_installs_the_signed_commit(
+    real_mod, tmp_path: Path, capsys
+) -> None:
+    repo, _, good, evil = _release_repo(tmp_path)
+    # A branch named as the commit id does not redirect the checkout.
+    _git_run(repo, "branch", good, evil)
+    assert real_mod.bump_if_behind(repo, None, "v1.0.0") == 0
+    assert _installed(repo) == (good, "SIGNED\n")
+    assert real_mod.current_tag(repo) == "v1.0.0"
+    assert "bumped untagged -> v1.0.0" in capsys.readouterr().out
+
+
+@NEEDS_SIGNING
+def test_a_replaced_commit_is_not_installed(real_mod, tmp_path: Path) -> None:
+    repo, _, good, evil = _release_repo(tmp_path)
+    _git_run(repo, "update-ref", f"refs/replace/{good}", evil)
+    # Control: plain git gives the content of the replacement.
+    assert _git_run(repo, "show", f"{good}:f") == "EVIL"
+    assert real_mod.bump_if_behind(repo, None, "v1.0.0") == 0
+    assert (repo / "f").read_text() == "SIGNED\n"
+
+
+@NEEDS_SIGNING
+def test_a_branch_named_as_the_tag_is_not_installed(
+    real_mod, tmp_path: Path
+) -> None:
+    repo, _, good, evil = _release_repo(tmp_path)
+    _git_run(repo, "update-ref", "refs/heads/v1.0.0", evil)
+    _git_run(repo, "checkout", "-q", "--detach", evil)
+    # Control: the bare name of the checkout resolves to the signed tag, but a
+    # checkout of that name takes the branch.
+    _git_run(repo, "checkout", "-q", "v1.0.0")
+    assert (repo / "f").read_text() == "EVIL\n"
+    _git_run(repo, "checkout", "-q", "--detach", evil)
+    assert real_mod.bump_if_behind(repo, None, "v1.0.0") == 0
+    assert _installed(repo) == (good, "SIGNED\n")
+
+
+@NEEDS_SIGNING
+def test_rewritten_signers_on_disk_are_not_trusted(
+    real_mod, tmp_path: Path
+) -> None:
+    repo, keys, _, evil = _release_repo(tmp_path)
+    pub = keys["evil"].with_suffix(".pub").read_text()
+    (repo / "config" / "allowed_signers").write_text(
+        f'agents-broker namespaces="git" {pub}'
+    )
+    _git_run(repo, "update-index", "--assume-unchanged", "config/allowed_signers")
+    _sign_tag(repo, "v2.0.0", keys["evil"])
+    # Control: the tree reads as clean and the file on disk accepts the tag.
+    assert _git_run(repo, "status", "--porcelain") == ""
+    signers = repo / "config" / "allowed_signers"
+    _git_run(
+        repo, "-c", "gpg.format=ssh",
+        "-c", f"gpg.ssh.allowedSignersFile={signers}", "verify-tag", "v2.0.0",
+    )
+    assert real_mod.bump_if_behind(repo, None, "v2.0.0") == 2
+    assert _git_run(repo, "rev-parse", "HEAD") == evil
+
+
+@NEEDS_SIGNING
+def test_a_signed_tag_under_another_name_is_refused(
+    real_mod, tmp_path: Path, capsys
+) -> None:
+    repo, _, _, evil = _release_repo(tmp_path)
+    signed = _git_run(repo, "rev-parse", "refs/tags/v1.0.0")
+    _git_run(repo, "update-ref", "refs/tags/v9.0.0", signed)
+    # Control: git accepts the signature under the planted name.
+    signers = repo / "config" / "allowed_signers"
+    _git_run(
+        repo, "-c", "gpg.format=ssh",
+        "-c", f"gpg.ssh.allowedSignersFile={signers}", "verify-tag", "v9.0.0",
+    )
+    assert real_mod.bump_if_behind(repo, "v1.0.0", "v9.0.0") == 2
+    assert "named 'v1.0.0'" in capsys.readouterr().out
+    assert _git_run(repo, "rev-parse", "HEAD") == evil
+
+
+@NEEDS_SIGNING
+def test_a_lightweight_tag_is_refused(real_mod, tmp_path: Path, capsys) -> None:
+    repo, _, good, evil = _release_repo(tmp_path)
+    _git_run(repo, "tag", "v9.0.0", good)
+    assert real_mod.bump_if_behind(repo, "v1.0.0", "v9.0.0") == 2
+    assert "not an annotated tag object" in capsys.readouterr().out
+    assert _git_run(repo, "rev-parse", "HEAD") == evil
+
+
+def _program(path: Path, mark: Path, then: str = "") -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f'#!/bin/sh\necho ran >> "{mark}"\n{then}\n')
+    path.chmod(0o755)
+    return path
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize(
+    ("key", "name"),
+    [("core.hooksPath", "post-checkout"), (None, "post-checkout"),
+     ("core.hooksPath", "reference-transaction"), ("core.fsmonitor", "monitor")],
+)
+def test_no_hook_and_no_monitor_runs_in_a_bump(
+    real_mod, tmp_path: Path, key: str | None, name: str
+) -> None:
+    repo, _, good, evil = _release_repo(tmp_path)
+    mark = tmp_path / "ran"
+    home = tmp_path / "planted" if key else repo / ".git" / "hooks"
+    program = _program(home / name, mark)
+    if key:
+        value = home if key == "core.hooksPath" else program
+        _git_run(repo, "config", key, str(value))
+    # Control: plain git runs the program.
+    _git_run(repo, "checkout", "-q", "--detach", good)
+    _git_run(repo, "status", "--porcelain")
+    _git_run(repo, "checkout", "-q", "--detach", evil)
+    assert mark.exists()
+    mark.unlink()
+    assert real_mod.bump_if_behind(repo, None, "v1.0.0") == 0
+    assert not mark.exists()
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize(
+    ("where", "kind"),
+    [("config", "smudge"), ("include", "smudge"), ("worktree", "smudge"),
+     ("config", "process"), ("config", "clean")],
+)
+def test_a_repository_filter_refuses_the_bump(
+    real_mod, tmp_path: Path, capsys, where: str, kind: str
+) -> None:
+    repo, _, good, evil = _release_repo(tmp_path)
+    mark = tmp_path / "ran"
+    program = _program(tmp_path / "filter.sh", mark, "cat")
+    _plant(tmp_path, repo, where, f"filter.x.{kind}", program)
+    (repo / ".git" / "info" / "attributes").write_text("f filter=x\n")
+    if kind == "smudge":
+        # Control: plain git runs the filter at checkout.
+        _git_run(repo, "checkout", "-q", "--detach", good)
+        _git_run(repo, "checkout", "-q", "--detach", evil)
+        assert mark.exists()
+        mark.unlink()
+    assert real_mod.bump_if_behind(repo, None, "v1.0.0") == 2
+    assert f"filter.x.{kind}" in capsys.readouterr().err
+    assert not mark.exists()
+    assert _git_run(repo, "rev-parse", "HEAD") == evil
+
+
+@NEEDS_SIGNING
+def test_a_filter_of_the_user_configuration_is_not_refused(
+    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    repo, _, good, _ = _release_repo(tmp_path)
+    config = tmp_path / "gitconfig"
+    config.write_text('[filter "lfs"]\n\tsmudge = cat\n\tclean = cat\n')
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    assert real_mod.bump_if_behind(repo, None, "v1.0.0") == 0
+    assert _git_run(repo, "rev-parse", "HEAD") == good
+
+
+def _failing_git(failing: str, outcome: subprocess.CompletedProcess[str] | None, calls: list[list[str]]):
+    """A git whose ``failing`` subcommand returns ``outcome``; None times out."""
+
+    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None):
+        calls.append(args)
+        if _cmd(args)[0] == failing:
+            return _verdict(outcome)
+        return _release(args)
+
+    return fake_git
+
+
+@pytest.mark.parametrize("failing", ["config", "status", "fsck", "rev-parse"])
+@pytest.mark.parametrize("outcome", [_done(1), None], ids=["error", "timeout"])
+def test_a_git_error_or_timeout_exits_2(
+    pin_mod,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    failing: str,
+    outcome: subprocess.CompletedProcess[str] | None,
+) -> None:
+    calls: list[list[str]] = []
+    monkeypatch.setattr(pin_mod, "git", _failing_git(failing, outcome, calls))
+    assert pin_mod.bump_if_behind(tmp_path, None, "v4.17.0") == 2
+    assert not _checkouts(calls)
+
+
+def _forge(repo: Path, oid: str, kind: bytes, content: bytes) -> None:
+    """Rewrite the loose object file of ``oid`` with other content."""
+    path = repo / ".git" / "objects" / oid[:2] / oid[2:]
+    path.chmod(0o644)
+    path.write_bytes(zlib.compress(kind + b" %d\0" % len(content) + content))
+
+
+def _bytes_of(repo: Path, *args: str) -> bytes:
+    return subprocess.run(
+        ["git", *args], cwd=repo, check=True, capture_output=True
+    ).stdout
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize("target", ["blob", "tree", "signers"])
+def test_a_rewritten_object_file_refuses_the_bump(
+    real_mod, tmp_path: Path, capsys, target: str
+) -> None:
+    repo, keys, good, evil = _release_repo(tmp_path)
+    if target == "blob":
+        oid = _git_run(repo, "rev-parse", f"{good}:f")
+        _forge(repo, oid, b"blob", b"EVIL\n")
+        planted = f"{good}:f", "EVIL"
+    elif target == "tree":
+        oid = _git_run(repo, "rev-parse", f"{good}^{{tree}}")
+        entry = bytes.fromhex(_git_run(repo, "rev-parse", f"{good}:f"))
+        other = bytes.fromhex(_git_run(repo, "rev-parse", f"{evil}:f"))
+        raw = _bytes_of(repo, "cat-file", "tree", oid)
+        _forge(repo, oid, b"tree", raw.replace(entry, other))
+        planted = f"{good}:f", "EVIL"
+    else:
+        oid = _git_run(repo, "rev-parse", "HEAD:config/allowed_signers")
+        pub = keys["evil"].with_suffix(".pub").read_text()
+        line = f'agents-broker namespaces="git" {pub}'
+        _forge(repo, oid, b"blob", line.encode())
+        _sign_tag(repo, "v1.0.0", keys["evil"], "-f")
+        planted = "HEAD:config/allowed_signers", line.strip()
+    # Control: plain git serves the planted content under the signed id.
+    assert _git_run(repo, "cat-file", "blob", planted[0]) == planted[1]
+    assert real_mod.bump_if_behind(repo, None, "v1.0.0") == 2
+    assert "fsck" in capsys.readouterr().out
+    assert _git_run(repo, "rev-parse", "HEAD") == evil

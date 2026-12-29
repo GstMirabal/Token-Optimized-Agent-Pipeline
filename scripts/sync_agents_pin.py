@@ -6,10 +6,24 @@ stale pin until someone noticed. Auto-update is **version tags only**
 (``vX.Y.Z``, the deploy product), never ``main`` HEAD. Unreachable origin
 degrades to the current pin (start continues). A dirty `.agents` tree while
 behind exits ``2`` and does not overwrite (`submodule_purity`). A newer tag is
-checked out only after ``git verify-tag`` accepts its SSH signature against the
-**currently pinned** checkout's ``config/allowed_signers`` (plan D6, ``KI-059-26``);
-the file of the tag being installed is never the trust anchor. Nucleus mode is
-a no-op: this checkout *is* the framework.
+installed only after ``git verify-tag`` accepts its SSH signature against
+``config/allowed_signers`` of the **installed commit** (plan D6, ``KI-059-26``);
+neither the file on disk nor the file of the tag being installed is the trust
+anchor. Nucleus mode is a no-op: this checkout *is* the framework.
+
+What is installed is what was verified (``D24``, ``KI-066-33``): ``git fsck``
+must pass, so no stored object differs from its id; the tag is
+resolved to an object id with replacement refs off, that object is verified, the
+name it signs must be the requested version, and the commit id it names is the
+thing checked out, with hooks and fsmonitor off. A bump is refused when the
+repository's own configuration (local, worktree and the files they include)
+defines a ``clean``, ``smudge`` or ``process`` filter. Filters of the user's
+global or system configuration (``git lfs install``) are not refused and can
+run. The fetch follows the repository's transport configuration and is not
+covered by this paragraph.
+
+Accepted limit: whoever can rewrite the whole repository of ``.agents``, the
+installed commit included, can still deceive the check.
 
 A tag that origin moved (rewritten history, or an altered tag) makes git refuse
 to overwrite the local copy and fail the fetch. The script names the tags, keeps
@@ -24,10 +38,12 @@ Usage:
 Exit codes:
     0 — nucleus; already current; bumped; ping failed (degraded); or the fetch
         was refused because origin moved a tag (the pin is kept)
-    2 — dirty tree blocked a required bump, or the newer tag has no valid
-        signature (unsigned, signed by a key outside ``allowed_signers``,
-        ``config/allowed_signers`` missing, or ``ssh-keygen`` missing); the
-        pin does not move (RA-11, fail closed)
+    2 — a required bump was refused: dirty tree, a filter defined by the
+        repository's configuration, a git error or timeout, or a newer tag
+        that is not accepted (not an annotated tag of a commit, another signed
+        name, unsigned, signed by a key outside ``allowed_signers``,
+        ``config/allowed_signers`` missing from the installed commit, or
+        ``ssh-keygen`` missing) (RA-11, fail closed)
 """
 
 from __future__ import annotations
@@ -37,6 +53,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -45,6 +62,7 @@ from _root import agents_root
 
 FETCH_TIMEOUT_S = 20
 GIT_TIMEOUT_S = 15
+FSCK_TIMEOUT_S = 120
 ALLOWED_SIGNERS = Path("config") / "allowed_signers"
 CLOBBERED_TAG = re.compile(
     r"^[ \t]*![ \t]+\[rejected\][ \t]+(\S+)[ \t]+->[ \t]+\S+"
@@ -52,6 +70,11 @@ CLOBBERED_TAG = re.compile(
     re.MULTILINE,
 )
 MAX_TAGS_LISTED = 5
+OBJECT_ID = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?\Z")
+FILTER_KEY = re.compile(r"filter\..+\.(?:clean|smudge|process)\Z")
+NO_PROGRAMS = ("-c", f"core.hooksPath={os.devnull}", "-c", "core.fsmonitor=false")
+# Lookup files that can answer for an object without it being read.
+NO_SHORTCUTS = ("-c", "core.commitGraph=false", "-c", "core.multiPackIndex=false")
 
 
 def git(
@@ -59,7 +82,9 @@ def git(
     cwd: Path | None,
     timeout: int | None = GIT_TIMEOUT_S,
 ) -> subprocess.CompletedProcess[str]:
-    """Run git with prompts disabled. Does not raise on non-zero exit.
+    """Run git with prompts and replacement refs disabled.
+
+    Does not raise on non-zero exit.
 
     Args:
         args: Arguments after ``git``.
@@ -72,6 +97,7 @@ def git(
     env = os.environ.copy()
     env["GIT_TERMINAL_PROMPT"] = "0"
     env["LC_ALL"] = "C"  # git output is parsed; translations would hide it
+    env["GIT_NO_REPLACE_OBJECTS"] = "1"  # read the object the id names
     return subprocess.run(
         ["git", *args],
         cwd=cwd,
@@ -216,18 +242,18 @@ def ping_fetch_tags(root: Path, remote: str) -> bool:
     return True
 
 
-def porcelain(root: Path) -> list[str]:
+def porcelain(root: Path) -> list[str] | None:
     """Non-empty ``git status --porcelain -uall`` lines.
 
     Args:
         root: Framework checkout.
 
     Returns:
-        list[str]: Dirty paths; empty when clean.
+        list[str] | None: Dirty paths, empty when clean; None when git failed.
     """
-    result = git(["status", "--porcelain", "-uall"], cwd=root)
+    result = git([*NO_PROGRAMS, "status", "--porcelain", "-uall"], cwd=root)
     if result.returncode != 0:
-        return []
+        return None
     return [line for line in result.stdout.splitlines() if line.strip()]
 
 
@@ -260,17 +286,26 @@ def version_tags(root: Path) -> list[str]:
     return [line for line in result.stdout.split() if is_version_tag(line)]
 
 
-def checkout_tag(root: Path, tag: str) -> bool:
-    """Detach HEAD at ``tag``.
+def checkout_tag(root: Path, tag: str, commit: str) -> bool:
+    """Detach HEAD at ``commit``, the commit of the verified ``tag``.
+
+    Hooks, fsmonitor, submodule recursion, the commit-graph file (which can
+    name another tree for a commit) and the multi-pack index are off.
 
     Args:
         root: Framework checkout.
-        tag: Version tag to check out.
+        tag: Version tag, named in the failure line.
+        commit: Commit id returned by ``verified_commit``.
 
     Returns:
         bool: True when git exited 0.
     """
-    result = git(["checkout", "--detach", tag], cwd=root, timeout=30)
+    args = [
+        *NO_PROGRAMS, *NO_SHORTCUTS,
+        # The suffix keeps a branch named as the id from taking its place.
+        "checkout", "--no-recurse-submodules", "--detach", f"{commit}^{{commit}}",
+    ]
+    result = git(args, cwd=root, timeout=30)
     if result.returncode != 0:
         err = (result.stderr or result.stdout).strip().replace("\n", " ")[:200]
         print(f"[sync_agents_pin] checkout {tag} failed ({err})")
@@ -278,54 +313,212 @@ def checkout_tag(root: Path, tag: str) -> bool:
     return True
 
 
-def verify_tag(root: Path, tag: str) -> bool:
-    """Accept ``tag`` only when ``git verify-tag`` validates its SSH signature.
+def objects_intact(root: Path) -> bool:
+    """True when ``git fsck`` finds every stored object matching its id.
 
-    The trust anchor is ``config/allowed_signers`` of the checkout currently
-    pinned, read before the checkout moves. Fails closed: a missing
-    ``allowed_signers``, a missing ``ssh-keygen``, a timeout, an unsigned tag
-    and a signature by an unlisted key all return False.
+    git does not re-hash a blob or a tree that it checks out or reads, so an
+    object file rewritten under a signed id would be installed as signed.
+
+    Args:
+        root: Framework checkout.
+
+    Returns:
+        bool: True when git exited 0.
+    """
+    args = [
+        *NO_PROGRAMS, *NO_SHORTCUTS,
+        "fsck", "--full", "--no-dangling", "--no-reflogs", "--no-progress",
+    ]
+    result = git(args, cwd=root, timeout=FSCK_TIMEOUT_S)
+    if result.returncode != 0:
+        err = (result.stderr or result.stdout).strip().replace("\n", " ")[:200]
+        print(
+            f"[sync_agents_pin] `git fsck` of `.agents` failed ({err}). "
+            "A person runs `git -C .agents fsck --full` before any bump."
+        )
+        return False
+    return True
+
+
+def read_git(root: Path, args: list[str]) -> str | None:
+    """Stripped stdout of a git call, or None when git exited non-zero.
+
+    Args:
+        root: Framework checkout.
+        args: Arguments after ``git``.
+
+    Returns:
+        str | None: Output of a successful call.
+    """
+    result = git(args, cwd=root)
+    return result.stdout.strip() if result.returncode == 0 else None
+
+
+def release_object(root: Path, tag: str) -> tuple[str, str] | None:
+    """Resolve ``refs/tags/<tag>`` to a tag object that names ``tag``.
+
+    Args:
+        root: Framework checkout.
+        tag: Version tag.
+
+    Returns:
+        tuple[str, str] | None: Tag object id and commit id; None, with the
+        reason printed, when the ref is not an annotated tag of a commit or
+        the object is named otherwise. The signature is not checked here.
+    """
+    refused = f"[sync_agents_pin] tag {tag} has no valid signature"
+    oid = read_git(root, ["show-ref", "--verify", "--hash", f"refs/tags/{tag}"])
+    if not oid or read_git(root, ["cat-file", "-t", oid]) != "tag":
+        print(f"{refused} (not an annotated tag object)")
+        return None
+    head = (read_git(root, ["cat-file", "tag", oid]) or "").split("\n")[:3]
+    if len(head) != 3 or head[1] != "type commit":
+        print(f"{refused} (it does not point at a commit)")
+        return None
+    if head[2] != f"tag {tag}":
+        print(f"{refused} for this version (the object is named {head[2][4:]!r})")
+        return None
+    commit = head[0].removeprefix("object ")
+    if not OBJECT_ID.match(commit) or read_git(root, ["cat-file", "-t", commit]) != "commit":
+        print(f"{refused} (it does not point at a commit)")
+        return None
+    return oid, commit
+
+
+def installed_signers(root: Path) -> str | None:
+    """``config/allowed_signers`` as committed at HEAD, not as on disk.
+
+    Args:
+        root: Framework checkout (current pin).
+
+    Returns:
+        str | None: File content; None when HEAD does not provide it.
+    """
+    result = git(["cat-file", "blob", f"HEAD:{ALLOWED_SIGNERS.as_posix()}"], cwd=root)
+    return result.stdout if result.returncode == 0 and result.stdout else None
+
+
+def signature_accepted(
+    root: Path, tag: str, oid: str, signers: str, ssh_keygen: str
+) -> bool:
+    """``git verify-tag`` on the object ``oid`` against ``signers``.
 
     The call names every verifying program, because git otherwise takes them
     from the repository configuration (``KI-066-30``). The signature block, not
     ``gpg.format``, picks the backend, so the OpenPGP and X.509 programs are set
-    to a path that cannot run. Both ``tag`` and ``refs/tags/<tag>`` are
-    verified: a ref such as ``refs/<tag>`` takes precedence over the tag for
-    the bare name that the callers resolve.
+    to a path that cannot run.
 
     Args:
-        root: Framework checkout (current pin).
-        tag: Version tag about to be checked out.
+        root: Framework checkout.
+        tag: Version tag, named in the failure line.
+        oid: Tag object id.
+        signers: Content of the allowed signers file.
+        ssh_keygen: Path of ``ssh-keygen``.
 
     Returns:
         bool: True only when git exited 0.
     """
-    signers = root / ALLOWED_SIGNERS
-    if not signers.is_file():
-        print(f"[sync_agents_pin] cannot verify {tag}: {ALLOWED_SIGNERS} missing")
-        return False
-    ssh_keygen = shutil.which("ssh-keygen")
-    if ssh_keygen is None:
-        print(f"[sync_agents_pin] cannot verify {tag}: ssh-keygen not found")
-        return False
-    args = [
-        "-c", "gpg.format=ssh",
-        "-c", f"gpg.ssh.program={os.path.abspath(ssh_keygen)}",
-        "-c", f"gpg.openpgp.program={os.devnull}",
-        "-c", f"gpg.x509.program={os.devnull}",
-        "-c", f"gpg.ssh.allowedSignersFile={signers}",
-        "verify-tag", tag, f"refs/tags/{tag}",
-    ]
-    try:
+    with tempfile.TemporaryDirectory() as scratch:
+        signers_file = Path(scratch) / "allowed_signers"
+        signers_file.write_text(signers)
+        args = [
+            "-c", "gpg.format=ssh",
+            "-c", f"gpg.ssh.program={os.path.abspath(ssh_keygen)}",
+            "-c", f"gpg.openpgp.program={os.devnull}",
+            "-c", f"gpg.x509.program={os.devnull}",
+            "-c", f"gpg.ssh.allowedSignersFile={signers_file}",
+            "verify-tag", oid,
+        ]
         result = git(args, cwd=root, timeout=30)
-    except subprocess.TimeoutExpired:
-        print(f"[sync_agents_pin] verify-tag {tag} timed out")
-        return False
     if result.returncode != 0:
         err = (result.stderr or result.stdout).strip().replace("\n", " ")[:200]
         print(f"[sync_agents_pin] tag {tag} has no valid signature ({err})")
         return False
     return True
+
+
+def verified_commit(root: Path, tag: str) -> str | None:
+    """The commit that the validly signed ``tag`` names, or None.
+
+    A caller installs from the returned id, never from the tag name, which can
+    resolve elsewhere. Fails closed: a missing ``allowed_signers``, a missing
+    ``ssh-keygen``, a git error, a timeout, a lightweight or unsigned tag,
+    another signed name and a signature by an unlisted key all return None.
+
+    Args:
+        root: Framework checkout (current pin).
+        tag: Version tag about to be installed.
+
+    Returns:
+        str | None: Commit id taken from the verified tag object.
+    """
+    if not (root / ALLOWED_SIGNERS).is_file():
+        print(f"[sync_agents_pin] cannot verify {tag}: {ALLOWED_SIGNERS} missing")
+        return None
+    ssh_keygen = shutil.which("ssh-keygen")
+    if ssh_keygen is None:
+        print(f"[sync_agents_pin] cannot verify {tag}: ssh-keygen not found")
+        return None
+    try:
+        signers = installed_signers(root)
+        if signers is None:
+            print(
+                f"[sync_agents_pin] cannot verify {tag}: {ALLOWED_SIGNERS} "
+                "missing from the installed commit"
+            )
+            return None
+        release = release_object(root, tag)
+        if release is None:
+            return None
+        oid, commit = release
+        if not signature_accepted(root, tag, oid, signers, ssh_keygen):
+            return None
+    except subprocess.TimeoutExpired:
+        print(f"[sync_agents_pin] verify-tag {tag} timed out")
+        return None
+    except Exception as exc:  # noqa: BLE001 - fault boundary: any failure refuses
+        print(f"[sync_agents_pin] cannot verify {tag}: {type(exc).__name__}: {exc}")
+        return None
+    return commit
+
+
+def verify_tag(root: Path, tag: str) -> bool:
+    """True when ``verified_commit`` accepts ``tag``.
+
+    Args:
+        root: Framework checkout (current pin).
+        tag: Version tag.
+
+    Returns:
+        bool: True only for a validly signed tag of that name.
+    """
+    return verified_commit(root, tag) is not None
+
+
+def repository_filters(root: Path) -> list[str] | None:
+    """Filter programs that the repository's own configuration defines.
+
+    Scopes ``local`` and ``worktree``, files they include counted with them.
+    ``global`` and ``system`` filters are the user's own and are not listed.
+
+    Args:
+        root: Framework checkout.
+
+    Returns:
+        list[str] | None: Configuration keys; None when git failed.
+    """
+    result = git(
+        ["config", "--list", "--show-scope", "--includes", "--null"], cwd=root
+    )
+    if result.returncode != 0:
+        return None
+    fields = result.stdout.split("\0")
+    keys = {
+        entry.split("\n", 1)[0]
+        for scope, entry in zip(fields[0::2], fields[1::2])
+        if scope in ("local", "worktree")
+    }
+    return sorted(key for key in keys if FILTER_KEY.match(key))
 
 
 def init_submodule(host: Path) -> bool:
@@ -349,6 +542,55 @@ def init_submodule(host: Path) -> bool:
     return True
 
 
+def move_pin(root: Path, latest: str) -> tuple[str, str] | None:
+    """Check the preconditions, verify ``latest`` and check out its commit.
+
+    The filter check comes first: ``git status`` itself can run a filter.
+
+    Args:
+        root: Framework checkout.
+        latest: Newest version tag after fetch.
+
+    Returns:
+        tuple[str, str] | None: Commit ids before and after; None, with the
+        reason printed, when the bump was refused or failed.
+    """
+    filters = repository_filters(root)
+    if filters is None or filters:
+        reason = (
+            "its git configuration cannot be read"
+            if filters is None
+            else f"its git configuration defines {', '.join(filters)}"
+        )
+        print(
+            f"[sync_agents_pin] not bumping to {latest}: `.agents` could run a "
+            f"program at checkout because {reason}. A person finds the file with "
+            "`git -C .agents config --show-origin --list`, removes the entry and "
+            "re-runs `/agents:start`.",
+            file=sys.stderr,
+        )
+        return None
+    dirty = porcelain(root)
+    if dirty is None or dirty:
+        state = "of unknown state (git status failed)" if dirty is None else "dirty"
+        print(
+            f"[sync_agents_pin] `.agents` is {state} and behind "
+            f"{latest} — not overwriting. Stash or move host files, then "
+            "re-run `/agents:start`.",
+            file=sys.stderr,
+        )
+        return None
+    if not objects_intact(root):  # before the signers are read from HEAD
+        return None
+    commit = verified_commit(root, latest)
+    if commit is None:
+        return None
+    before = read_git(root, ["rev-parse", "--verify", "HEAD^{commit}"])
+    if before is None or not checkout_tag(root, latest, commit):
+        return None
+    return before, commit
+
+
 def bump_if_behind(root: Path, current: str | None, latest: str) -> int:
     """Checkout ``latest`` when it is newer than ``current``.
 
@@ -358,24 +600,17 @@ def bump_if_behind(root: Path, current: str | None, latest: str) -> int:
         latest: Newest version tag after fetch.
 
     Returns:
-        int: 0 bumped or already current; 2 dirty-while-behind or unverified signature.
+        int: 0 bumped or already current; 2 the required bump was refused.
     """
     if current is not None and parse_version(current) >= parse_version(latest):
         print(f"[sync_agents_pin] pin current ({current})")
         return 0
-    dirty = porcelain(root)
-    if dirty:
-        print(
-            "[sync_agents_pin] `.agents` is dirty and behind "
-            f"{latest} — not overwriting. Stash or move host files, then "
-            "re-run `/agents:start`.",
-            file=sys.stderr,
-        )
+    try:
+        moved = move_pin(root, latest)
+    except Exception as exc:  # noqa: BLE001 - fault boundary: any failure exits 2
+        print(f"[sync_agents_pin] bump to {latest} failed ({type(exc).__name__}: {exc})")
         return 2
-    if not verify_tag(root, latest):
-        return 2
-    before = git(["rev-parse", "HEAD"], cwd=root).stdout.strip()
-    if not checkout_tag(root, latest):
+    if moved is None:
         return 2
     was = current if current is not None else "untagged"
     print(
@@ -383,7 +618,11 @@ def bump_if_behind(root: Path, current: str | None, latest: str) -> int:
         "Host gitlink is dirty until committed. Read `.agents/CHANGELOG.md`. "
         "If `agents.md` §0 Rule Contexts gained a file, read it (advisory)."
     )
-    shipped = shipped_host_ids(root, before, latest)
+    try:
+        shipped = shipped_host_ids(root, *moved)
+    except Exception as exc:  # noqa: BLE001 - the pin already moved; report only
+        print(f"[sync_agents_pin] shipped findings not listed ({type(exc).__name__})")
+        return 0
     if shipped:
         print(
             f"[sync_agents_pin] Ships host findings: {', '.join(shipped)}. "
@@ -405,7 +644,7 @@ def shipped_host_ids(root: Path, before: str, latest: str) -> list[str]:
     Args:
         root: Framework checkout.
         before: Commit the checkout held before the bump; empty if unknown.
-        latest: The tag just checked out.
+        latest: The commit just checked out.
 
     Returns:
         list[str]: Cited ids, deduplicated, in CHANGELOG order; empty when
@@ -413,7 +652,11 @@ def shipped_host_ids(root: Path, before: str, latest: str) -> list[str]:
     """
     if not before:
         return []
-    diff = git(["diff", "--unified=0", before, latest, "--", "CHANGELOG.md"], cwd=root)
+    diff = git(
+        ["diff", "--no-ext-diff", "--no-textconv", "--unified=0",
+         before, latest, "--", "CHANGELOG.md"],
+        cwd=root,
+    )
     if diff.returncode != 0:
         return []
     added = [line for line in diff.stdout.splitlines() if line.startswith("+") and not line.startswith("+++")]
