@@ -90,7 +90,7 @@ RV-66-21).
 | B-18 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `503b0d10` |
 | B-19 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `2e09f6a5` |
 | B-21 | `workflows/close_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `9c23b41e` |
-| B-22 | `scripts/sync_agents_pin.py` | modify | high | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| B-22 | `scripts/sync_agents_pin.py` | modify | high | `implementer_agent` | sonnet | medium | 4717 | | ✅ `d30c7d2e` |
 | B-12 | `docs/sprints/066-core-pipeline/SANDBOX_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 | B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
 
