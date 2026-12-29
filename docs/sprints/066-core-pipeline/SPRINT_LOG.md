@@ -74,6 +74,8 @@ Tracking of atomic goals achieved during the session.
     - `[x]` QG4-1 `74675a6b`; closes T2-1. The main session repeated its reproduction on Python 3.13: with `.claude/commands/agents` read-only, exit 3 and the path named; at `1928df33`, exit 1 with only a temporary file name. A source under `.agents` that cannot be read for the copy is recorded and gives exit 4: a choice of the implementer, kept by the main session
     - `[x]` QG4-2 `9a4848f8` and QG4-3 `96c831c7`; close R4-1
     - `[x]` QG4-4 `202105ac`; closes T2-2. The implementer reports that each of the four changes named in T2-2 makes its new test fail
+    - `[x]` QG5-1 `b6d0e31a`; closes R5-1. The main session repeated its reproduction with links disabled: exit 4 with nothing at the destination; after the remedy, exit 0 and the copy holds the entries of its source
+    - `[x]` QG5-2 `4918f828`; closes R5-2
     - `[ ]` Gates of wave 2: QA Gate 1 round 3 `REJECTED`; the human approved the corrections QG3-1 to QG3-3 on 2026-12-28 and accepted that the seventh chain grows with QG3-1 and QG3-2 and no other; QA Gate 1 round 4 `RECORD`; Tester Gate 2 round 2 `REJECTED`; the human approved the corrections QG4-1 to QG4-4 on 2026-12-29 and accepted that the seventh chain grows with QG4-1, an eighth of `bde352a5` and QG4-2, and no other; QA Gate 1 round 5 `REJECTED`; T2-1 and then R5-1 are `S2` in I-05 in consecutive rounds, so abort criterion 4 stops the installer until it is re-planned with the human; re-planned with the human on 2026-12-29 (plan D23)
 - [ ] **Wave 3**: gates and boot (B-01 to B-19)
 
@@ -155,7 +157,7 @@ Transcribed here by `orchestrator` from the gate agents' emissions at **Phase 7*
 
 ### Remediation notes
 
-Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check prints `chains: 6`, the six chains of plan D22; the suite inside `make verify` gives 3880 passed and 2 skipped. The rows of round 2 were run on `ea7b658c`, before the first review of wave 2: `chains: 7`, the seven of D22; 4028 passed and 1 skipped. The rows of round 3 were run after QG3-3 (`79a84876`), except the fix replay and `make verify`, run on `b142f7a3` with the text of QG3-3 not yet committed: 24 fix commits, `chains: 7` with QG3-1 and QG3-2 in the seventh, 4052 passed and 1 skipped; the graph was rebuilt before its check. The rows of Tester Gate 2 round 1 are the same runs as those of QA Gate 1 round 3; no code changed between them and round 2 of that gate. The rows of QA Gate 1 round 4 and Tester Gate 2 round 2 are the same runs, on `202105ac`: 26 fix commits, `chains: 8`, the eight of D22; 4071 passed and 1 skipped; the graph was rebuilt before its check.
+Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check prints `chains: 6`, the six chains of plan D22; the suite inside `make verify` gives 3880 passed and 2 skipped. The rows of round 2 were run on `ea7b658c`, before the first review of wave 2: `chains: 7`, the seven of D22; 4028 passed and 1 skipped. The rows of round 3 were run after QG3-3 (`79a84876`), except the fix replay and `make verify`, run on `b142f7a3` with the text of QG3-3 not yet committed: 24 fix commits, `chains: 7` with QG3-1 and QG3-2 in the seventh, 4052 passed and 1 skipped; the graph was rebuilt before its check. The rows of Tester Gate 2 round 1 are the same runs as those of QA Gate 1 round 3; no code changed between them and round 2 of that gate. The rows of QA Gate 1 round 4 and Tester Gate 2 round 2 are the same runs, on `202105ac`: 26 fix commits, `chains: 8`, the eight of D22; 4071 passed and 1 skipped; the graph was rebuilt before its check. The rows of round 5 were run on `b6d0e31a`: 27 fix commits; `chains: 8`, the eight of D22 with QG5-1 in the one of I-03, which the command prints as chain 8 and D22 calls the seventh; 4074 passed and 1 skipped; the graph was rebuilt before its check.
 
 | Gate | Round | Command | Exit |
 | :--- | :--- | :--- | :--- |
@@ -199,6 +201,16 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 | QA Gate 1 | 4 | `python3 scripts/check_task_scope.py --current-sprint` | 0 |
 | QA Gate 1 | 4 | `python3 scripts/check_gate_log.py --current-sprint` | 0 |
 | QA Gate 1 | 4 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+| QA Gate 1 | 5 | `python3 scripts/check_fix_reproduces.py --range d8feaa60..HEAD` | 0 |
+| QA Gate 1 | 5 | `python3 scripts/check_remediation_chain.py --range d8feaa60..HEAD` | 2 |
+| QA Gate 1 | 5 | `python3 scripts/graph_battery.py` | 0 |
+| QA Gate 1 | 5 | `venv_skillopt/bin/python -m ruff check --no-cache .` | 0 |
+| QA Gate 1 | 5 | `make verify` | 0 |
+| QA Gate 1 | 5 | `venv_skillopt/bin/python scripts/quality_audit.py .` | 0 |
+| QA Gate 1 | 5 | `python3 scripts/check_host_terms.py` | 0 |
+| QA Gate 1 | 5 | `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| QA Gate 1 | 5 | `python3 scripts/check_gate_log.py --current-sprint` | 0 |
+| QA Gate 1 | 5 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 | Tester Gate 2 | 1 | `python3 scripts/check_fix_reproduces.py --range d8feaa60..HEAD` | 0 |
 | Tester Gate 2 | 1 | `python3 scripts/check_remediation_chain.py --range d8feaa60..HEAD` | 2 |
 | Tester Gate 2 | 1 | `python3 scripts/graph_battery.py` | 0 |
@@ -229,6 +241,6 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: UNLOCKED
-**Next Phase**: Phase 6, QG5-1 and QG5-2 (plan D23), then QA Gate 1 round 6
+**Next Phase**: Phase 7, QA Gate 1 round 6 (wave 2)
 
 *Certified under conventional commit standard: feat(scope): message #066*
