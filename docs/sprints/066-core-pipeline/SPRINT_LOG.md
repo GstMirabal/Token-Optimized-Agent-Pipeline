@@ -203,7 +203,7 @@ Transcribed here by `orchestrator` from the gate agents' emissions at **Phase 7*
 
 ### Remediation notes
 
-Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check prints `chains: 6`, the six chains of plan D22; the suite inside `make verify` gives 3880 passed and 2 skipped. The rows of round 2 were run on `ea7b658c`, before the first review of wave 2: `chains: 7`, the seven of D22; 4028 passed and 1 skipped. The rows of round 3 were run after QG3-3 (`79a84876`), except the fix replay and `make verify`, run on `b142f7a3` with the text of QG3-3 not yet committed: 24 fix commits, `chains: 7` with QG3-1 and QG3-2 in the seventh, 4052 passed and 1 skipped; the graph was rebuilt before its check. The rows of Tester Gate 2 round 1 are the same runs as those of QA Gate 1 round 3; no code changed between them and round 2 of that gate. The rows of QA Gate 1 round 4 and Tester Gate 2 round 2 are the same runs, on `202105ac`: 26 fix commits, `chains: 8`, the eight of D22; 4071 passed and 1 skipped; the graph was rebuilt before its check. The rows of round 5 were run on `b6d0e31a`: 27 fix commits; `chains: 8`, the eight of D22 with QG5-1 in the one of I-03, which the command prints as chain 8 and D22 calls the seventh; 4074 passed and 1 skipped; the graph was rebuilt before its check.
+Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check prints `chains: 6`, the six chains of plan D22; the suite inside `make verify` gives 3880 passed and 2 skipped. The rows of round 2 were run on `ea7b658c`, before the first review of wave 2: `chains: 7`, the seven of D22; 4028 passed and 1 skipped. The rows of round 3 were run after QG3-3 (`79a84876`), except the fix replay and `make verify`, run on `b142f7a3` with the text of QG3-3 not yet committed: 24 fix commits, `chains: 7` with QG3-1 and QG3-2 in the seventh, 4052 passed and 1 skipped; the graph was rebuilt before its check. The rows of Tester Gate 2 round 1 are the same runs as those of QA Gate 1 round 3; no code changed between them and round 2 of that gate. The rows of QA Gate 1 round 4 and Tester Gate 2 round 2 are the same runs, on `202105ac`: 26 fix commits, `chains: 8`, the eight of D22; 4071 passed and 1 skipped; the graph was rebuilt before its check. The rows of round 5 were run on `b6d0e31a`: 27 fix commits; `chains: 8`, the eight of D22 with QG5-1 in the one of I-03, which the command prints as chain 8 and D22 calls the seventh; 4074 passed and 1 skipped; the graph was rebuilt before its check. The rows of QA Gate 1 round 6 and Tester Gate 2 round 3 are the same runs, after the last unit of wave 3, 2026-12-29: on `27a01c93` 46 fix commits and `chains: 10`, the ten that the human accepted; no `fix(` commit followed. A first `make verify` there exited 2 on the write census that `8879bc91` corrects. The row of `make verify` is its steps on `c7763f5f`, taken from `make -n verify`, with the suite as one process per file, four at a time: 4232 passed and 1 skipped, the 4233 collected; the graph was rebuilt before its check.
 
 | Gate | Round | Command | Exit |
 | :--- | :--- | :--- | :--- |
@@ -257,6 +257,16 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 | QA Gate 1 | 5 | `python3 scripts/check_task_scope.py --current-sprint` | 0 |
 | QA Gate 1 | 5 | `python3 scripts/check_gate_log.py --current-sprint` | 0 |
 | QA Gate 1 | 5 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+| QA Gate 1 | 6 | `python3 scripts/check_fix_reproduces.py --range d8feaa60..HEAD` | 0 |
+| QA Gate 1 | 6 | `python3 scripts/check_remediation_chain.py --range d8feaa60..HEAD` | 2 |
+| QA Gate 1 | 6 | `python3 scripts/graph_battery.py` | 0 |
+| QA Gate 1 | 6 | `venv_skillopt/bin/python -m ruff check --no-cache .` | 0 |
+| QA Gate 1 | 6 | `make verify` | 0 |
+| QA Gate 1 | 6 | `venv_skillopt/bin/python scripts/quality_audit.py .` | 0 |
+| QA Gate 1 | 6 | `python3 scripts/check_host_terms.py` | 0 |
+| QA Gate 1 | 6 | `python3 scripts/check_task_scope.py --current-sprint` | 0 |
+| QA Gate 1 | 6 | `python3 scripts/check_gate_log.py --current-sprint` | 0 |
+| QA Gate 1 | 6 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 | Tester Gate 2 | 1 | `python3 scripts/check_fix_reproduces.py --range d8feaa60..HEAD` | 0 |
 | Tester Gate 2 | 1 | `python3 scripts/check_remediation_chain.py --range d8feaa60..HEAD` | 2 |
 | Tester Gate 2 | 1 | `python3 scripts/graph_battery.py` | 0 |
@@ -265,6 +275,10 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 | Tester Gate 2 | 2 | `python3 scripts/check_remediation_chain.py --range d8feaa60..HEAD` | 2 |
 | Tester Gate 2 | 2 | `python3 scripts/graph_battery.py` | 0 |
 | Tester Gate 2 | 2 | `make verify` | 0 |
+| Tester Gate 2 | 3 | `python3 scripts/check_fix_reproduces.py --range d8feaa60..HEAD` | 0 |
+| Tester Gate 2 | 3 | `python3 scripts/check_remediation_chain.py --range d8feaa60..HEAD` | 2 |
+| Tester Gate 2 | 3 | `python3 scripts/graph_battery.py` | 0 |
+| Tester Gate 2 | 3 | `make verify` | 0 |
 
 ---
 
