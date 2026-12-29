@@ -30,11 +30,25 @@ Gate findings rows (RV-8, "one row per S0-S2 finding"). When the sprint id is
 at least one row of the ``### Gate findings`` table (columns Round and ID) for
 the same Round, and every finding id of the form ``R12-3`` or ``T3-1`` that its
 Notes cell cites needs a row with that ID, unless the id is followed by
-``(S3)``. Earlier sprint logs predate the check and are not examined by it.
+``(S3)``. An id is read whole: in ``QA-B1-A15-1`` the id is that token, not
+``A15-1``. Earlier sprint logs predate the check and are not examined by it.
+
+Unit column (plan D14 of Sprint 066). A gate table that holds Gate and Verdict
+may hold a ``Unit`` column, placed after Verdict. When any such table holds it,
+rounds and Remediation notes are judged per gate and unit, and Gate findings
+rows, whose table names no gate, per unit and round (a cited id needs a row of
+the same unit). From `NOTES_FROM` these are findings: ``Unit`` placed before
+Verdict, and an empty ``Unit`` cell in a verdict row. The Remediation notes
+table (from `NOTES_FROM`) and the Gate findings table (from `FINDINGS_FROM`)
+then need the column too: a table without it, an empty cell in it, and an id in
+more than one Gate findings row are findings. A log with no ``Unit`` column in
+such a table is judged without units, and a ``Unit`` column elsewhere in it is
+not read.
 
 Round sequence (``round_findings``). When the sprint id is >= 62
 (`ROUNDS_FROM`), the Round cells of the visible gate rows that carry a verdict
-are exactly 1..n for each gate, each value once, in any order: a missing round,
+are exactly 1..n for each gate (for each gate and unit under the Unit column),
+each value once, in any order: a missing round,
 a round 0 and a repeated round are findings. The gate is the prefix of the Gate
 cell, "QA" or "Tester" (case-sensitive); a verdict row whose Gate cell starts
 with neither is a finding, and a table with no Gate column is not read by this
@@ -83,7 +97,7 @@ FINDINGS_FROM = 60
 ROUNDS_FROM = 62
 GATE_PREFIXES = ("QA", "Tester")
 SEVERE = frozenset({"S0", "S1", "S2"})
-_FINDING_ID = re.compile(r"\b[A-Z]\d+-\d+\b(?!\s*\(S3\))")
+_FINDING_ID = re.compile(r"(?<!\w)(?<!\w-)(?:\w+-)*[A-Z]\d+-\d+\b(?!\s*\(S3\))")
 VERDICTS = frozenset({"APPROVED", "REJECTED", "RECORD"})
 REJECTED_CLASSES = frozenset({"charter", "instructing"})
 RECORD_CLASS = "testifying"
@@ -211,6 +225,7 @@ def collect_findings(text: str, sprint_id: int | None) -> list[str]:
     for header, rows in gate_tables(text):
         findings.extend(_table_findings(header, rows))
     if sprint_id is not None and sprint_id >= NOTES_FROM:
+        findings.extend(unit_column_findings(text))
         findings.extend(remediation_findings(text))
     if sprint_id is not None and sprint_id >= FINDINGS_FROM:
         findings.extend(finding_row_findings(text))
@@ -219,8 +234,52 @@ def collect_findings(text: str, sprint_id: int | None) -> list[str]:
     return findings
 
 
-def _note_tables(text: str) -> tuple[set[tuple[str, int]], list[str]]:
-    """Collect the (gate, round) pairs recorded by Remediation notes tables.
+def _unit_tables(text: str) -> list[tuple[list[str], list[list[str]]]]:
+    """Gate tables that name both Gate and Verdict."""
+    return [(header, rows) for header, rows in gate_tables(text) if "Gate" in header]
+
+
+def _uses_units(text: str) -> bool:
+    """True when a table that holds Gate and Verdict also holds Unit."""
+    return any("Unit" in header for header, _ in _unit_tables(text))
+
+
+def _unit_label(unit: str) -> str:
+    """The unit part of a finding message; empty without a unit."""
+    return f" unit {unit!r}" if unit else ""
+
+
+def unit_column_findings(text: str) -> list[str]:
+    """Findings for the placement and the cells of the Unit column of gate tables.
+
+    Args:
+        text: The full SPRINT_LOG.md content.
+
+    Returns:
+        list[str]: Empty when no gate table holds the column.
+    """
+    if not _uses_units(text):
+        return []
+    findings: list[str] = []
+    for header, rows in _unit_tables(text):
+        if "Unit" in header and header.index("Unit") < header.index("Verdict"):
+            findings.append("gate table: the Unit column must come after Verdict")
+        findings.extend(
+            f"gate {_plain(_col(header, row, 'Gate'))!r} round "
+            f"{_plain(_col(header, row, 'Round'))}: empty Unit cell"
+            for row in rows
+            if _plain(_col(header, row, "Verdict")) and not _plain(_col(header, row, "Unit"))
+        )
+    return findings
+
+
+def _missing_unit_column(table: str, header: list[str], units: bool) -> list[str]:
+    """The finding for a table that must name Unit and does not."""
+    return [f"{table} table has no Unit column"] if units and "Unit" not in header else []
+
+
+def _note_tables(text: str) -> tuple[set[tuple[str, str, int]], list[str]]:
+    """Collect the (gate, unit, round) keys recorded by Remediation notes tables.
 
     A table qualifies when its header names Gate, Round, Command and Exit.
 
@@ -228,9 +287,12 @@ def _note_tables(text: str) -> tuple[set[tuple[str, int]], list[str]]:
         text: The full SPRINT_LOG.md content.
 
     Returns:
-        tuple: (recorded pairs, findings for malformed note rows).
+        tuple: (recorded keys, findings for malformed note rows and, under
+        the Unit column, for a table without it or an empty cell). The unit is
+        empty when the log uses no units.
     """
-    recorded: set[tuple[str, int]] = set()
+    units = _uses_units(text)
+    recorded: set[tuple[str, str, int]] = set()
     findings: list[str] = []
     header: list[str] = []
     for line in _strip_html_comments(text).splitlines():
@@ -242,9 +304,10 @@ def _note_tables(text: str) -> tuple[set[tuple[str, int]], list[str]]:
         cells = [_plain_keep(cell) for cell in split_cells(line)]
         if {"Gate", "Round", "Command", "Exit"} <= {_plain(c) for c in cells}:
             header = [_plain(c) for c in cells]
+            findings.extend(_missing_unit_column("Remediation notes", header, units))
             continue
         if header:
-            _note_row(header, cells, recorded, findings)
+            _note_row(header, cells, units, recorded, findings)
     return recorded, findings
 
 
@@ -263,15 +326,17 @@ def _plain_keep(cell: str) -> str:
 def _note_row(
     header: list[str],
     cells: list[str],
-    recorded: set[tuple[str, int]],
+    units: bool,
+    recorded: set[tuple[str, str, int]],
     findings: list[str],
 ) -> None:
-    """Validate one note row and add its pair to ``recorded`` when well formed.
+    """Validate one note row and add its key to ``recorded`` when well formed.
 
     Args:
         header: Header names of the Remediation notes table.
         cells: Cells of the row, in header order.
-        recorded: (gate, round) pairs accepted so far; a well-formed row is
+        units: Whether the log uses the Unit column.
+        recorded: (gate, unit, round) keys accepted so far; a well-formed row is
             added to it.
         findings: Findings so far; a malformed row appends one.
     """
@@ -283,18 +348,22 @@ def _note_row(
     if not round_text.isdigit() or not re.search(r"`[^`]+`", command) or not exit_text.isdigit():
         findings.append(f"malformed Remediation notes row for gate {gate!r}: {cells}")
         return
-    recorded.add((gate, int(round_text)))
+    unit = _plain(row.get("Unit", "")) if units else ""
+    if units and "Unit" in header and not unit:
+        findings.append(f"Remediation notes row for gate {gate!r} round {round_text}: empty Unit cell")
+    recorded.add((gate, unit, int(round_text)))
 
 
 def _round_finding(
-    header: list[str], row: list[str], recorded: set[tuple[str, int]]
+    header: list[str], row: list[str], units: bool, recorded: set[tuple[str, str, int]]
 ) -> str | None:
     """Find the missing Remediation note for one gate row.
 
     Args:
         header: Header names of the gate table.
         row: Cells of the gate row, in header order.
-        recorded: (gate, round) pairs that have a well-formed note row.
+        units: Whether the log uses the Unit column.
+        recorded: (gate, unit, round) keys that have a well-formed note row.
 
     Returns:
         str | None: The finding, or None when the row has no verdict yet, is
@@ -307,9 +376,10 @@ def _round_finding(
     if not round_text.isdigit():
         return f"gate {gate!r}: Round {round_text!r} is not an integer"
     previous = int(round_text) - 1
-    if previous >= 1 and (gate.casefold(), previous) not in recorded:
+    unit = _plain(_col(header, row, "Unit")) if units else ""
+    if previous >= 1 and (gate.casefold(), unit, previous) not in recorded:
         return (
-            f"gate {gate!r} round {round_text}: no Remediation notes row for "
+            f"gate {gate!r}{_unit_label(unit)} round {round_text}: no Remediation notes row for "
             f"round {previous} with a backticked command and an Exit code"
         )
     return None
@@ -325,14 +395,15 @@ def remediation_findings(text: str) -> list[str]:
         list[str]: Non-empty finding messages; empty means the rule holds.
     """
     recorded, findings = _note_tables(text)
+    units = _uses_units(text)
     for header, rows in gate_tables(text):
-        items = (_round_finding(header, row, recorded) for row in rows)
+        items = (_round_finding(header, row, units, recorded) for row in rows)
         findings.extend(item for item in items if item)
     return findings
 
 
-def _findings_table(text: str) -> tuple[set[str], set[str]]:
-    """Collect the Round and ID cells of the ``### Gate findings`` table.
+def _findings_rows(text: str) -> tuple[list[list[str]], list[dict[str, str]]]:
+    """Headers and data rows of the ``### Gate findings`` tables.
 
     A table qualifies when its header names Round, ID and Check.
 
@@ -340,8 +411,9 @@ def _findings_table(text: str) -> tuple[set[str], set[str]]:
         text: The full SPRINT_LOG.md content.
 
     Returns:
-        tuple[set[str], set[str]]: (rounds with a row, ids with a row).
+        tuple: (header of each table, rows as header-to-cell mappings).
     """
+    headers: list[list[str]] = []
     rows: list[dict[str, str]] = []
     header: list[str] = []
     for line in _strip_html_comments(text).splitlines():
@@ -353,22 +425,56 @@ def _findings_table(text: str) -> tuple[set[str], set[str]]:
         cells = [_plain(c) for c in _cells(line)]
         if {"Round", "ID", "Check"} <= set(cells):
             header = cells
+            headers.append(header)
             continue
         if header:
             rows.append(dict(zip(header, cells, strict=False)))
-    return {r.get("Round", "") for r in rows}, {r.get("ID", "") for r in rows}
+    return headers, rows
+
+
+def _findings_unit_findings(
+    headers: list[list[str]], rows: list[dict[str, str]]
+) -> list[str]:
+    """Findings that the Unit column brings to the Gate findings tables.
+
+    Args:
+        headers: Header of each Gate findings table.
+        rows: Rows of those tables.
+
+    Returns:
+        list[str]: A table without the column, an empty cell in it, or an id
+        that more than one row carries.
+    """
+    findings = [item for header in headers
+                for item in _missing_unit_column("Gate findings", header, True)]
+    findings += [
+        f"Gate findings row {row.get('ID', '')!r} round {row.get('Round', '')}: empty Unit cell"
+        for row in rows
+        if "Unit" in row and not row["Unit"]
+    ]
+    counts = Counter(row["ID"] for row in rows if row.get("ID"))
+    return findings + [
+        f"Gate findings: id {name} appears {count} times"
+        for name, count in counts.items()
+        if count > 1
+    ]
 
 
 def _missing_row_finding(
-    header: list[str], row: list[str], rounds: set[str], ids: set[str]
+    header: list[str],
+    row: list[str],
+    unit: str,
+    rounds: set[tuple[str, str]],
+    ids: set[tuple[str, str]],
 ) -> list[str]:
     """Findings for one gate row that reports S0-S2 without Gate findings rows.
 
     Args:
         header: Header names of the gate table.
         row: Cells of the gate row, in header order.
-        rounds: Rounds that have a Gate findings row.
-        ids: Finding ids that have a Gate findings row.
+        unit: Unit of the row; empty when the log uses no units.
+        rounds: (unit, round) keys that have a Gate findings row.
+        ids: (unit, finding id) keys that have a Gate findings row.
 
     Returns:
         list[str]: Zero or more finding messages.
@@ -377,10 +483,11 @@ def _missing_row_finding(
         return []
     gate = _plain(_col(header, row, "Gate"))
     round_text = _plain(_col(header, row, "Round"))
-    missing = [i for i in _FINDING_ID.findall(_col(header, row, "Notes")) if i not in ids]
-    found = [f"gate {gate!r} round {round_text}: {i} has no Gate findings row" for i in missing]
-    if not found and round_text not in rounds:
-        found.append(f"gate {gate!r} round {round_text}: S0-S2 severity with no Gate findings row")
+    cited = _FINDING_ID.findall(_col(header, row, "Notes"))
+    where = f"gate {gate!r}{_unit_label(unit)} round {round_text}"
+    found = [f"{where}: {i} has no Gate findings row" for i in cited if (unit, i) not in ids]
+    if not found and (unit, round_text) not in rounds:
+        found.append(f"{where}: S0-S2 severity with no Gate findings row")
     return found
 
 
@@ -393,12 +500,19 @@ def finding_row_findings(text: str) -> list[str]:
     Returns:
         list[str]: Non-empty finding messages; empty means the rule holds.
     """
-    rounds, ids = _findings_table(text)
-    return [
+    units = _uses_units(text)
+    headers, found = _findings_rows(text)
+    keys = [(r.get("Unit", "") if units else "", r) for r in found]
+    rounds = {(unit, r.get("Round", "")) for unit, r in keys}
+    ids = {(unit, r.get("ID", "")) for unit, r in keys}
+    findings = _findings_unit_findings(headers, found) if units else []
+    return findings + [
         item
         for header, rows in gate_tables(text)
         for row in rows
-        for item in _missing_row_finding(header, row, rounds, ids)
+        for item in _missing_row_finding(
+            header, row, _plain(_col(header, row, "Unit")) if units else "", rounds, ids
+        )
     ]
 
 
@@ -466,51 +580,57 @@ def _hidden_row_findings(text: str, gate: str | None) -> list[str]:
     ]
 
 
-def _verdict_rows(text: str) -> list[tuple[str, str]]:
-    """(Gate cell, Round cell) of every visible verdict row under a Gate column."""
+def _unit_verdict_rows(text: str) -> list[tuple[str, str, str]]:
+    """(Gate, Round, unit) cells of every visible verdict row under a Gate column."""
+    units = _uses_units(text)
     return [
-        (_plain(_col(header, row, "Gate")), _plain(_col(header, row, "Round")))
-        for header, rows in gate_tables(text)
-        if "Gate" in header
+        (_plain(_col(header, row, "Gate")), _plain(_col(header, row, "Round")),
+         _plain(_col(header, row, "Unit")) if units else "")
+        for header, rows in _unit_tables(text)
         for row in rows
         if _plain(_col(header, row, "Verdict"))
     ]
 
 
-def _visible_rounds(text: str) -> tuple[dict[str, Counter[int]], list[str]]:
-    """Count the rounds of the visible verdict rows of each gate.
+def _verdict_rows(text: str) -> list[tuple[str, str]]:
+    """(Gate cell, Round cell) of every visible verdict row under a Gate column."""
+    return [(gate, number) for gate, number, _ in _unit_verdict_rows(text)]
+
+
+def _visible_rounds(text: str) -> tuple[dict[tuple[str, str], Counter[int]], list[str]]:
+    """Count the rounds of the visible verdict rows of each gate and unit.
 
     Args:
         text: The full SPRINT_LOG.md content.
 
     Returns:
-        tuple: (round counts per gate prefix, findings for Gate cells with
-        neither prefix).
+        tuple: (round counts per (gate prefix, unit), findings for Gate cells
+        with neither prefix). The unit is empty when the log uses no units.
     """
-    rounds: dict[str, Counter[int]] = {prefix: Counter() for prefix in GATE_PREFIXES}
+    rounds: dict[tuple[str, str], Counter[int]] = {}
     unknown: list[str] = []
-    for cell, number in _verdict_rows(text):
+    for cell, number, unit in _unit_verdict_rows(text):
         prefix = _gate_of(cell)
         if prefix is None:
             unknown.append(f"gate cell {cell!r} starts with neither 'QA' nor 'Tester'")
             continue
         if number.isdecimal():
-            rounds[prefix][int(number)] += 1
+            rounds.setdefault((prefix, unit), Counter())[int(number)] += 1
     return rounds, unknown
 
 
-def _sequence_findings(gate: str, counts: Counter[int]) -> list[str]:
-    """Findings for one gate whose rounds are not exactly 1..n, each once."""
-    findings = [f"gate {gate!r}: round 0, rounds start at 1"] if 0 in counts else []
+def _sequence_findings(where: str, counts: Counter[int]) -> list[str]:
+    """Findings for one gate (and unit) whose rounds are not exactly 1..n, each once."""
+    findings = [f"{where}: round 0, rounds start at 1"] if 0 in counts else []
     previous = 0
     for number in sorted(counts.keys() - {0}):
         if number - previous > 1:
             first, last = previous + 1, number - 1
             span = str(first) if first == last else f"{first}-{last}"
-            findings.append(f"gate {gate!r}: missing round {span}")
+            findings.append(f"{where}: missing round {span}")
         previous = number
     findings.extend(
-        f"gate {gate!r}: round {number} appears {count} times"
+        f"{where}: round {number} appears {count} times"
         for number, count in sorted(counts.items())
         if count > 1
     )
@@ -537,9 +657,10 @@ def round_findings(text: str, gate: str | None = None) -> list[str]:
     if gate is not None and gate not in GATE_PREFIXES:
         raise ValueError(f"gate must be 'QA', 'Tester' or None, got {gate!r}")
     rounds, findings = _visible_rounds(text)
-    for prefix, counts in rounds.items():
+    for prefix, unit in sorted(rounds, key=lambda key: GATE_PREFIXES.index(key[0])):
         if gate in (None, prefix):
-            findings.extend(_sequence_findings(prefix, counts))
+            where = f"gate {prefix!r}{_unit_label(unit)}"
+            findings.extend(_sequence_findings(where, rounds[prefix, unit]))
     findings.extend(_hidden_row_findings(text, gate))
     return findings
 

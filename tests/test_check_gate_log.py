@@ -570,3 +570,124 @@ def test_unreadable_template_exempts_nothing(
 def test_round_findings_rejects_an_unknown_prefix(check_mod) -> None:
     with pytest.raises(ValueError):
         check_mod.round_findings("", "qa")
+
+
+# --- Unit column and whole finding ids (Sprint 066, B-14, D14) ----------------
+
+UNIT_GATE = "| Gate | Round | Verdict | Unit | Class | Severity | Notes |"
+UNIT_NOTES = "| Gate | Round | Unit | Command | Exit |"
+UNIT_FINDINGS = "| Round | Unit | ID | Severity | File:line | Check |"
+
+
+def _unit_row(rnd: int, unit: str, severity: str = "none", notes: str = "x",
+              gate: str = "QA") -> str:
+    return f"| {gate} | {rnd} | RECORD | {unit} | testifying | {severity} | {notes} |"
+
+
+def _note(rnd: int, unit: str) -> str:
+    return f"| QA | {rnd} | {unit} | `make verify` | 0 |"
+
+
+def _finding(rnd: int, unit: str, ident: str) -> str:
+    return f"| {rnd} | {unit} | {ident} | S2 | `x.py:1` | `true` |"
+
+
+def _unit_log(gates: list[str], notes: list[str] | None = None,
+              findings: list[str] | None = None) -> str:
+    parts = ["## Quality Gate", "", UNIT_GATE, *gates, "",
+             "### Gate findings", "", UNIT_FINDINGS, *(findings or []), "",
+             "### Remediation notes", "", UNIT_NOTES, *(notes or []), ""]
+    return "\n".join(parts)
+
+
+def _unit_run(tmp_path: Path, body: str):
+    return _run("--sprint-dir", str(_log(tmp_path, "066-core-pipeline", body)))
+
+
+def test_rounds_are_counted_per_unit(tmp_path: Path) -> None:
+    """Repro S117-gate-round-sequence-per-unit: two units each have a round 1."""
+    result = _unit_run(tmp_path, _unit_log([_unit_row(1, "A-01"), _unit_row(1, "A-02")]))
+    assert result.returncode == 0, result.stderr
+
+
+def test_a_unit_does_not_borrow_the_round_of_another(tmp_path: Path) -> None:
+    gates = [_unit_row(1, "A-01"), _unit_row(3, "A-01"), _unit_row(1, "A-02"), _unit_row(2, "A-02")]
+    result = _unit_run(tmp_path, _unit_log(gates, [_note(2, "A-01"), _note(1, "A-02")]))
+    assert result.returncode == 2
+    assert "gate 'QA' unit 'A-01': missing round 2" in result.stderr
+    assert "unit 'A-02': missing" not in result.stderr
+
+
+def test_one_notes_row_serves_one_unit_only(tmp_path: Path) -> None:
+    """S116-M6: the notes row of one unit does not satisfy the gate row of another."""
+    gates = [_unit_row(n, unit) for unit in ("A-01", "A-02") for n in (1, 2)]
+    result = _unit_run(tmp_path, _unit_log(gates, [_note(1, "A-01")]))
+    assert result.returncode == 2
+    assert "gate 'QA' unit 'A-02' round 2: no Remediation notes row" in result.stderr
+    assert "unit 'A-01'" not in result.stderr
+    both = _unit_log(gates, [_note(1, "A-01"), _note(1, "A-02")])
+    assert _unit_run(tmp_path / "b", both).returncode == 0
+
+
+@pytest.mark.parametrize(("gates", "notes", "findings", "expected"), [
+    ([_unit_row(1, "")], [], [], "gate 'QA' round 1: empty Unit cell"),
+    ([_unit_row(1, "A-01")], [_note(1, "")], [],
+     "Remediation notes row for gate 'qa' round 1: empty Unit cell"),
+    ([_unit_row(1, "A-01")], [], [_finding(1, "", "R1-1")],
+     "Gate findings row 'R1-1' round 1: empty Unit cell"),
+    ([_unit_row(1, "A-01"), _unit_row(1, "A-02")], [],
+     [_finding(1, "A-01", "R1-1"), _finding(1, "A-02", "R1-1")],
+     "Gate findings: id R1-1 appears 2 times"),
+    ([_unit_row(1, "A-01", "S2"), _unit_row(1, "A-02")], [], [_finding(1, "A-02", "R1-1")],
+     "gate 'QA' unit 'A-01' round 1: S0-S2 severity with no Gate findings row"),
+    ([_unit_row(1, "A-01", "S2", "R1-1 open."), _unit_row(1, "A-02")], [],
+     [_finding(1, "A-02", "R1-1")],
+     "gate 'QA' unit 'A-01' round 1: R1-1 has no Gate findings row"),
+])
+def test_a_unit_column_finding(tmp_path: Path, gates: list[str], notes: list[str],
+                               findings: list[str], expected: str) -> None:
+    result = _unit_run(tmp_path, _unit_log(gates, notes, findings))
+    assert result.returncode == 2
+    assert expected in result.stderr
+
+
+@pytest.mark.parametrize(("header", "expected"), [
+    (UNIT_NOTES, "Remediation notes table has no Unit column"),
+    (UNIT_FINDINGS, "Gate findings table has no Unit column"),
+])
+def test_the_other_tables_need_the_unit_column(tmp_path: Path, header: str, expected: str) -> None:
+    body = _unit_log([_unit_row(1, "A-01")]).replace(header, header.replace(" Unit |", ""))
+    result = _unit_run(tmp_path, body)
+    assert result.returncode == 2
+    assert expected in result.stderr
+
+
+def test_the_unit_column_before_verdict_is_a_finding(tmp_path: Path) -> None:
+    body = _unit_log([]).replace(UNIT_GATE, "| Gate | Round | Unit | Verdict | Class | Notes |")
+    result = _unit_run(tmp_path, body)
+    assert result.returncode == 2
+    assert "the Unit column must come after Verdict" in result.stderr
+
+
+def test_a_commented_row_is_still_found_with_the_unit_column(tmp_path: Path) -> None:
+    body = _unit_log([_unit_row(1, "A-01")]) + f"<!--\n{_unit_row(2, 'A-01')}\n-->\n"
+    result = _unit_run(tmp_path, body)
+    assert result.returncode == 2
+    assert "gate row inside an HTML comment" in result.stderr
+
+
+def test_a_longer_finding_id_is_read_whole(tmp_path: Path) -> None:
+    """Repro S117-gate-findings-id-tail-and-threshold, part 1."""
+    gate = [r"| QA Agent \| Gate 1 | 1 | RECORD | testifying | S2 | QA-B1-A15-1 open. |"]
+    row = ["| 1 | QA-B1-A15-1 | S2 | `scripts/x.py:1` | `grep -c x y` |"]
+    assert _findings_exit(tmp_path, "060-core-pipeline", gate, row) == 0
+    tail = ["| 1 | A15-1 | S2 | `scripts/x.py:1` | `grep -c x y` |"]
+    assert _findings_exit(tmp_path / "b", "060-core-pipeline", gate, tail) == 2
+
+
+def test_without_the_unit_column_the_notes_table_may_have_one(tmp_path: Path) -> None:
+    """A log whose gate table names no Unit is judged as before."""
+    body = _notes_log("| QA | 1 | `make verify` | 0 |").replace(
+        "| Gate | Round | Command | Exit |", "| Gate | Round | Command | Exit | Unit |")
+    result = _run("--sprint-dir", str(_log(tmp_path, "066-core-pipeline", body)))
+    assert "Unit" not in result.stderr
