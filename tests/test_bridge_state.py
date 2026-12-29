@@ -7,6 +7,7 @@ did not exist and the portable boot asked only whether the lock matched HEAD.
 from __future__ import annotations
 
 import importlib
+import json
 import shutil
 import subprocess
 import sys
@@ -19,9 +20,10 @@ SCRIPTS = REPO / "scripts"
 
 
 @pytest.fixture()
-def bridge_state(monkeypatch: pytest.MonkeyPatch):
-    """Import bridge_state with scripts/ on sys.path."""
+def bridge_state(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
+    """Import bridge_state with scripts/ on sys.path and an empty graph home."""
     monkeypatch.syspath_prepend(str(SCRIPTS))
+    monkeypatch.setenv("AGENTS_GRAPH_HOME", str(tmp_path / "graph_home"))
     sys.modules.pop("bridge_state", None)
     return importlib.import_module("bridge_state")
 
@@ -45,6 +47,9 @@ def _claude_mirror(root: Path) -> None:
     agents = root / ".claude" / "agents"
     agents.mkdir(parents=True, exist_ok=True)
     (agents / "principal_agent.md").write_text("linked\n", encoding="utf-8")
+    (root / "claude").mkdir(exist_ok=True)
+    shutil.copy(REPO / "claude" / "settings.hooks.json", root / "claude" / "settings.hooks.json")
+    importlib.import_module("install").merge_nucleus_sandbox(root)
 
 
 def _cursor_mirror(root: Path) -> None:
@@ -235,3 +240,69 @@ def test_cursor_mirror_missing_one_rendered_rule_is_stale(
     (tmp_path / "rules" / "code_craft.md").write_text("# Rule\nBody.\n", encoding="utf-8")
     _cursor_mirror(tmp_path)
     assert bridge_state.mirror_missing(tmp_path, "cursor") is True
+
+
+# --- D11: the nucleus compares .claude/settings.json with the installer -----
+
+
+def _edit_settings(root: Path, edit) -> None:
+    dest = root / ".claude" / "settings.json"
+    data = json.loads(dest.read_text(encoding="utf-8"))
+    edit(data)
+    dest.write_text(json.dumps(data), encoding="utf-8")
+
+
+@pytest.mark.parametrize("edit", [
+    lambda data: data.pop("sandbox"),
+    lambda data: data["permissions"]["deny"].pop(),
+    lambda data: data["sandbox"]["filesystem"]["denyWrite"].remove("./agents"),
+    lambda data: data.update(sandbox="off"),
+], ids=["no-sandbox", "one-deny-rule", "one-nucleus-path", "sandbox-not-an-object"])
+def test_nucleus_settings_that_lack_something_are_stale(
+    bridge_state, tmp_path: Path, edit
+) -> None:
+    _sources(tmp_path)
+    _claude_mirror(tmp_path)
+    _edit_settings(tmp_path, edit)
+    assert bridge_state.mirror_missing(tmp_path, "claude") is False
+    assert bridge_state.bridge_stale(tmp_path, "claude", nucleus=True) is True
+    assert bridge_state.bridge_stale(tmp_path, "claude", nucleus=False) is False
+
+
+@pytest.mark.parametrize("content", [None, "{not json", "[]"],
+                         ids=["absent", "not-json", "not-an-object"])
+def test_nucleus_settings_that_cannot_be_compared_are_stale(
+    bridge_state, tmp_path: Path, content: str | None
+) -> None:
+    _sources(tmp_path)
+    _claude_mirror(tmp_path)
+    dest = tmp_path / ".claude" / "settings.json"
+    dest.unlink()
+    if content is not None:
+        dest.write_text(content, encoding="utf-8")
+    assert bridge_state.content_stale(tmp_path, "claude", nucleus=True) is True
+
+
+def test_nucleus_settings_with_the_human_s_own_keys_are_fresh(
+    bridge_state, tmp_path: Path
+) -> None:
+    _sources(tmp_path)
+    _claude_mirror(tmp_path)
+
+    def add(data: dict) -> None:
+        data["model"] = "opus"
+        data["permissions"]["deny"].append("Read(/mine/**)")
+
+    _edit_settings(tmp_path, add)
+    assert bridge_state.bridge_stale(tmp_path, "claude", nucleus=True) is False
+
+
+def test_nucleus_settings_without_the_installed_graph_hook_are_stale(
+    bridge_state, tmp_path: Path
+) -> None:
+    """A guard copy installed after the last bridge install is something missing."""
+    _sources(tmp_path)
+    _claude_mirror(tmp_path)
+    (tmp_path / "graph_home").mkdir()
+    (tmp_path / "graph_home" / "graph_first_guard.py").write_text("", encoding="utf-8")
+    assert bridge_state.content_stale(tmp_path, "claude", nucleus=True) is True
