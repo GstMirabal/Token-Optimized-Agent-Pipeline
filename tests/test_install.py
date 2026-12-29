@@ -1120,3 +1120,78 @@ def test_an_unreadable_copy_source_is_named_and_the_destination_is_not_blamed(
     assert f"its source {locked} cannot be read (permission denied)" in output
     assert "cannot write" not in output
     assert (tmp_path / ".claude" / "settings.json").is_file()
+
+# --- behaviors the gate found with no test (Sprint 066, QG4-4) ----------------
+
+@pytest.mark.parametrize("kind", ["agents", "skills"])
+def test_a_profile_link_is_not_created_through_a_linked_claude_directory(
+        bridge, tmp_path: Path, kind: str) -> None:
+    profile = tmp_path / "profile"
+    if kind == "agents":
+        (profile / "agents").mkdir(parents=True)
+        (profile / "agents" / "extra.md").write_text("profile agent")
+    else:
+        (profile / "skills" / "extra").mkdir(parents=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (tmp_path / ".claude").symlink_to(outside)
+
+    bridge.install_profile_from_dir(profile)
+
+    assert list(outside.iterdir()) == []
+    assert bridge.REFUSED_HOST_FILES == [tmp_path / ".claude"]
+
+
+def test_the_host_git_hooks_are_installed_before_the_bridge_links(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    (tmp_path / ".git").mkdir()
+
+    def fail(*args, **kwargs) -> None:
+        raise OSError("link failed")
+
+    monkeypatch.setattr(bridge, "link_one", fail)
+
+    with pytest.raises(OSError, match="link failed"):
+        bridge.install_host_claude_bridge(None)
+
+    assert _hooks_present(tmp_path)
+
+
+def test_a_failed_settings_write_keeps_an_older_registration_date(
+        bridge, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    older = b'{"registered_at": "2026-01-01T00:00:00+00:00"}\n'
+    (tmp_path / ".agent_state").mkdir()
+    (tmp_path / GUARD_DATE).write_bytes(older)
+    real = bridge.safe_write.replace_bytes
+
+    def deny(relative: Path, data: bytes, root: Path) -> None:
+        if Path(relative).name == "settings.json":
+            raise PermissionError("denied")
+        real(relative, data, root=root)
+
+    monkeypatch.setattr(bridge.safe_write, "replace_bytes", deny)
+
+    with pytest.raises(SystemExit):
+        bridge.install_host_claude_bridge(None)
+
+    assert (tmp_path / GUARD_DATE).read_bytes() == older
+
+
+@needs_permissions
+def test_an_unreadable_date_file_is_recorded_and_the_run_goes_on(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    date = tmp_path / GUARD_DATE
+    date.parent.mkdir()
+    date.write_text("{}")
+    date.chmod(0o000)
+
+    try:
+        assert _install_status(bridge, monkeypatch) == bridge.HOST_FILE_REFUSED
+    finally:
+        date.chmod(0o600)
+
+    assert bridge.REFUSED_HOST_FILES == [date]
+    settings = (tmp_path / ".claude" / "settings.json").read_text()
+    assert "graph_first_guard.py" not in settings
+    assert (tmp_path / "identity.config.json").is_file()
+    assert date.read_text() == "{}"
