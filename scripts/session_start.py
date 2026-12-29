@@ -69,7 +69,10 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+# Ahead of every other entry, so a `hooks` package or a module of the same name
+# on PYTHONPATH, the host's included, is not imported instead.
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent),
+                str(Path(__file__).resolve().parent)]
 
 from _mode import is_nucleus
 from bridge_state import bridge_stale
@@ -83,7 +86,6 @@ from install import (
 )
 from upstream_intake import intake_lines
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
 from hooks import safe_write
 
 LOGGER = logging.getLogger("session_start")

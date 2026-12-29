@@ -5,6 +5,7 @@ healthy tree proves nothing — the lesson PR #28 left behind.
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -1813,3 +1814,35 @@ def test_refused_path_advisory_says_the_install_can_be_incomplete(tmp_path, monk
                  "not a regular file or directory", "or denied by permissions", "`.claude`",
                  "`Not written:` line"):
         assert part in notes[0], part
+
+
+# Runs the boot script's imports, not the boot, and prints what `hooks` resolved to.
+_IMPORT_PROBE = """
+import runpy, sys
+runpy.run_path(sys.argv[1], run_name="probe")
+print(sys.modules["hooks.safe_write"].__file__)
+"""
+
+
+@pytest.mark.parametrize("regular", [True, False], ids=["regular", "namespace"])
+def test_session_start_imports_its_own_hooks_over_a_host_package(tmp_path, regular):
+    framework, host = tmp_path / "framework", tmp_path / "host"
+    for name in ("scripts", "hooks"):
+        shutil.copytree(SCRIPTS.parent / name, framework / name,
+                        ignore=shutil.ignore_patterns("__pycache__"))
+    (host / "hooks").mkdir(parents=True)
+    ran = tmp_path / "host_module_ran"
+    body = f"import pathlib\npathlib.Path({str(ran)!r}).touch()\n"
+    for name in (("__init__.py", "safe_write.py") if regular else ("safe_write.py",)):
+        (host / "hooks" / name).write_text(body)
+
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", _IMPORT_PROBE,
+         str(framework / "scripts" / "session_start.py")],
+        cwd=tmp_path, env={**os.environ, "PYTHONPATH": str(host)},
+        capture_output=True, text=True, check=False)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    loaded = Path(result.stdout.strip())
+    assert loaded == (framework / "hooks" / "safe_write.py").resolve()
+    assert not ran.exists()
