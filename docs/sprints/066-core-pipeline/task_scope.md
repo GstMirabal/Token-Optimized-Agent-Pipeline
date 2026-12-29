@@ -86,9 +86,9 @@ RV-66-21).
 | B-14 | `scripts/check_gate_log.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `1f4e0ad9` |
 | B-15 | `scripts/check_fix_reproduces.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `55503599` |
 | B-17 | `scripts/check_sprint_refs.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `110fb3c9` |
-| B-16 | `rules/qa_and_testing.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| B-18 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| B-19 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| B-16 | `rules/qa_and_testing.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `0e09afa4` |
+| B-18 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `503b0d10` |
+| B-19 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `2e09f6a5` |
 | B-21 | `workflows/close_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `9c23b41e` |
 | B-12 | `docs/sprints/066-core-pipeline/SANDBOX_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 | B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
@@ -1617,4 +1617,5 @@ Human decision, 2026-12-29, after Tester Gate 2 round 3: T3-1 and T3-2 are corre
 | :--- | :--- | :--- | :--- | :--- |
 | QG6-1 | `scripts/install.py` | T3-2: the command that the exit 3 line gives repeats the target and the profile option of the denied run. Paired `tests/test_install.py` | `implementer_agent` | ✅ `f3c25b53` |
 | QG6-2 | `tests/test_install.py` | T3-1, tests only: a copied source that holds a link to a file, and the remedy text for a source that cannot be read | `implementer_agent` | ✅ `c50bdbb0` |
-| QG6-3 | `scripts/install.py` | KI-066-26, added by the human on 2026-12-29: the command that the exit 2 refusal of `sandbox.excludedCommands` gives repeats the target and the profile option of the refused run. Paired `tests/test_install.py` | `implementer_agent` | ⏳ |
+| QG6-3 | `scripts/install.py` | KI-066-26, added by the human on 2026-12-29: the command that the exit 2 refusal of `sandbox.excludedCommands` gives repeats the target and the profile option of the refused run. Paired `tests/test_install.py` | `implementer_agent` | ✅ `cee9e54a` |
+| QG6-4 | `scripts/check_gate_log.py` | KI-066-27, added by the human on 2026-12-29: a `Gate findings` row that does not write its `Unit` cell is a finding, as an empty cell is. Paired `tests/test_check_gate_log.py`. A ninth chain of `1f4e0ad9` and this commit is accepted, and no other | `implementer_agent` | ⏳ |
