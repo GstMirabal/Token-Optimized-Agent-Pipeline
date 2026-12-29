@@ -1607,5 +1607,5 @@ Human decision, 2026-12-29, after QA Gate 1 round 5 met abort criterion 4: I-05 
 
 | ID | Subject | Change | Committer | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| QG5-1 | `scripts/install.py` | R5-1: where links cannot be created, the whole source of a copy is read before anything is created at the destination, so a source that cannot be read leaves no partial copy. Paired `tests/test_install.py`: install, correct the permissions, install again, compare the copy with its source | `implementer_agent` | ⏳ |
-| QG5-2 | `workflows/start_workflow.md` | R5-2: delete `(installer exit 3)` from row 1.5 | `doc_orchestrator` | ⏳ |
+| QG5-1 | `scripts/install.py` | R5-1: where links cannot be created, the whole source of a copy is read before anything is created at the destination, so a source that cannot be read leaves no partial copy. Paired `tests/test_install.py`: install, correct the permissions, install again, compare the copy with its source | `implementer_agent` | ✅ `b6d0e31a` |
+| QG5-2 | `workflows/start_workflow.md` | R5-2: delete `(installer exit 3)` from row 1.5 | `doc_orchestrator` | ✅ `4918f828` |
