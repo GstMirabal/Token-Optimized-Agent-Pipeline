@@ -95,7 +95,7 @@ RV-66-21).
 | B-24 | `scripts/install_broker.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `c7847967` |
 | B-25 | `scripts/sync_agents_pin.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `ac83da83` |
 | B-12 | `docs/sprints/066-core-pipeline/SANDBOX_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ `1e77de59` |
-| B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
+| B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ `4d367cc5` |
 
 ## Jurisdiction and cost
 
