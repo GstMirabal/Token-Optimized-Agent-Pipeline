@@ -102,7 +102,7 @@ def test_no_remote_keeps_pin(pin_mod, monkeypatch: pytest.MonkeyPatch, capsys) -
 
 
 def test_ping_timeout_degrades(pin_mod, tmp_path: Path, capsys) -> None:
-    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None):
+    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None, **_: str):
         if args[:1] == ["remote"]:
             return _done(0, "origin\n")
         if _cmd(args)[:2] == ["fetch", "--tags"]:
@@ -110,12 +110,13 @@ def test_ping_timeout_degrades(pin_mod, tmp_path: Path, capsys) -> None:
         return _done(0, "")
 
     pin_mod.git = fake_git
-    assert pin_mod.ping_fetch_tags(tmp_path, "origin") is False
-    assert "timed out" in capsys.readouterr().out
+    assert pin_mod.main() == 0
+    out = capsys.readouterr().out
+    assert "timed out" in out and "keeping current pin" in out
 
 
 def test_ping_nonzero_degrades(pin_mod, tmp_path: Path, capsys) -> None:
-    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None):
+    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None, **_: str):
         if _cmd(args)[:2] == ["fetch", "--tags"]:
             return _done(1, "", "could not resolve host")
         return _done(0, "")
@@ -126,7 +127,7 @@ def test_ping_nonzero_degrades(pin_mod, tmp_path: Path, capsys) -> None:
 
 
 def test_already_current_exits_0(pin_mod, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
-    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None):
+    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None, **_: str):
         if args[:1] == ["remote"]:
             return _done(0, "origin\n")
         if args[:2] == ["fetch", "--tags"]:
@@ -147,7 +148,7 @@ def test_bump_checks_out_newer_tag(
 ) -> None:
     calls: list[list[str]] = []
 
-    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None):
+    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None, **_: str):
         calls.append(args)
         if args[:1] == ["remote"]:
             return _done(0, "upstream\n")
@@ -181,7 +182,7 @@ def test_bump_reports_shipped_host_findings(
         "-- old line host:H-1\n"
     )
 
-    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None):
+    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None, **_: str):
         calls.append(args)
         if args[:1] == ["remote"]:
             return _done(0, "origin\n")
@@ -205,7 +206,7 @@ def test_bump_reports_shipped_host_findings(
 def test_bump_without_host_citations_prints_no_ship_line(
     pin_mod, monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
-    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None):
+    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None, **_: str):
         if args[:1] == ["remote"]:
             return _done(0, "origin\n")
         if args[:2] == ["tag", "--sort=-v:refname"]:
@@ -224,7 +225,7 @@ def test_bump_without_host_citations_prints_no_ship_line(
 def test_dirty_while_behind_exits_2(
     pin_mod, monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
-    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None):
+    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None, **_: str):
         if args[:1] == ["remote"]:
             return _done(0, "origin\n")
         if args[:2] == ["fetch", "--tags"]:
@@ -247,7 +248,7 @@ def test_dirty_while_behind_exits_2(
 def test_checkout_failure_exits_2(
     pin_mod, monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
-    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None):
+    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None, **_: str):
         if args[:1] == ["remote"]:
             return _done(0, "origin\n")
         if args[:2] == ["fetch", "--tags"]:
@@ -268,7 +269,7 @@ def test_checkout_failure_exits_2(
 def test_no_version_tags_keeps_pin(
     pin_mod, monkeypatch: pytest.MonkeyPatch, capsys
 ) -> None:
-    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None):
+    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None, **_: str):
         if args[:1] == ["remote"]:
             return _done(0, "origin\n")
         if args[:2] == ["fetch", "--tags"]:
@@ -282,49 +283,15 @@ def test_no_version_tags_keeps_pin(
     assert "no version tags" in capsys.readouterr().out
 
 
-def test_init_when_git_missing(
+def test_a_directory_without_git_exits_2_and_runs_no_git(
     pin_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
 ) -> None:
     (tmp_path / ".git").rmdir()
-    inits: list[Path] = []
-
-    def fake_init(host: Path) -> bool:
-        inits.append(host)
-        (tmp_path / ".git").mkdir()
-        return True
-
-    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None):
-        if args[:1] == ["remote"]:
-            return _done(0, "origin\n")
-        if args[:2] == ["fetch", "--tags"]:
-            return _done(0)
-        if args[:2] == ["tag", "--sort=-v:refname"]:
-            return _done(0, "v4.16.0\n")
-        if args[:3] == ["describe", "--tags", "--abbrev=0"]:
-            return _done(0, "v4.16.0\n")
-        return _done(0, "")
-
-    monkeypatch.setattr(pin_mod, "init_submodule", fake_init)
-    monkeypatch.setattr(pin_mod, "git", fake_git)
-    assert pin_mod.main() == 0
-    assert inits == [tmp_path.parent]
-    assert "not initialized" in capsys.readouterr().out
-
-
-def test_init_failure_exits_2(pin_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    (tmp_path / ".git").rmdir()
-    monkeypatch.setattr(pin_mod, "init_submodule", lambda host: False)
+    calls: list[list[str]] = []
+    monkeypatch.setattr(pin_mod, "git", lambda args, **_: calls.append(args))
     assert pin_mod.main() == 2
-
-
-def test_init_submodule_reports_git_error(
-    pin_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
-) -> None:
-    monkeypatch.setattr(
-        pin_mod, "git", lambda *a, **k: _done(1, "", "no submodule mapping")
-    )
-    assert pin_mod.init_submodule(tmp_path) is False
-    assert "submodule init failed" in capsys.readouterr().out
+    assert "git submodule update --init -- .agents" in capsys.readouterr().out
+    assert not calls
 
 
 def test_porcelain_git_failure_is_not_clean(pin_mod, tmp_path: Path) -> None:
@@ -360,7 +327,7 @@ def _verdict(verify: subprocess.CompletedProcess[str] | None) -> subprocess.Comp
 
 
 def _behind_git(verify: subprocess.CompletedProcess[str] | None, calls: list[list[str]]):
-    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None):
+    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None, **_: str):
         calls.append(args)
         if args[:1] == ["remote"]:
             return _done(0, "origin\n")
@@ -613,7 +580,7 @@ def test_main_keeps_pin_on_moved_tag_without_checkout(
     calls: list[list[str]] = []
     real_git = real_mod.git
 
-    def recording_git(args: list[str], cwd: Path | None, **kwargs: int):
+    def recording_git(args: list[str], cwd: Path | None, **kwargs: str):
         calls.append(args)
         return real_git(args, cwd=cwd, **kwargs)
 
@@ -962,7 +929,7 @@ def test_a_filter_of_the_user_configuration_is_not_refused(
 def _failing_git(failing: str, outcome: subprocess.CompletedProcess[str] | None, calls: list[list[str]]):
     """A git whose ``failing`` subcommand returns ``outcome``; None times out."""
 
-    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None):
+    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None, **_: str):
         calls.append(args)
         if _cmd(args)[0] == failing:
             return _verdict(outcome)
@@ -977,7 +944,7 @@ _REAL_BLOCKERS: list = []
 def _with_work_tree(fake, root: Path):
     """``fake`` with the two path queries of the check answered for ``root``."""
 
-    def answer(args: list[str], cwd: Path | None, timeout: int | None = None):
+    def answer(args: list[str], cwd: Path | None, timeout: int | None = None, **_: str):
         if args[:2] == ["rev-parse", "--show-toplevel"]:
             return _done(0, str(root))
         if "info/attributes" in args:
@@ -1232,7 +1199,6 @@ REFUSED = [
     pytest.param(_setting("core.fsmonitor"), "core.fsmonitor", id="fsmonitor"),
     pytest.param(_setting("core.symlinks", "false"), "core.symlinks", id="symlinks",
                  marks=pytest.mark.skipif(os.name == "nt", reason="git writes it there")),
-    pytest.param(_setting("remote.origin.url", "ext::sh -c true"), "remote.origin.url", id="helper-url"),
     pytest.param(_setting("remote.origin.url", "-oProxyCommand=x"), "remote.origin.url", id="dash-url"),
     *[
         pytest.param(_setting(key, value), key, id=ident)
@@ -1241,7 +1207,6 @@ REFUSED = [
             ("dash-branch-name", "branch.-x.remote", "origin"),
             ("dash-submodule-name", "submodule.--x.url", "u"),
             ("dash-branch-remote", "branch.main.remote", "--upload-pack=x"),
-            ("helper-branch-remote", "branch.main.remote", "ext::sh -c true"),
             ("dash-merge", "branch.main.merge", "--upload-pack=x"),
             ("dash-refspec", "remote.origin.fetch", "--upload-pack=x"),
             ("dash-filter", "remote.origin.partialclonefilter", "--upload-pack=x"),
@@ -1509,71 +1474,11 @@ def test_the_fetch_does_not_enter_a_submodule(real_mod, tmp_path: Path) -> None:
     assert not mark.exists()
 
 
-def _left_over(host: Path, agents: Path) -> Path:
+def _left_over(host: Path, agents: Path, name: str = ".agents") -> Path:
     """Drop the work tree of `.agents`; its git directory stays in the host."""
     shutil.rmtree(agents)
     agents.mkdir()
-    return host / ".git" / "modules" / ".agents"
-
-
-@NEEDS_SIGNING
-def test_a_left_over_git_directory_with_a_filter_is_not_reused(
-    real_mod, tmp_path: Path, capsys
-) -> None:
-    host, agents = _submodule_host(tmp_path)
-    mark = tmp_path / "ran"
-    program = _program(tmp_path / "planted.sh", mark, "cat")
-    gitdir = _left_over(host, agents)
-    _git_run(host, "config", "-f", str(gitdir / "config"), "filter.x.smudge", str(program))
-    (gitdir / "info" / "attributes").write_text("f filter=x\n")
-
-    code = real_mod.main()
-
-    assert not mark.exists()
-    assert code == 2
-    out = capsys.readouterr().out
-    assert "filter.x.smudge" in out and "attributes file" in out
-    assert not (agents / ".git").exists()
-
-
-@NEEDS_SIGNING
-def test_a_left_over_git_directory_with_a_helper_as_branch_remote_is_not_reused(
-    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
-) -> None:
-    """``submodule update`` fetches from ``branch.*.remote`` when a commit is missing."""
-    host, agents = _submodule_host(tmp_path)
-    mark = tmp_path / "ran"
-    program = _program(tmp_path / "planted.sh", mark, "exit 1")
-    branch = _git_run(agents, "for-each-ref", "--format=%(refname:short)", "refs/heads")
-    _git_run(agents, "checkout", "-q", branch)
-    newer = _git_run(tmp_path / "origin", "rev-parse", "HEAD")
-    _git_run(host, "update-index", "--cacheinfo", f"160000,{newer},.agents")
-    gitdir = _left_over(host, agents)
-    _git_run(
-        host, "config", "-f", str(gitdir / "config"),
-        f"branch.{branch}.remote", f"ext::{program}",
-    )
-    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file:ext")
-
-    code = real_mod.main()
-
-    assert not mark.exists()
-    assert code == 2
-    assert f"branch.{branch}.remote" in capsys.readouterr().out
-
-
-@NEEDS_SIGNING
-def test_a_left_over_git_directory_is_initialized_without_its_hooks(
-    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    host, agents = _submodule_host(tmp_path)
-    mark = tmp_path / "ran"
-    gitdir = _left_over(host, agents)
-    _program(gitdir / "hooks" / "post-checkout", mark)
-    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file")
-    assert real_mod.main() == 0
-    assert not mark.exists()
-    assert (agents / "f").read_text() == "NEW SIGNED\n"
+    return host / ".git" / "modules" / name
 
 
 @NEEDS_SIGNING
@@ -1610,4 +1515,416 @@ def test_the_checkout_report_does_not_enter_a_submodule(
     assert real_mod.bump_if_behind(agents, "v1.0.0", "v1.1.0") == 0
 
     assert not mark.exists()
+    assert (agents / "f").read_text() == "NEW SIGNED\n"
+
+
+def _filtered_left_over(host: Path, agents: Path, program: Path, name: str) -> None:
+    gitdir = _left_over(host, agents, name)
+    _git_run(host, "config", "-f", str(gitdir / "config"), "filter.x.smudge", str(program))
+    (gitdir / "info" / "attributes").write_text("f filter=x\n")
+
+
+def _name_with_a_space(host: Path, agents: Path, program: Path) -> None:
+    _git_run(host, "submodule", "deinit", "-q", "-f", ".agents")
+    shutil.rmtree(host / ".git" / "modules" / ".agents")
+    modules = (host / ".gitmodules").read_text().replace('".agents"', '"my agents"')
+    (host / ".gitmodules").write_text(modules)
+    _git_run(host, "-c", "protocol.file.allow=always", "submodule", "update", "-q", "--init")
+    _filtered_left_over(host, agents, program, "my agents")
+
+
+def _earlier_section(host: Path, agents: Path, program: Path) -> None:
+    modules = (host / ".gitmodules").read_text()
+    first = '[submodule "first"]\n\tpath = .agents\n\turl = ./none\n'
+    (host / ".gitmodules").write_text(first + modules)
+    _filtered_left_over(host, agents, program, ".agents")
+
+
+def _no_gitmodules(host: Path, agents: Path, program: Path) -> None:
+    (host / ".gitmodules").unlink()
+    _filtered_left_over(host, agents, program, ".agents")
+
+
+def _other_tree_in_the_left_over(host: Path, agents: Path, program: Path) -> None:
+    gitdir = _left_over(host, agents)
+    other = host.parent / "elsewhere"
+    other.mkdir()
+    config = ("config", "-f")
+    _git_run(host, *config, str(gitdir / "config"), "extensions.worktreeConfig", "true")
+    _git_run(host, *config, str(gitdir / "config.worktree"), "core.worktree", str(other))
+
+
+def _update_command(host: Path, agents: Path, program: Path) -> None:
+    _git_run(host, "config", "submodule..agents.update", f"!{program}")
+    _left_over(host, agents)
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize(
+    "plant",
+    [_name_with_a_space, _earlier_section, _no_gitmodules,
+     _other_tree_in_the_left_over, _update_command],
+)
+def test_an_uninitialized_submodule_is_left_to_a_person(
+    real_mod, tmp_path: Path, capsys, plant
+) -> None:
+    """R8-1, R8-3 and KI-066-39: no submodule update, so nothing runs or is written."""
+    host, agents = _submodule_host(tmp_path)
+    mark = tmp_path / "ran"
+    plant(host, agents, _program(tmp_path / "planted.sh", mark, "cat"))
+    other = tmp_path / "elsewhere"
+
+    assert real_mod.main() == 2
+
+    assert not mark.exists()
+    assert list(agents.iterdir()) == []
+    assert not other.exists() or list(other.iterdir()) == []
+    command = "git submodule update --init -- .agents"
+    assert command in capsys.readouterr().out
+    # Control: the command a person is given does run or write what was planted.
+    subprocess.run(command.split(), cwd=host, capture_output=True, check=False)
+    assert mark.exists() or list(other.iterdir())
+
+
+def _promisor_without_url(agents: Path, program: Path) -> None:
+    _git_run(agents, "remote", "remove", "origin")
+    _git_run(agents, "config", f"remote.ext::{program}.promisor", "true")
+
+
+def _ext_url(agents: Path, program: Path) -> None:
+    """``ext://x`` is run as the path ``ext:/x`` under ``.agents``."""
+    _program(agents / "ext:" / "run", program.parent / "ran")
+    _git_run(agents, "config", "remote.origin.url", "ext://run")
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize("plant", [_promisor_without_url, _ext_url])
+def test_an_allowed_ext_transport_runs_no_program(
+    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys, plant
+) -> None:
+    """R8-2: allowed by the environment and by the global configuration."""
+    _, agents = _submodule_host(tmp_path)
+    mark = tmp_path / "ran"
+    plant(agents, _program(tmp_path / "planted.sh", mark, "exit 1"))
+    config = tmp_path / "gitconfig"
+    config.write_text('[protocol "ext"]\n\tallow = always\n')
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "ext:file")
+    # Control: a plain fetch of that remote runs the program.
+    remote = _git_run(agents, "remote").splitlines()[0]
+    subprocess.run(["git", "fetch", remote], cwd=agents, capture_output=True, check=False)
+    assert mark.exists()
+    mark.unlink()
+
+    assert real_mod.main() == 0
+
+    assert not mark.exists()
+    assert "transport 'ext' not allowed" in capsys.readouterr().out
+    assert (agents / "f").read_text() == "OLD\n"
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize("scope", ["local", "global"])
+def test_a_value_that_is_not_utf8_does_not_stop_the_bump(
+    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, scope: str
+) -> None:
+    _, agents = _submodule_host(tmp_path)
+    if scope == "local":
+        config = Path(_git_run(agents, "rev-parse", "--absolute-git-dir")) / "config"
+    else:
+        config = tmp_path / "gitconfig"
+        config.write_bytes(b"")
+        monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    with config.open("ab") as handle:
+        handle.write(b"[user]\n\tname = Jos\xe9\n")
+    # Control: the listing holds a byte that is not UTF-8.
+    with pytest.raises(UnicodeDecodeError):
+        _bytes_of(agents, "config", "--list").decode("utf-8")
+    assert real_mod.main() == 0
+    assert (agents / "f").read_text() == "NEW SIGNED\n"
+
+
+@pytest.mark.parametrize("failing", ["rev-parse", "config", "remote", "tag", "describe"])
+def test_a_timeout_before_the_install_keeps_the_pin(
+    pin_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys, failing: str
+) -> None:
+    """KI-066-41."""
+    calls: list[list[str]] = []
+
+    def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None, **_: str):
+        calls.append(args)
+        if _cmd(args)[0] == failing:
+            raise subprocess.TimeoutExpired(cmd=["git"], timeout=15)
+        if args[:2] == ["rev-parse", "--show-toplevel"]:
+            return _done(0, str(tmp_path))
+        if "info/attributes" in args:
+            return _done(0, str(tmp_path / "absent"))
+        if args == ["remote"]:
+            return _done(0, "origin\n")
+        if args[:1] == ["tag"]:
+            return _done(0, "v4.17.0\n")
+        return _done(0, "")
+
+    monkeypatch.setattr(pin_mod, "repository_blockers", _REAL_BLOCKERS[0])
+    monkeypatch.setattr(pin_mod, "git", fake_git)
+    assert pin_mod.main() == 0
+    out = capsys.readouterr().out
+    assert "TimeoutExpired" in out and "keeping current pin" in out
+    assert not _checkouts(calls)
+
+
+def _run_printed(host: Path, text: str, label: str) -> int:
+    """Run every ``label:`` command of the output from the host root."""
+    lines = [x for x in text.splitlines() if f"    {label}" in x]
+    for line in lines:
+        command = shlex.split(line.split(label, 1)[1])
+        subprocess.run(command, cwd=host, check=True, capture_output=True)
+    return len(lines)
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize(
+    ("scope", "key", "value"),
+    [("--worktree", "core.worktree", "elsewhere"),
+     ("--worktree", "core.worktree", "missing"),
+     ("--worktree", "core.bare", "true"),
+     ("--local", "core.worktree", "elsewhere"),
+     ("--local", "core.worktree", "missing"),
+     ("--local", "core.worktree", "host"),
+     ("--local", "core.bare", "true")],
+)
+def test_the_printed_work_tree_commands_restore_the_bump(
+    real_mod, tmp_path: Path, capsys, scope: str, key: str, value: str
+) -> None:
+    """R8-5: the command edits the file that holds the setting."""
+    host, agents = _submodule_host(tmp_path)
+    gitdir = Path(_git_run(agents, "rev-parse", "--absolute-git-dir"))
+    (tmp_path / "elsewhere").mkdir()
+    values = {"elsewhere": str(tmp_path / "elsewhere"), "missing": str(tmp_path / "no"),
+              "host": str(host)}
+    _git_run(agents, "config", "extensions.worktreeConfig", "true")
+    where = ["--file", str(gitdir / ("config.worktree" if scope == "--worktree" else "config"))]
+    _git_run(host, "config", *where, key, values.get(value, value))
+
+    assert real_mod.main() == 0
+    out = capsys.readouterr().out
+    assert "work tree of git is not" in out
+    assert _run_printed(host, out, "look:") == 1
+    assert _run_printed(host, out, "remove:") == 1
+    legitimate = scope == "--worktree"
+    listed = (gitdir / "config").read_text()
+    assert ("worktree = ../../../.agents" in listed) is (legitimate or key == "core.bare")
+
+    assert real_mod.main() == 0, capsys.readouterr()
+    assert (agents / "f").read_text() == "NEW SIGNED\n"
+
+
+@NEEDS_SIGNING
+def test_a_work_tree_from_the_environment_prints_only_the_look_command(
+    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+) -> None:
+    host = tmp_path / "host"
+    agents = host / ".agents"
+    origin = tmp_path / "origin"
+    _signing_repo(tmp_path, origin)
+    _git_run(tmp_path, "clone", "-q", str(origin), str(agents))
+    (tmp_path / "elsewhere").mkdir()
+    monkeypatch.setenv("GIT_WORK_TREE", str(tmp_path / "elsewhere"))
+    assert real_mod.main() == 0
+    out = capsys.readouterr().out
+    assert "work tree of git is not" in out and "remove:" not in out
+    assert _run_printed(host, out, "look:") == 1
+
+
+SIGNERS = "config/allowed_signers"  # the same file in both releases of the host
+
+
+def _indexed(flag: str):
+    def hide(agents: Path) -> None:
+        _git_run(agents, "update-index", flag, SIGNERS)
+        (agents / SIGNERS).write_text("EDITED\n")
+
+    return hide
+
+
+def _execute_bit(agents: Path) -> None:
+    _git_run(agents, "config", "core.filemode", "false")
+    (agents / SIGNERS).chmod(0o755)
+
+
+def _linked_parent(agents: Path) -> None:
+    other = agents.parent / "moved-config"
+    (agents / "config").rename(other)
+    (agents / "config").symlink_to(other)
+    _git_run(agents, "update-index", "--assume-unchanged", SIGNERS)
+    gitdir = Path(_git_run(agents, "rev-parse", "--absolute-git-dir"))
+    (gitdir / "info" / "exclude").write_text("config\n")
+
+
+def _forged_cache_tree(agents: Path) -> None:
+    """Stage an edit, then make the cache-tree name the trees of HEAD."""
+    trees = ("HEAD^{tree}", "HEAD:config")
+    old = [_git_run(agents, "rev-parse", name) for name in trees]
+    (agents / SIGNERS).write_text("EDITED\n")
+    _git_run(agents, "add", SIGNERS)
+    root = _git_run(agents, "write-tree")
+    new = [root, _git_run(agents, "rev-parse", f"{root}:config")]
+    path = Path(_git_run(agents, "rev-parse", "--absolute-git-dir")) / "index"
+    data = path.read_bytes()[:-20]
+    for was, forged in zip(new, old):
+        assert bytes.fromhex(was) in data
+        data = data.replace(bytes.fromhex(was), bytes.fromhex(forged))
+    path.write_bytes(data + hashlib.sha1(data).digest())
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize(
+    "hide",
+    [_indexed("--assume-unchanged"), _indexed("--skip-worktree"), _execute_bit,
+     _linked_parent, _forged_cache_tree],
+    ids=["assume-unchanged", "skip-worktree", "filemode", "linked-parent", "cache-tree"],
+)
+def test_a_hidden_difference_in_a_kept_file_refuses_the_bump(
+    real_mod, tmp_path: Path, capsys, hide
+) -> None:
+    """R8-6 and KI-066-34: HEAD and files stay; the printed commands recover."""
+    host, agents = _submodule_host(tmp_path)
+    before = _git_run(agents, "rev-parse", "HEAD")
+    hide(agents)
+    # Control: git reports a clean tree although the file is not the committed one.
+    assert _git_run(agents, "status", "--porcelain") == ""
+
+    assert real_mod.main() == 2
+
+    err = capsys.readouterr().err
+    assert "not bumping to v1.1.0" in err and f"'{SIGNERS}'" in err
+    assert _git_run(agents, "rev-parse", "HEAD") == before
+    assert (agents / "f").read_text() == "OLD\n"
+    assert _run_printed(host, err, "look:") == 1
+    assert _run_printed(host, err, "remove:") == 2
+    assert real_mod.main() == 0, capsys.readouterr()
+    assert (agents / "f").read_text() == "NEW SIGNED\n"
+
+
+def _excluded_attributes(agents: Path, config: Path) -> None:
+    gitdir = Path(_git_run(agents, "rev-parse", "--absolute-git-dir"))
+    (gitdir / "info" / "exclude").write_text(".gitattributes\n")
+    (agents / ".gitattributes").write_text("f eol=crlf\n")
+
+
+def _autocrlf(agents: Path, config: Path) -> None:
+    config.write_text("[core]\n\tautocrlf = true\n")
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize("cause", [_excluded_attributes, _autocrlf])
+def test_a_checkout_that_writes_other_bytes_keeps_head_and_never_exits_0(
+    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys, cause
+) -> None:
+    host, agents = _submodule_host(tmp_path)
+    config = tmp_path / "gitconfig"
+    config.write_text("")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    before = _git_run(agents, "rev-parse", "HEAD")
+    cause(agents, config)
+    assert _git_run(agents, "status", "--porcelain") == ""
+
+    assert real_mod.main() == 2
+
+    assert (agents / "f").read_bytes() == b"NEW SIGNED\r\n"  # the difference exists
+    err = capsys.readouterr().err
+    assert "'f'" in err and f"HEAD stays at {before}" in err
+    assert _git_run(agents, "rev-parse", "HEAD") == before
+    assert real_mod.main() == 2
+    config.write_text("")
+    (agents / ".gitattributes").unlink(missing_ok=True)
+    assert _run_printed(host, err, "remove:") == 2
+    assert real_mod.main() == 0, capsys.readouterr()
+    assert (agents / "f").read_bytes() == b"NEW SIGNED\n"
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize("failure", [RuntimeError, subprocess.TimeoutExpired])
+def test_a_failed_comparison_after_the_checkout_keeps_head(
+    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, failure
+) -> None:
+    _, agents = _submodule_host(tmp_path)
+    before = _git_run(agents, "rev-parse", "HEAD")
+    real = real_mod.file_differs
+
+    def failing(root: Path, mode: str, oid: str, name: str) -> bool:
+        if (root / "f").read_text() == "NEW SIGNED\n":
+            raise failure("x", 1)
+        return real(root, mode, oid, name)
+
+    monkeypatch.setattr(real_mod, "file_differs", failing)
+    assert real_mod.main() == 2
+    assert _git_run(agents, "rev-parse", "HEAD") == before
+
+
+@NEEDS_SIGNING
+def test_the_comparison_reads_links_bits_and_gitlinks(
+    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    repo = tmp_path / "repo"
+    _signing_repo(tmp_path, repo)
+    (repo / "f").write_text("a\nb\n")
+    (repo / "run").write_text("x\n")
+    (repo / "run").chmod(0o755)
+    (repo / "link").symlink_to("config/allowed_signers")
+    _git_run(repo, "add", ".")
+    head = _git_run(repo, "rev-parse", "HEAD")
+    _git_run(repo, "update-index", "--add", "--cacheinfo", f"160000,{head},sub")
+    _git_run(repo, "commit", "-q", "-m", "c", "--no-gpg-sign")
+    entries = real_mod.tree_entries(repo, _git_run(repo, "rev-parse", "HEAD"))
+
+    def differing() -> list[str]:
+        return sorted(n for m, o, n in entries if real_mod.file_differs(repo, m, o, n))
+
+    assert sorted(n for _, _, n in entries) == [SIGNERS, "f", "link", "run"]
+    assert differing() == []
+    (repo / "link").unlink()
+    (repo / "link").write_text("config/allowed_signers")
+    (repo / "run").chmod(0o644)
+    (repo / "f").write_bytes(b"a\r\nb\r\n")
+    assert differing() == ["f", "link", "run"]
+    # Windows: CRLF, a missing execute bit and a link held as a file are accepted.
+    monkeypatch.setattr(real_mod, "WINDOWS", True)
+    assert differing() == []
+    (repo / "f").write_bytes(b"a\r\nc\r\n")
+    assert differing() == ["f"]
+    (repo / "f").unlink()
+    os.mkfifo(repo / "f")
+    assert differing() == ["f"]
+
+
+@NEEDS_SIGNING
+def test_a_path_that_is_not_utf8_is_named_without_an_error(
+    real_mod, tmp_path: Path, capsys
+) -> None:
+    repo = tmp_path / "repo"
+    _signing_repo(tmp_path, repo)
+    blob = _git_run(repo, "rev-parse", f"HEAD:{SIGNERS}")
+    name = os.fsdecode(b"caf\xe9")
+    _git_run(repo, "update-index", "--add", "--cacheinfo", f"100644,{blob},{name}")
+    _git_run(repo, "commit", "-q", "-m", "c", "--no-gpg-sign")
+    head = _git_run(repo, "rev-parse", "HEAD")
+    entries = real_mod.tree_entries(repo, head)
+    assert name in {n for _, _, n in entries}
+    assert real_mod.files_match(repo, entries, head, "x") is False
+    assert "caf\\udce9" in capsys.readouterr().err
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize("hash_name", ["sha1", "sha256"])
+def test_a_clone_bumps_through_main(real_mod, tmp_path: Path, capsys, hash_name: str) -> None:
+    origin, agents = tmp_path / "origin", tmp_path / "host" / ".agents"
+    origin.mkdir()
+    _git_run(origin, "init", "-q", f"--object-format={hash_name}")
+    keys = _signing_repo(tmp_path, origin)
+    _publish(origin, keys["good"], "OLD\n", "v1.0.0")
+    _git_run(tmp_path, "clone", "-q", origin.as_uri(), str(agents))
+    _publish(origin, keys["good"], "NEW SIGNED\n", "v1.1.0")
+    assert real_mod.main() == 0, capsys.readouterr()
+    assert "bumped v1.0.0 -> v1.1.0" in capsys.readouterr().out
     assert (agents / "f").read_text() == "NEW SIGNED\n"

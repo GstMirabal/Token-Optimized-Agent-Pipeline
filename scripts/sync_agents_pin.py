@@ -23,29 +23,42 @@ Only known settings are accepted (``D25``, ``KI-066-37``). A setting of the
 repository configuration of ``.agents`` (scopes ``local`` and ``worktree``, files
 they include counted) that ``ALLOWED_SETTINGS`` does not list, with a value it
 accepts, refuses the update; so does an ``info/attributes`` file, and a work
-tree that is not ``.agents``. No accepted name or value of these settings starts
-with a dash, ``--tags`` and ``--no-tags`` of ``tagopt`` excepted: git passes
-some of them on to another git command, where they would be options. This is checked before the fetch and again before
-the install. A submodule that is not initialized and has a git directory left
-over in the host gets the same settings and attributes check before
-``git submodule update``. That command, the fetch, ``git status``, ``git fsck``
-and the checkout run with the hooks path and fsmonitor off; the fetch does not enter
-submodules, and neither does ``git status`` or the checkout report.
+tree that is not ``.agents``. This is checked before the fetch and again before
+the install. The fetch, ``git status``, ``git fsck`` and the checkout run with
+the hooks path and fsmonitor off; the fetch does not enter submodules, and
+neither does ``git status`` or the checkout report. Every git call of this
+script may use only the transports of ``PROTOCOLS``, whatever the environment or a setting allows.
+
+The result is compared to the signed commit (``D26``): each file it lists is
+read from disk, without git filters or index, and hashed as a git blob; its
+kind (file or link) and execute bit must match too. Before the checkout this
+covers the files that the checkout will not rewrite (same entry in both
+commits), so a difference there keeps HEAD and the files as they are. After the
+checkout it covers every file; a difference or a failure puts HEAD back, so the
+next run tries again and finds `.agents` dirty. On Windows the execute bit is
+not compared, a file that differs only by CRLF is accepted, and a link written
+as a file holding its target is accepted.
+
+A directory without ``.git`` is not initialized here: the script prints the
+command for a person and exits ``2``.
 
 Limits, not checked:
 
 - whoever can rewrite the whole repository of ``.agents``, the installed commit
   included, can still deceive the check;
 - the user's global and system configuration, and ``GIT_CONFIG*`` variables, are
-  not checked: a filter or a configured hook they define can run;
-- a file edited in ``.agents`` and hidden with ``assume-unchanged`` keeps its
-  edit (``KI-066-34``);
-- an untracked ``.gitattributes`` that ``info/exclude`` hides from ``git
-  status`` still changes the bytes a checkout writes (``eol``);
-- a setting written by another process between a check and the git call after
-  it is not seen;
-- the configuration, hooks and attributes of the host repository, which ``git
-  submodule update`` reads, are not checked;
+  not checked: a filter, a configured hook or ``core.sshCommand`` they define
+  can run;
+- files that the signed commit does not list are left to ``git status``, which
+  does not report one that ``info/exclude`` or another ignore rule hides;
+- the content of a nested repository (a gitlink entry) is not compared;
+- a run that is killed between the checkout and the comparison leaves HEAD at
+  the new commit, and the next run does not compare it;
+- a filesystem that does not keep the execute bit refuses the bump;
+- a setting or file written by another process between a check and its use is
+  not seen;
+- the command printed for a missing ``.git`` runs with whatever settings an
+  earlier git directory kept in the host holds;
 - files under ``remotes/`` and ``branches/`` of the git directory, which also
   define remotes, are not checked.
 
@@ -60,25 +73,27 @@ Usage:
     python3 scripts/sync_agents_pin.py   # nucleus (no-op)
 
 Exit codes:
-    0 — nucleus; already current; bumped; ping failed (degraded); the fetch
-        was refused because origin moved a tag; or, before the fetch, a setting,
-        ``info/attributes`` or the work tree of ``.agents`` is not accepted or
-        cannot be read (the pin is kept and nothing is fetched)
-    2 — the submodule cannot be initialized; or a required bump was refused:
+    0 — nucleus; already current; bumped; or, before the install, any failure:
+        no remote, a failed or refused fetch, no version tag, a setting,
+        ``info/attributes`` or work tree of ``.agents`` that is not accepted or
+        cannot be read, or any error (the pin is kept)
+    2 — ``.agents`` has no ``.git``; or a required bump was refused or failed:
         dirty tree, a setting, ``info/attributes`` or work tree found before
-        the install, a git error or timeout, or a newer tag
-        that is not accepted (not an annotated tag of a commit, another signed
-        name, unsigned, signed by a key outside ``allowed_signers``,
-        ``config/allowed_signers`` missing from the installed commit, or
-        ``ssh-keygen`` missing) (RA-11, fail closed)
+        the install, a file that differs from its commit, any error or timeout,
+        or a newer tag that is not accepted (not an annotated tag of a commit,
+        another signed name, unsigned, signed by a key outside
+        ``allowed_signers``, ``config/allowed_signers`` missing from the
+        installed commit, or ``ssh-keygen`` missing) (RA-11, fail closed)
 """
 
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import shlex
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -98,25 +113,25 @@ CLOBBERED_TAG = re.compile(
     r"[ \t]+\(would clobber existing tag\)[ \t]*$",
     re.MULTILINE,
 )
-MAX_TAGS_LISTED = 5
+MAX_LISTED = 5
+# The transports git may use; a remote helper such as ``ext::`` is not one.
+PROTOCOLS = "file:git:http:https:ssh"
+WINDOWS = os.name == "nt"
 OBJECT_ID = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?\Z")
 # Any value that git cannot read as an option.
 ANY = r"(?!-).*"
 TRUE = r"(?i:true|yes|on|1)"
-# A url that starts with no dash and names no remote helper (``helper::address``).
-URL = r"(?!-)(?![A-Za-z0-9+.-]*::).+"
 # git writes ``core.symlinks=false`` on Windows; elsewhere it changes how a
 # checkout writes a link.
-SYMLINKS = ANY if os.name == "nt" else TRUE
+SYMLINKS = ANY if WINDOWS else TRUE
 # The settings a repository of ``.agents`` may hold, as git names them (section
-# and variable in lower case), each with the values accepted. No accepted value
-# names a program or starts with a dash (``tagopt`` excepted);
-# ``setting_allowed`` refuses a name with a leading dash. A valueless key counts
-# as ``true``.
+# and variable in lower case), each with the values accepted. Only the values of
+# ``tagopt`` may start with a dash; ``setting_allowed`` refuses a name with a
+# leading dash. A valueless key counts as ``true``.
 ALLOWED_SETTINGS = tuple(
     (re.compile(key), re.compile(value, re.DOTALL))
     for key, value in (
-        # Written by init and clone; none of them changes the bytes of a file.
+        # Written by init and clone.
         (r"core\.(?:repositoryformatversion|filemode|bare|logallrefupdates)", ANY),
         (r"core\.(?:ignorecase|precomposeunicode)", ANY),
         (r"core\.symlinks", SYMLINKS),
@@ -128,15 +143,12 @@ ALLOWED_SETTINGS = tuple(
         # Turns on ``config.worktree``, whose keys are checked too.
         (r"extensions\.worktreeconfig", ANY),
         # Written by clone, with --filter and --no-tags included.
-        (r"remote\..+\.url", URL),
-        (r"remote\..+\.(?:fetch|promisor|partialclonefilter)", ANY),
+        (r"remote\..+\.(?:url|fetch|promisor|partialclonefilter)", ANY),
         (r"remote\..+\.tagopt", r"--tags|--no-tags"),
-        # ``git fetch`` takes ``remote`` as an address when no remote has that name.
-        (r"branch\..+\.remote", URL),
-        (r"branch\..+\.merge", ANY),
+        (r"branch\..+\.(?:remote|merge)", ANY),
         # Written by --recurse-submodules and submodule init.
         (r"submodule\.(?:.+\.)?active", ANY),
-        (r"submodule\..+\.url", URL),
+        (r"submodule\..+\.url", ANY),
         # Identity and signing of the user; this script signs nothing.
         (r"user\.(?:name|email|signingkey)", ANY),
         (r"(?:commit|tag)\.gpgsign", ANY),
@@ -153,8 +165,11 @@ def git(
     args: list[str],
     cwd: Path | None,
     timeout: int | None = GIT_TIMEOUT_S,
+    errors: str = "backslashreplace",
 ) -> subprocess.CompletedProcess[str]:
     """Run git with prompts, replacement refs and lookup shortcuts disabled.
+
+    ``GIT_ALLOW_PROTOCOL`` is set to ``PROTOCOLS``, over any value inherited.
 
     Every call gets ``NO_SHORTCUTS``: the commit-graph and the multi-pack index
     are off. Does not raise on non-zero exit.
@@ -163,6 +178,7 @@ def git(
         args: Arguments after ``git``.
         cwd: Working directory, or None for the process cwd.
         timeout: Seconds before ``TimeoutExpired``.
+        errors: How output bytes that are not UTF-8 are decoded.
 
     Returns:
         subprocess.CompletedProcess[str]: stdout/stderr as text.
@@ -171,11 +187,13 @@ def git(
     env["GIT_TERMINAL_PROMPT"] = "0"
     env["LC_ALL"] = "C"  # git output is parsed; translations would hide it
     env["GIT_NO_REPLACE_OBJECTS"] = "1"  # read the object the id names
+    env["GIT_ALLOW_PROTOCOL"] = PROTOCOLS
     return subprocess.run(
         ["git", *NO_SHORTCUTS, *args],
         cwd=cwd,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors=errors,
         timeout=timeout,
         env=env,
         check=False,
@@ -194,7 +212,7 @@ def _leading_digits(raw: str) -> str:
     """
     digits = ""
     for char in raw:
-        if not char.isdigit():
+        if char not in "0123456789":
             break
         digits += char
     return digits
@@ -251,6 +269,21 @@ def remote_name(root: Path) -> str | None:
     return names[0] if names else None
 
 
+def shortened(items: list[str]) -> str:
+    """The first ``MAX_LISTED`` items and the count of the rest.
+
+    Args:
+        items: Non-empty.
+
+    Returns:
+        str: One line.
+    """
+    listed = ", ".join(items[:MAX_LISTED])
+    if len(items) > MAX_LISTED:
+        listed += f" and {len(items) - MAX_LISTED} more"
+    return listed
+
+
 def report_clobbered_tags(remote: str, tags: list[str]) -> None:
     """Say which tags ``remote`` moved and what the human does next.
 
@@ -258,11 +291,8 @@ def report_clobbered_tags(remote: str, tags: list[str]) -> None:
         remote: Remote name that was fetched.
         tags: Tags whose local copy differs; must not be empty.
     """
-    listed = ", ".join(tags[:MAX_TAGS_LISTED])
-    if len(tags) > MAX_TAGS_LISTED:
-        listed += f" and {len(tags) - MAX_TAGS_LISTED} more"
     lines = (
-        f"`{remote}` changed published tags; the local copies differ: {listed}",
+        f"`{remote}` changed published tags; the local copies differ: {shortened(tags)}",
         "Keeping current pin.",
         (
             "Either the nucleus rewrote its history or someone altered a published "
@@ -285,7 +315,7 @@ def report_clobbered_tags(remote: str, tags: list[str]) -> None:
 
 
 def ping_fetch_tags(root: Path, remote: str) -> bool:
-    """Fetch tags from ``remote``. False on timeout or non-zero git.
+    """Fetch tags from ``remote``. False on non-zero git.
 
     A refusal to overwrite moved tags gets its own report
     (``report_clobbered_tags``) instead of the ``ping failed`` line.
@@ -297,18 +327,11 @@ def ping_fetch_tags(root: Path, remote: str) -> bool:
     Returns:
         bool: True when the fetch succeeded.
     """
-    try:
-        result = git(
-            [*NO_PROGRAMS, "fetch", "--tags", "--no-recurse-submodules", remote],
-            cwd=root,
-            timeout=FETCH_TIMEOUT_S,
-        )
-    except subprocess.TimeoutExpired:
-        print(
-            f"[sync_agents_pin] ping timed out after {FETCH_TIMEOUT_S}s — "
-            "keeping current pin"
-        )
-        return False
+    result = git(
+        [*NO_PROGRAMS, "fetch", "--tags", "--no-recurse-submodules", remote],
+        cwd=root,
+        timeout=FETCH_TIMEOUT_S,
+    )
     if result.returncode != 0:
         output = result.stderr or result.stdout
         moved = list(dict.fromkeys(CLOBBERED_TAG.findall(output)))
@@ -624,36 +647,53 @@ def setting_blocker(key: str, origin: str) -> Blocker:
     )
 
 
-def settings_blockers(cwd: Path, git_dir: list[str]) -> list[Blocker] | None:
-    """Refused settings and ``info/attributes`` of one repository.
+def config_entries(root: Path) -> list[tuple[str, str, str, str]] | None:
+    """The settings of the repository configuration of ``.agents``.
 
     Args:
-        cwd: Directory git runs in.
-        git_dir: Empty, or the ``--git-dir`` option that names the repository.
+        root: Framework checkout.
+
+    Returns:
+        list[tuple[str, str, str, str]] | None: Scope, origin, key and value of
+        each ``local`` and ``worktree`` setting; None when git failed.
+    """
+    listed = git(
+        ["config", "--list", "--show-scope", "--show-origin", "--includes",
+         "--null"],
+        cwd=root,
+    )
+    if listed.returncode != 0:
+        return None
+    fields = listed.stdout.split("\0")
+    entries = []
+    for scope, origin, entry in zip(fields[0::3], fields[1::3], fields[2::3]):
+        key, newline, value = entry.partition("\n")
+        if scope in ("local", "worktree"):
+            entries.append((scope, origin, key, value if newline else "true"))
+    return entries
+
+
+def settings_blockers(root: Path) -> list[Blocker] | None:
+    """Refused settings and ``info/attributes`` of the repository.
+
+    Args:
+        root: Framework checkout.
 
     Returns:
         list[Blocker] | None: Empty when accepted; None when git failed.
     """
-    listed = git(
-        [*git_dir, "config", "--list", "--show-scope", "--show-origin",
-         "--includes", "--null"],
-        cwd=cwd,
-    )
+    entries = config_entries(root)
     attributes = read_git(
-        cwd,
-        [*git_dir, "rev-parse", "--path-format=absolute", "--git-path",
-         "info/attributes"],
+        root,
+        ["rev-parse", "--path-format=absolute", "--git-path", "info/attributes"],
     )
-    if listed.returncode != 0 or not attributes:
+    if entries is None or not attributes:
         return None
-    fields = listed.stdout.split("\0")
-    refused: dict[tuple[str, str], None] = {}
-    for scope, origin, entry in zip(fields[0::3], fields[1::3], fields[2::3]):
-        key, newline, value = entry.partition("\n")
-        if scope not in ("local", "worktree"):
-            continue
-        if not setting_allowed(key, value if newline else "true"):
-            refused[key, origin] = None
+    refused = dict.fromkeys(
+        (key, origin)
+        for _, origin, key, value in entries
+        if not setting_allowed(key, value)
+    )
     blockers = [setting_blocker(key, origin) for key, origin in refused]
     if os.path.lexists(attributes):
         path = shlex.quote(attributes)
@@ -663,6 +703,59 @@ def settings_blockers(cwd: Path, git_dir: list[str]) -> list[Blocker] | None:
             f"mv {path} {shlex.quote(attributes + '.disabled')}",
         ))
     return blockers
+
+
+def moves_work_tree(root: Path, git_dir: str, key: str, value: str) -> bool:
+    """True when this setting is why git does not work on ``root``.
+
+    Args:
+        root: Framework checkout.
+        git_dir: Git directory, which a relative ``core.worktree`` starts from.
+        key: Configuration key.
+        value: Its value.
+
+    Returns:
+        bool: True for a true ``core.bare`` and for a ``core.worktree`` that
+        names another directory.
+    """
+    if key == "core.bare":
+        return re.fullmatch(TRUE, value) is not None
+    if key != "core.worktree":
+        return False
+    tree = os.path.join(git_dir, value)
+    return not (os.path.exists(tree) and os.path.samefile(tree, root))
+
+
+def work_tree_blockers(root: Path, top: str | None) -> list[Blocker]:
+    """Describe a work tree that is not ``.agents``.
+
+    A removal is printed only for a setting that ``moves_work_tree``, in the
+    file that holds it, so the ``core.worktree`` git wrote for a submodule is
+    not offered for removal while it names ``.agents``.
+
+    Args:
+        root: Framework checkout.
+        top: Work tree git answers for; None for a bare repository.
+
+    Returns:
+        list[Blocker]: One per setting; else one with the look command only.
+    """
+    what = f"the work tree of git is not `.agents` ({top or 'bare repository'})"
+    look = (
+        "git -C .agents config --show-origin --show-scope --get-regexp "
+        "'^core\\.(worktree|bare)$'"
+    )
+    git_dir = read_git(root, ["rev-parse", "--absolute-git-dir"])
+    # git names a relative origin from the directory it moved to.
+    inside = top is not None and root.resolve().is_relative_to(Path(top).resolve())
+    base = Path(top) if inside else root
+    blockers = []
+    for _, origin, key, value in config_entries(root) or []:
+        if git_dir and moves_work_tree(root, git_dir, key, value):
+            file = base / origin.removeprefix("file:")
+            found, show, remove = setting_blocker(key, f"file:{file}")
+            blockers.append((f"{what}: {found}", show, remove))
+    return blockers or [(what, look, "")]
 
 
 def repository_blockers(root: Path) -> list[Blocker] | None:
@@ -679,16 +772,11 @@ def repository_blockers(root: Path) -> list[Blocker] | None:
     """
     top = read_git(root, ["rev-parse", "--show-toplevel"])
     if top and os.path.exists(top) and os.path.samefile(top, root):
-        return settings_blockers(root, [])
+        return settings_blockers(root)
     bare = read_git(root, ["config", "--type=bool", "--get", "core.bare"])
     if top is None and bare != "true":
         return None
-    return [(
-        f"the work tree of git is not `.agents` ({top or 'bare repository'})",
-        "git -C .agents config --show-origin --get-regexp '^core\\.(worktree|bare)$'",
-        "git -C .agents config --unset-all "
-        + ("core.bare" if top is None else "core.worktree"),
-    )]
+    return work_tree_blockers(root, top)
 
 
 def report_blockers(
@@ -720,64 +808,193 @@ def report_blockers(
         print(f"[sync_agents_pin] {line}", file=stream)
 
 
-def module_git_dir(host: Path) -> str | None:
-    """The git directory that the host kept for the `.agents` submodule.
+def tree_entries(root: Path, commit: str) -> set[tuple[str, str, str]]:
+    """The files and links that ``commit`` lists; gitlinks are left out.
 
     Args:
-        host: Superproject root.
+        root: Framework checkout.
+        commit: Commit id.
 
     Returns:
-        str | None: Path under the host's ``modules``; None when there is none.
+        set[tuple[str, str, str]]: Mode, object id and path of each. A path that
+        is not UTF-8 keeps its bytes as surrogates.
+
+    Raises:
+        RuntimeError: git cannot list the commit.
     """
-    listed = read_git(
-        host,
-        ["config", "-f", ".gitmodules", "--get-regexp", r"^submodule\..*\.path$"],
+    listed = git(
+        ["ls-tree", "-r", "-z", "--full-tree", commit],
+        cwd=root,
+        errors="surrogateescape",
     )
-    for line in (listed or "").splitlines():
-        key, _, path = line.partition(" ")
-        if path != ".agents":
-            continue
-        name = key.removeprefix("submodule.").removesuffix(".path")
-        found = read_git(
-            host,
-            ["rev-parse", "--path-format=absolute", "--git-path", f"modules/{name}"],
-        )
-        return found if found and os.path.isdir(found) else None
-    return None
+    if listed.returncode != 0:
+        raise RuntimeError(f"cannot list the files of {commit}")
+    split = (entry.split("\t", 1) for entry in listed.stdout.split("\0") if entry)
+    return {
+        (meta.split()[0], meta.split()[2], name)
+        for meta, name in split
+        if not meta.startswith("160000 ")
+    }
 
 
-def init_submodule(host: Path) -> bool:
-    """``git submodule update --init -- .agents`` from the host root.
-
-    A git directory left from an earlier checkout is used again with its
-    settings, so it is checked first. Hooks and fsmonitor are off.
+def blob_id(data: bytes, like: str) -> str:
+    """The id git gives a blob of ``data``.
 
     Args:
-        host: Superproject root (parent of `.agents`).
+        data: Content.
+        like: An object id of the repository; its length names the hash.
 
     Returns:
-        bool: True when git exited 0; False also when the check refused.
+        str: Hex id.
     """
-    module = module_git_dir(host)
-    if module is not None:
-        blockers = settings_blockers(host, [f"--git-dir={module}"])
-        if blockers is None or blockers:
-            report_blockers(blockers, "submodule init refused", sys.stdout)
-            return False
-    result = git(
-        [*NO_PROGRAMS, "submodule", "update", "--init", "--", ".agents"],
-        cwd=host,
-        timeout=60,
+    algorithm = "sha256" if len(like) == 64 else "sha1"
+    return hashlib.new(algorithm, b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def read_entry(path: Path) -> tuple[bool, bytes, int] | None:
+    """What ``path`` holds, without following a link or opening a special file.
+
+    Args:
+        path: File or link.
+
+    Returns:
+        tuple[bool, bytes, int] | None: Whether it is a link, its target or
+        content, and its mode bits; None when it is neither or cannot be read.
+    """
+    try:
+        mode = path.lstat().st_mode
+        if stat.S_ISLNK(mode):
+            return True, os.fsencode(os.readlink(path)), mode
+        return (False, path.read_bytes(), mode) if stat.S_ISREG(mode) else None
+    except OSError:
+        return None
+
+
+def file_differs(root: Path, mode: str, oid: str, name: str) -> bool:
+    """True when the disk does not hold the entry as the commit does.
+
+    A directory above the file must be itself and not a link, so nothing is read
+    through one.
+
+    Args:
+        root: Framework checkout.
+        mode: Mode of the tree entry.
+        oid: Object id of the tree entry.
+        name: Path in the tree.
+
+    Returns:
+        bool: True also when the path cannot be read.
+    """
+    path = root / name
+    parent = os.path.join(os.path.realpath(root), os.path.dirname(name))
+    real = os.path.normcase(os.path.realpath(path.parent))
+    if real != os.path.normcase(os.path.normpath(parent)):
+        return True
+    found = read_entry(path)
+    if found is None:
+        return True
+    is_link, data, bits = found
+    if is_link:
+        target = data.replace(b"\\", b"/") if WINDOWS else data
+        return mode != "120000" or blob_id(target, oid) != oid
+    if WINDOWS:  # git may write CRLF there; no execute bit to compare
+        unix = data.replace(b"\r\n", b"\n")
+        return oid not in (blob_id(data, oid), blob_id(unix, oid))
+    executable = bool(bits & stat.S_IXUSR)
+    wrong_mode = mode == "120000" or executable != (mode == "100755")
+    return wrong_mode or blob_id(data, oid) != oid
+
+
+def files_match(
+    root: Path, entries: set[tuple[str, str, str]], before: str, outcome: str
+) -> bool:
+    """Compare ``entries`` with the disk and print what to do about differences.
+
+    Args:
+        root: Framework checkout.
+        entries: From ``tree_entries``.
+        before: Commit installed before this bump.
+        outcome: What the script did, with its subject.
+
+    Returns:
+        bool: True when no entry differs.
+    """
+    altered = sorted(
+        name for mode, oid, name in entries if file_differs(root, mode, oid, name)
     )
-    if result.returncode != 0:
-        err = (result.stderr or result.stdout).strip().replace("\n", " ")[:200]
-        print(f"[sync_agents_pin] submodule init failed ({err})")
+    if not altered:
+        return True
+    index = read_git(
+        root, ["rev-parse", "--path-format=absolute", "--git-path", "index"]
+    )
+    if not index:
+        raise RuntimeError("git cannot name the index of `.agents`")
+    git_off = f"git -C .agents {shlex.join(NO_PROGRAMS)}"
+    names = shortened([repr(name) for name in altered])
+    keys = r"^(core\.(autocrlf|eol|filemode|attributesfile)|filter\.)"
+    lines = (
+        f"{outcome}: files of `.agents` differ from their commit: {names}",
+        ("Causes: a local edit (an index flag can hide it from `git status`), a "
+         "line-ending, filter or attributes setting, or lost execute bits."),
+        f"    look:   git -C .agents config --show-origin --get-regexp '{keys}'",
+        ("A person removes the cause, saves any edit to keep, then from the host "
+         "root discards the rest and re-runs `/agents:start`:"),
+        f"    remove: rm {shlex.quote(index)}",
+        f"    remove: {git_off} checkout --force --detach {before}",
+    )
+    for line in lines:
+        print(f"[sync_agents_pin] {line}", file=sys.stderr)
+    return False
+
+
+def install(root: Path, tag: str, before: str, commit: str) -> bool:
+    """Check out ``commit`` and keep HEAD there only when the files match it.
+
+    Args:
+        root: Framework checkout.
+        tag: Version tag of ``commit``.
+        before: Commit installed now.
+        commit: Verified commit.
+
+    Returns:
+        bool: True when every file on disk is that of ``commit``.
+    """
+    release = tree_entries(root, commit)
+    # The checkout leaves these as they are, so a difference would stay.
+    kept = tree_entries(root, before) & release
+    if not files_match(root, kept, before, f"not bumping to {tag}"):
         return False
-    return True
+    installed = False
+    try:
+        installed = checkout_tag(root, tag, commit) and files_match(
+            root, release, before, f"{tag} is not installed, HEAD stays at {before}"
+        )
+    finally:
+        if not installed:
+            restore_head(root, before, commit)
+    return installed
+
+
+def restore_head(root: Path, before: str, commit: str) -> None:
+    """Put HEAD back to ``before`` if it is at ``commit``.
+
+    Args:
+        root: Framework checkout.
+        before: Commit installed before the checkout.
+        commit: Commit of the checkout.
+    """
+    args = [*NO_PROGRAMS, "update-ref", "--no-deref", "HEAD", before, commit]
+    moved = git(args, cwd=root).returncode != 0
+    if moved and read_git(root, ["rev-parse", "HEAD"]) != before:
+        print(
+            f"[sync_agents_pin] HEAD could not be put back to {before}; a "
+            f"person runs `git -C .agents checkout --force --detach {before}`",
+            file=sys.stderr,
+        )
 
 
 def move_pin(root: Path, latest: str) -> tuple[str, str] | None:
-    """Check the preconditions, verify ``latest`` and check out its commit.
+    """Check the preconditions, verify ``latest`` and install its commit.
 
     ``repository_blockers`` comes first, again after the fetch: ``git status``
     itself can run a program that a setting names.
@@ -810,7 +1027,7 @@ def move_pin(root: Path, latest: str) -> tuple[str, str] | None:
     if commit is None:
         return None
     before = read_git(root, ["rev-parse", "--verify", "HEAD^{commit}"])
-    if before is None or not checkout_tag(root, latest, commit):
+    if before is None or not install(root, latest, before, commit):
         return None
     return before, commit
 
@@ -888,6 +1105,33 @@ def shipped_host_ids(root: Path, before: str, latest: str) -> list[str]:
     return list(dict.fromkeys(ids))
 
 
+def published_versions(root: Path) -> tuple[str | None, str] | None:
+    """Check the repository, fetch and read the current and newest version.
+
+    Args:
+        root: Framework checkout.
+
+    Returns:
+        tuple[str | None, str] | None: Tag at HEAD and newest tag; None, with
+        the reason printed, when the pin is kept.
+    """
+    blockers = repository_blockers(root)
+    if blockers is None or blockers:
+        report_blockers(blockers, "not updating, keeping current pin", sys.stdout)
+        return None
+    remote = remote_name(root)
+    if remote is None:
+        print("[sync_agents_pin] no git remote — keeping current pin")
+        return None
+    if not ping_fetch_tags(root, remote):
+        return None
+    tags = version_tags(root)
+    if not tags:
+        print("[sync_agents_pin] no version tags after fetch — keeping current pin")
+        return None
+    return current_tag(root), tags[0]
+
+
 def main() -> int:
     """Ping and bump the host pin, or no-op in nucleus mode.
 
@@ -899,25 +1143,23 @@ def main() -> int:
         return 0
     root = agents_root()
     if not (root / ".git").exists():
-        host = root.parent
-        print("[sync_agents_pin] submodule not initialized — running update --init")
-        if not init_submodule(host):
-            return 2
-    blockers = repository_blockers(root)
-    if blockers is None or blockers:
-        report_blockers(blockers, "not updating, keeping current pin", sys.stdout)
+        print(
+            "[sync_agents_pin] `.agents` is not a git checkout. A person runs "
+            "this from the host root: git submodule update --init -- .agents\n"
+            "[sync_agents_pin] Settings that an earlier checkout left under "
+            "`.git/modules` of the host apply to that command."
+        )
+        return 2
+    try:
+        found = published_versions(root)
+    except Exception as exc:  # noqa: BLE001 - fault boundary: keep the pin
+        detail = f"{type(exc).__name__}: {exc}".replace("\n", " ")[:200]
+        print(
+            f"[sync_agents_pin] could not check for a newer version ({detail}) — "
+            "keeping current pin"
+        )
         return 0
-    remote = remote_name(root)
-    if remote is None:
-        print("[sync_agents_pin] no git remote — keeping current pin")
-        return 0
-    if not ping_fetch_tags(root, remote):
-        return 0
-    tags = version_tags(root)
-    if not tags:
-        print("[sync_agents_pin] no version tags after fetch — keeping current pin")
-        return 0
-    return bump_if_behind(root, current_tag(root), tags[0])
+    return 0 if found is None else bump_if_behind(root, *found)
 
 
 if __name__ == "__main__":
