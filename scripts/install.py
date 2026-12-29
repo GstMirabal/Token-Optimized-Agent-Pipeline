@@ -76,7 +76,10 @@ existing file included.
 The bridge links, their copy fallback and the deletion of retired skill links go
 through hooks/safe_write.py with the project root as root: a linked directory
 below that root, or a file standing where a directory belongs, is refused and
-nothing is created or deleted through it.
+nothing is created or deleted through it. A bridge link or its copy that
+permissions deny at the destination ends the run with exit 3 and a line that names
+the path; a source that cannot be read for the copy is reported and ends the run
+with exit 4.
 
 The run that first registers the graph-first hook (the project
 .claude/settings.json had no `PreToolUse` command containing
@@ -263,6 +266,36 @@ def _report_taken(dest: Path, target: str) -> None:
         print(f"⚠️  Skipping {dest}: exists as a different symlink.")
 
 
+class _SourceDenied(Exception):
+    """Permissions keep the source of a bridge copy from being read."""
+
+
+def _read_source(source: Path) -> list[Path] | tuple[bytes, int]:
+    """Reads what a copy needs from its source, before anything is written.
+
+    Args:
+        source: File or directory to copy.
+
+    Returns:
+        list[Path] | tuple[bytes, int]: The children of a directory, or the
+            content and the permission bits of a regular file.
+
+    Raises:
+        _SourceDenied: Permissions deny the read; it carries the source.
+        OSError: The source is neither a regular file nor a directory, or the
+            read fails for another reason.
+    """
+    try:
+        if source.is_dir():
+            return sorted(source.iterdir())
+        mode = source.stat().st_mode
+        if not stat.S_ISREG(mode):
+            raise OSError(errno.EINVAL, "not a regular file", str(source))
+        return source.read_bytes(), mode & 0o777
+    except PermissionError as exc:
+        raise _SourceDenied(source) from exc
+
+
 def _copy_below_root(source: Path, dest: Path, root: Path) -> None:
     """Copies a file or a directory to dest without following a link below root.
 
@@ -276,26 +309,26 @@ def _copy_below_root(source: Path, dest: Path, root: Path) -> None:
 
     Raises:
         safe_write.Refused: A component of the destination is refused.
+        _SourceDenied: Permissions deny a read of the source.
         OSError: The source is neither a regular file nor a directory, or a
             read or a write fails. What was already copied stays.
     """
-    if source.is_dir():
+    found = _read_source(source)
+    if isinstance(found, list):
         safe_write.make_directory(dest.relative_to(root), root=root)
-        for child in sorted(source.iterdir()):
+        for child in found:
             _copy_below_root(child, dest / child.name, root)
         return
-    mode = source.stat().st_mode
-    if not stat.S_ISREG(mode):
-        raise OSError(errno.EINVAL, "not a regular file", str(source))
-    safe_write.replace_bytes(dest.relative_to(root), source.read_bytes(), root=root,
-                             mode=mode & 0o777)
+    data, mode = found
+    safe_write.replace_bytes(dest.relative_to(root), data, root=root, mode=mode)
 
 
 def link_one(target: str, dest: Path, root: Path) -> None:
     """Creates dest as a relative symlink to target, never clobbering host content.
 
     Where a link cannot be created, `target` is copied instead. A refused
-    destination is recorded and printed, and is never copied to.
+    destination is recorded and printed, and is never copied to. A source that
+    permissions keep from being copied is recorded and printed too.
 
     Args:
         target: Link text, relative to the directory of dest.
@@ -303,7 +336,9 @@ def link_one(target: str, dest: Path, root: Path) -> None:
         root: Project root; no link below it is followed to write.
 
     Raises:
-        OSError: The link or its copy fails for a reason other than a refusal.
+        SystemExit: With BRIDGE_WRITE_DENIED when permissions deny the link or
+            its copy at the destination.
+        OSError: The link or its copy fails for another reason.
     """
     try:
         # Before any look at dest: a linked parent would answer for it.
@@ -325,6 +360,14 @@ def link_one(target: str, dest: Path, root: Path) -> None:
             print(f"✅ Copied (no symlink support) {dest}")
     except safe_write.Refused:
         _refuse_host_file(dest.parent, REPLACE_REMEDY, root)
+    except PermissionError as exc:
+        _report_write_denied(dest)
+        raise SystemExit(BRIDGE_WRITE_DENIED) from exc
+    except _SourceDenied as exc:
+        _refuse_host_file(dest, "Correct the permissions of the source and run the installer "
+                                "again.",
+                          problem=f"cannot be copied: its source {exc.args[0]} cannot be read "
+                                  "(permission denied)")
 
 
 def _is_retired_link(entry: Path) -> bool:

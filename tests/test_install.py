@@ -5,6 +5,7 @@ Every case runs against a tmp_path root; the real home and checkout are never to
 
 from __future__ import annotations
 
+import errno
 import importlib
 import json
 import os
@@ -12,6 +13,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import traceback
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -1006,4 +1008,115 @@ def test_an_unreadable_git_hook_is_left_alone(
         hook.chmod(0o755)
 
     assert hook.read_text() == "mine\n"
+    assert (tmp_path / ".claude" / "settings.json").is_file()
+
+# --- a denied bridge link names its path (Sprint 066, QG4-1) ------------------
+
+def _bridge_sources(framework: Path) -> None:
+    """Give the framework checkout one agent and one command beside skill `alpha`."""
+    (framework / "agents" / "one.md").write_text("agent")
+    (framework / "commands" / "go.md").write_text("command")
+
+
+def _run_as_process(install, monkeypatch: pytest.MonkeyPatch,
+                    capsys: pytest.CaptureFixture[str]) -> tuple[int, str]:
+    """Run the installer as the boot sees it, with no source line in a traceback.
+
+    Returns:
+        tuple[int, str]: Exit code, and stdout plus stderr; an uncaught OSError
+            is rendered as its last traceback line only, with exit 1.
+    """
+    crash = ""
+    try:
+        code = _install_status(install, monkeypatch)
+    except SystemExit as exc:
+        code = exc.code
+    except OSError as exc:
+        code, crash = 1, "".join(traceback.format_exception_only(exc))
+    printed = capsys.readouterr()
+    return code, printed.out + printed.err + crash
+
+
+def _boot_of(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, result: tuple[int, str]) -> int:
+    """Return the boot exit code for one installer result."""
+    boot = importlib.import_module("session_start")
+    monkeypatch.setattr(boot, "_run_bridge_install", lambda root, target: result)
+    return boot._install_broken_mirror(tmp_path, "claude")[0]
+
+
+def _refuse_links(*args, **kwargs) -> None:
+    """Stand for a platform that denies symlink creation without a privilege."""
+    raise OSError(errno.EINVAL, "symbolic link privilege not held")
+
+
+# Directory below the host that is denied, the mode it gets, and the first
+# bridge entry that the run then cannot write.
+DENIED_LINKS = {
+    "agents": (".claude/agents", 0o555, ".claude/agents/one.md"),
+    "commands": (".claude/commands/agents", 0o555, ".claude/commands/agents/go.md"),
+    "commands-closed": (".claude/commands/agents", 0o000, ".claude/commands/agents/go.md"),
+    "skills": (".claude/skills", 0o555, ".claude/skills/alpha"),
+    "no-subdirectory": (".claude", 0o555, ".claude/agents/one.md"),
+}
+
+
+@needs_permissions
+@pytest.mark.parametrize("links", [True, False], ids=["symlinks", "copy-only"])
+@pytest.mark.parametrize("case", list(DENIED_LINKS))
+def test_a_denied_bridge_link_names_its_path_and_the_boot_goes_on(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+        capsys: pytest.CaptureFixture[str], case: str, links: bool) -> None:
+    directory, mode, entry = DENIED_LINKS[case]
+    _bridge_sources(bridge.AGENTS_DIR)
+    denied = tmp_path / directory
+    denied.mkdir(parents=True)
+    if not links:
+        monkeypatch.setattr(bridge.safe_write, "make_link", _refuse_links)
+    denied.chmod(mode)
+
+    try:
+        code, output = _run_as_process(bridge, monkeypatch, capsys)
+    finally:
+        denied.chmod(0o755)
+
+    assert _boot_of(monkeypatch, tmp_path, (code, output)) == 0, output
+    assert code == bridge.BRIDGE_WRITE_DENIED
+    assert f"PermissionError: cannot write {entry} " in output
+    assert not (bridge.AGENTS_DIR / ".bridge_claude.lock").exists()
+
+
+def test_without_symlink_support_the_bridge_is_copied(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _bridge_sources(bridge.AGENTS_DIR)
+    monkeypatch.setattr(bridge.safe_write, "make_link", _refuse_links)
+
+    assert bridge.install_host_claude_bridge(None) == 0
+
+    assert (tmp_path / ".claude" / "commands" / "agents" / "go.md").read_text() == "command"
+    assert (tmp_path / ".claude" / "skills" / "alpha" / "SKILL.md").read_text() == "framework"
+
+
+@needs_permissions
+@pytest.mark.parametrize(("source", "locked_mode"), [
+    ("agents/one.md", 0o000),
+    ("skills/alpha/SKILL.md", 0o000),
+    ("skills/alpha", 0o300),  # SKILL.md is found, the directory is not listed
+])
+def test_an_unreadable_copy_source_is_named_and_the_destination_is_not_blamed(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+        capsys: pytest.CaptureFixture[str], source: str, locked_mode: int) -> None:
+    _bridge_sources(bridge.AGENTS_DIR)
+    monkeypatch.setattr(bridge.safe_write, "make_link", _refuse_links)
+    locked = bridge.AGENTS_DIR / source
+    mode = locked.stat().st_mode & 0o777
+    locked.chmod(locked_mode)
+
+    try:
+        code, output = _run_as_process(bridge, monkeypatch, capsys)
+    finally:
+        locked.chmod(mode)
+
+    assert code == bridge.HOST_FILE_REFUSED, output
+    assert f"its source {locked} cannot be read (permission denied)" in output
+    assert "cannot write" not in output
     assert (tmp_path / ".claude" / "settings.json").is_file()
