@@ -1356,3 +1356,49 @@ def test_the_command_proposed_on_exit_3_names_the_target_of_the_run(
     prefix = "" if nucleus else ".agents/"
     assert PROPOSED.search(capsys.readouterr().err).group(1) == (
         f"python3 {prefix}scripts/install.py --target {target}")
+
+
+# --- the exit 2 refusal repeats the options of the refused run (QG6-3, KI-066-26)
+
+REFUSAL_PROPOSED = re.compile(r"then re-run `(.+)`\. Nothing was written\.")
+
+
+@pytest.mark.parametrize(("target", "option", "form"), [
+    ("claude", "--profile-path", "relative"),
+    ("claude", "--profile-path", "absolute"),
+    ("claude", "--profile", "name"),
+    ("both", "--profile-path", "relative"),
+    ("both", None, None),
+    ("claude", None, None),
+])
+def test_the_command_proposed_on_exit_2_repeats_the_refused_run(
+        tmp_path: Path, target: str, option: str | None, form: str | None) -> None:
+    host = _throwaway_host(tmp_path)
+    parent = {"relative": host, "absolute": tmp_path, "name": host / ".agents" / "profiles",
+              None: tmp_path}[form]
+    profile = parent / AWKWARD_NAME
+    (profile / "agents").mkdir(parents=True)
+    (profile / "agents" / "extra.md").write_text("---\nname: extra\ndescription: x\n---\nbody\n")
+    value = {"relative": AWKWARD_NAME, "absolute": str(profile), "name": AWKWARD_NAME,
+             None: None}[form]
+    options = ["--target", target, *([option, value] if option else [])]
+    local = host / ".claude" / "settings.local.json"
+    local.parent.mkdir()
+    local.write_text(json.dumps({"sandbox": {"excludedCommands": ["gh *"]}}))
+
+    first = _run_installer(
+        host, shlex.join(["python3", ".agents/scripts/install.py", *options]))
+
+    assert first.returncode == 2, first.stdout + first.stderr
+    proposed = REFUSAL_PROPOSED.search(first.stderr).group(1)
+    assert not (host / ".claude" / "agents").exists()
+    local.unlink()
+
+    second = _run_installer(host, proposed)
+
+    assert second.returncode == 0, proposed + second.stdout + second.stderr
+    installed = host / ".claude" / "agents" / "extra.md"
+    assert installed.is_file() == (option is not None), proposed
+    assert (host / ".cursor").is_dir() == (target == "both"), proposed
+    if option is None and target == "claude":
+        assert proposed == "python3 .agents/scripts/install.py --target claude"

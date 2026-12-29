@@ -981,7 +981,8 @@ def report_surviving_exclusions(found: list[tuple[str, object]]) -> None:
           "\"Excluded commands\" row). No entry may be added, by the framework or by a host.",
           file=sys.stderr)
     print(f"   Fix: remove each entry listed above from the file named, then re-run "
-          f"`{install_command('claude', False)}`. Nothing was written.", file=sys.stderr)
+          f"`{install_command(RERUN['target'], False)}{RERUN['options']}`. "
+          "Nothing was written.", file=sys.stderr)
 
 
 USER_ADVICE_RE = re.compile(r"`(cp ~/\.claude/settings\.json [^`]*\.sandbox\.network\.strictAllowlist[^`]*)`")
