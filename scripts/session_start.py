@@ -1067,7 +1067,8 @@ def _bridge_triage(root: Path, target: str | None) -> tuple[int, list[str]]:
     advisory and any other failure stops the boot. A host ``cursor`` install is
     withheld, with an advisory, when it would delete files under ``.cursor/``,
     because an install without a profile prunes the host profile's files, or
-    when ``.cursor`` or one of its mirror subdirectories is a link.
+    when ``.cursor`` or one of its mirror subdirectories is a link. A mirror
+    that permissions keep from being checked gets an advisory and no install.
 
     Mirror intact and lock behind ``HEAD``: a host ``claude`` bridge runs the
     installer, which writes the lock when it succeeds (failure is advisory); a
@@ -1085,7 +1086,16 @@ def _bridge_triage(root: Path, target: str | None) -> tuple[int, list[str]]:
         return 0, []
     nucleus = is_nucleus()
     host_dir = root if nucleus else root.parent
-    if bridge_stale(host_dir, target, nucleus=nucleus, framework_root=root):
+    try:
+        stale = bridge_stale(host_dir, target, nucleus=nucleus, framework_root=root)
+    except PermissionError as exc:
+        LOGGER.warning("%s bridge check failed: %s: %s", target, type(exc).__name__, exc)
+        return _advise(
+            f"⚠️  Bridge: `{target}` install not run: permission denied ({exc}). Give your "
+            f"user read and search permission on `.{target}` and on what it links to, then "
+            "start the session again."
+        )
+    if stale:
         guarded = target == "cursor" and not nucleus
         note = _cursor_withheld_note(root, host_dir) if guarded else None
         return _advise(note) if note else _install_broken_mirror(root, target)

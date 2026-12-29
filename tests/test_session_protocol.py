@@ -1846,3 +1846,34 @@ def test_session_start_imports_its_own_hooks_over_a_host_package(tmp_path, regul
     loaded = Path(result.stdout.strip())
     assert loaded == (framework / "hooks" / "safe_write.py").resolve()
     assert not ran.exists()
+
+
+@pytest.mark.skipif(not hasattr(os, "geteuid") or os.geteuid() == 0,
+                    reason="permissions do not stop this user")
+@pytest.mark.parametrize("linked", [False, True], ids=["cursor", "linked-folder"])
+def test_triage_advises_when_cursor_has_no_permission(tmp_path, monkeypatch, linked):
+    import session_start
+
+    host = tmp_path / "host"
+    framework = host / ".agents"
+    framework.mkdir(parents=True)
+    closed = tmp_path / "shared" if linked else host / ".cursor"
+    closed.mkdir()
+    if linked:
+        (host / ".cursor").symlink_to(closed)
+    installs: list[str] = []
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: False)
+    monkeypatch.setattr(session_start, "_run_bridge_install",
+                        lambda root, target: (installs.append(target) or (0, "")))
+
+    closed.chmod(0o000)
+    try:
+        code, notes = session_start._bridge_triage(framework, "cursor")
+    finally:
+        closed.chmod(0o755)
+
+    assert code == 0
+    assert installs == []
+    assert len(notes) == 1
+    for part in ("`cursor` install not run", "permission denied", "`.cursor`"):
+        assert part in notes[0], part
