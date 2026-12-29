@@ -108,7 +108,8 @@ Tracking of atomic goals achieved during the session.
     - `[x]` B-28 `bbe5012e` and B-29 `60e78ac9`; close KI-066-38. The step map is regenerated in the commit of B-29
     - `[x]` B-27 `d5da229d`: the two rows of `workflows/start_workflow.md` say what the scripts do (R7-3, R7-4)
     - `[x]` B-30 `4c43b767`; closes KI-066-34, KI-066-39, KI-066-41 and KI-066-42. The main session ran its cases of rounds 7 and 8 against it: no planted program ran, none ended with exit 0 and files that differ, and a real submodule went from v4.45.0 to v4.46.0 in 2.2 s with a clean tree. It adds to the text of D26 a comparison before the checkout and that HEAD goes back when the comparison fails, so the next run does not take the version as installed. The script grows from 924 to 1166 lines, although D26 says that it loses code. `chains: 10`; the tenth now also holds this commit, accepted by the human on 2026-12-29
-    - `[ ]` Left in wave 3, in this order: B-31 and B-32 (plan D26); the gate commands and the `Remediation notes` rows of round 8; QA Gate 1 round 9 over the diff since `fb8ad0ad`; Tester Gate 2 round 4 when QA does not reject. A remediation chain beyond the ten accepted, or a further commit in one of them, needs the human
+    - `[x]` B-31 `f9b4fbea` and B-32 `84dd9e05`, with `f9721f5a` for `SANDBOX_ENUMERATION.md`; close the text of R8-1 and R8-8. `6401c882` deletes the submodule init that B-30 made false from the docstring of `scripts/session_start.py`
+    - `[ ]` Left in wave 3, in this order: the gate commands and the `Remediation notes` rows of round 8; QA Gate 1 round 9 over the diff since `fb8ad0ad`; Tester Gate 2 round 4 when QA does not reject. A remediation chain beyond the ten accepted, or a further commit in one of them, needs the human
     - `[x]` H2, run by the human on 2026-12-29: the first run stopped at a denied command, the second ended `COMPLETE`. It confirms D10
 
 ---
@@ -340,6 +341,6 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: UNLOCKED
-**Next Phase**: Phase 6, wave 3: B-31 and B-32, then QA Gate 1 round 9
+**Next Phase**: Phase 7, wave 3: QA Gate 1 round 9
 
 *Certified under conventional commit standard: feat(scope): message #066*
