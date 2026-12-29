@@ -92,7 +92,7 @@ RV-66-21).
 | B-21 | `workflows/close_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `9c23b41e` |
 | B-22 | `scripts/sync_agents_pin.py` | modify | high | `implementer_agent` | sonnet | medium | 4717 | | ✅ `d30c7d2e` |
 | B-23 | `scripts/sync_agents_pin.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | yes | ✅ `209d532b` |
-| B-24 | `scripts/install_broker.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
+| B-24 | `scripts/install_broker.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `c7847967` |
 | B-12 | `docs/sprints/066-core-pipeline/SANDBOX_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ `1e77de59` |
 | B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
 
