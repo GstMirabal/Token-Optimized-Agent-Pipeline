@@ -219,3 +219,25 @@ def test_hygiene_does_not_fire_for_an_open_sprint() -> None:
     }
 
     assert spr.probe_anchor_hygiene(state) is None
+
+
+# --- the work graph's findings name the sanctioned entry point (KI-063-14) ---
+
+@pytest.mark.parametrize("nucleus, prefix", [(True, ""), (False, ".agents/")],
+                         ids=["nucleus", "host"])
+@pytest.mark.parametrize("graph", ["missing", "stale"])
+def test_work_graph_finding_proposes_graph_update(
+    graph_repo: Path, monkeypatch: pytest.MonkeyPatch, graph: str, nucleus: bool, prefix: str
+) -> None:
+    monkeypatch.setattr(spr, "is_nucleus", lambda: nucleus)
+    _write_submodule_graph(graph_repo)
+    if graph == "stale":
+        _write_graph(graph_repo, _git(graph_repo, "rev-parse", "HEAD"))
+        (graph_repo / SOURCE_PY).write_text("x = 2\n", encoding="utf-8")
+        _git(graph_repo, "add", SOURCE_PY)
+        _git(graph_repo, "commit", "-qm", "source after graph")
+    report = spr.probe_graph()
+    assert report is not None
+    assert (f"Propose: `{prefix}venv_skillopt/bin/python -I "
+            f"{prefix}scripts/graph_update.py`") in report
+    assert "graphify update" not in report
