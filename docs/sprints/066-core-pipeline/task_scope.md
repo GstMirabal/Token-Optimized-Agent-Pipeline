@@ -97,7 +97,7 @@ RV-66-21).
 | B-25 | `scripts/sync_agents_pin.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `ac83da83` |
 | B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `4d367cc5` |
 | B-26 | `scripts/sync_agents_pin.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `934193b2` |
-| B-27 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| B-27 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `d5da229d` |
 | B-28 | `workflows/reconciliation_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `bbe5012e` |
 | B-29 | `workflows/reverse_documentation_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ `60e78ac9` |
 
