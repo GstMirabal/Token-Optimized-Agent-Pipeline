@@ -125,9 +125,7 @@ def literal_objects() -> Iterator[None]:
     """Make every git call in the block answer from the stored objects.
 
     Sets the process environment, so it also reaches the git calls of
-    `scripts/sync_agents_pin.py`, which do not all turn the lookup files off: a
-    forged multi-pack index can answer an id with another object, here the
-    allowed signers. The previous environment is restored on exit.
+    `scripts/sync_agents_pin.py`. The previous environment is restored on exit.
 
     Yields:
         None: Replacement refs, grafts, commit-graph and multi-pack index off.
