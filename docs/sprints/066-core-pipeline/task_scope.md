@@ -89,6 +89,7 @@ RV-66-21).
 | B-16 | `rules/qa_and_testing.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | B-18 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | B-19 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| B-21 | `workflows/close_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `9c23b41e` |
 | B-12 | `docs/sprints/066-core-pipeline/SANDBOX_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 | B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
 
@@ -104,8 +105,8 @@ One structural subject per unit; units that share a subject run in table order.
 | I-01 to I-02 (suspend) | 181558 |
 | I-03 to I-10, with I-08 last (suspend, end of wave 2) | 222864 |
 | B-01 to B-11, without B-10 (suspend) | 172040 |
-| B-13 to B-19, B-12 and B-10 (suspend, end of wave 3) | 223053 |
-| Total of the 52 units | 1289774 |
+| B-13 to B-19, B-21, B-12 and B-10 (suspend, end of wave 3) | 225851 |
+| Total of the 53 units | 1292572 |
 
 The sum covers execution units only, not the gates or the closeout.
 
@@ -136,7 +137,7 @@ Command: `python3 scripts/graph_query.py dependents <file>`, run on 2026-12-27.
 | B-14 | `scripts/check_gate_log.py` | `scripts/audit_cursor_era.py`, `scripts/check_plan_closure.py`, `scripts/check_role_artifact.py`, `scripts/model_ledger.py` |
 | B-17 | `scripts/check_sprint_refs.py` | none |
 | B-15 | `scripts/check_fix_reproduces.py` | `tests/test_check_fix_reproduces.py` |
-| S-01, S-02, S-24, I-01, B-07, B-09, B-10, B-12, B-16, B-18, B-19 | test file, new module, documents | not queried: a new file or a document |
+| S-01, S-02, S-24, I-01, B-07, B-09, B-10, B-12, B-16, B-18, B-19, B-21 | test file, new module, documents | not queried: a new file or a document |
 
 The graph lists no `tests/test_install*.py` under `scripts/install.py`; those files
 exist and `skill_assignment.md` names them for I-03 to I-06. The list is therefore not complete.
@@ -1614,5 +1615,5 @@ Human decision, 2026-12-29, after Tester Gate 2 round 3: T3-1 and T3-2 are corre
 
 | ID | Subject | Change | Committer | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| QG6-1 | `scripts/install.py` | T3-2: the command that the exit 3 line gives repeats the target and the profile option of the denied run. Paired `tests/test_install.py` | `implementer_agent` | ⏳ |
+| QG6-1 | `scripts/install.py` | T3-2: the command that the exit 3 line gives repeats the target and the profile option of the denied run. Paired `tests/test_install.py` | `implementer_agent` | ✅ `f3c25b53` |
 | QG6-2 | `tests/test_install.py` | T3-1, tests only: a copied source that holds a link to a file, and the remedy text for a source that cannot be read | `implementer_agent` | ⏳ |
