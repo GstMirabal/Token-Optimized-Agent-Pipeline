@@ -68,6 +68,8 @@ REVIEWED: dict[tuple[str, str, str], int] = {
     ("scripts/install_lock.py", "run_write", ".write_text"): 1,
     ("scripts/merge_json.py", "main", ".mkdir"): 1,
     ("scripts/merge_json.py", "main", ".write_text"): 1,
+    ("scripts/sync_agents_pin.py", "signature_accepted", ".write_text"): 1,
+    ("scripts/sync_agents_pin.py", "signature_accepted", "tempfile.TemporaryDirectory"): 1,
     ("scripts/upstream_outbox.py", "cmd_export", ".write_text"): 1,
     ("scripts/upstream_outbox.py", "read_regular_bytes", "os.open"): 1,
     ("scripts/verify_sandbox_cli.py", "write_record", ".mkdir"): 1,
