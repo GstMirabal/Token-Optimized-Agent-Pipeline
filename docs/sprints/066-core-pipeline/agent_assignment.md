@@ -93,6 +93,8 @@ In the `Mode` column, `sequential` marks a unit that appears in `## Execution or
 | B-19 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | B-21 | `workflows/close_workflow.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | B-22 | `scripts/sync_agents_pin.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| B-23 | `scripts/sync_agents_pin.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
+| B-24 | `scripts/install_broker.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
 
 ## Phase 7 gates and Phase 8
 
@@ -102,7 +104,7 @@ Each gate is dispatched as a new agent with fresh context. The gates emit verdic
 | :--- | :--- | :--- | :--- | :--- |
 | Wave 1 gates | S-01 to S-25 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
 | Wave 2 gates | I-01 to I-10 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
-| Wave 3 gates | B-01 to B-19, B-21 and B-22 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
+| Wave 3 gates | B-01 to B-19 and B-21 to B-24 | `qa_agent` (fresh) | `tester_agent` (fresh) | `orchestrator` |
 | Phase 8 closeout | `PHASE_REGISTER.md`, `CHANGELOG.md` | `principal_agent` (owner, content) | — | `doc_orchestrator` |
 
 ## Human steps
