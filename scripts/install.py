@@ -127,8 +127,8 @@ HOST_FILE_REFUSED = 4
 REPLACE_REMEDY = "Replace it with a real file or directory and run the installer again."
 # Destinations refused during this run, in order, each once.
 REFUSED_HOST_FILES: list[Path] = []
-# What the exit 3 line proposes to run again: main() stores the target and the
-# profile option of its run.
+# What the exit 3 line and the exit 2 refusal propose to run again: main() stores
+# the target and the profile option of its run.
 RERUN = {"target": "claude", "options": ""}
 RENDER_OWNED_RE = re.compile(r"^.+ -I .+/scripts/with_env\.py \S+$")
 TRANSCRIPT_MARKER = "{{PROJECT_TRANSCRIPT_DIR}}"
