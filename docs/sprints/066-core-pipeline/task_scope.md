@@ -1602,3 +1602,10 @@ Human decision, 2026-12-29, after QA Gate 1 round 4 and Tester Gate 2 round 2: T
 | QG4-2 | `scripts/session_start.py` | R4-1: the two boot messages for exit 4 also name denied permissions as a cause. Paired `tests/test_session_protocol.py` | `implementer_agent` | ✅ `9a4848f8` |
 | QG4-3 | `workflows/start_workflow.md` | R4-1: the exit 4 text of row 1.5 names denied permissions too | `doc_orchestrator` | ✅ `96c831c7` |
 | QG4-4 | `tests/test_install.py` | T2-2: one test for each of the four behaviors, tests only | `implementer_agent` | ✅ `202105ac` |
+
+Human decision, 2026-12-29, after QA Gate 1 round 5 met abort criterion 4: I-05 is re-planned as plan D23 states. The seventh chain of plan D22 can grow with the commit of QG5-1 and no other.
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| QG5-1 | `scripts/install.py` | R5-1: where links cannot be created, the whole source of a copy is read before anything is created at the destination, so a source that cannot be read leaves no partial copy. Paired `tests/test_install.py`: install, correct the permissions, install again, compare the copy with its source | `implementer_agent` | ⏳ |
+| QG5-2 | `workflows/start_workflow.md` | R5-2: delete `(installer exit 3)` from row 1.5 | `doc_orchestrator` | ⏳ |
