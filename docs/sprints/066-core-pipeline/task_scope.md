@@ -18,7 +18,7 @@ and `tests/test_hook_writes.py` where the row names the census (`jurisdictional_
 
 Orders that the table order holds: S-02 before S-03 and S-05; I-01 and I-02 before I-03;
 I-03 before I-08; I-06 before B-08; B-08 before B-11; human step H2 before B-09, B-09
-before B-11; B-01 before B-05 (finding RV-66-11); S-08 before S-11; S-10 before S-15; S-13 and S-15 before S-16; S-15 before S-17; S-17 before S-18; S-18 before S-20; S-11 before S-19; I-04 before I-10; B-14 before B-16, B-18 and B-19; S-12 before S-21, S-21 before S-22, S-22 before S-23, S-23 before S-24; B-12 after every unit but B-10;
+before B-11; B-01 before B-05 (finding RV-66-11); S-08 before S-11; S-10 before S-15; S-13 and S-15 before S-16; S-15 before S-17; S-17 before S-18; S-18 before S-20; S-11 before S-19; I-04 before I-10; B-14 before B-16, B-18 and B-19; S-12 before S-21, S-21 before S-22, S-22 before S-23, S-23 before S-24; B-22 before B-23, B-23 before B-24; B-12 after every unit but B-10;
 B-10 last, because it records the state of the other rows. S-11, S-12 and B-12 entered
 the plan after audit round 1; S-12 changed its subject after audit round 2 (RV-66-20,
 RV-66-21).
@@ -91,6 +91,8 @@ RV-66-21).
 | B-19 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `2e09f6a5` |
 | B-21 | `workflows/close_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `9c23b41e` |
 | B-22 | `scripts/sync_agents_pin.py` | modify | high | `implementer_agent` | sonnet | medium | 4717 | | ✅ `d30c7d2e` |
+| B-23 | `scripts/sync_agents_pin.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | yes | ⏳ |
+| B-24 | `scripts/install_broker.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
 | B-12 | `docs/sprints/066-core-pipeline/SANDBOX_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 | B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
 
@@ -106,8 +108,9 @@ One structural subject per unit; units that share a subject run in table order.
 | I-01 to I-02 (suspend) | 181558 |
 | I-03 to I-10, with I-08 last (suspend, end of wave 2) | 222864 |
 | B-01 to B-11, without B-10 (suspend) | 172040 |
-| B-13 to B-19, B-21, B-22, B-12 and B-10 (suspend, end of wave 3) | 230568 |
-| Total of the 54 units | 1297289 |
+| B-13 to B-19 and B-21 to B-23 (suspend) | 178620 |
+| B-24, B-12 and B-10 (suspend, end of wave 3) | 184356 |
+| Total of the 56 units | 1429697 |
 
 The sum covers execution units only, not the gates or the closeout.
 
@@ -131,7 +134,8 @@ Command: `python3 scripts/graph_query.py dependents <file>`, run on 2026-12-27.
 | B-05 | `scripts/cursor_adapter.py` | `scripts/bridge_state.py`, `scripts/install.py`, `scripts/session_start.py`, `tests/test_cursor_adapter.py` |
 | B-06 | `scripts/session_probe.py` | `tests/test_session_probe.py`, `tests/test_session_protocol.py` |
 | B-08 | `scripts/check_graph_usage.py` | `tests/test_check_graph_usage.py` |
-| B-22 | `scripts/sync_agents_pin.py` | `scripts/install_broker.py`, `tests/test_sync_agents_pin.py` |
+| B-22, B-23 | `scripts/sync_agents_pin.py` | `scripts/install_broker.py`, `tests/test_sync_agents_pin.py` |
+| B-24 | `scripts/install_broker.py` | `tests/test_install_broker.py` |
 | B-11 | `scripts/graph_first_guard.py` | `scripts/check_graph_usage.py`, `tests/test_graph_first_guard.py` |
 | S-12 | `hooks/state_mirror.py` | `hooks/on_commit.py`, `scripts/persist_session_context.py`, `scripts/session_state.py` |
 | S-11, S-19 | `scripts/upstream_outbox.py` | `scripts/upstream_intake.py`, `tests/test_upstream_outbox.py` |
