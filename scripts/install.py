@@ -79,7 +79,9 @@ below that root, or a file standing where a directory belongs, is refused and
 nothing is created or deleted through it. A bridge link or its copy that
 permissions deny at the destination ends the run with exit 3 and a line that names
 the path; a source that cannot be read for the copy is reported and ends the run
-with exit 4.
+with exit 4. The whole source of a copy is read before the copy is written, so a
+source that cannot be read leaves no partial copy; a write that fails midway
+leaves one (KI-066-23).
 
 The run that first registers the graph-first hook (the project
 .claude/settings.json had no `PreToolUse` command containing
@@ -270,24 +272,28 @@ class _SourceDenied(Exception):
     """Permissions keep the source of a bridge copy from being read."""
 
 
-def _read_source(source: Path) -> list[Path] | tuple[bytes, int]:
-    """Reads what a copy needs from its source, before anything is written.
+def _read_source(source: Path) -> dict[str, object] | tuple[bytes, int]:
+    """Reads the whole source of a copy, before anything of it is written.
+
+    Links inside `source` are followed. Only regular files are opened.
 
     Args:
         source: File or directory to copy.
 
     Returns:
-        list[Path] | tuple[bytes, int]: The children of a directory, or the
-            content and the permission bits of a regular file.
+        dict[str, object] | tuple[bytes, int]: For a directory, what this
+            function returns for each child, by name; for a regular file, its
+            content and its permission bits.
 
     Raises:
-        _SourceDenied: Permissions deny the read; it carries the source.
-        OSError: The source is neither a regular file nor a directory, or the
-            read fails for another reason.
+        _SourceDenied: Permissions deny a read; it carries the path that was
+            being read.
+        OSError: A path is neither a regular file nor a directory, or a read
+            fails for another reason.
     """
     try:
         if source.is_dir():
-            return sorted(source.iterdir())
+            return {child.name: _read_source(child) for child in sorted(source.iterdir())}
         mode = source.stat().st_mode
         if not stat.S_ISREG(mode):
             raise OSError(errno.EINVAL, "not a regular file", str(source))
@@ -296,28 +302,27 @@ def _read_source(source: Path) -> list[Path] | tuple[bytes, int]:
         raise _SourceDenied(source) from exc
 
 
-def _copy_below_root(source: Path, dest: Path, root: Path) -> None:
-    """Copies a file or a directory to dest without following a link below root.
+def _copy_below_root(found: dict[str, object] | tuple[bytes, int], dest: Path,
+                     root: Path) -> None:
+    """Writes what `_read_source` returned to dest without following a link below root.
 
-    Links inside `source` are followed. A file gets the permission bits of its
-    source; a directory does not, and no timestamp is kept.
+    A file gets the permission bits of its source; a directory does not, and no
+    timestamp is kept.
 
     Args:
-        source: File or directory to copy.
+        found: Return value of `_read_source` for the source of the copy.
         dest: Absent path below `root`.
         root: Project root.
 
     Raises:
         safe_write.Refused: A component of the destination is refused.
-        _SourceDenied: Permissions deny a read of the source.
-        OSError: The source is neither a regular file nor a directory, or a
-            read or a write fails. What was already copied stays.
+        OSError: A write fails. A write that fails midway leaves a partial copy
+            (KI-066-23).
     """
-    found = _read_source(source)
-    if isinstance(found, list):
+    if isinstance(found, dict):
         safe_write.make_directory(dest.relative_to(root), root=root)
-        for child in found:
-            _copy_below_root(child, dest / child.name, root)
+        for name, child in found.items():
+            _copy_below_root(child, dest / name, root)
         return
     data, mode = found
     safe_write.replace_bytes(dest.relative_to(root), data, root=root, mode=mode)
@@ -328,7 +333,8 @@ def link_one(target: str, dest: Path, root: Path) -> None:
 
     Where a link cannot be created, `target` is copied instead. A refused
     destination is recorded and printed, and is never copied to. A source that
-    permissions keep from being copied is recorded and printed too.
+    permissions keep from being read is recorded and printed too, and nothing of
+    it is copied.
 
     Args:
         target: Link text, relative to the directory of dest.
@@ -356,7 +362,8 @@ def link_one(target: str, dest: Path, root: Path) -> None:
         except OSError:
             # Windows without Developer Mode: degrade to a copy. The source is
             # normalised as text; no directory of dest.parent is a link.
-            _copy_below_root(Path(os.path.normpath(dest.parent / target)), dest, root)
+            found = _read_source(Path(os.path.normpath(dest.parent / target)))
+            _copy_below_root(found, dest, root)
             print(f"✅ Copied (no symlink support) {dest}")
     except safe_write.Refused:
         _refuse_host_file(dest.parent, REPLACE_REMEDY, root)

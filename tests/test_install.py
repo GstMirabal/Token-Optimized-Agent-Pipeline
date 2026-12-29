@@ -1096,20 +1096,34 @@ def test_without_symlink_support_the_bridge_is_copied(
     assert (tmp_path / ".claude" / "skills" / "alpha" / "SKILL.md").read_text() == "framework"
 
 
+def _skill_with_a_subdirectory(framework: Path) -> None:
+    """Add the sources of `_bridge_sources` and a subdirectory to skill `alpha`."""
+    _bridge_sources(framework)
+    nested = framework / "skills" / "alpha" / "scripts"
+    nested.mkdir()
+    (nested / "first.py").write_text("first")
+    (nested / "second.py").write_text("second")
+
+
 @needs_permissions
-@pytest.mark.parametrize(("source", "locked_mode"), [
-    ("agents/one.md", 0o000),
-    ("skills/alpha/SKILL.md", 0o000),
-    ("skills/alpha", 0o300),  # SKILL.md is found, the directory is not listed
+@pytest.mark.parametrize(("source", "locked_mode", "entry"), [
+    ("agents/one.md", 0o000, "agents/one.md"),
+    ("skills/alpha/SKILL.md", 0o000, "skills/alpha"),
+    ("skills/alpha", 0o300, "skills/alpha"),  # SKILL.md is found, the directory is not listed
+    ("skills/alpha/scripts/second.py", 0o000, "skills/alpha"),
+    ("skills/alpha/scripts", 0o000, "skills/alpha"),
 ])
 def test_an_unreadable_copy_source_is_named_and_the_destination_is_not_blamed(
         bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
-        capsys: pytest.CaptureFixture[str], source: str, locked_mode: int) -> None:
-    _bridge_sources(bridge.AGENTS_DIR)
+        capsys: pytest.CaptureFixture[str], source: str, locked_mode: int, entry: str) -> None:
+    """Nothing of the entry is left, so the run after the correction copies all of it."""
+    _skill_with_a_subdirectory(bridge.AGENTS_DIR)
     monkeypatch.setattr(bridge.safe_write, "make_link", _refuse_links)
     locked = bridge.AGENTS_DIR / source
     mode = locked.stat().st_mode & 0o777
     locked.chmod(locked_mode)
+    copy = tmp_path / ".claude" / entry
+    lock = bridge.AGENTS_DIR / ".bridge_claude.lock"
 
     try:
         code, output = _run_as_process(bridge, monkeypatch, capsys)
@@ -1120,6 +1134,31 @@ def test_an_unreadable_copy_source_is_named_and_the_destination_is_not_blamed(
     assert f"its source {locked} cannot be read (permission denied)" in output
     assert "cannot write" not in output
     assert (tmp_path / ".claude" / "settings.json").is_file()
+    assert not os.path.lexists(copy)
+    assert not lock.exists()
+
+    bridge.REFUSED_HOST_FILES.clear()  # the second run is a new process
+    code, output = _run_as_process(bridge, monkeypatch, capsys)
+
+    assert code == 0, output
+    assert lock.is_file()
+    original = bridge.AGENTS_DIR / entry
+    if original.is_dir():
+        assert _tree(copy) == _tree(original)
+    else:
+        assert copy.read_bytes() == original.read_bytes()
+
+
+def test_a_fifo_in_a_copy_source_is_not_opened_and_leaves_no_partial_copy(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, no_hang) -> None:
+    _skill_with_a_subdirectory(bridge.AGENTS_DIR)
+    os.mkfifo(bridge.AGENTS_DIR / "skills" / "alpha" / "scripts" / "third")
+    monkeypatch.setattr(bridge.safe_write, "make_link", _refuse_links)
+
+    with pytest.raises(OSError, match="not a regular file"):
+        bridge.install_host_claude_bridge(None)
+
+    assert not os.path.lexists(tmp_path / ".claude" / "skills" / "alpha")
 
 # --- behaviors the gate found with no test (Sprint 066, QG4-4) ----------------
 
