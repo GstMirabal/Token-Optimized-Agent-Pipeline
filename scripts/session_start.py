@@ -4,8 +4,7 @@ Orchestrates existing local tools into a short English briefing for
 `/agents:start`. Does not read `.env`. Does not dump
 `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md`.
 
-Network: the boot runs ``git fetch --tags`` (host only; ``git submodule update
---init`` first when ``.agents`` has no ``.git``) and the ``gh`` calls of the
+Network: the boot runs ``git fetch --tags`` (host only) and the ``gh`` calls of the
 platform probe. The briefing, with or without ``--boot``, probes each template
 ``allowedDomains`` entry, queries the dependency advisories and, when the
 installed Claude Code version is neither the measured one nor a recorded one,
@@ -49,8 +48,8 @@ Exit codes:
         the `.claude` mirror too), or with an advisory for a host `claude`
         reinstall that failed or a host `cursor` install that was withheld
     2 — drift requires reconcile, claim refused, pin sync stop (exit 2 of
-        ``sync_agents_pin.py``: dirty tree, signature, checkout, submodule
-        init), non-permission install failure of a missing or diverged mirror,
+        ``sync_agents_pin.py``; its docstring lists the causes),
+        non-permission install failure of a missing or diverged mirror,
         bridge lock refresh failure (``git rev-parse HEAD`` fails in
         ``_refresh_bridge_lock``; a denied or refused write does not stop the
         boot), or the drift, claim or pin sync script is missing (RA-11)
