@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib
+import os
 import shutil
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 import pytest
@@ -227,3 +230,235 @@ def test_missing_graph_source_writes_nothing(mod, repo, tmp_path) -> None:
     assert mod.main(["--commit", _git(root, "rev-parse", "HEAD")], root=root) == 2
     assert not _installed(tmp_path).exists()
     assert not (tmp_path / "graph").exists()
+
+
+# KI-066-33 / D24 (unit B-24): the installer writes only bytes of the commit it
+# verified. Each plant has a control that shows plain git is deceived by it.
+
+SIGNED = b"print('tagged')\n"
+EVIL = b"print('evil')\n"
+
+
+@pytest.fixture()
+def isolated_git(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Cut real git off from the user's configuration."""
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        monkeypatch.delenv(name, raising=False)
+
+
+def _plain(root: Path, *args: str) -> bytes:
+    """Stdout of git as a human's shell would run it."""
+    return subprocess.run(
+        ["git", *args], cwd=root, capture_output=True, check=True
+    ).stdout
+
+
+def _side_commit(repo: dict) -> str:
+    """A commit off `main` whose broker is `EVIL`; `main` is checked out again."""
+    root = repo["root"]
+    _git(root, "checkout", "-q", "-b", "side")
+    (root / SRC).write_bytes(EVIL)
+    _git(root, "commit", "-q", "-am", "side")
+    side = _git(root, "rev-parse", "HEAD")
+    _git(root, "checkout", "-q", "main")
+    return side
+
+
+def _source_args(repo: dict, mode: str) -> list[str]:
+    if mode == "--tag":
+        _sign_tag(repo, "v1.0.0", "good")
+        return ["--tag", "v1.0.0"]
+    return ["--commit", repo["head"]]
+
+
+def _nothing_written(tmp_path: Path) -> bool:
+    return not (tmp_path / "home").exists() and not (tmp_path / "graph").exists()
+
+
+@pytest.mark.parametrize("mode", ["--tag", "--commit"])
+def test_replaced_commit_is_not_installed(
+    mod, repo, tmp_path, isolated_git, mode
+) -> None:
+    args = _source_args(repo, mode)
+    evil = _side_commit(repo)
+    _git(repo["root"], "update-ref", f"refs/replace/{repo['head']}", evil)
+    assert _plain(repo["root"], "show", f"{repo['head']}:{SRC}") == EVIL
+    assert mod.main(args, root=repo["root"]) == 0
+    assert _installed(tmp_path).read_bytes() == SIGNED
+
+
+@pytest.mark.parametrize("ref", ["refs/heads/v1.0.0", "refs/v1.0.0"])
+def test_ref_named_as_the_tag_is_not_installed(
+    mod, repo, tmp_path, isolated_git, capsys, ref
+) -> None:
+    args = _source_args(repo, "--tag")
+    _git(repo["root"], "update-ref", ref, _side_commit(repo))
+    assert mod.main(args, root=repo["root"]) == 0
+    assert _installed(tmp_path).read_bytes() == SIGNED
+    assert "installed v1.0.0 -> " in capsys.readouterr().out
+
+
+def test_rewritten_signers_on_disk_are_not_trusted(
+    mod, repo, tmp_path, isolated_git
+) -> None:
+    root = repo["root"]
+    signers = root / "config" / "allowed_signers"
+    pub = (repo["keys"] / "other.pub").read_text().strip()
+    signers.write_text(f'agents-broker namespaces="git" {pub}\n')
+    _git(root, "update-index", "--assume-unchanged", "config/allowed_signers")
+    _sign_tag(repo, "v2.0.0", "other")
+    assert _git(root, "status", "--porcelain") == ""
+    _git(root, "-c", f"gpg.ssh.allowedSignersFile={signers}", "verify-tag", "v2.0.0")
+    assert mod.main(["--tag", "v2.0.0"], root=root) == 2
+    assert _nothing_written(tmp_path)
+
+
+def test_signed_tag_under_a_higher_name_is_refused(
+    mod, repo, tmp_path, isolated_git
+) -> None:
+    root = repo["root"]
+    _sign_tag(repo, "v1.0.0", "good")
+    _git(root, "update-ref", "refs/tags/v9.0.0", _git(root, "rev-parse", "v1.0.0"))
+    signers = root / "config" / "allowed_signers"
+    _git(root, "-c", f"gpg.ssh.allowedSignersFile={signers}", "verify-tag", "v9.0.0")
+    assert mod.main(["--tag", "v9.0.0"], root=root) == 2
+    assert _nothing_written(tmp_path)
+
+
+@pytest.mark.parametrize("mode", ["--tag", "--commit"])
+def test_no_hook_runs_during_an_install(
+    mod, repo, tmp_path, isolated_git, mode
+) -> None:
+    root = repo["root"]
+    args = _source_args(repo, mode)
+    hooks = tmp_path / "planted"
+    hooks.mkdir()
+    mark = tmp_path / "ran"
+    for name in ("post-checkout", "reference-transaction"):
+        (hooks / name).write_text(f'#!/bin/sh\necho ran >> "{mark}"\n')
+        (hooks / name).chmod(0o755)
+    _git(root, "config", "core.hooksPath", str(hooks))
+    _git(root, "checkout", "-q", "--detach", repo["head"])
+    assert mark.exists()
+    mark.unlink()
+    assert mod.main(args, root=root) == 0
+    assert _installed(tmp_path).read_bytes() == SIGNED
+    assert not mark.exists()
+
+
+@pytest.mark.parametrize("mode", ["--tag", "--commit"])
+def test_corrupted_object_is_refused(
+    mod, repo, tmp_path, isolated_git, mode
+) -> None:
+    root = repo["root"]
+    args = _source_args(repo, mode)
+    blob = _git(root, "rev-parse", f"{repo['head']}:{SRC}")
+    stored = root / ".git" / "objects" / blob[:2] / blob[2:]
+    stored.chmod(0o644)
+    stored.write_bytes(zlib.compress(b"blob %d\0" % len(EVIL) + EVIL))
+    assert _plain(root, "cat-file", "blob", blob) == EVIL
+    assert mod.main(args, root=root) == 2
+    assert _nothing_written(tmp_path)
+
+
+def test_grafted_parent_does_not_put_a_commit_on_main(
+    mod, repo, tmp_path, isolated_git
+) -> None:
+    root = repo["root"]
+    evil = _side_commit(repo)
+    (root / ".git" / "info").mkdir(exist_ok=True)
+    (root / ".git" / "info" / "grafts").write_text(f"{repo['head']} {evil}\n")
+    _plain(root, "merge-base", "--is-ancestor", evil, "refs/heads/main")
+    assert mod.main(["--commit", evil], root=root) == 2
+    assert _nothing_written(tmp_path)
+
+
+def _chunks(data: bytearray, header: int, count: int) -> dict[bytes, int]:
+    """Chunk offsets of a commit-graph or multi-pack-index file."""
+    table = [data[header + 12 * i : header + 12 * i + 12] for i in range(count)]
+    return {bytes(row[:4]): int.from_bytes(row[4:], "big") for row in table}
+
+
+def _object_ids(data: bytearray, chunks: dict[bytes, int]) -> list[str]:
+    fanout = chunks[b"OIDF"] + 1020
+    total = int.from_bytes(data[fanout : fanout + 4], "big")
+    start = chunks[b"OIDL"]
+    return [data[start + 20 * i : start + 20 * i + 20].hex() for i in range(total)]
+
+
+def _rewrite(path: Path, data: bytearray) -> None:
+    """Store `data` with its trailing checksum recomputed."""
+    data[-20:] = hashlib.sha1(data[:-20]).digest()
+    path.chmod(0o644)
+    path.write_bytes(data)
+
+
+def _forge_parent(root: Path, commit: str, parent: str) -> None:
+    """Make the commit-graph file name `parent` as the parent of `commit`."""
+    _git(root, "commit-graph", "write", "--reachable")
+    path = root / ".git" / "objects" / "info" / "commit-graph"
+    data = bytearray(path.read_bytes())
+    chunks = _chunks(data, 8, data[6] + 1)
+    ids = _object_ids(data, chunks)
+    at = chunks[b"CDAT"] + 36 * ids.index(commit) + 20
+    data[at : at + 4] = ids.index(parent).to_bytes(4, "big")
+    _rewrite(path, data)
+
+
+def _swap_in_midx(root: Path, first: str, second: str) -> None:
+    """Make the multi-pack index answer each of two ids with the other object."""
+    _git(root, "repack", "-adq")
+    _git(root, "multi-pack-index", "write")
+    path = root / ".git" / "objects" / "pack" / "multi-pack-index"
+    data = bytearray(path.read_bytes())
+    chunks = _chunks(data, 12, data[6] + 1)
+    ids = _object_ids(data, chunks)
+    a, b = (chunks[b"OOFF"] + 8 * ids.index(oid) for oid in (first, second))
+    data[a : a + 8], data[b : b + 8] = data[b : b + 8], data[a : a + 8]
+    _rewrite(path, data)
+
+
+def test_forged_commit_graph_does_not_put_a_commit_on_main(
+    mod, repo, tmp_path, isolated_git
+) -> None:
+    root = repo["root"]
+    evil = _side_commit(repo)
+    _git(root, "commit", "-q", "--allow-empty", "-m", "next")
+    _forge_parent(root, _git(root, "rev-parse", "HEAD"), evil)
+    _plain(root, "merge-base", "--is-ancestor", evil, "refs/heads/main")
+    assert mod.main(["--commit", evil], root=root) == 2
+    assert _nothing_written(tmp_path)
+
+
+@pytest.mark.parametrize("mode", ["--tag", "--commit"])
+def test_forged_multi_pack_index_does_not_change_the_bytes(
+    mod, repo, tmp_path, isolated_git, mode
+) -> None:
+    root = repo["root"]
+    args = _source_args(repo, mode)
+    evil = _side_commit(repo)
+    signed_blob = _git(root, "rev-parse", f"{repo['head']}:{SRC}")
+    _swap_in_midx(root, signed_blob, _git(root, "rev-parse", f"{evil}:{SRC}"))
+    assert _plain(root, "cat-file", "blob", signed_blob) == EVIL
+    assert mod.main(args, root=root) == 0
+    assert _installed(tmp_path).read_bytes() == SIGNED
+
+
+def test_forged_multi_pack_index_does_not_lend_other_signers(
+    mod, repo, tmp_path, isolated_git
+) -> None:
+    root = repo["root"]
+    listed = _git(root, "rev-parse", "HEAD:config/allowed_signers")
+    pub = (repo["keys"] / "other.pub").read_text().strip()
+    planted = tmp_path / "planted_signers"
+    planted.write_text(f'agents-broker namespaces="git" {pub}\n')
+    other = _git(root, "hash-object", "-w", str(planted))
+    _git(root, "update-ref", "refs/keep/signers", other)
+    _sign_tag(repo, "v2.0.0", "other")
+    _swap_in_midx(root, listed, other)
+    assert _plain(root, "cat-file", "blob", listed) == planted.read_bytes()
+    assert mod.main(["--tag", "v2.0.0"], root=root) == 2
+    assert _nothing_written(tmp_path)
