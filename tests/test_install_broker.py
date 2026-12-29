@@ -462,3 +462,50 @@ def test_forged_multi_pack_index_does_not_lend_other_signers(
     assert _plain(root, "cat-file", "blob", listed) == planted.read_bytes()
     assert mod.main(["--tag", "v2.0.0"], root=root) == 2
     assert _nothing_written(tmp_path)
+
+
+# KI-066-44 / D27 (unit B-34): git downloads nothing while the broker is installed.
+
+
+@pytest.mark.parametrize("mode", ["--tag", "--commit"])
+def test_a_partial_clone_downloads_nothing(
+    mod, repo, tmp_path, isolated_git, capsys, mode
+) -> None:
+    """R9-6: a lazy fetch runs the program of ``remote.origin.uploadpack``."""
+    origin = repo["root"]
+    _sign_tag(repo, "v1.0.0", "good")
+    _git(origin, "config", "uploadpack.allowfilter", "true")
+    _git(origin, "config", "uploadpack.allowanysha1inwant", "true")
+    clone = tmp_path / "clone"
+    _git(
+        tmp_path, "clone", "-q", "--filter=blob:none", "--no-checkout",
+        origin.as_uri(), str(clone),
+    )
+    mark = tmp_path / "ran"
+    program = tmp_path / "planted.sh"
+    program.write_text(f'#!/bin/sh\necho ran >> "{mark}"\nexit 1\n')
+    program.chmod(0o755)
+    _git(clone, "config", "remote.origin.uploadpack", str(program))
+    # The signers file is on disk, so --tag goes on to read the committed one.
+    (clone / "config").mkdir()
+    shutil.copy(origin / "config" / "allowed_signers", clone / "config")
+    args = [mode, "v1.0.0" if mode == "--tag" else repo["head"]]
+    # --tag needs the signers blob first; --commit needs the broker blob.
+    missing, reason = (
+        ("config/allowed_signers", "missing from the installed commit")
+        if mode == "--tag" else (SRC, f"cannot read {SRC}")
+    )
+
+    code = mod.main(args, root=clone)
+
+    assert not mark.exists()
+    assert code == 2
+    printed = capsys.readouterr()
+    assert reason in printed.out + printed.err
+    assert _nothing_written(tmp_path)
+    # Control: without the variable git downloads the blob and runs the program.
+    subprocess.run(
+        ["git", "cat-file", "blob", f"{repo['head']}:{missing}"],
+        cwd=clone, capture_output=True, check=False,
+    )
+    assert mark.exists()

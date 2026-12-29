@@ -17,6 +17,9 @@ yet, so `--commit` accepts a full 40-hex SHA that is an ancestor of (or equal
 to) the local `main` ref; no signature is checked for it. Every git call runs
 with replacement refs, the commit-graph file, the multi-pack index and the
 graft file off, and the calls of this script also with hooks and fsmonitor off.
+No call downloads an object that a partial clone lacks (`GIT_NO_LAZY_FETCH`,
+`D27`, `KI-066-44`): the install is refused. A git older than 2.45 may ignore
+the variable.
 
 Accepted limit: whoever can rewrite the whole repository, the installed commit
 included, can still deceive the check. For `--commit` that includes moving
@@ -139,6 +142,7 @@ def literal_objects() -> Iterator[None]:
     os.environ["GIT_CONFIG_COUNT"] = str(count + len(settings))
     os.environ["GIT_NO_REPLACE_OBJECTS"] = "1"
     os.environ["GIT_GRAFT_FILE"] = os.devnull
+    os.environ["GIT_NO_LAZY_FETCH"] = "1"  # a download runs programs of its own
     try:
         yield
     finally:
