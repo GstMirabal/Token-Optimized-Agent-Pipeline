@@ -1593,3 +1593,12 @@ Human decision, 2026-12-28, after QA Gate 1 round 3: R3-1 and R3-2 are corrected
 | QG3-1 | `scripts/install.py` | R3-1: when the registration date cannot be stored, by a refused or a denied path, the graph-first hook is not registered in that run and the rest is installed, exit 4; the next run stores the date and registers the hook. Paired `tests/test_install.py` | `implementer_agent` | ✅ `8f7d12e5` |
 | QG3-2 | `scripts/install.py` | R3-2: the three git hooks are installed before the other steps, after the check of `sandbox.excludedCommands`, in a host and in the nucleus; an unreadable `identity.config.json` is left as it is with a message. Paired `tests/test_install.py` | `implementer_agent` | ✅ `b142f7a3` |
 | QG3-3 | `docs/sprints/066-core-pipeline/INSTALLER_WRITE_ENUMERATION.md` | R3-3: justify the `mkdir` of `_write_json` | `doc_orchestrator` | ✅ `79a84876` |
+
+Human decision, 2026-12-29, after QA Gate 1 round 4 and Tester Gate 2 round 2: T2-1, R4-1 and T2-2 are corrected as below. The seventh chain of plan D22 can grow with the commit of QG4-1, an eighth can form from `bde352a5` and the commit of QG4-2, and no other. R4-2 and R4-3 (`S3`) stay as recorded in `SPRINT_LOG.md`.
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| QG4-1 | `scripts/install.py` | T2-1: a bridge link or its copy that permissions deny ends the run with exit 3 (`BRIDGE_WRITE_DENIED`) and a line that names the full path, as a denied settings file does. Paired `tests/test_install.py` | `implementer_agent` | ⏳ |
+| QG4-2 | `scripts/session_start.py` | R4-1: the two boot messages for exit 4 also name denied permissions as a cause. Paired `tests/test_session_protocol.py` | `implementer_agent` | ⏳ |
+| QG4-3 | `workflows/start_workflow.md` | R4-1: the exit 4 text of row 1.5 names denied permissions too | `doc_orchestrator` | ⏳ |
+| QG4-4 | `tests/test_install.py` | T2-2: one test for each of the four behaviors, tests only | `implementer_agent` | ⏳ |
