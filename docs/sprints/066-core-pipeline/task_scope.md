@@ -72,15 +72,15 @@ RV-66-21).
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| B-01 | `scripts/session_start.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| B-02 | `scripts/session_start.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| B-03 | `scripts/bridge_state.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| B-04 | `scripts/loop_guard.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| B-05 | `scripts/cursor_adapter.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| B-06 | `scripts/session_probe.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| B-07 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| B-08 | `scripts/check_graph_usage.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| B-09 | `docs/sprints/066-core-pipeline/HOOK_PAYLOAD_RECORD.md` | create | low | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
+| B-01 | `scripts/session_start.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `2d9952c5` |
+| B-02 | `scripts/session_start.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `06ae18c3` |
+| B-03 | `scripts/bridge_state.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `39e2588b` |
+| B-04 | `scripts/loop_guard.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `09a1a062` |
+| B-05 | `scripts/cursor_adapter.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `853cb21b` |
+| B-06 | `scripts/session_probe.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `d5d8460f` |
+| B-07 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `e249b5ff` |
+| B-08 | `scripts/check_graph_usage.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `edb0c233` |
+| B-09 | `docs/sprints/066-core-pipeline/HOOK_PAYLOAD_RECORD.md` | create | low | `doc_orchestrator` | sonnet | medium | 115354 | | ✅ `99f0af6e` |
 | B-11 | `scripts/graph_first_guard.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
 | B-13 | `scripts/check_task_scope.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
 | B-14 | `scripts/check_gate_log.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
@@ -123,7 +123,7 @@ Command: `python3 scripts/graph_query.py dependents <file>`, run on 2026-12-27.
 | S-16 | `hooks/on_commit_msg.py` | `tests/test_code_craft_gates.py` |
 | I-02 | `hooks/safe_write.py` | `hooks/on_commit.py`, `hooks/state_mirror.py`, `hooks/telemetry.py`, `scripts/cursor_adapter.py`, `scripts/install.py`, `scripts/loop_guard.py`, `scripts/persist_session_context.py`, `scripts/session_start.py`, `scripts/session_state.py`, `tests/test_safe_write.py` |
 | I-03 to I-07, I-10 | `scripts/install.py` | `scripts/session_start.py`, `scripts/session_state.py` |
-| I-08, B-01, B-02 | `scripts/session_start.py` | none |
+| I-08, B-01, B-02 | `scripts/session_start.py` | none in the graph; `tests/test_session_start.py` and `tests/test_session_protocol.py` exercise it |
 | B-03 | `scripts/bridge_state.py` | `hooks/on_init.py`, `scripts/session_start.py` |
 | B-04 | `scripts/loop_guard.py` | `tests/test_loop_guard.py` |
 | B-05 | `scripts/cursor_adapter.py` | `scripts/bridge_state.py`, `scripts/install.py`, `scripts/session_start.py`, `tests/test_cursor_adapter.py` |
@@ -1609,3 +1609,10 @@ Human decision, 2026-12-29, after QA Gate 1 round 5 met abort criterion 4: I-05 
 | :--- | :--- | :--- | :--- | :--- |
 | QG5-1 | `scripts/install.py` | R5-1: where links cannot be created, the whole source of a copy is read before anything is created at the destination, so a source that cannot be read leaves no partial copy. Paired `tests/test_install.py`: install, correct the permissions, install again, compare the copy with its source | `implementer_agent` | ✅ `b6d0e31a` |
 | QG5-2 | `workflows/start_workflow.md` | R5-2: delete `(installer exit 3)` from row 1.5 | `doc_orchestrator` | ✅ `4918f828` |
+
+Human decision, 2026-12-29, after Tester Gate 2 round 3: T3-1 and T3-2 are corrected as below. The seventh chain of plan D22 can grow with the commit of QG6-1 and no other. The gates of wave 3 review both.
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| QG6-1 | `scripts/install.py` | T3-2: the command that the exit 3 line gives repeats the target and the profile option of the denied run. Paired `tests/test_install.py` | `implementer_agent` | ⏳ |
+| QG6-2 | `tests/test_install.py` | T3-1, tests only: a copied source that holds a link to a file, and the remedy text for a source that cannot be read | `implementer_agent` | ⏳ |
