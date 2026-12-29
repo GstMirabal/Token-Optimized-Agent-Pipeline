@@ -46,6 +46,9 @@ From ``PLAN_FROM_SPRINT`` the audit also compares the ids of the table rows in t
 ``## Work`` section of ``IMPLEMENTATION_PLAN.md`` with the ``#`` ids of the Work
 tables of ``task_scope.md`` (segment and dependent-file tables are not Work tables);
 an id on one side only, or an unreadable plan, is a finding (RV-17, KI-060-02).
+A plan id is read as a capital letter, a hyphen, digits and an optional lower-case
+letter (``A-1``, ``A-100``, ``C-01b``); a plan row with another shape is not read.
+The ids of ``task_scope.md`` are compared as written.
 
 Round loop (Phase 4.3 round loop, ``workflows/pipeline_workflow.md``): only lines
 that START with ``**Round result**:`` or ``**Human decision**:`` are read; a table
@@ -84,7 +87,7 @@ MODEL_FROM_SPRINT = 28
 COST_FROM_SPRINT = 60
 PLAN_FROM_SPRINT = 60
 PLAN_FILE = "IMPLEMENTATION_PLAN.md"
-PLAN_ROW = re.compile(r"^\| ([A-Z]-[0-9]{2}) \|")
+PLAN_ROW = re.compile(r"^\| ([A-Z]-[0-9]+[a-z]?) \|")
 COST_COLUMNS = ("Est. cost", "Suspend after")
 SOFT_MULTIPLE = 5
 COST_CONFIG = "unit_cost_estimates.json"
