@@ -286,6 +286,13 @@ def verify_tag(root: Path, tag: str) -> bool:
     ``allowed_signers``, a missing ``ssh-keygen``, a timeout, an unsigned tag
     and a signature by an unlisted key all return False.
 
+    The call names every verifying program, because git otherwise takes them
+    from the repository configuration (``KI-066-30``). The signature block, not
+    ``gpg.format``, picks the backend, so the OpenPGP and X.509 programs are set
+    to a path that cannot run. Both ``tag`` and ``refs/tags/<tag>`` are
+    verified: a ref such as ``refs/<tag>`` takes precedence over the tag for
+    the bare name that the callers resolve.
+
     Args:
         root: Framework checkout (current pin).
         tag: Version tag about to be checked out.
@@ -297,13 +304,17 @@ def verify_tag(root: Path, tag: str) -> bool:
     if not signers.is_file():
         print(f"[sync_agents_pin] cannot verify {tag}: {ALLOWED_SIGNERS} missing")
         return False
-    if shutil.which("ssh-keygen") is None:
+    ssh_keygen = shutil.which("ssh-keygen")
+    if ssh_keygen is None:
         print(f"[sync_agents_pin] cannot verify {tag}: ssh-keygen not found")
         return False
     args = [
         "-c", "gpg.format=ssh",
+        "-c", f"gpg.ssh.program={os.path.abspath(ssh_keygen)}",
+        "-c", f"gpg.openpgp.program={os.devnull}",
+        "-c", f"gpg.x509.program={os.devnull}",
         "-c", f"gpg.ssh.allowedSignersFile={signers}",
-        "verify-tag", tag,
+        "verify-tag", tag, f"refs/tags/{tag}",
     ]
     try:
         result = git(args, cwd=root, timeout=30)

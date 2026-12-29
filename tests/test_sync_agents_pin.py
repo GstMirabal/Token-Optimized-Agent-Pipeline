@@ -363,8 +363,11 @@ def test_verify_uses_ssh_format_and_pinned_allowed_signers(
     signers = tmp_path / "config" / "allowed_signers"
     assert [
         "-c", "gpg.format=ssh",
+        "-c", "gpg.ssh.program=/usr/bin/ssh-keygen",
+        "-c", f"gpg.openpgp.program={os.devnull}",
+        "-c", f"gpg.x509.program={os.devnull}",
         "-c", f"gpg.ssh.allowedSignersFile={signers}",
-        "verify-tag", "v4.17.0",
+        "verify-tag", "v4.17.0", "refs/tags/v4.17.0",
     ] in calls
     verify_at = next(i for i, a in enumerate(calls) if "verify-tag" in a)
     checkout_at = next(i for i, a in enumerate(calls) if a[:2] == ["checkout", "--detach"])
@@ -618,3 +621,120 @@ def test_host_step_moves_pin_only_to_a_listed_signature(
     assert real_mod.main() == code
     released = _git_run(origin, "rev-parse", "v1.1.0^{commit}")
     assert _git_run(clone, "rev-parse", "HEAD") == (released if code == 0 else pinned)
+
+
+def _planted_program(tmp_path: Path) -> tuple[Path, Path]:
+    """A program that reports a good signature and records that it ran.
+
+    Returns:
+        tuple[Path, Path]: The program, and the file it creates when it runs.
+    """
+    program = tmp_path / "planted.sh"
+    mark = tmp_path / "planted.ran"
+    program.write_text(
+        f"""#!/bin/sh
+echo ran >> "{mark}"
+case "$2" in
+ find-principals) echo agents-broker ;;
+ verify) cat >/dev/null
+  echo 'Good "git" signature for agents-broker with ED25519 key SHA256:x' ;;
+ *) cat >/dev/null
+  printf '[GNUPG:] NEWSIG\\n[GNUPG:] GOODSIG 0123456789ABCDEF x\\n' ;;
+esac
+exit 0
+"""
+    )
+    program.chmod(0o755)
+    return program, mark
+
+
+def _junk_tag(repo: Path, tag: str, label: str) -> None:
+    """Store a tag object whose signature block holds no signature."""
+    body = (
+        f"object {_git_run(repo, 'rev-parse', 'HEAD')}\ntype commit\ntag {tag}\n"
+        "tagger t <t@t> 1700000000 +0000\n\njunk\n"
+        f"-----BEGIN {label}-----\n\nanVuaw==\n-----END {label}-----\n"
+    )
+    source = repo.parent / f"{tag}.tag"
+    source.write_text(body)
+    sha = _git_run(repo, "hash-object", "-t", "tag", "-w", str(source))
+    _git_run(repo, "update-ref", f"refs/tags/{tag}", sha)
+
+
+def _plant(tmp_path: Path, repo: Path, where: str, key: str, program: Path) -> None:
+    """Set ``key`` to ``program`` in one configuration source of ``repo``."""
+    if where == "include":
+        included = tmp_path / "included"
+        section, name = key.rsplit(".", 1)
+        head = section.replace(".", ' "', 1) + ('"' if "." in section else "")
+        included.write_text(f"[{head}]\n\t{name} = {program}\n")
+        _git_run(repo, "config", "include.path", str(included))
+    elif where == "worktree":
+        _git_run(repo, "config", "extensions.worktreeConfig", "true")
+        _git_run(repo, "config", "--worktree", key, str(program))
+    else:
+        _git_run(repo, "config", key, str(program))
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize(
+    ("where", "key", "label"),
+    [
+        ("config", "gpg.ssh.program", "SSH SIGNATURE"),
+        ("include", "gpg.ssh.program", "SSH SIGNATURE"),
+        ("worktree", "gpg.ssh.program", "SSH SIGNATURE"),
+        ("config", "gpg.program", "PGP SIGNATURE"),
+        ("config", "gpg.openpgp.program", "PGP MESSAGE"),
+        ("config", "gpg.x509.program", "SIGNED MESSAGE"),
+    ],
+)
+def test_a_planted_program_does_not_accept_a_junk_signature(
+    real_mod, tmp_path: Path, where: str, key: str, label: str
+) -> None:
+    repo = tmp_path / "repo"
+    _signing_repo(tmp_path, repo)
+    _junk_tag(repo, "v9.0.0", label)
+    program, mark = _planted_program(tmp_path)
+    _plant(tmp_path, repo, where, key, program)
+    signers = repo / "config" / "allowed_signers"
+    # Control: without the program named in the call, the plant is accepted.
+    _git_run(
+        repo, "-c", "gpg.format=ssh",
+        "-c", f"gpg.ssh.allowedSignersFile={signers}", "verify-tag", "v9.0.0",
+    )
+    assert mark.exists()
+    mark.unlink()
+    assert real_mod.verify_tag(repo, "v9.0.0") is False
+    assert not mark.exists()
+
+
+@NEEDS_SIGNING
+def test_a_listed_signature_passes_with_programs_planted(
+    real_mod, tmp_path: Path
+) -> None:
+    repo = tmp_path / "repo"
+    keys = _signing_repo(tmp_path, repo)
+    _sign_tag(repo, "v1.0.0", keys["good"])
+    program, mark = _planted_program(tmp_path)
+    for key in ("gpg.ssh.program", "gpg.program", "gpg.x509.program"):
+        _git_run(repo, "config", key, str(program))
+    assert real_mod.verify_tag(repo, "v1.0.0") is True
+    assert not mark.exists()
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize("shadow", ["refs/v9.0.0", "v9.0.0"])
+def test_a_ref_shadowing_the_tag_name_does_not_lend_its_signature(
+    real_mod, tmp_path: Path, shadow: str
+) -> None:
+    """A junk ``refs/tags/`` entry is refused though the bare name verifies."""
+    repo = tmp_path / "repo"
+    keys = _signing_repo(tmp_path, repo)
+    _sign_tag(repo, "v1.0.0", keys["good"])
+    _junk_tag(repo, "v9.0.0", "SSH SIGNATURE")
+    signed = _git_run(repo, "rev-parse", "refs/tags/v1.0.0")
+    if shadow.startswith("refs/"):
+        _git_run(repo, "update-ref", shadow, signed)
+    else:
+        (repo / ".git" / shadow).write_text(f"{signed}\n")
+    assert real_mod.verify_tag(repo, "v9.0.0") is False
