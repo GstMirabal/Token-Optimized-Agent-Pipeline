@@ -15,11 +15,13 @@ What is installed is what was verified (``D24``, ``KI-066-33``): ``git fsck``
 must pass, so no stored object differs from its id; the tag is
 resolved to an object id with replacement refs off, that object is verified, the
 name it signs must be the requested version, and the commit id it names is the
-thing checked out, with hooks and fsmonitor off. A bump is refused when the
-repository's own configuration (local, worktree and the files they include)
-defines a ``clean``, ``smudge`` or ``process`` filter. Filters of the user's
-global or system configuration (``git lfs install``) are not refused and can
-run. The fetch follows the repository's transport configuration and is not
+thing checked out, with hooks and fsmonitor off. Every git call of this script
+runs with the commit-graph and the multi-pack index off, because a forged one
+answers for an object without it being read (``KI-066-35``). A bump is refused
+when the repository's own configuration (local, worktree and the files they
+include) defines a ``clean``, ``smudge`` or ``process`` filter. Filters of the
+user's global or system configuration (``git lfs install``) are not refused and
+can run. The fetch follows the repository's transport configuration and is not
 covered by this paragraph.
 
 Accepted limit: whoever can rewrite the whole repository of ``.agents``, the
@@ -82,9 +84,10 @@ def git(
     cwd: Path | None,
     timeout: int | None = GIT_TIMEOUT_S,
 ) -> subprocess.CompletedProcess[str]:
-    """Run git with prompts and replacement refs disabled.
+    """Run git with prompts, replacement refs and lookup shortcuts disabled.
 
-    Does not raise on non-zero exit.
+    Every call gets ``NO_SHORTCUTS``: the commit-graph and the multi-pack index
+    are off. Does not raise on non-zero exit.
 
     Args:
         args: Arguments after ``git``.
@@ -99,7 +102,7 @@ def git(
     env["LC_ALL"] = "C"  # git output is parsed; translations would hide it
     env["GIT_NO_REPLACE_OBJECTS"] = "1"  # read the object the id names
     return subprocess.run(
-        ["git", *args],
+        ["git", *NO_SHORTCUTS, *args],
         cwd=cwd,
         capture_output=True,
         text=True,
@@ -289,8 +292,9 @@ def version_tags(root: Path) -> list[str]:
 def checkout_tag(root: Path, tag: str, commit: str) -> bool:
     """Detach HEAD at ``commit``, the commit of the verified ``tag``.
 
-    Hooks, fsmonitor, submodule recursion, the commit-graph file (which can
-    name another tree for a commit) and the multi-pack index are off.
+    Hooks, fsmonitor and submodule recursion are off; ``git`` turns off the
+    commit-graph file (which can name another tree for a commit) and the
+    multi-pack index.
 
     Args:
         root: Framework checkout.
@@ -301,7 +305,7 @@ def checkout_tag(root: Path, tag: str, commit: str) -> bool:
         bool: True when git exited 0.
     """
     args = [
-        *NO_PROGRAMS, *NO_SHORTCUTS,
+        *NO_PROGRAMS,
         # The suffix keeps a branch named as the id from taking its place.
         "checkout", "--no-recurse-submodules", "--detach", f"{commit}^{{commit}}",
     ]
@@ -326,7 +330,7 @@ def objects_intact(root: Path) -> bool:
         bool: True when git exited 0.
     """
     args = [
-        *NO_PROGRAMS, *NO_SHORTCUTS,
+        *NO_PROGRAMS,
         "fsck", "--full", "--no-dangling", "--no-reflogs", "--no-progress",
     ]
     result = git(args, cwd=root, timeout=FSCK_TIMEOUT_S)

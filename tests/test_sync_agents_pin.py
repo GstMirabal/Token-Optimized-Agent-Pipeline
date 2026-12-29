@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import importlib
 import os
 import shutil
@@ -1016,3 +1017,63 @@ def test_a_rewritten_object_file_refuses_the_bump(
     assert real_mod.bump_if_behind(repo, None, "v1.0.0") == 2
     assert "fsck" in capsys.readouterr().out
     assert _git_run(repo, "rev-parse", "HEAD") == evil
+
+
+def _chunks(data: bytearray, header: int, count: int) -> dict[bytes, int]:
+    """Chunk offsets of a multi-pack-index file."""
+    table = [data[header + 12 * i : header + 12 * i + 12] for i in range(count)]
+    return {bytes(row[:4]): int.from_bytes(row[4:], "big") for row in table}
+
+
+def _object_ids(data: bytearray, chunks: dict[bytes, int]) -> list[str]:
+    fanout = chunks[b"OIDF"] + 1020
+    total = int.from_bytes(data[fanout : fanout + 4], "big")
+    start = chunks[b"OIDL"]
+    return [data[start + 20 * i : start + 20 * i + 20].hex() for i in range(total)]
+
+
+def _rewrite(path: Path, data: bytearray) -> None:
+    """Store ``data`` with its trailing checksum recomputed."""
+    data[-20:] = hashlib.sha1(data[:-20]).digest()
+    path.chmod(0o644)
+    path.write_bytes(data)
+
+
+def _swap_in_midx(repo: Path, first: str, second: str) -> None:
+    """Make the multi-pack index answer each of two ids with the other object."""
+    _git_run(repo, "repack", "-adq")
+    _git_run(repo, "multi-pack-index", "write")
+    path = repo / ".git" / "objects" / "pack" / "multi-pack-index"
+    data = bytearray(path.read_bytes())
+    chunks = _chunks(data, 12, data[6] + 1)
+    ids = _object_ids(data, chunks)
+    a, b = (chunks[b"OOFF"] + 8 * ids.index(oid) for oid in (first, second))
+    data[a : a + 8], data[b : b + 8] = data[b : b + 8], data[a : a + 8]
+    _rewrite(path, data)
+
+
+@NEEDS_SIGNING
+def test_a_forged_multi_pack_index_does_not_lend_other_signers(
+    real_mod, tmp_path: Path, capsys
+) -> None:
+    repo, keys, good, evil = _release_repo(tmp_path)
+    listed = _git_run(repo, "rev-parse", "HEAD:config/allowed_signers")
+    pub = keys["evil"].with_suffix(".pub").read_text()
+    planted = tmp_path / "planted_signers"
+    planted.write_text(f'agents-broker namespaces="git" {pub}')
+    other = _git_run(repo, "hash-object", "-w", str(planted))
+    _git_run(repo, "update-ref", "refs/keep/signers", other)
+    _sign_tag(repo, "v2.0.0", keys["evil"])
+    # Control: before the plant, the tag of the unlisted key is refused.
+    assert real_mod.verify_tag(repo, "v2.0.0") is False
+    _swap_in_midx(repo, listed, other)
+    _git_run(repo, "checkout", "-q", "--detach", good)
+    # Control: plain git serves the planted signers under the committed path.
+    served = _git_run(repo, "cat-file", "blob", "HEAD:config/allowed_signers")
+    assert served == planted.read_text().strip()
+    # The object store is intact, so the signature check is what must refuse.
+    assert real_mod.objects_intact(repo) is True
+    capsys.readouterr()
+    assert real_mod.bump_if_behind(repo, "v1.0.0", "v2.0.0") == 2
+    assert "no valid signature" in capsys.readouterr().out
+    assert _git_run(repo, "rev-parse", "HEAD") == good != evil
