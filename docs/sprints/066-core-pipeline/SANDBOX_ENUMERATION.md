@@ -4,7 +4,7 @@ The enumeration that `RA-19` requires after an `S0` (plan decision D13): the `gi
 
 Measured at commit `57da2a2f`, git version 2.54.0 (Apple Git-157), macOS, inside the Claude Code Bash sandbox, throwaway repositories only. Every `file:line` citation in this document refers to that commit.
 
-**Later change, not measured here.** `scripts/sync_agents_pin.py` changed after `57da2a2f`, in B-22 (`d30c7d2e`) and B-23 (`209d532b`). The rows and the [forged-tag section](#verify-tag-accepts-a-forged-tag) that cite it describe the earlier version. The calls those two units added are not measured here. `scripts/install_broker.py` changed too, in B-24 (`c7847967`): rows C66 and C67 describe its earlier version. No hook starts either script. See `KI-066-30` and `KI-066-33` in `SPRINT_LOG.md`.
+**Later change, not measured here.** `scripts/sync_agents_pin.py` changed after `57da2a2f`, in B-22 (`d30c7d2e`), B-23 (`209d532b`) and B-25 (`ac83da83`). The rows and the [forged-tag section](#verify-tag-accepts-a-forged-tag) that cite it describe the earlier version. The calls those units added are not measured here. `scripts/install_broker.py` changed too, in B-24 (`c7847967`): rows C66 and C67 describe its earlier version. No hook starts either script. See `KI-066-30` and `KI-066-33` in `SPRINT_LOG.md`.
 
 ## Result
 
