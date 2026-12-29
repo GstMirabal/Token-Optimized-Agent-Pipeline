@@ -1810,5 +1810,6 @@ def test_refused_path_advisory_says_the_install_can_be_incomplete(tmp_path, monk
     assert code == 0
     assert len(notes) == 1
     for part in ("install can be incomplete", "a link, a hard link",
-                 "not a regular file or directory", "`.claude`", "`Not written:` line"):
+                 "not a regular file or directory", "or denied by permissions", "`.claude`",
+                 "`Not written:` line"):
         assert part in notes[0], part
