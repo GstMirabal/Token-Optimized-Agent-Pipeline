@@ -15,17 +15,39 @@ What is installed is what was verified (``D24``, ``KI-066-33``): ``git fsck``
 must pass, so no stored object differs from its id; the tag is
 resolved to an object id with replacement refs off, that object is verified, the
 name it signs must be the requested version, and the commit id it names is the
-thing checked out, with hooks and fsmonitor off. Every git call of this script
-runs with the commit-graph and the multi-pack index off, because a forged one
-answers for an object without it being read (``KI-066-35``). A bump is refused
-when the repository's own configuration (local, worktree and the files they
-include) defines a ``clean``, ``smudge`` or ``process`` filter. Filters of the
-user's global or system configuration (``git lfs install``) are not refused and
-can run. The fetch follows the repository's transport configuration and is not
-covered by this paragraph.
+thing checked out. Every git call of this script runs with the commit-graph and
+the multi-pack index off, because a forged one answers for an object without it
+being read (``KI-066-35``).
 
-Accepted limit: whoever can rewrite the whole repository of ``.agents``, the
-installed commit included, can still deceive the check.
+Only known settings are accepted (``D25``, ``KI-066-37``). A setting of the
+repository configuration of ``.agents`` (scopes ``local`` and ``worktree``, files
+they include counted) that ``ALLOWED_SETTINGS`` does not list, with a value it
+accepts, refuses the update; so does an ``info/attributes`` file, and a work
+tree that is not ``.agents``. No accepted name or value of these settings starts
+with a dash, ``--tags`` and ``--no-tags`` of ``tagopt`` excepted: git passes
+some of them on to another git command, where they would be options. This is checked before the fetch and again before
+the install. A submodule that is not initialized and has a git directory left
+over in the host gets the same settings and attributes check before
+``git submodule update``. That command, the fetch, ``git status``, ``git fsck``
+and the checkout run with the hooks path and fsmonitor off; the fetch does not enter
+submodules, and neither does ``git status`` or the checkout report.
+
+Limits, not checked:
+
+- whoever can rewrite the whole repository of ``.agents``, the installed commit
+  included, can still deceive the check;
+- the user's global and system configuration, and ``GIT_CONFIG*`` variables, are
+  not checked: a filter or a configured hook they define can run;
+- a file edited in ``.agents`` and hidden with ``assume-unchanged`` keeps its
+  edit (``KI-066-34``);
+- an untracked ``.gitattributes`` that ``info/exclude`` hides from ``git
+  status`` still changes the bytes a checkout writes (``eol``);
+- a setting written by another process between a check and the git call after
+  it is not seen;
+- the configuration, hooks and attributes of the host repository, which ``git
+  submodule update`` reads, are not checked;
+- files under ``remotes/`` and ``branches/`` of the git directory, which also
+  define remotes, are not checked.
 
 A tag that origin moved (rewritten history, or an altered tag) makes git refuse
 to overwrite the local copy and fail the fetch. The script names the tags, keeps
@@ -38,10 +60,13 @@ Usage:
     python3 scripts/sync_agents_pin.py   # nucleus (no-op)
 
 Exit codes:
-    0 — nucleus; already current; bumped; ping failed (degraded); or the fetch
-        was refused because origin moved a tag (the pin is kept)
-    2 — a required bump was refused: dirty tree, a filter defined by the
-        repository's configuration, a git error or timeout, or a newer tag
+    0 — nucleus; already current; bumped; ping failed (degraded); the fetch
+        was refused because origin moved a tag; or, before the fetch, a setting,
+        ``info/attributes`` or the work tree of ``.agents`` is not accepted or
+        cannot be read (the pin is kept and nothing is fetched)
+    2 — the submodule cannot be initialized; or a required bump was refused:
+        dirty tree, a setting, ``info/attributes`` or work tree found before
+        the install, a git error or timeout, or a newer tag
         that is not accepted (not an annotated tag of a commit, another signed
         name, unsigned, signed by a key outside ``allowed_signers``,
         ``config/allowed_signers`` missing from the installed commit, or
@@ -52,11 +77,13 @@ from __future__ import annotations
 
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import TextIO
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _mode import is_nucleus
@@ -73,7 +100,50 @@ CLOBBERED_TAG = re.compile(
 )
 MAX_TAGS_LISTED = 5
 OBJECT_ID = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?\Z")
-FILTER_KEY = re.compile(r"filter\..+\.(?:clean|smudge|process)\Z")
+# Any value that git cannot read as an option.
+ANY = r"(?!-).*"
+TRUE = r"(?i:true|yes|on|1)"
+# A url that starts with no dash and names no remote helper (``helper::address``).
+URL = r"(?!-)(?![A-Za-z0-9+.-]*::).+"
+# git writes ``core.symlinks=false`` on Windows; elsewhere it changes how a
+# checkout writes a link.
+SYMLINKS = ANY if os.name == "nt" else TRUE
+# The settings a repository of ``.agents`` may hold, as git names them (section
+# and variable in lower case), each with the values accepted. No accepted value
+# names a program or starts with a dash (``tagopt`` excepted);
+# ``setting_allowed`` refuses a name with a leading dash. A valueless key counts
+# as ``true``.
+ALLOWED_SETTINGS = tuple(
+    (re.compile(key), re.compile(value, re.DOTALL))
+    for key, value in (
+        # Written by init and clone; none of them changes the bytes of a file.
+        (r"core\.(?:repositoryformatversion|filemode|bare|logallrefupdates)", ANY),
+        (r"core\.(?:ignorecase|precomposeunicode)", ANY),
+        (r"core\.symlinks", SYMLINKS),
+        # Written for a submodule; the work tree it gives is compared to ``root``.
+        (r"core\.worktree", ANY),
+        # Written for a SHA-256 or a reftable repository.
+        (r"extensions\.objectformat", r"sha1|sha256"),
+        (r"extensions\.refstorage", r"files|reftable"),
+        # Turns on ``config.worktree``, whose keys are checked too.
+        (r"extensions\.worktreeconfig", ANY),
+        # Written by clone, with --filter and --no-tags included.
+        (r"remote\..+\.url", URL),
+        (r"remote\..+\.(?:fetch|promisor|partialclonefilter)", ANY),
+        (r"remote\..+\.tagopt", r"--tags|--no-tags"),
+        # ``git fetch`` takes ``remote`` as an address when no remote has that name.
+        (r"branch\..+\.remote", URL),
+        (r"branch\..+\.merge", ANY),
+        # Written by --recurse-submodules and submodule init.
+        (r"submodule\.(?:.+\.)?active", ANY),
+        (r"submodule\..+\.url", URL),
+        # Identity and signing of the user; this script signs nothing.
+        (r"user\.(?:name|email|signingkey)", ANY),
+        (r"(?:commit|tag)\.gpgsign", ANY),
+        (r"gpg\.format", r"openpgp|x509|ssh"),
+    )
+)
+Blocker = tuple[str, str, str]  # what blocks, command to look, command to remove
 NO_PROGRAMS = ("-c", f"core.hooksPath={os.devnull}", "-c", "core.fsmonitor=false")
 # Lookup files that can answer for an object without it being read.
 NO_SHORTCUTS = ("-c", "core.commitGraph=false", "-c", "core.multiPackIndex=false")
@@ -169,7 +239,13 @@ def remote_name(root: Path) -> str | None:
         str | None: Remote name to fetch.
     """
     result = git(["remote"], cwd=root)
-    names = result.stdout.split()
+    # One name per line, and a name may hold spaces. The repository settings
+    # refuse a leading dash; the user's configuration, which is not checked, can
+    # still list such a name, and ``git fetch`` would read it as an option.
+    names = [
+        name for name in result.stdout.split("\n")
+        if name and not name.startswith("-")
+    ]
     if "origin" in names:
         return "origin"
     return names[0] if names else None
@@ -223,7 +299,7 @@ def ping_fetch_tags(root: Path, remote: str) -> bool:
     """
     try:
         result = git(
-            ["fetch", "--tags", remote],
+            [*NO_PROGRAMS, "fetch", "--tags", "--no-recurse-submodules", remote],
             cwd=root,
             timeout=FETCH_TIMEOUT_S,
         )
@@ -254,7 +330,12 @@ def porcelain(root: Path) -> list[str] | None:
     Returns:
         list[str] | None: Dirty paths, empty when clean; None when git failed.
     """
-    result = git([*NO_PROGRAMS, "status", "--porcelain", "-uall"], cwd=root)
+    args = [
+        *NO_PROGRAMS,
+        # A nested repository is not entered: its own settings would apply.
+        "status", "--porcelain", "-uall", "--ignore-submodules=dirty",
+    ]
+    result = git(args, cwd=root)
     if result.returncode != 0:
         return None
     return [line for line in result.stdout.splitlines() if line.strip()]
@@ -292,9 +373,10 @@ def version_tags(root: Path) -> list[str]:
 def checkout_tag(root: Path, tag: str, commit: str) -> bool:
     """Detach HEAD at ``commit``, the commit of the verified ``tag``.
 
-    Hooks, fsmonitor and submodule recursion are off; ``git`` turns off the
-    commit-graph file (which can name another tree for a commit) and the
-    multi-pack index.
+    Hooks, fsmonitor and submodule recursion are off, and ``--quiet`` keeps git
+    from running a status inside a nested repository to report local changes;
+    ``git`` turns off the commit-graph file (which can name another tree for a
+    commit) and the multi-pack index.
 
     Args:
         root: Framework checkout.
@@ -307,7 +389,8 @@ def checkout_tag(root: Path, tag: str, commit: str) -> bool:
     args = [
         *NO_PROGRAMS,
         # The suffix keeps a branch named as the id from taking its place.
-        "checkout", "--no-recurse-submodules", "--detach", f"{commit}^{{commit}}",
+        "checkout", "--quiet", "--no-recurse-submodules", "--detach",
+        f"{commit}^{{commit}}",
     ]
     result = git(args, cwd=root, timeout=30)
     if result.returncode != 0:
@@ -499,43 +582,190 @@ def verify_tag(root: Path, tag: str) -> bool:
     return verified_commit(root, tag) is not None
 
 
-def repository_filters(root: Path) -> list[str] | None:
-    """Filter programs that the repository's own configuration defines.
+def setting_allowed(key: str, value: str) -> bool:
+    """True when ``ALLOWED_SETTINGS`` lists ``key`` and accepts ``value``.
 
-    Scopes ``local`` and ``worktree``, files they include counted with them.
-    ``global`` and ``system`` filters are the user's own and are not listed.
+    A key whose subsection (the name of a remote, branch or submodule) starts
+    with a dash is refused, because git can put that name on a command line: the
+    lazy fetch of a partial clone does so with the remote name.
+
+    Args:
+        key: Configuration key as ``git config --list`` prints it.
+        value: Its value.
+
+    Returns:
+        bool: True for a listed key with an accepted value.
+    """
+    if key.partition(".")[2].startswith("-"):
+        return False
+    return any(
+        keys.fullmatch(key) and values.fullmatch(value)
+        for keys, values in ALLOWED_SETTINGS
+    )
+
+
+def setting_blocker(key: str, origin: str) -> Blocker:
+    """Describe a refused setting with the commands that show and remove it.
+
+    Args:
+        key: Configuration key.
+        origin: ``--show-origin`` field, ``file:<path>``.
+
+    Returns:
+        Blocker: What blocks, the command to look, the command to remove.
+    """
+    path = shlex.quote(origin.removeprefix("file:"))
+    call = f"git -C .agents config --file {path}"
+    name = shlex.quote(key)
+    return (
+        f"setting {key!r} in {origin.removeprefix('file:')}",
+        f"{call} --get-all {name}",
+        f"{call} --unset-all {name}",
+    )
+
+
+def settings_blockers(cwd: Path, git_dir: list[str]) -> list[Blocker] | None:
+    """Refused settings and ``info/attributes`` of one repository.
+
+    Args:
+        cwd: Directory git runs in.
+        git_dir: Empty, or the ``--git-dir`` option that names the repository.
+
+    Returns:
+        list[Blocker] | None: Empty when accepted; None when git failed.
+    """
+    listed = git(
+        [*git_dir, "config", "--list", "--show-scope", "--show-origin",
+         "--includes", "--null"],
+        cwd=cwd,
+    )
+    attributes = read_git(
+        cwd,
+        [*git_dir, "rev-parse", "--path-format=absolute", "--git-path",
+         "info/attributes"],
+    )
+    if listed.returncode != 0 or not attributes:
+        return None
+    fields = listed.stdout.split("\0")
+    refused: dict[tuple[str, str], None] = {}
+    for scope, origin, entry in zip(fields[0::3], fields[1::3], fields[2::3]):
+        key, newline, value = entry.partition("\n")
+        if scope not in ("local", "worktree"):
+            continue
+        if not setting_allowed(key, value if newline else "true"):
+            refused[key, origin] = None
+    blockers = [setting_blocker(key, origin) for key, origin in refused]
+    if os.path.lexists(attributes):
+        path = shlex.quote(attributes)
+        blockers.append((
+            f"attributes file {attributes}",
+            f"cat {path}",
+            f"mv {path} {shlex.quote(attributes + '.disabled')}",
+        ))
+    return blockers
+
+
+def repository_blockers(root: Path) -> list[Blocker] | None:
+    """What in the repository of ``.agents`` refuses an update.
+
+    The work tree comes first: when git answers for another one, the settings it
+    lists can be those of another repository.
 
     Args:
         root: Framework checkout.
 
     Returns:
-        list[str] | None: Configuration keys; None when git failed.
+        list[Blocker] | None: Empty when accepted; None when git failed.
     """
-    result = git(
-        ["config", "--list", "--show-scope", "--includes", "--null"], cwd=root
-    )
-    if result.returncode != 0:
+    top = read_git(root, ["rev-parse", "--show-toplevel"])
+    if top and os.path.exists(top) and os.path.samefile(top, root):
+        return settings_blockers(root, [])
+    bare = read_git(root, ["config", "--type=bool", "--get", "core.bare"])
+    if top is None and bare != "true":
         return None
-    fields = result.stdout.split("\0")
-    keys = {
-        entry.split("\n", 1)[0]
-        for scope, entry in zip(fields[0::2], fields[1::2])
-        if scope in ("local", "worktree")
-    }
-    return sorted(key for key in keys if FILTER_KEY.match(key))
+    return [(
+        f"the work tree of git is not `.agents` ({top or 'bare repository'})",
+        "git -C .agents config --show-origin --get-regexp '^core\\.(worktree|bare)$'",
+        "git -C .agents config --unset-all "
+        + ("core.bare" if top is None else "core.worktree"),
+    )]
+
+
+def report_blockers(
+    blockers: list[Blocker] | None, outcome: str, stream: TextIO
+) -> None:
+    """Print why the update is refused and what a person runs.
+
+    Args:
+        blockers: Non-empty, or None when the repository cannot be read.
+        outcome: What the script did instead.
+        stream: Where to print.
+    """
+    if blockers is None:
+        blockers = [(
+            "its git configuration cannot be read",
+            "git -C .agents config --show-origin --show-scope --list",
+            "",
+        )]
+    lines = [f"{outcome}. `.agents` could run a program or install other files:"]
+    for what, look, remove in blockers:
+        lines.append(f"  {what}")
+        lines.append(f"    look:   {look}")
+        if remove:
+            lines.append(f"    remove: {remove}")
+    lines.append(
+        "A person runs these from the host root and re-runs `/agents:start`."
+    )
+    for line in lines:
+        print(f"[sync_agents_pin] {line}", file=stream)
+
+
+def module_git_dir(host: Path) -> str | None:
+    """The git directory that the host kept for the `.agents` submodule.
+
+    Args:
+        host: Superproject root.
+
+    Returns:
+        str | None: Path under the host's ``modules``; None when there is none.
+    """
+    listed = read_git(
+        host,
+        ["config", "-f", ".gitmodules", "--get-regexp", r"^submodule\..*\.path$"],
+    )
+    for line in (listed or "").splitlines():
+        key, _, path = line.partition(" ")
+        if path != ".agents":
+            continue
+        name = key.removeprefix("submodule.").removesuffix(".path")
+        found = read_git(
+            host,
+            ["rev-parse", "--path-format=absolute", "--git-path", f"modules/{name}"],
+        )
+        return found if found and os.path.isdir(found) else None
+    return None
 
 
 def init_submodule(host: Path) -> bool:
     """``git submodule update --init -- .agents`` from the host root.
 
+    A git directory left from an earlier checkout is used again with its
+    settings, so it is checked first. Hooks and fsmonitor are off.
+
     Args:
         host: Superproject root (parent of `.agents`).
 
     Returns:
-        bool: True when git exited 0.
+        bool: True when git exited 0; False also when the check refused.
     """
+    module = module_git_dir(host)
+    if module is not None:
+        blockers = settings_blockers(host, [f"--git-dir={module}"])
+        if blockers is None or blockers:
+            report_blockers(blockers, "submodule init refused", sys.stdout)
+            return False
     result = git(
-        ["submodule", "update", "--init", "--", ".agents"],
+        [*NO_PROGRAMS, "submodule", "update", "--init", "--", ".agents"],
         cwd=host,
         timeout=60,
     )
@@ -549,7 +779,8 @@ def init_submodule(host: Path) -> bool:
 def move_pin(root: Path, latest: str) -> tuple[str, str] | None:
     """Check the preconditions, verify ``latest`` and check out its commit.
 
-    The filter check comes first: ``git status`` itself can run a filter.
+    ``repository_blockers`` comes first, again after the fetch: ``git status``
+    itself can run a program that a setting names.
 
     Args:
         root: Framework checkout.
@@ -559,20 +790,9 @@ def move_pin(root: Path, latest: str) -> tuple[str, str] | None:
         tuple[str, str] | None: Commit ids before and after; None, with the
         reason printed, when the bump was refused or failed.
     """
-    filters = repository_filters(root)
-    if filters is None or filters:
-        reason = (
-            "its git configuration cannot be read"
-            if filters is None
-            else f"its git configuration defines {', '.join(filters)}"
-        )
-        print(
-            f"[sync_agents_pin] not bumping to {latest}: `.agents` could run a "
-            f"program at checkout because {reason}. A person finds the file with "
-            "`git -C .agents config --show-origin --list`, removes the entry and "
-            "re-runs `/agents:start`.",
-            file=sys.stderr,
-        )
+    blockers = repository_blockers(root)
+    if blockers is None or blockers:
+        report_blockers(blockers, f"not bumping to {latest}", sys.stderr)
         return None
     dirty = porcelain(root)
     if dirty is None or dirty:
@@ -683,6 +903,10 @@ def main() -> int:
         print("[sync_agents_pin] submodule not initialized — running update --init")
         if not init_submodule(host):
             return 2
+    blockers = repository_blockers(root)
+    if blockers is None or blockers:
+        report_blockers(blockers, "not updating, keeping current pin", sys.stdout)
+        return 0
     remote = remote_name(root)
     if remote is None:
         print("[sync_agents_pin] no git remote — keeping current pin")

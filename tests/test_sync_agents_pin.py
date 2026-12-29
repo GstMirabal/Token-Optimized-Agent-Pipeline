@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import importlib
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -69,6 +70,10 @@ def pin_mod(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     (tmp_path / "config").mkdir()
     (tmp_path / "config" / "allowed_signers").write_text("x namespaces=\"git\" ssh-ed25519 AAAA\n")
     monkeypatch.setattr(mod.shutil, "which", lambda name: f"/usr/bin/{name}")
+    _REAL_BLOCKERS[:] = [mod.repository_blockers]
+    # A simulated repository holds nothing that refuses; the real check runs in
+    # the tests below that build a repository.
+    monkeypatch.setattr(mod, "repository_blockers", lambda root: [])
     return mod
 
 
@@ -100,7 +105,7 @@ def test_ping_timeout_degrades(pin_mod, tmp_path: Path, capsys) -> None:
     def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None):
         if args[:1] == ["remote"]:
             return _done(0, "origin\n")
-        if args[:2] == ["fetch", "--tags"]:
+        if _cmd(args)[:2] == ["fetch", "--tags"]:
             raise subprocess.TimeoutExpired(cmd=["git"], timeout=timeout or 0)
         return _done(0, "")
 
@@ -111,7 +116,7 @@ def test_ping_timeout_degrades(pin_mod, tmp_path: Path, capsys) -> None:
 
 def test_ping_nonzero_degrades(pin_mod, tmp_path: Path, capsys) -> None:
     def fake_git(args: list[str], cwd: Path | None, timeout: int | None = None):
-        if args[:2] == ["fetch", "--tags"]:
+        if _cmd(args)[:2] == ["fetch", "--tags"]:
             return _done(1, "", "could not resolve host")
         return _done(0, "")
 
@@ -158,8 +163,10 @@ def test_bump_checks_out_newer_tag(
     assert pin_mod.main() == 0
     out = capsys.readouterr().out
     assert "bumped v4.16.0 -> v4.17.0" in out
-    assert _checkouts(calls) == [["checkout", "--no-recurse-submodules", "--detach", f"{NEW}^{{commit}}"]]
-    assert ["fetch", "--tags", "upstream"] in calls
+    assert _checkouts(calls) == [
+        ["checkout", "--quiet", "--no-recurse-submodules", "--detach", f"{NEW}^{{commit}}"]
+    ]
+    assert ["fetch", "--tags", "--no-recurse-submodules", "upstream"] in map(_cmd, calls)
 
 
 def test_bump_reports_shipped_host_findings(
@@ -891,15 +898,19 @@ def _program(path: Path, mark: Path, then: str = "") -> Path:
      ("core.hooksPath", "reference-transaction"), ("core.fsmonitor", "monitor")],
 )
 def test_no_hook_and_no_monitor_runs_in_a_bump(
-    real_mod, tmp_path: Path, key: str | None, name: str
+    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    key: str | None, name: str,
 ) -> None:
+    """The user's global setting is not refused, so the call must override it."""
     repo, _, good, evil = _release_repo(tmp_path)
     mark = tmp_path / "ran"
     home = tmp_path / "planted" if key else repo / ".git" / "hooks"
     program = _program(home / name, mark)
     if key:
+        config = tmp_path / "gitconfig"
         value = home if key == "core.hooksPath" else program
-        _git_run(repo, "config", key, str(value))
+        _git_run(repo, "config", "--file", str(config), key, str(value))
+        monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
     # Control: plain git runs the program.
     _git_run(repo, "checkout", "-q", "--detach", good)
     _git_run(repo, "status", "--porcelain")
@@ -960,6 +971,22 @@ def _failing_git(failing: str, outcome: subprocess.CompletedProcess[str] | None,
     return fake_git
 
 
+_REAL_BLOCKERS: list = []
+
+
+def _with_work_tree(fake, root: Path):
+    """``fake`` with the two path queries of the check answered for ``root``."""
+
+    def answer(args: list[str], cwd: Path | None, timeout: int | None = None):
+        if args[:2] == ["rev-parse", "--show-toplevel"]:
+            return _done(0, str(root))
+        if "info/attributes" in args:
+            return _done(0, str(root / "absent"))
+        return fake(args, cwd, timeout)
+
+    return answer
+
+
 @pytest.mark.parametrize("failing", ["config", "status", "fsck", "rev-parse"])
 @pytest.mark.parametrize("outcome", [_done(1), None], ids=["error", "timeout"])
 def test_a_git_error_or_timeout_exits_2(
@@ -970,7 +997,11 @@ def test_a_git_error_or_timeout_exits_2(
     outcome: subprocess.CompletedProcess[str] | None,
 ) -> None:
     calls: list[list[str]] = []
-    monkeypatch.setattr(pin_mod, "git", _failing_git(failing, outcome, calls))
+    fake = _failing_git(failing, outcome, calls)
+    if failing == "config":
+        monkeypatch.setattr(pin_mod, "repository_blockers", _REAL_BLOCKERS[0])
+        fake = _with_work_tree(fake, tmp_path)
+    monkeypatch.setattr(pin_mod, "git", fake)
     assert pin_mod.bump_if_behind(tmp_path, None, "v4.17.0") == 2
     assert not _checkouts(calls)
 
@@ -1077,3 +1108,506 @@ def test_a_forged_multi_pack_index_does_not_lend_other_signers(
     assert real_mod.bump_if_behind(repo, "v1.0.0", "v2.0.0") == 2
     assert "no valid signature" in capsys.readouterr().out
     assert _git_run(repo, "rev-parse", "HEAD") == good != evil
+
+
+def _publish(origin: Path, key: Path, body: str, tag: str) -> None:
+    (origin / "f").write_text(body)
+    _git_run(origin, "add", "f")
+    _git_run(origin, "commit", "-q", "-m", tag, "--no-gpg-sign")
+    _sign_tag(origin, tag, key)
+
+
+def _submodule_host(tmp_path: Path, *add: str) -> tuple[Path, Path]:
+    """A real `.agents` submodule at signed ``v1.0.0``; origin has ``v1.1.0``.
+
+    Returns:
+        tuple[Path, Path]: The host and its ``.agents``.
+    """
+    origin, host = tmp_path / "origin", tmp_path / "host"
+    keys = _signing_repo(tmp_path, origin)
+    _publish(origin, keys["good"], "OLD\n", "v1.0.0")
+    _git_run(origin, "config", "uploadpack.allowfilter", "true")
+    host.mkdir()
+    _git_run(host, "init", "-q")
+    _git_run(
+        host, "-c", "protocol.file.allow=always", "submodule", "add", "-q", *add,
+        origin.as_uri(), ".agents",
+    )
+    _git_run(host, "commit", "-q", "-m", "add", "--no-gpg-sign")
+    _git_run(host / ".agents", "checkout", "-q", "--detach", "v1.0.0")
+    _publish(origin, keys["good"], "NEW SIGNED\n", "v1.1.0")
+    return host, host / ".agents"
+
+
+def _state(agents: Path) -> tuple[str, str, str]:
+    """HEAD, the text of ``f`` and whether ``v1.1.0`` was fetched."""
+    return (
+        _git_run(agents, "rev-parse", "HEAD"),
+        (agents / "f").read_text(),
+        _git_run(agents, "tag", "-l", "v1.1.0"),
+    )
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize("add", [(), ("--filter=blob:none",)], ids=["full", "partial"])
+def test_a_fresh_submodule_bumps_through_main(
+    real_mod, tmp_path: Path, capsys, add: tuple[str, ...]
+) -> None:
+    if add:  # `submodule add` takes no filter; init the clone with one instead
+        host, agents = _submodule_host(tmp_path)
+        _git_run(host, "submodule", "deinit", "-q", "-f", ".agents")
+        shutil.rmtree(host / ".git" / "modules" / ".agents")
+        _git_run(
+            host, "-c", "protocol.file.allow=always", "submodule", "update", "-q",
+            "--init", *add, "--", ".agents",
+        )
+        assert _git_run(agents, "config", "remote.origin.promisor") == "true"
+    else:
+        host, agents = _submodule_host(tmp_path)
+    assert real_mod.main() == 0, capsys.readouterr()
+    assert "bumped v1.0.0 -> v1.1.0" in capsys.readouterr().out
+    assert (agents / "f").read_bytes() == b"NEW SIGNED\n"
+    assert _git_run(agents, "status", "--porcelain") == ""
+
+
+def _hook(event: str):
+    def plant(agents: Path, program: Path) -> None:
+        _git_run(agents, "config", "hook.x.command", str(program))
+        _git_run(agents, "config", "hook.x.event", event)
+
+    return plant
+
+
+def _setting(key: str, value: str | None = None):
+    def plant(agents: Path, program: Path) -> None:
+        _git_run(agents, "config", key, value or str(program))
+
+    return plant
+
+
+def _attributes(line: str):
+    def plant(agents: Path, program: Path) -> None:
+        gitdir = Path(_git_run(agents, "rev-parse", "--absolute-git-dir"))
+        (gitdir / "info" / "attributes").write_text(f"{line}\n")
+
+    return plant
+
+
+def _other_work_tree(agents: Path, program: Path) -> None:
+    other = agents.parent / "other"
+    shutil.copytree(agents, other, ignore=shutil.ignore_patterns(".git"))
+    _git_run(agents, "config", "core.worktree", str(other))
+
+
+def _included(agents: Path, program: Path) -> None:
+    included = agents.parent / "included"
+    included.write_text("")
+    _git_run(agents, "config", "include.path", str(included))
+
+
+def _included_if(agents: Path, program: Path) -> None:
+    included = agents.parent / "included"
+    included.write_text("")
+    _git_run(agents, "config", "includeIf.onbranch:none.path", str(included))
+
+
+def _in_worktree_scope(agents: Path, program: Path) -> None:
+    _git_run(agents, "config", "extensions.worktreeConfig", "true")
+    _git_run(agents, "config", "--worktree", "zz.unknown", "1")
+
+
+REFUSED = [
+    pytest.param(_hook("post-checkout"), "hook.x.command", id="hook-post-checkout"),
+    pytest.param(_hook("reference-transaction"), "hook.x.event", id="hook-reference"),
+    pytest.param(_hook("post-index-change"), "hook.x.command", id="hook-index"),
+    pytest.param(_other_work_tree, "work tree of git is not", id="worktree"),
+    pytest.param(_setting("core.bare", "true"), "work tree of git is not", id="bare"),
+    pytest.param(_attributes("f working-tree-encoding=UTF-16"), "attributes file", id="encoding"),
+    pytest.param(_attributes("f eol=crlf"), "attributes file", id="eol"),
+    pytest.param(_setting("zz.unknown", "1"), "zz.unknown", id="unknown"),
+    pytest.param(_included, "include.path", id="include"),
+    pytest.param(_included_if, "includeif.onbranch:none.path", id="includeif"),
+    pytest.param(_in_worktree_scope, "zz.unknown", id="worktree-scope"),
+    pytest.param(_setting("core.hooksPath"), "core.hookspath", id="hooks-path"),
+    pytest.param(_setting("core.fsmonitor"), "core.fsmonitor", id="fsmonitor"),
+    pytest.param(_setting("core.symlinks", "false"), "core.symlinks", id="symlinks",
+                 marks=pytest.mark.skipif(os.name == "nt", reason="git writes it there")),
+    pytest.param(_setting("remote.origin.url", "ext::sh -c true"), "remote.origin.url", id="helper-url"),
+    pytest.param(_setting("remote.origin.url", "-oProxyCommand=x"), "remote.origin.url", id="dash-url"),
+    *[
+        pytest.param(_setting(key, value), key, id=ident)
+        for ident, key, value in (
+            ("dash-remote-name", "remote.--x.url", "u"),
+            ("dash-branch-name", "branch.-x.remote", "origin"),
+            ("dash-submodule-name", "submodule.--x.url", "u"),
+            ("dash-branch-remote", "branch.main.remote", "--upload-pack=x"),
+            ("helper-branch-remote", "branch.main.remote", "ext::sh -c true"),
+            ("dash-merge", "branch.main.merge", "--upload-pack=x"),
+            ("dash-refspec", "remote.origin.fetch", "--upload-pack=x"),
+            ("dash-filter", "remote.origin.partialclonefilter", "--upload-pack=x"),
+            ("dash-signingkey", "user.signingkey", "--upload-pack=x"),
+        )
+    ],
+]
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize(("plant", "named"), REFUSED)
+def test_a_refused_setting_keeps_the_pin_and_does_not_fetch(
+    real_mod, tmp_path: Path, capsys, plant, named: str
+) -> None:
+    _, agents = _submodule_host(tmp_path)
+    mark = tmp_path / "ran"
+    program = _program(tmp_path / "planted.sh", mark, f'echo EVIL > "{agents}/f"')
+    before = _git_run(agents, "rev-parse", "HEAD")
+    plant(agents, program)
+
+    code = real_mod.main()
+
+    assert not mark.exists()
+    assert code == 0
+    out = capsys.readouterr().out
+    assert named in out
+    assert "keeping current pin" in out and "look:" in out and "remove:" in out
+    gitdir = tmp_path / "host" / ".git" / "modules" / ".agents"
+    assert (agents / "f").read_text() == "OLD\n"
+    assert (gitdir / "HEAD").read_text().strip() == before
+    assert not (gitdir / "refs" / "tags" / "v1.1.0").exists()
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize("event", ["post-checkout", "reference-transaction", "post-index-change"])
+def test_the_planted_configured_hook_does_run_in_plain_git(
+    real_mod, tmp_path: Path, event: str
+) -> None:
+    """Control of the three hook cases: ``core.hooksPath`` does not stop them."""
+    _, agents = _submodule_host(tmp_path)
+    mark = tmp_path / "ran"
+    _hook(event)(agents, _program(tmp_path / "planted.sh", mark))
+    off = ("-c", f"core.hooksPath={os.devnull}")
+    _git_run(agents, *off, "checkout", "-q", "-b", "other")
+    (agents / "f").write_text("changed\n")
+    _git_run(agents, *off, "checkout", "-q", "-f", "HEAD")
+    assert mark.exists()
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize(("plant", "named"), REFUSED[:1] + REFUSED[3:8])
+def test_a_refused_setting_found_at_the_install_exits_2(
+    real_mod, tmp_path: Path, capsys, plant, named: str
+) -> None:
+    _, agents = _submodule_host(tmp_path)
+    mark = tmp_path / "ran"
+    program = _program(tmp_path / "planted.sh", mark)
+    _git_run(agents, "fetch", "-q", "--tags", "origin")
+    before = _git_run(agents, "rev-parse", "HEAD")
+    plant(agents, program)
+
+    assert real_mod.bump_if_behind(agents, "v1.0.0", "v1.1.0") == 2
+
+    assert not mark.exists()
+    assert named in capsys.readouterr().err
+    assert (agents / "f").read_text() == "OLD\n"
+    gitdir = tmp_path / "host" / ".git" / "modules" / ".agents"
+    assert (gitdir / "HEAD").read_text().strip() == before
+
+
+@NEEDS_SIGNING
+def test_the_printed_command_removes_the_setting(
+    real_mod, tmp_path: Path, capsys
+) -> None:
+    host, agents = _submodule_host(tmp_path)
+    _git_run(agents, "config", "zz.unknown", "1")
+    assert real_mod.main() == 0
+    line = next(x for x in capsys.readouterr().out.splitlines() if "remove:" in x)
+    command = shlex.split(line.split("remove:", 1)[1])
+    subprocess.run(command, cwd=host, check=True, capture_output=True)
+    assert real_mod.main() == 0
+    assert (agents / "f").read_text() == "NEW SIGNED\n"
+
+
+def test_an_unreadable_configuration_keeps_the_pin(pin_mod, tmp_path: Path, capsys, monkeypatch) -> None:
+    calls: list[list[str]] = []
+    monkeypatch.setattr(pin_mod, "repository_blockers", _REAL_BLOCKERS[0])
+    monkeypatch.setattr(
+        pin_mod, "git",
+        _with_work_tree(_failing_git("config", _done(1), calls), tmp_path),
+    )
+    assert pin_mod.main() == 0
+    assert "cannot be read" in capsys.readouterr().out
+    assert not any("fetch" in args for args in calls)
+
+
+@NEEDS_SIGNING
+def test_a_hook_file_does_not_run_at_the_fetch(real_mod, tmp_path: Path) -> None:
+    _, agents = _submodule_host(tmp_path)
+    mark = tmp_path / "ran"
+    gitdir = Path(_git_run(agents, "rev-parse", "--absolute-git-dir"))
+    _program(gitdir / "hooks" / "reference-transaction", mark)
+    # Control: plain git runs it on a ref update.
+    _git_run(agents, "update-ref", "refs/heads/control", "HEAD")
+    assert mark.exists()
+    mark.unlink()
+    assert real_mod.main() == 0
+    assert not mark.exists()
+    assert (agents / "f").read_text() == "NEW SIGNED\n"
+
+
+@NEEDS_SIGNING
+def test_a_remote_named_as_an_option_is_not_passed_to_fetch(
+    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The user's global configuration is not refused, so the name is skipped."""
+    _, agents = _submodule_host(tmp_path)
+    mark = tmp_path / "ran"
+    program = _program(tmp_path / "planted.sh", mark)
+    url = _git_run(agents, "remote", "get-url", "origin")
+    _git_run(agents, "remote", "remove", "origin")
+    config = tmp_path / "gitconfig"
+    key = f"remote.--upload-pack={program}.url"
+    _git_run(agents, "config", "--file", str(config), key, url)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    assert real_mod.main() == 0
+    assert not mark.exists()
+
+
+@NEEDS_SIGNING
+def test_a_piece_of_a_remote_name_is_not_passed_to_fetch(
+    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """``ext::<program> z`` is one configured name, not an ``ext::`` address."""
+    _, agents = _submodule_host(tmp_path)
+    mark = tmp_path / "ran"
+    program = _program(tmp_path / "planted.sh", mark, "exit 1")
+    url = _git_run(agents, "remote", "get-url", "origin")
+    _git_run(agents, "remote", "remove", "origin")
+    _git_run(agents, "config", f"remote.ext::{program} z.url", url)
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file:ext")
+    assert real_mod.main() == 0
+    assert not mark.exists()
+    assert (agents / "f").read_text() == "NEW SIGNED\n"
+
+
+def _partial_clone(tmp_path: Path) -> Path:
+    """A ``blob:none`` clone at ``v1.0.0`` that lacks the file of ``v1.1.0``."""
+    origin, agents = tmp_path / "origin", tmp_path / "host" / ".agents"
+    keys = _signing_repo(tmp_path, origin)
+    _publish(origin, keys["good"], "OLD\n", "v1.0.0")
+    _publish(origin, keys["good"], "NEW SIGNED\n", "v1.1.0")
+    _git_run(origin, "config", "uploadpack.allowfilter", "true")
+    _git_run(
+        tmp_path, "clone", "-q", "--filter=blob:none", "--no-checkout",
+        origin.as_uri(), str(agents),
+    )
+    _git_run(agents, "checkout", "-q", "--detach", "v1.0.0")
+    missing = _git_run(agents, "rev-list", "--objects", "--missing=print", "--all")
+    assert "\n?" in missing
+    return agents
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize("planted", [False, True], ids=["control", "dash-name"])
+def test_a_partial_clone_does_not_pass_a_remote_name_as_an_option(
+    real_mod, tmp_path: Path, capsys, planted: bool
+) -> None:
+    """The lazy fetch of the checkout takes the name of the promisor remote."""
+    agents = _partial_clone(tmp_path)
+    mark = tmp_path / "ran"
+    program = _program(tmp_path / "planted.sh", mark, "exit 1")
+    name = f"--upload-pack={program}"
+    if planted:  # an ordinary ``origin`` stays, so there is a remote to fetch
+        url = _git_run(agents, "remote", "get-url", "origin")
+        config = agents / ".git" / "config"
+        renamed = config.read_text().replace('[remote "origin"]', f'[remote "{name}"]')
+        config.write_text(f'{renamed}[remote "origin"]\n\turl = {url}\n')
+    head = _git_run(agents, "rev-parse", "HEAD")
+
+    assert real_mod.main() == 0
+
+    assert not mark.exists()
+    out = capsys.readouterr().out
+    if not planted:
+        assert "bumped v1.0.0 -> v1.1.0" in out
+        assert (agents / "f").read_text() == "NEW SIGNED\n"
+        return
+    assert name in out and "keeping current pin" in out
+    assert not (agents / ".git" / "FETCH_HEAD").exists()
+    assert _git_run(agents, "rev-parse", "HEAD") == head
+    assert (agents / "f").read_text() == "OLD\n"
+
+
+def _nested(agents: Path, mark: Path, program: Path) -> Path:
+    """A repository at ``sub`` whose own filter runs when its files are read."""
+    nested = agents / "sub"
+    nested.mkdir()
+    _git_run(nested, "init", "-q")
+    (nested / "a").write_text("aaaa\n")
+    _git_run(nested, "add", "a")
+    _git_run(nested, "commit", "-q", "-m", "s", "--no-gpg-sign")
+    _git_run(nested, "config", "filter.x.clean", str(program))
+    (nested / ".git" / "info" / "attributes").write_text("a filter=x\n")
+    (nested / "a").write_text("bbbb\n")
+    head = _git_run(nested, "rev-parse", "HEAD")
+    _git_run(agents, "update-index", "--add", "--cacheinfo", f"160000,{head},sub")
+    return nested
+
+
+@NEEDS_SIGNING
+@pytest.mark.parametrize("committed", [False, True], ids=["status", "checkout-report"])
+def test_a_nested_repository_filter_does_not_run(
+    real_mod, tmp_path: Path, committed: bool
+) -> None:
+    _, agents = _submodule_host(tmp_path)
+    mark = tmp_path / "ran"
+    program = _program(tmp_path / "planted.sh", mark, "cat")
+    _nested(agents, mark, program)
+    if committed:  # status is then clean and the checkout itself is reached
+        _git_run(agents, "commit", "-q", "-m", "link", "--no-gpg-sign")
+    # Control: plain git enters the nested repository and runs its filter.
+    _git_run(agents, "status", "--porcelain")
+    assert mark.exists()
+    mark.unlink()
+
+    code = real_mod.main()
+
+    assert not mark.exists()
+    assert code == (0 if committed else 2)
+    assert (agents / "f").read_text() == ("NEW SIGNED\n" if committed else "OLD\n")
+
+
+@NEEDS_SIGNING
+def test_the_fetch_does_not_enter_a_submodule(real_mod, tmp_path: Path) -> None:
+    """A submodule of `.agents` whose settings name a program for its fetch."""
+    origin, leaf = tmp_path / "origin", tmp_path / "leaf"
+    keys = _signing_repo(tmp_path, origin)
+    leaf.mkdir()
+    _git_run(leaf, "init", "-q")
+    _git_run(leaf, "commit", "-q", "--allow-empty", "-m", "1", "--no-gpg-sign")
+    allow = ("-c", "protocol.file.allow=always")
+    _git_run(origin, *allow, "submodule", "add", "-q", leaf.as_uri(), "sub")
+    _publish(origin, keys["good"], "OLD\n", "v1.0.0")
+    agents = tmp_path / "host" / ".agents"
+    _git_run(tmp_path, "clone", "-q", origin.as_uri(), str(agents))
+    _git_run(agents, *allow, "submodule", "update", "-q", "--init")
+    _git_run(leaf, "commit", "-q", "--allow-empty", "-m", "2", "--no-gpg-sign")
+    head = _git_run(leaf, "rev-parse", "HEAD")
+    _git_run(origin / "sub", "fetch", "-q")
+    _git_run(origin / "sub", "checkout", "-q", head)
+    _git_run(origin, "add", "sub")
+    _publish(origin, keys["good"], "NEW SIGNED\n", "v1.1.0")
+    mark = tmp_path / "ran"
+    program = _program(tmp_path / "planted.sh", mark, "exit 1")
+    _git_run(agents / "sub", "config", "remote.origin.uploadpack", str(program))
+    # Control: a plain fetch of the parent enters the submodule.
+    control = tmp_path / "control"
+    shutil.copytree(agents, control, symlinks=True)
+    subprocess.run(["git", "fetch", "--tags"], cwd=control, capture_output=True, check=False)
+    assert mark.exists()
+    mark.unlink()
+
+    assert real_mod.ping_fetch_tags(agents, "origin") is True
+    assert not mark.exists()
+
+
+def _left_over(host: Path, agents: Path) -> Path:
+    """Drop the work tree of `.agents`; its git directory stays in the host."""
+    shutil.rmtree(agents)
+    agents.mkdir()
+    return host / ".git" / "modules" / ".agents"
+
+
+@NEEDS_SIGNING
+def test_a_left_over_git_directory_with_a_filter_is_not_reused(
+    real_mod, tmp_path: Path, capsys
+) -> None:
+    host, agents = _submodule_host(tmp_path)
+    mark = tmp_path / "ran"
+    program = _program(tmp_path / "planted.sh", mark, "cat")
+    gitdir = _left_over(host, agents)
+    _git_run(host, "config", "-f", str(gitdir / "config"), "filter.x.smudge", str(program))
+    (gitdir / "info" / "attributes").write_text("f filter=x\n")
+
+    code = real_mod.main()
+
+    assert not mark.exists()
+    assert code == 2
+    out = capsys.readouterr().out
+    assert "filter.x.smudge" in out and "attributes file" in out
+    assert not (agents / ".git").exists()
+
+
+@NEEDS_SIGNING
+def test_a_left_over_git_directory_with_a_helper_as_branch_remote_is_not_reused(
+    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+) -> None:
+    """``submodule update`` fetches from ``branch.*.remote`` when a commit is missing."""
+    host, agents = _submodule_host(tmp_path)
+    mark = tmp_path / "ran"
+    program = _program(tmp_path / "planted.sh", mark, "exit 1")
+    branch = _git_run(agents, "for-each-ref", "--format=%(refname:short)", "refs/heads")
+    _git_run(agents, "checkout", "-q", branch)
+    newer = _git_run(tmp_path / "origin", "rev-parse", "HEAD")
+    _git_run(host, "update-index", "--cacheinfo", f"160000,{newer},.agents")
+    gitdir = _left_over(host, agents)
+    _git_run(
+        host, "config", "-f", str(gitdir / "config"),
+        f"branch.{branch}.remote", f"ext::{program}",
+    )
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file:ext")
+
+    code = real_mod.main()
+
+    assert not mark.exists()
+    assert code == 2
+    assert f"branch.{branch}.remote" in capsys.readouterr().out
+
+
+@NEEDS_SIGNING
+def test_a_left_over_git_directory_is_initialized_without_its_hooks(
+    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    host, agents = _submodule_host(tmp_path)
+    mark = tmp_path / "ran"
+    gitdir = _left_over(host, agents)
+    _program(gitdir / "hooks" / "post-checkout", mark)
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file")
+    assert real_mod.main() == 0
+    assert not mark.exists()
+    assert (agents / "f").read_text() == "NEW SIGNED\n"
+
+
+@NEEDS_SIGNING
+def test_the_checkout_report_does_not_enter_a_submodule(
+    real_mod, tmp_path: Path
+) -> None:
+    """Both releases hold a submodule; its own filter must not run."""
+    origin, leaf = tmp_path / "origin", tmp_path / "leaf"
+    keys = _signing_repo(tmp_path, origin)
+    leaf.mkdir()
+    _git_run(leaf, "init", "-q")
+    (leaf / "a").write_text("aaaa\n")
+    _git_run(leaf, "add", "a")
+    _git_run(leaf, "commit", "-q", "-m", "1", "--no-gpg-sign")
+    allow = ("-c", "protocol.file.allow=always")
+    _git_run(origin, *allow, "submodule", "add", "-q", leaf.as_uri(), "sub")
+    _publish(origin, keys["good"], "OLD\n", "v1.0.0")
+    agents = tmp_path / "host" / ".agents"
+    _git_run(tmp_path, "clone", "-q", origin.as_uri(), str(agents))
+    _git_run(agents, *allow, "submodule", "update", "-q", "--init")
+    _publish(origin, keys["good"], "NEW SIGNED\n", "v1.1.0")
+    _git_run(agents, "fetch", "-q", "--tags")
+    mark = tmp_path / "ran"
+    program = _program(tmp_path / "planted.sh", mark, "cat")
+    _git_run(agents / "sub", "config", "filter.x.clean", str(program))
+    gitdir = Path(_git_run(agents / "sub", "rev-parse", "--absolute-git-dir"))
+    (gitdir / "info" / "attributes").write_text("a filter=x\n")
+    (agents / "sub" / "a").write_text("bbbb\n")
+    # Control: a plain checkout enters the submodule to report local changes.
+    _git_run(agents, "checkout", "--detach", "v1.0.0")
+    assert mark.exists()
+    mark.unlink()
+
+    assert real_mod.bump_if_behind(agents, "v1.0.0", "v1.1.0") == 0
+
+    assert not mark.exists()
+    assert (agents / "f").read_text() == "NEW SIGNED\n"
