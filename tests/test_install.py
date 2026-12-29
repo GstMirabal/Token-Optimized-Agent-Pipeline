@@ -1134,6 +1134,7 @@ def test_an_unreadable_copy_source_is_named_and_the_destination_is_not_blamed(
 
     assert code == bridge.HOST_FILE_REFUSED, output
     assert f"its source {locked} cannot be read (permission denied)" in output
+    assert "Correct the permissions of the source and run the installer again." in output
     assert "cannot write" not in output
     assert (tmp_path / ".claude" / "settings.json").is_file()
     assert not os.path.lexists(copy)
@@ -1149,6 +1150,26 @@ def test_an_unreadable_copy_source_is_named_and_the_destination_is_not_blamed(
         assert _tree(copy) == _tree(original)
     else:
         assert copy.read_bytes() == original.read_bytes()
+
+
+def test_a_link_inside_a_copy_source_is_copied_as_its_target(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """`skills/django-expert-3rd/SKILL.md` of this repository is such a link to a file."""
+    skill = bridge.AGENTS_DIR / "skills" / "alpha"
+    (skill / "skills").mkdir()
+    (skill / "skills" / "SKILL.md").write_text("linked text")
+    (skill / "SKILL.md").unlink()
+    (skill / "SKILL.md").symlink_to("skills/SKILL.md")
+    (skill / "also").symlink_to("skills", target_is_directory=True)
+    monkeypatch.setattr(bridge.safe_write, "make_link", _refuse_links)
+
+    assert bridge.install_host_claude_bridge(None) == 0
+
+    copy = tmp_path / ".claude" / "skills" / "alpha"
+    for rel in ("SKILL.md", "also", "also/SKILL.md"):
+        assert not (copy / rel).is_symlink()
+    assert (copy / "SKILL.md").read_text() == "linked text"
+    assert (copy / "also" / "SKILL.md").read_text() == "linked text"
 
 
 def test_a_fifo_in_a_copy_source_is_not_opened_and_leaves_no_partial_copy(
