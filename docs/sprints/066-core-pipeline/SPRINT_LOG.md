@@ -106,7 +106,8 @@ Tracking of atomic goals achieved during the session.
     - `[x]` `8879bc91`: the first `make verify` on the whole of wave 3 exited 2 with 4231 tests passed and 1 failed, the write census of `tests/test_hook_writes.py`: B-23 (`209d532b`) added two write calls to `scripts/sync_agents_pin.py` that `REVIEWED` did not hold. The main session reviewed them (a new temporary directory and one file in it) and added them; only paired tests had run after B-23
     - `[x]` B-26 `934193b2`; closes KI-066-37. The bump accepts only the listed settings of the repository of `.agents`. The main session repeated the cases of R7-1, R7-2 and R7-5: no planted program ran, and the control installs. Before the commit it found that the list accepted a remote named `--upload-pack=<program>`, which a partial clone runs at the checkout; a name or value with a leading dash is refused now. It adds to the text of D25 that check, `--no-recurse-submodules` in the fetch, `--quiet` in the checkout and the check of a git directory left over before the submodule init. `chains: 10`; the tenth now also holds this commit, accepted by the human on 2026-12-29
     - `[x]` B-28 `bbe5012e` and B-29 `60e78ac9`; close KI-066-38. The step map is regenerated in the commit of B-29
-    - `[ ]` Left in wave 3, in this order: B-27 (plan D25); the gate commands and the `Remediation notes` rows of round 7; QA Gate 1 round 8 over the diff since `f929fc0c`; Tester Gate 2 round 4 when QA does not reject. A remediation chain beyond the ten accepted, or a further commit in one of them, needs the human
+    - `[x]` B-27 `d5da229d`: the two rows of `workflows/start_workflow.md` say what the scripts do (R7-3, R7-4)
+    - `[ ]` Left in wave 3, in this order: the gate commands and the `Remediation notes` rows of round 7; QA Gate 1 round 8 over the diff since `f929fc0c`; Tester Gate 2 round 4 when QA does not reject. A remediation chain beyond the ten accepted, or a further commit in one of them, needs the human
     - `[x]` H2, run by the human on 2026-12-29: the first run stopped at a denied command, the second ended `COMPLETE`. It confirms D10
 
 ---
@@ -156,6 +157,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | `git submodule update --init` in `init_submodule` of `scripts/sync_agents_pin.py` runs the command that `submodule..agents.update=!<command>` names in the git configuration of the host. Reproduced by the implementer of B-26 (`934193b2`) and by the main session with a control, 2026-12-29: the command runs and the script exits 2. The docstring of the script lists the configuration of the host as a limit. With `--checkout` the command did not run in one probe; the files that it installs were not measured. Older than this sprint | Open; `S2`; destination: the human decides at the close | KI-066-39 |
 | `workflows/reconciliation_workflow.md` and `workflows/reverse_documentation_workflow.md` order `graphify update` (R7-6). Older than this sprint | Resolved by units B-28 (`bbe5012e`) and B-29 (`60e78ac9`); `S2` | KI-066-38 |
 | `docs/guides/RULE_PRECEDENTS_GUIDE.md:61` mandates `venv_skillopt/bin/python -m graphify update .` instead of `scripts/graph_update.py`, and `skills/graphify/SKILL.md:88`, `:665` and `:1060` give direct `graphify` commands. Found by the implementer of B-28 (`bbe5012e`) and read by the main session. Older than this sprint | Open; `S3`; destination: the human decides at the close | KI-066-40 |
+| When a git call before the fetch takes longer than its time limit, `main()` of `scripts/sync_agents_pin.py` ends with a `TimeoutExpired` traceback and exit 1. The boot stops only on exit 2, so it goes on with the current pin. Found by the implementer of B-27 (`d5da229d`) and reproduced by the main session with a simulated timeout, 2026-12-29; B-26 (`934193b2`) adds git calls at that place | Open; `S3`; destination: the human decides at the close | KI-066-41 |
 
 ---
 
@@ -316,6 +318,6 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: UNLOCKED
-**Next Phase**: Phase 6, wave 3: B-27, then QA Gate 1 round 8
+**Next Phase**: Phase 7, wave 3: QA Gate 1 round 8
 
 *Certified under conventional commit standard: feat(scope): message #066*
