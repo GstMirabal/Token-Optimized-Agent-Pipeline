@@ -5,7 +5,9 @@ This script observes it: for each ``fix(`` commit that touches a source file it
 creates a temporary clone at the parent and at the commit, copies the
 commit's version of the named test files into each, runs pytest, and requires
 exit code EXACTLY 1 on the parent and 0 at the commit. A collection or usage
-error on the parent (pytest exit 2/3/4/5) is not a reproduction.
+error on the parent (pytest exit 2/3/4/5) is not a reproduction, and neither is
+an exit 1 whose junit report is unreadable or holds no testcase with a
+``failure`` (``WRONG_FAILURE``; plan D14 of Sprint 066).
 
 JS/TS test ids (``.js .jsx .ts .tsx .mjs .cjs``) are replayed the same way with
 ``pnpm exec vitest run <file> -t <name> --reporter=junit`` and a stdlib parse of
@@ -209,18 +211,19 @@ def temp_clone(repo: Path, rev: str) -> Iterator[Path]:
             LOG.warning("temporary directory %s not removed", base)
 
 
-def run_pytest(cwd: Path, test_ids: list[str]) -> tuple[int, int]:
-    """Run pytest on the given ids and return its exit code and error count.
+def run_pytest(cwd: Path, test_ids: list[str]) -> tuple[int, int, int]:
+    """Run pytest on the given ids and return its exit code, errors and failures.
 
     Args:
         cwd: Temporary clone used as working directory.
         test_ids: Pytest node ids or file paths.
 
     Returns:
-        ``(exit_code, errors)``: the pytest process exit code, run with the
-        module-level ``RUNNER_PYTHON``, and the number of ``<error>`` results in a
-        ``--junitxml`` report (setup or teardown errors, which also exit 1). An
-        unreadable report counts as 0 errors, leaving the exit code to decide.
+        ``(exit_code, errors, failures)``: the pytest process exit code, run with
+        the module-level ``RUNNER_PYTHON``, and the number of ``<error>`` results
+        (setup or teardown errors, which also exit 1) and of ``<failure>`` results
+        of testcases in a ``--junitxml`` report. An unreadable report counts as 0
+        of each.
     """
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / "report.xml"
@@ -230,11 +233,12 @@ def run_pytest(cwd: Path, test_ids: list[str]) -> tuple[int, int]:
             cmd, cwd=cwd, env=_env(), capture_output=True, text=True, check=False, timeout=900
         ).returncode
         try:
-            errors = len(ET.parse(report).getroot().findall(".//testcase/error"))
+            root = ET.parse(report).getroot()
         except (OSError, ET.ParseError) as exc:
             LOG.warning("junit report not read: %s", exc)
-            errors = 0
-    return code, errors
+            return code, 0, 0
+    errors = len(root.findall(".//testcase/error"))
+    return code, errors, len(root.findall(".//testcase/failure"))
 
 
 def resolve_python(repo: Path, override: str | None) -> str:
@@ -300,7 +304,7 @@ def _copy_tests(repo: Path, commit: str, wt: Path, test_ids: list[str]) -> None:
         target.write_text(shown.stdout, encoding="utf-8")
 
 
-def replay(repo: Path, commit: str, rev: str, test_ids: list[str]) -> tuple[int, int]:
+def replay(repo: Path, commit: str, rev: str, test_ids: list[str]) -> tuple[int, int, int]:
     """Run the commit's tests inside a temporary clone at ``rev``.
 
     Args:
@@ -310,7 +314,7 @@ def replay(repo: Path, commit: str, rev: str, test_ids: list[str]) -> tuple[int,
         test_ids: Test ids from the trailers.
 
     Returns:
-        The ``(exit_code, errors)`` pair from ``run_pytest``.
+        The ``(exit_code, errors, failures)`` triple from ``run_pytest``.
     """
     with temp_clone(repo, rev) as wt:
         _copy_tests(repo, commit, wt, test_ids)
@@ -437,14 +441,16 @@ def judge_pytest(repo: Path, sha: str, ids: list[str]) -> tuple[str, str]:
     Returns:
         ``(verdict, detail)``.
     """
-    code, errors = replay(repo, sha, f"{sha}^", ids)
+    code, errors, failures = replay(repo, sha, f"{sha}^", ids)
     if errors:
         return "WRONG_FAILURE", f"{errors} test(s) hit a setup error on the parent, not an assertion failure; {HINT}"
     if code == 0:
         return "PASSES_ON_PARENT", "tests pass on the parent, so they do not reproduce the defect"
     if code != 1:
         return "WRONG_FAILURE", f"pytest exited {code} on the parent, expected 1; {HINT}"
-    code, _ = replay(repo, sha, sha, ids)
+    if not failures:
+        return "WRONG_FAILURE", f"pytest exited 1 on the parent with no failed test in a readable junit report; {HINT}"
+    code = replay(repo, sha, sha, ids)[0]
     if code != 0:
         return "FAILS_AT_COMMIT", f"pytest exited {code} at the commit, expected 0"
     return "OK", f"{len(ids)} test id(s) fail on the parent and pass at the commit"
