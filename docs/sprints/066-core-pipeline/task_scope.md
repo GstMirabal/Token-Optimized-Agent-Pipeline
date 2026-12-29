@@ -90,6 +90,7 @@ RV-66-21).
 | B-18 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `503b0d10` |
 | B-19 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `2e09f6a5` |
 | B-21 | `workflows/close_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `9c23b41e` |
+| B-22 | `scripts/sync_agents_pin.py` | modify | high | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | B-12 | `docs/sprints/066-core-pipeline/SANDBOX_ENUMERATION.md` | create | medium | `doc_orchestrator` | sonnet | medium | 115354 | | ⏳ |
 | B-10 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
 
@@ -105,8 +106,8 @@ One structural subject per unit; units that share a subject run in table order.
 | I-01 to I-02 (suspend) | 181558 |
 | I-03 to I-10, with I-08 last (suspend, end of wave 2) | 222864 |
 | B-01 to B-11, without B-10 (suspend) | 172040 |
-| B-13 to B-19, B-21, B-12 and B-10 (suspend, end of wave 3) | 225851 |
-| Total of the 53 units | 1292572 |
+| B-13 to B-19, B-21, B-22, B-12 and B-10 (suspend, end of wave 3) | 230568 |
+| Total of the 54 units | 1297289 |
 
 The sum covers execution units only, not the gates or the closeout.
 
@@ -130,6 +131,7 @@ Command: `python3 scripts/graph_query.py dependents <file>`, run on 2026-12-27.
 | B-05 | `scripts/cursor_adapter.py` | `scripts/bridge_state.py`, `scripts/install.py`, `scripts/session_start.py`, `tests/test_cursor_adapter.py` |
 | B-06 | `scripts/session_probe.py` | `tests/test_session_probe.py`, `tests/test_session_protocol.py` |
 | B-08 | `scripts/check_graph_usage.py` | `tests/test_check_graph_usage.py` |
+| B-22 | `scripts/sync_agents_pin.py` | `scripts/install_broker.py`, `tests/test_sync_agents_pin.py` |
 | B-11 | `scripts/graph_first_guard.py` | `scripts/check_graph_usage.py`, `tests/test_graph_first_guard.py` |
 | S-12 | `hooks/state_mirror.py` | `hooks/on_commit.py`, `scripts/persist_session_context.py`, `scripts/session_state.py` |
 | S-11, S-19 | `scripts/upstream_outbox.py` | `scripts/upstream_intake.py`, `tests/test_upstream_outbox.py` |
@@ -1618,4 +1620,4 @@ Human decision, 2026-12-29, after Tester Gate 2 round 3: T3-1 and T3-2 are corre
 | QG6-1 | `scripts/install.py` | T3-2: the command that the exit 3 line gives repeats the target and the profile option of the denied run. Paired `tests/test_install.py` | `implementer_agent` | ✅ `f3c25b53` |
 | QG6-2 | `tests/test_install.py` | T3-1, tests only: a copied source that holds a link to a file, and the remedy text for a source that cannot be read | `implementer_agent` | ✅ `c50bdbb0` |
 | QG6-3 | `scripts/install.py` | KI-066-26, added by the human on 2026-12-29: the command that the exit 2 refusal of `sandbox.excludedCommands` gives repeats the target and the profile option of the refused run. Paired `tests/test_install.py` | `implementer_agent` | ✅ `cee9e54a` |
-| QG6-4 | `scripts/check_gate_log.py` | KI-066-27, added by the human on 2026-12-29: a `Gate findings` row that does not write its `Unit` cell is a finding, as an empty cell is. Paired `tests/test_check_gate_log.py`. A ninth chain of `1f4e0ad9` and this commit is accepted, and no other | `implementer_agent` | ⏳ |
+| QG6-4 | `scripts/check_gate_log.py` | KI-066-27, added by the human on 2026-12-29: a `Gate findings` row that does not write its `Unit` cell is a finding, as an empty cell is. Paired `tests/test_check_gate_log.py`. A ninth chain of `1f4e0ad9` and this commit is accepted, and no other | `implementer_agent` | ✅ `21b3fac9` |
