@@ -41,7 +41,10 @@ the same unit). From `NOTES_FROM` these are findings: ``Unit`` placed before
 Verdict, and an empty ``Unit`` cell in a verdict row. The Remediation notes
 table (from `NOTES_FROM`) and the Gate findings table (from `FINDINGS_FROM`)
 then need the column too: a table without it, an empty cell in it, and an id in
-more than one Gate findings row are findings. A log with no ``Unit`` column in
+more than one Gate findings row are findings. A cell that a row does not write
+is an empty cell. A row of a table that holds ``Unit``, with fewer cells than
+its header, is a finding even when a value lands under ``Unit``: the cell left
+out may be the unit, and the value a neighbour's. A log with no ``Unit`` column in
 such a table is judged without units, and a ``Unit`` column elsewhere in it is
 not read.
 
@@ -249,6 +252,21 @@ def _unit_label(unit: str) -> str:
     return f" unit {unit!r}" if unit else ""
 
 
+def _unit_cell_fault(unit: str, short: bool) -> str:
+    """What is wrong with the Unit cell of one row; empty when nothing is.
+
+    Args:
+        unit: The text read under the Unit column.
+        short: Whether the row holds fewer cells than its header.
+
+    Returns:
+        str: The end of a finding message, or an empty string.
+    """
+    if not unit:
+        return "empty Unit cell"
+    return "fewer cells than its header, the Unit cell is not certain" if short else ""
+
+
 def unit_column_findings(text: str) -> list[str]:
     """Findings for the placement and the cells of the Unit column of gate tables.
 
@@ -266,9 +284,10 @@ def unit_column_findings(text: str) -> list[str]:
             findings.append("gate table: the Unit column must come after Verdict")
         findings.extend(
             f"gate {_plain(_col(header, row, 'Gate'))!r} round "
-            f"{_plain(_col(header, row, 'Round'))}: empty Unit cell"
+            f"{_plain(_col(header, row, 'Round'))}: {fault}"
             for row in rows
-            if _plain(_col(header, row, "Verdict")) and not _plain(_col(header, row, "Unit"))
+            if _plain(_col(header, row, "Verdict"))
+            and (fault := _unit_cell_fault(_plain(_col(header, row, "Unit")), len(row) < len(header)))
         )
     return findings
 
@@ -349,8 +368,8 @@ def _note_row(
         findings.append(f"malformed Remediation notes row for gate {gate!r}: {cells}")
         return
     unit = _plain(row.get("Unit", "")) if units else ""
-    if units and "Unit" in header and not unit:
-        findings.append(f"Remediation notes row for gate {gate!r} round {round_text}: empty Unit cell")
+    if units and "Unit" in header and (fault := _unit_cell_fault(unit, len(cells) < len(header))):
+        findings.append(f"Remediation notes row for gate {gate!r} round {round_text}: {fault}")
     recorded.add((gate, unit, int(round_text)))
 
 
@@ -402,7 +421,9 @@ def remediation_findings(text: str) -> list[str]:
     return findings
 
 
-def _findings_rows(text: str) -> tuple[list[list[str]], list[dict[str, str]]]:
+def _findings_rows(
+    text: str,
+) -> tuple[list[list[str]], list[dict[str, str]], list[dict[str, str]]]:
     """Headers and data rows of the ``### Gate findings`` tables.
 
     A table qualifies when its header names Round, ID and Check.
@@ -411,10 +432,13 @@ def _findings_rows(text: str) -> tuple[list[list[str]], list[dict[str, str]]]:
         text: The full SPRINT_LOG.md content.
 
     Returns:
-        tuple: (header of each table, rows as header-to-cell mappings).
+        tuple: (header of each table, rows as header-to-cell mappings, those of
+        the rows that wrote fewer cells than their header). A cell that a row
+        does not write maps to an empty string.
     """
     headers: list[list[str]] = []
     rows: list[dict[str, str]] = []
+    short: list[dict[str, str]] = []
     header: list[str] = []
     for line in _strip_html_comments(text).splitlines():
         if not line.strip().startswith("|"):
@@ -428,29 +452,31 @@ def _findings_rows(text: str) -> tuple[list[list[str]], list[dict[str, str]]]:
             headers.append(header)
             continue
         if header:
-            rows.append(dict(zip(header, cells, strict=False)))
-    return headers, rows
+            rows.append(dict(zip(header, cells + [""] * len(header), strict=False)))
+            short.extend(rows[-1:] if len(cells) < len(header) else [])
+    return headers, rows, short
 
 
 def _findings_unit_findings(
-    headers: list[list[str]], rows: list[dict[str, str]]
+    headers: list[list[str]], rows: list[dict[str, str]], short: list[dict[str, str]]
 ) -> list[str]:
     """Findings that the Unit column brings to the Gate findings tables.
 
     Args:
         headers: Header of each Gate findings table.
         rows: Rows of those tables.
+        short: The rows that wrote fewer cells than their header.
 
     Returns:
-        list[str]: A table without the column, an empty cell in it, or an id
-        that more than one row carries.
+        list[str]: A table without the column, an empty or uncertain cell in it,
+        or an id that more than one row carries.
     """
     findings = [item for header in headers
                 for item in _missing_unit_column("Gate findings", header, True)]
     findings += [
-        f"Gate findings row {row.get('ID', '')!r} round {row.get('Round', '')}: empty Unit cell"
+        f"Gate findings row {row.get('ID', '')!r} round {row.get('Round', '')}: {fault}"
         for row in rows
-        if "Unit" in row and not row["Unit"]
+        if "Unit" in row and (fault := _unit_cell_fault(row["Unit"], row in short))
     ]
     counts = Counter(row["ID"] for row in rows if row.get("ID"))
     return findings + [
@@ -501,11 +527,11 @@ def finding_row_findings(text: str) -> list[str]:
         list[str]: Non-empty finding messages; empty means the rule holds.
     """
     units = _uses_units(text)
-    headers, found = _findings_rows(text)
+    headers, found, short = _findings_rows(text)
     keys = [(r.get("Unit", "") if units else "", r) for r in found]
     rounds = {(unit, r.get("Round", "")) for unit, r in keys}
     ids = {(unit, r.get("ID", "")) for unit, r in keys}
-    findings = _findings_unit_findings(headers, found) if units else []
+    findings = _findings_unit_findings(headers, found, short) if units else []
     return findings + [
         item
         for header, rows in gate_tables(text)

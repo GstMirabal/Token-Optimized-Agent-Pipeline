@@ -662,6 +662,69 @@ def test_the_other_tables_need_the_unit_column(tmp_path: Path, header: str, expe
     assert expected in result.stderr
 
 
+UNIT_LAST_GATE = "| Gate | Round | Verdict | Class | Severity | Notes | Unit |"
+UNIT_LAST_NOTES = "| Gate | Round | Command | Exit | Unit |"
+UNIT_LAST_FINDINGS = "| Round | ID | Severity | File:line | Check | Unit |"
+
+
+def _unit_last_log(gate: str = "A-01", note: str = "A-01", finding: str = "A-01") -> str:
+    """One row per table with Unit as the last column; None leaves the cell unwritten."""
+    def end(unit: str | None) -> str:
+        return "|" if unit is None else f"| {unit} |"
+
+    return "\n".join([
+        "## Quality Gate", "", UNIT_LAST_GATE,
+        f"| QA | 1 | RECORD | testifying | none | x {end(gate)}", "",
+        "### Gate findings", "", UNIT_LAST_FINDINGS,
+        f"| 1 | R1-1 | S3 | `x.py:1` | `true` {end(finding)}", "",
+        "### Remediation notes", "", UNIT_LAST_NOTES,
+        f"| QA | 1 | `make verify` | 0 {end(note)}", "",
+    ])
+
+
+def test_a_log_with_the_unit_column_last_passes(tmp_path: Path) -> None:
+    result = _unit_run(tmp_path, _unit_last_log())
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("cell", [None, ""], ids=["absent", "empty"])
+@pytest.mark.parametrize(("table", "expected"), [
+    ("gate", "gate 'QA' round 1: empty Unit cell"),
+    ("note", "Remediation notes row for gate 'qa' round 1: empty Unit cell"),
+    ("finding", "Gate findings row 'R1-1' round 1: empty Unit cell"),
+])
+def test_an_unwritten_unit_cell_is_an_empty_one(
+    tmp_path: Path, table: str, expected: str, cell: str | None
+) -> None:
+    """Repro KI-066-27: a row that stops before its Unit cell is a finding."""
+    result = _unit_run(tmp_path, _unit_last_log(**{table: cell}))
+    assert result.returncode == 2
+    assert expected in result.stderr
+
+
+@pytest.mark.parametrize(("header", "row", "expected"), [
+    ("| Gate | Round | Verdict | Class | Severity | Unit | Notes |",
+     "| QA | 1 | APPROVED |  | none | no findings |",
+     "gate 'QA' round 1: fewer cells than its header"),
+    (UNIT_NOTES.replace("Unit | Command | Exit", "Command | Exit | Unit | Comment"),
+     "| QA | 1 | `make verify` | 0 | rerun |",
+     "Remediation notes row for gate 'qa' round 1: fewer cells than its header"),
+    (UNIT_FINDINGS, "| 1 | R1-1 | S3 | `x.py:1` | `true` |",
+     "Gate findings row 'S3' round 1: fewer cells than its header"),
+])
+def test_a_short_row_that_shifts_a_value_under_unit_is_a_finding(
+    tmp_path: Path, header: str, row: str, expected: str
+) -> None:
+    """The cell left out is not the last one, so a neighbour's value lands under Unit."""
+    name = "Gate findings" if "ID" in header else "Remediation notes" if "Exit" in header else "Gate"
+    body = f"## Quality Gate\n\n{UNIT_GATE}\n\n{header}\n{row}\n"
+    if name == "Gate":
+        body = f"## Quality Gate\n\n{header}\n{row}\n"
+    result = _unit_run(tmp_path, body)
+    assert result.returncode == 2
+    assert expected in result.stderr
+
+
 def test_the_unit_column_before_verdict_is_a_finding(tmp_path: Path) -> None:
     body = _unit_log([]).replace(UNIT_GATE, "| Gate | Round | Unit | Verdict | Class | Notes |")
     result = _unit_run(tmp_path, body)
