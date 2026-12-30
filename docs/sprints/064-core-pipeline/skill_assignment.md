@@ -66,6 +66,7 @@ at this base. `config/gate_commands.json` does not exist yet; G-05 creates it.
 | T-02 | OMNI; PY with `tests/test_session_start.py` | N/A | P1: OMNI for reading only |
 | T-03 | none; DOC | N/A | P1: no packaging skill |
 | T-04 | none; DOC, `python3 scripts/map_workflows.py --check` | N/A | P1: no packaging skill |
+| T-05 | OMNI; PY with `tests/test_cursor_adapter.py` | N/A | P1: OMNI for reading only |
 | W-06 | none; DOC, `python3 scripts/check_changelog_tags.py` | N/A | P1: no packaging skill |
 | W-05 | none; DOC | N/A | P1: no packaging skill |
 
@@ -81,7 +82,7 @@ transcript files) reports the assignment totals `implementer_agent` 629,
 
 | Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Change a framework script with its paired test | R-03, R-04, C-01, C-03, G-01 to G-07, G-09, G-11, T-01, T-02 | a, b | `grep -cE '^\| [RCGT]-[0-9]+ \| `scripts/' PLAN` gives 15; `grep -on "rules/[A-Za-z_]*\.md" agents/implementer_agent.md` names `code_craft` and `qa_and_testing` only, not `project_topology`, which `config/rule_triggers.json` applies to `scripts/**` | none | No skill packages it; `ruff`, `quality_audit.py` and pytest are the gates |
+| Change a framework script with its paired test | R-03, R-04, C-01, C-03, G-01 to G-07, G-09, G-11, T-01, T-02, T-05 | a, b | `grep -cE '^\| [RCGT]-[0-9]+ \| `scripts/' PLAN` gives 16; `grep -on "rules/[A-Za-z_]*\.md" agents/implementer_agent.md` names `code_craft` and `qa_and_testing` only, not `project_topology`, which `config/rule_triggers.json` applies to `scripts/**` | none | No skill packages it; `ruff`, `quality_audit.py` and pytest are the gates |
 | Write or edit a record, rule, workflow or guide and run the reference checks | R-01, R-02, C-04, C-05, G-08, G-10, W-01 to W-06, T-03, T-04 | a | `grep -cE '^\| [RCGTW]-[0-9]+ \| `(docs\|rules\|workflows\|commands\|CHANGELOG)' PLAN` gives 14 | none | The DOC checks are one command each; no skill edits these documents |
 | Record the fixed state of a host finding and cite its id | R-01, R-02, W-05, W-06 | a | `grep -cE '^\| (R-01\|R-02\|W-05\|W-06) ' PLAN` gives 4 | none | R-03 adds the control to `scripts/check_changelog_tags.py`; no skill packages the edit |
 | Reproduce a replay verdict in a throwaway repository | G-02, G-03, G-04 | a | `grep -cE '^\| G-0[234] ' PLAN` gives 3 | none | pytest in `tests/test_check_fix_reproduces.py` runs it; no manifest description names it |
@@ -112,4 +113,4 @@ transcript files) reports the assignment totals `implementer_agent` 629,
 | # | Units | Gap |
 | :--- | :--- | :--- |
 | 1 | W-01, W-02, T-03, T-04 | `agents/doc_orchestrator.md` cites neither `rules/loop_governance.md` nor `rules/token_economy.md`; the dispatch of these units should name both files |
-| 2 | R-03, R-04, C-01, C-03, G-01 to G-07, G-09, G-11, T-01, T-02 | `agents/implementer_agent.md` does not cite `rules/project_topology.md`; the dispatch of these units should name it |
+| 2 | R-03, R-04, C-01, C-03, G-01 to G-07, G-09, G-11, T-01, T-02, T-05 | `agents/implementer_agent.md` does not cite `rules/project_topology.md`; the dispatch of these units should name it |

@@ -53,7 +53,7 @@ su motivo, y la función que avisa al host devuelve los ids corregidos.
 | D13 | `S117-mcp-create-pr-interactive-form` necesita una medición en un host que solo puede hacer el humano. Con ella, W-03 corrige la guía; sin ella, W-03 no se ejecuta y la fila 37 del apéndice 065 sigue abierta | Escribir la guía a partir del informe del host: la regla del registro exige medir antes | Decisión registrada en `task_scope.md` |
 | D14 | La vía base de consulta del grafo es `scripts/graph_query.py`, sin servidor MCP. `rules/graphify.md` gana una tabla que dice qué usar en cada necesidad: relaciones entre símbolos o archivos, contenido, texto literal, pregunta abierta y servidores MCP. `agents-graph` no entra en la base sin la medición de la fila 5 del apéndice 065. Petición del humano del 2026-12-30 | Dejar `graphify` como vía base: medido el 2026-12-30 con la herramienta `affected` (profundidad 1) frente a `graph_query.py dependents`, en caracteres: `upstream_intake.py` 2149 y 93, `_repro_grammar.py` 2551 y 89, `merge_json.py` 7903 y 78; sus 12 definiciones ocupan 8669. El servidor devuelve más datos, y no se midieron sesiones completas | `grep -n "Which graph route" rules/graphify.md` → exit 0; en la base, exit 1 |
 | D15 | El aviso de retirada de `graphify` dice que el grafo se sigue generando con `scripts/graph_update.py` y consultando con `scripts/graph_query.py`, y que quien quiera el servidor lo registre con otro nombre y con `-I` como primer argumento | El aviso genérico `removed retired MCP server`: no dice cómo conservarlo | Test de C-01 |
-| D16 | El chat lleva por título el sprint o el hotfix. Lo forma una función de `scripts/session_state.py`. `open-sprint` usa el número y el `current_sprint.name` que deja en el estado, sin mirar la rama, y lo imprime también cuando el sprint ya estaba abierto. El boot usa la rama: en `ai-sprint/064`, `Sprint 064 · <nombre>` si el estado tiene ese sprint, y si no `Sprint 064`; en `hotfix/H-007`, `Hotfix H-007`; en otra rama, ninguno. Sin nombre en el estado, `Sprint 064`. El boot y `open-sprint` lo imprimen, y el agente lo aplica si su herramienta permite renombrar la sesión; si no, muestra el texto. Petición del humano del 2026-12-30; medido ese día en la app de escritorio: la sesión de este sprint quedó renombrada | Solo una instrucción escrita: cada agente inventaría su formato. Un gancho que cambie el título: no se ha medido si existe. Límite: un hotfix creado a mitad de sesión se nombra en el siguiente boot | Tests de T-01 y T-02 |
+| D16 | El chat lleva por título el sprint o el hotfix. Lo forma una función de `scripts/session_state.py`. `open-sprint` usa el número y el `current_sprint.name` que deja en el estado, sin mirar la rama, y lo imprime también cuando el sprint ya estaba abierto. El boot usa la rama del proyecto que contiene `docs/active_state.json`, que en un host no es la de `.agents`: en `ai-sprint/064`, `Sprint 064 · <nombre>` si el estado tiene ese sprint, y si no `Sprint 064`; en `hotfix/H-007`, `Hotfix H-007`; en otra rama, ninguno. Sin nombre en el estado, `Sprint 064`. El boot y `open-sprint` lo imprimen, y el agente lo aplica si su herramienta permite renombrar la sesión; si no, muestra el texto. En Cursor, la norma `01-chat-title.mdc` que escribe `scripts/cursor_adapter.py` pasa de pedir el nombre de la rama a pedir este mismo formato; varios sprints en un chat se unen con ` + ` (decisión del humano del 2026-12-30). Petición del humano del 2026-12-30; medido ese día en la app de escritorio: la sesión de este sprint quedó renombrada | Solo una instrucción escrita: cada agente inventaría su formato. Un gancho que cambie el título: no se ha medido si existe. Límite: un hotfix creado a mitad de sesión se nombra en el siguiente boot | Tests de T-01, T-02 y T-05 |
 
 ---
 
@@ -77,7 +77,7 @@ Orden: las oleadas van en serie. Dentro de una, el orden de las filas. Antes de 
 | C-01 | `scripts/merge_json.py` | modify: D5, `graphify` entra en los servidores retirados con las tres formas de D5 y comparación de la entrada entera, y con los avisos de D5 y D15; paired `tests/test_merge_json.py` (`H-MCP-1`) | medium | `implementer_agent` |
 | C-02 | `claude/mcp.json` | modify: D5, `mcpServers` queda como objeto vacío; paired `tests/test_mcp_template.py` (copia revisada vacía y mutaciones que no dependen de `graphify`) y los casos de `tests/test_merge_json.py` que leen la plantilla real | medium | `implementer_agent` |
 | C-03 | `scripts/install.py` | modify: D6; paired `tests/test_install.py`, por `merge_into` (`S117-merge-keeps-retired-key`) | medium | `implementer_agent` |
-| C-04 | `rules/graphify.md` | modify: D14, la tabla de vías; la línea del servidor de la plantilla dice que se retiró | low | `doc_orchestrator` |
+| C-04 | `rules/graphify.md` | modify: D14, la tabla de vías; la línea del servidor de la plantilla dice que se retiró; una fila nueva, `Vendored MCP example`, avisa de que el ejemplo de `skills/graphify/SKILL.md` no lleva `-I` y de que un registro lo pone como primer argumento (esa skill es de un tercero y no se edita) | low | `doc_orchestrator` |
 | C-05 | `rules/project_topology.md` | modify: la fila `N3` deja de apoyarse en el `-I` del servidor de la plantilla, que ya no existe, y dice que un host que lo registre conserve `-I` | low | `doc_orchestrator` |
 
 ### Wave 3 — controles de los gates
@@ -108,6 +108,7 @@ Orden: las oleadas van en serie. Dentro de una, el orden de las filas. Antes de 
 | T-02 | `scripts/session_start.py` | modify: D16, la línea del título en el informe del boot; paired `tests/test_session_start.py` | low | `implementer_agent` |
 | T-03 | `commands/start.md` | modify: D16, aplicar el título que imprime el boot | low | `doc_orchestrator` |
 | T-04 | `workflows/pipeline_workflow.md` | modify: D16, la Phase 3 aplica el título que imprime `open-sprint` | low | `doc_orchestrator` |
+| T-05 | `scripts/cursor_adapter.py` | modify: D16, la norma del título para Cursor usa el formato común; paired `tests/test_cursor_adapter.py` | low | `implementer_agent` |
 | W-06 | `CHANGELOG.md` | modify: cita en `[Unreleased]` cada hallazgo corregido en este sprint; va antes de W-05, porque D3 la exige | low | `doc_orchestrator` |
 | W-05 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify: cada hallazgo corregido aquí pasa a `Fixed in` con su commit | low | `doc_orchestrator` |
 
@@ -139,8 +140,8 @@ None. D5 evita 27 paquetes.
 | Field | Value | Reproduce |
 | :--- | :--- | :--- |
 | Delegation | `native` | `docs/active_state.json` `delegation_mode` |
-| Work units | 30 | Filas de las tablas Work: R 4, C 5, G 11, T 4, W 6 |
-| Subagents dispatched | hasta 30 de ejecución, más las Phases 2 a 4 y dos gates por oleada | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
+| Work units | 31 | Filas de las tablas Work: R 4, C 5, G 11, T 5, W 6 |
+| Subagents dispatched | hasta 31 de ejecución, más las Phases 2 a 4 y dos gates por oleada | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
 | Prior session ratio | 2.5 en esta sesión, con 202621 tokens de contexto | `python3 scripts/session_cost.py --bound` |
 
 La sesión se suspende al menos al final de cada oleada.
@@ -158,7 +159,7 @@ La sesión se suspende al menos al final de cada oleada.
 | La cola separa lo clasificado (R-04) | **Yes** | `python3 scripts/upstream_intake.py` → 29 entradas en una sola lista |
 | Un host pierde el servidor `graphify` tal como se entregó y conserva uno modificado (C-01, C-02) | **Yes** | Entorno creado solo con `requirements-core.txt`: `python -I -m graphify.serve graphify-out/graph.json` → exit 1, `No module named 'mcp'`; control con `mcp` instalado, exit 0 |
 | El aviso de retirada nombra los dos scripts, el registro con otro nombre y `-I` (C-01) | **Yes** | leído en `_retire_mcp_servers`: un solo texto para todos los servidores |
-| La entrada con `-I` al final se retira (C-01, C-02) | **No** — protección: hoy la repara la plantilla que C-02 vacía | Directorio temporal con un `graphify/serve.py` local: `python -m graphify.serve g.json -I` ejecuta el archivo local; con `-I` delante, no |
+| La entrada con `-I` al final se retira (C-01, C-02) | **Yes**: hoy la fusión la sustituye por la entrada aislada, y el test pide que no quede ninguna | Directorio temporal con un `graphify/serve.py` local: `python -m graphify.serve g.json -I` ejecuta el archivo local; con `-I` delante, no |
 | Una entrada conservada y sin aislar lo dice en su aviso (C-01) | **Yes** | leído en `_retire_mcp_servers`: el aviso de una entrada conservada no mira sus argumentos |
 | Un host sin `mcp` genera y consulta el grafo (C-02) | **No** — protección | Host desechable con `.agents` como submódulo y sin `mcp`: `graph_update.py` creó `graph.json`; `graph_query.py impact backend/a.py` → exit 0, `backend/b.py` |
 | Un host con `auto` y `disable` queda sin ninguna de las dos (C-03) | **Yes** | Función `merge_into` con la plantilla real, en un directorio temporal → queda `defaultMode: auto` y `disableAutoMode` desaparece |
@@ -172,7 +173,8 @@ La sesión se suspende al menos al final de cada oleada.
 | Un host fija su primer sprint (G-06) | **Yes** | Constantes `NOTES_FROM`, `FINDINGS_FROM` y `ROUNDS_FROM` → 58, 60 y 62, sin otra fuente |
 | El control de rondas de `check_role_artifact.py` usa el sprint del host (G-11) | **Yes** | leído en la línea 476: compara con la constante `ROUNDS_FROM` |
 | `open-sprint` imprime el título al abrir y al repetir, con nombre y sin él, también en `main` (T-01) | **Yes** | `open-sprint --id 64 --name ...` ejecutado el 2026-12-30: ninguna línea de título |
-| El boot da el título de la rama: sprint del estado, sprint que no está en el estado, hotfix y otra rama (T-02) | **Yes** | `session_start.py --boot` ejecutado el 2026-12-30: ninguna línea de título |
+| El boot da el título de la rama: sprint del estado, sprint que no está en el estado, hotfix, otra rama, y un host cuyo `.agents` está en otra rama (T-02) | **Yes** | `session_start.py --boot` ejecutado el 2026-12-30: ninguna línea de título |
+| La norma de Cursor pide el formato común y no el nombre de la rama (T-05) | **Yes** | leído en `_write_chat_title_rule`: pide `ai-sprint/034` |
 | Un directorio con solo bytecode no cuenta como skill (G-07) | **Yes** | Clon desechable → exit 2, 31 declaradas y 32 contadas; control sin él, exit 0 |
 | El final de un id de host no se lee como un hallazgo propio (G-09) | **Yes** | `python3 scripts/check_sprint_refs.py --current-sprint` con el borrador de este plan, que citaba el id de la fila 32 → exit 2, pide una fila para sus cuatro últimos caracteres; sin esa cita, exit 0 |
 
@@ -188,6 +190,7 @@ La sesión se suspende al menos al final de cada oleada.
 | `python3 scripts/check_readme_counts.py` | exit 0 | exit 0, 31 skills | Clon con un directorio de solo bytecode: exit 2 |
 | `python3 scripts/check_host_terms.py` | exit 0 | exit 0, `0 findings in 998 files` | no aplica: se espera un código de salida |
 | `grep -n "graphify.serve" claude/mcp.json` | no output | una línea, la 8: es el defecto que quita C-02 | La misma orden en la base imprime la línea 8 |
+| `grep -n "Vendored MCP example" rules/graphify.md` | exit 0 | exit 1: la regla no avisa del ejemplo | no aplica: se espera un código de salida |
 | `python3 scripts/upstream_intake.py` | exit 0; solo lista entradas sin veredicto o aplazadas, y el número de clasificadas | 29 entradas listadas | Los tests de R-04 |
 | `python3 -c "import sys; sys.path.insert(0, 'scripts'); from pathlib import Path; from sync_agents_pin import shipped_host_ids as s; print(s(Path('.'), 'v4.46.0', 'HEAD'))"` | la lista con los ids de R-02 y W-06 | lista vacía: es el defecto. No prueba la actualización entera, que exige una etiqueta firmada por el humano | La misma orden de `v4.46.0` a `v4.47.0` da la lista vacía |
 | `FILTER_REPO_BIN="$PWD/venv_skillopt/bin/git-filter-repo" venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` | exit 0 | run at close: lento; antes de cada gate se ejecuta en cinco partes como máximo | no aplica: se espera un código de salida |

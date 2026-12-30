@@ -10,7 +10,7 @@ Source: `docs/sprints/064-core-pipeline/IMPLEMENTATION_PLAN.md`, `agent_assignme
 | :--- | :--- |
 | `Model`, `Effort` | `config/model_tiers.json` tier `author`, `claude_code` column (`sonnet`, `medium`). `agents/implementer_agent.md` and `agents/doc_orchestrator.md` declare `tier: author`. No `token_economy_agent` verdict exists for this sprint, so no escalation is declared |
 | `Est. cost` | `config/unit_cost_estimates.json`: `modify/script/high` 66204, `modify/script/medium` 10101, `modify/script/low` 4717, `modify/rule/low` 4037, `modify/doc/low` 2798. `claude/mcp.json` counts as `script`; a workflow, `commands/start.md` and `CHANGELOG.md` count as `doc` |
-| `Suspend after` | `yes` on the last unit of each wave. The wave sums are 25798, 38377, 138934 and 31818; the largest is below 242448 (four times `baseline_context` 60612) |
+| `Suspend after` | `yes` on the last unit of each wave. The wave sums are 25798, 38377, 138934 and 36535; the largest is below 242448 (four times `baseline_context` 60612) |
 
 No `Depends on` column: Phase 6 dispatches in series, in table order. Reason: many
 units share a subject or a paired test (`scripts/check_fix_reproduces.py`,
@@ -19,7 +19,7 @@ units share a subject or a paired test (`scripts/check_fix_reproduces.py`,
 The table order holds every order constraint of `agent_assignment.md`: R-01 and R-02
 before R-03; C-02 before C-04 and C-05; G-01, G-03 and G-04 before G-10; G-04, G-05 and G-06
 before G-08; G-02 before G-03 before G-04; G-05 before G-06 before G-11; T-01 before
-T-02, T-03 and T-04; W-01 before T-04; W-06 before W-05.
+T-02 to T-05; W-01 before T-04; W-06 before W-05.
 
 ## Work
 
@@ -70,6 +70,7 @@ T-02, T-03 and T-04; W-01 before T-04; W-06 before W-05.
 | T-02 | `scripts/session_start.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | T-03 | `commands/start.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | T-04 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| T-05 | `scripts/cursor_adapter.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | W-06 | `CHANGELOG.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | W-05 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
 
@@ -98,12 +99,13 @@ Each commit holds the subject and the files below. Dependents come from
 | G-11 | `scripts/audit_cursor_era.py` | `tests/test_check_role_artifact.py` | none |
 | T-01 | `scripts/session_probe.py`, `tests/test_session_protocol.py`, `tests/test_session_state.py` | `tests/test_session_state.py` | none |
 | T-02 | none | `tests/test_session_start.py` | none |
+| T-05 | `scripts/bridge_state.py`, `scripts/install.py`, `scripts/session_start.py`, `tests/test_cursor_adapter.py` | `tests/test_cursor_adapter.py` | none |
 | T-03 | not a script; rendered for Cursor by `scripts/cursor_adapter.py` | none | none (the rendered copy is git-ignored) |
 | W-01, W-02, T-04 | not scripts | none | `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` when `python3 scripts/map_workflows.py --check` reports drift |
 | R-01, R-02, C-04, C-05, G-08, G-10, W-03 to W-06 | not scripts | none | none |
 
-The intake section `Sprint 064 intake` of the register is uncommitted: it is committed
-alone before R-01 (order text of the plan).
+The intake section `Sprint 064 intake` of the register is committed alone in `ea60c2bd`,
+so the order text of the plan (its own commit before R-01) is met.
 
 ## Rule audit — round 1
 
@@ -236,3 +238,78 @@ This is the third consecutive round that opens an `S0`-`S2`: clause (c) stops th
 `principal_agent` re-plans with the human before another round runs.
 
 **Round result**: opened RV-64-21 S2, RV-64-22 S3, RV-64-23 S3, RV-64-24 S3; highest S2; next re-plan with human
+
+**Human decision**: 2026-12-30; re-plan
+
+## Rule audit — round 4
+
+First round of the loop that the human decision above starts (clause (d)). Diff audited
+(clause (a)), measured with `git diff HEAD -- docs/sprints/064-core-pipeline`: decision 16
+(the Cursor title rule and the branch of the anchor project), the new units T-05 and C-06,
+the changed Tests and Verification rows, the documentary impact row, the Cost count and
+the matching rows of `agent_assignment.md` and `skill_assignment.md`. No exclusions.
+`git diff --stat 8be955a6 -- scripts claude skills config rules tests` prints nothing, so
+the code measured here is that of the base of round 3.
+
+The Work tables, the commit-content table and the wave sums above now hold the plan's 32
+units.
+
+| Round 3 id | State | Proof |
+| :--- | :--- | :--- |
+| RV-64-21 | resolved | D16 and T-05 change the rule that `_write_chat_title_rule` of `scripts/cursor_adapter.py` emits; it asks for the branch name today (line 427), and the Tests table has its row. `graph_query.py dependents` lists `tests/test_cursor_adapter.py`, the paired file |
+| RV-64-22 | resolved | The Tests row is **Yes** and its check is that no such entry remains; round 3 measured that the base merge leaves a replaced `graphify` entry |
+| RV-64-23 | resolved | D16 names the branch of the project that holds `docs/active_state.json`, which `_anchor_cwd` of `scripts/session_start.py` returns, and the T-02 Tests row adds a host whose `.agents` is on another branch |
+| RV-64-24 | open | The unit added for it cannot land: RV-64-25. `grep -nE '"args": \["-I", "-m", "graphify.serve"' skills/graphify/SKILL.md` exit `1` |
+
+| Id | Severity | Finding and proof | Plan change needed |
+| :--- | :--- | :--- | :--- |
+| RV-64-25 | S1 | `instructing` (unsatisfiable row). C-06 edits a vendored skill. `rules/skills_and_integrations.md` section 3 (Skill Documentation Veto, line 35) prohibits it, and `rules/graphify.md` line 21 says that this file is not edited. Measured in a clone under `$TMPDIR`: the edit of C-06, staged, makes `python3 scripts/check_external_skills.py` exit `2` (`tree id differs`; exit `0` before), and `Makefile` `verify` runs that script. The plan has no unit on `config/external_skills.json`, whose record says `modified_copy: false`. Round 3 proposed this unit in RV-64-24 without reading the veto | Remove C-06, its Verification row, its documentary impact row and its rows in the two assignment files (31 units). C-04 adds to `rules/graphify.md` that the vendored MCP example lacks `-I` and that a registration must put it first, as line 21 already does for the key variables. Editing the vendored file instead needs a human exception to the veto |
+
+Checked with no finding: the unit counts 32, 17 and 15 and the two `grep -cE` results of
+`skill_assignment.md` (16 and 15); the dry run of the new Verification row (exit `1`);
+`python3 skills/mass-standardizer/scripts/generate_manifest.py --check` exit `0`. Not
+measured: the full suite, a signed pin update in a host, and a Cursor session.
+
+Checks run before this report (clause (e)): `python3 scripts/check_task_scope.py
+--current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit
+`0`.
+
+The `instructing` row RV-64-25 is an unsatisfiable plan row (`rules/qa_and_testing.md`
+section 4), so the plan returns to Phase 1 before Phase 5.
+
+**Round result**: opened RV-64-25 S1; highest S1; next round 5
+
+## Rule audit — round 5
+
+Diff audited (clause (a)), measured with `git diff HEAD -- docs/sprints/064-core-pipeline`:
+the fix of round 4, which is the removal of unit C-06 with its Verification, documentary
+impact and assignment rows, the new row `Vendored MCP example` in unit C-04, the new
+Verification row for that name, the Cost count and the counts of the two assignment files.
+The diff also shows the round 3 fixes because both sets are uncommitted. No row entered the
+plan besides these. No exclusions.
+
+The Work tables, the commit-content table and the wave sums above now hold the plan's 31
+units. The `Suspend after: yes` of Wave 2 is on C-05.
+
+| Round 4 id | State | Proof |
+| :--- | :--- | :--- |
+| RV-64-25 | resolved | `grep -rn "C-06"` over the plan and the two assignment files prints nothing, and no unit edits a file under `skills/`. In a clone under `$TMPDIR`, a `Vendored MCP example` row added to `rules/graphify.md` and staged gives exit `0` for `check_external_skills.py`, `verify_references.py`, `check_absolute_paths.py`, `scan_workflow_determinism.py`, `check_manifest_parity.py`, `check_readme_counts.py` and `check_template_gates.py` |
+| RV-64-24 | resolved | C-04 adds the warning that round 4 asked for: the vendored example lacks `-I` and a registration puts it first. `skills/graphify/SKILL.md:676` is the one `mcpServers` example without `-I` that `grep -rn "graphify\\.serve"` finds under `commands/`, `skills/`, `docs/guides/`, `rules/` and `workflows/`, and it stays unedited under the veto of `rules/skills_and_integrations.md` section 3. A reader of the skill alone does not see the warning |
+
+No findings.
+
+Checked with no finding: the Cost counts (31 units; R 4, C 5, G 11, T 5, W 6), 17 and 14
+assignees, and the two `grep -cE` results of `skill_assignment.md` (16 and 14);
+`grep -c "Vendored MCP example" rules/graphify.md` exit `1` today, as the Verification row
+records; `python3 skills/token-saver-auditor/scripts/audit_plan.py` on the plan exit `0`.
+The new Verification row proves that the row name exists, not its text; the QA gate reads
+the text against unit C-04. Not measured: the full suite, a signed pin update in a host, and
+a Cursor session.
+
+Checks run before this report (clause (e)): `python3 scripts/check_task_scope.py
+--current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit
+`0`.
+
+This round opens no `S0`-`S2`, so the loop closes (clause (b)). It opens no `S3`.
+
+**Round result**: opened none; highest none; next human approval
