@@ -22,6 +22,22 @@ same directory in the main checkout is symlinked into the temporary clone;
 without it, or without ``pnpm`` on PATH, the verdict is ``UNREPLAYED`` naming
 the missing piece. The nucleus ships no JS dependency.
 
+Only the testcases of the file named by the id are read, because vitest takes
+the file argument as a substring filter and ``-t`` as an unanchored regex. A
+testcase belongs to that file when its ``classname``, or the ``name`` of its
+``<testsuite>``, equals the path given to vitest once both are normalised. An
+``<error>`` directly under the root or under such a suite counts too. A report
+with no testcase of the file is a setup error, and a log line lists the suite
+names seen. When the id has a name that equals the whole testcase name, or one
+whole `` > `` segment of it, of at least one testcase of the file, only those
+testcases count, plus each failed entry named after the file or after a segment
+that precedes the last one in a matched name (vitest reports a failed suite or
+file load as a testcase). If none of those ran, that is a setup error. Limit:
+otherwise every testcase vitest selected in the file counts, so a name given in
+part (an id holds no spaces) is credited with the failure of any test it
+matches. The report layout is the one read in the source of vitest 4.1.12; it
+was not observed from a run.
+
 A ``fix(`` commit of the range that changes no source file
 (``_repro_grammar.is_source_path``) is not judged; one line before the summary
 gives the count and the short SHAs of those commits.
@@ -72,6 +88,7 @@ import ast
 import contextlib
 import logging
 import os
+import posixpath
 import re
 import shutil
 import subprocess
@@ -353,16 +370,74 @@ def run_vitest(cwd: Path, test_ids: list[str]) -> tuple[int, int]:
             subprocess.run(
                 cmd, cwd=cwd, env=_env(), capture_output=True, text=True, check=False, timeout=900
             )
-            f, e = _read_junit(report)
+            f, e = _read_junit(report, path, name)
         failures, errors = failures + f, errors + e
     return failures, errors
 
 
-def _read_junit(report: Path) -> tuple[int, int]:
+def _same_file(label: str | None, path: str) -> bool:
+    """Tell whether a JUnit ``name`` or ``classname`` value names the file ``path``."""
+    if not label:
+        return False
+    return posixpath.normpath(label.replace("\\", "/")) == posixpath.normpath(path)
+
+
+def _file_cases(root: ET.Element, path: str) -> tuple[list[ET.Element], int]:
+    """Collect what a JUnit report holds about one test file.
+
+    Args:
+        root: Root element of the report.
+        path: File path given to vitest.
+
+    Returns:
+        ``(testcases, errors)``: the testcases of the file, and the number of
+        ``<error>`` elements directly under the root or under one of its suites.
+    """
+    cases: list[ET.Element] = []
+    errors = len(root.findall("./error"))
+    for suite in root.iter("testsuite"):
+        own = _same_file(suite.get("name"), path)
+        errors += len(suite.findall("./error")) if own else 0
+        cases += [
+            c for c in suite.findall("./testcase") if own or _same_file(c.get("classname"), path)
+        ]
+    return cases, errors
+
+
+def _select_cases(cases: list[ET.Element], path: str, name: str) -> list[ET.Element]:
+    """Narrow the testcases of a file to the ones an id names.
+
+    Args:
+        cases: Testcases of the file.
+        path: File path given to vitest.
+        name: Name part of the id, possibly empty.
+
+    Returns:
+        The testcases whose name equals ``name`` whole or by one `` > `` segment,
+        plus the failed suite or file entries around them; every testcase when
+        there is no such match.
+    """
+    split = [(c, c.get("name", "").split(" > ")) for c in cases]
+    matched = [(c, parts) for c, parts in split if name in parts or name == " > ".join(parts)]
+    if not name or not matched:
+        return cases
+    around = {part for _, parts in matched for part in parts[:-1]}
+    exact = [c for c, _ in matched]
+    return exact + [
+        c for c in cases
+        if c not in exact
+        and (c.find("failure") is not None or c.find("error") is not None)
+        and (c.get("name") in around or _same_file(c.get("name"), path))
+    ]
+
+
+def _read_junit(report: Path, path: str, name: str) -> tuple[int, int]:
     """Count failures and errors in a vitest JUnit report.
 
     Args:
         report: Path of the XML written by ``--outputFile``.
+        path: File path given to vitest; other files of the report are ignored.
+        name: Name part of the id, possibly empty.
 
     Returns:
         ``(failures, errors)``. Unreadable XML or no executed (non-skipped)
@@ -373,9 +448,14 @@ def _read_junit(report: Path) -> tuple[int, int]:
     except (OSError, ET.ParseError) as exc:
         LOG.warning("vitest junit report not read: %s", exc)
         return 0, 1
-    cases = [c for c in root.iter("testcase") if c.find("skipped") is None]
+    found, errors = _file_cases(root, path)
+    if not found:
+        seen = [s.get("name") for s in root.iter("testsuite")]
+        LOG.warning("vitest junit report holds no testcase of %s (testsuite names: %s)", path, seen)
+    selected = _select_cases(found, path, name)
+    cases = [c for c in selected if c.find("skipped") is None]
     failures = sum(c.find("failure") is not None for c in cases)
-    errors = len(root.findall(".//testcase/error")) + len(root.findall("./error"))
+    errors += sum(len(c.findall("error")) for c in selected)
     return failures, errors if cases or errors else 1
 
 
