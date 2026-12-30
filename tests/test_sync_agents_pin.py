@@ -1247,6 +1247,8 @@ REFUSED = [
             ("dash-signingkey", "user.signingkey", "--upload-pack=x"),
         )
     ],
+    pytest.param(_setting("extensions.partialclone", "origin"), "extensions.partialclone",
+                 id="partial-extension"),
 ]
 
 
@@ -1269,7 +1271,8 @@ def test_a_refused_setting_keeps_the_pin_and_does_not_fetch(
     assert named in out
     assert "keeping current pin" in out and "look:" in out
     # A partial clone setting gets no removal (D28).
-    assert ("remove:" in out) is (named != "remote.origin.partialclonefilter")
+    partial = ("remote.origin.partialclonefilter", "extensions.partialclone")
+    assert ("remove:" in out) is (named not in partial)
     gitdir = tmp_path / "host" / ".git" / "modules" / ".agents"
     assert (agents / "f").read_text() == "OLD\n"
     assert (gitdir / "HEAD").read_text().strip() == before
@@ -1311,6 +1314,68 @@ def test_a_refused_setting_found_at_the_install_exits_2(
     assert (agents / "f").read_text() == "OLD\n"
     gitdir = tmp_path / "host" / ".git" / "modules" / ".agents"
     assert (gitdir / "HEAD").read_text().strip() == before
+
+
+@pytest.mark.parametrize(
+    "keys",
+    [["extensions.partialclone"], ["zz.unknown"], ["extensions.partialclone", "zz.unknown"]],
+    ids=["partial", "other", "mixed"],
+)
+def test_the_notice_and_the_closing_line_follow_the_blockers(pin_mod, capsys, keys) -> None:
+    """R11-1: notice per partial clone setting; re-run line when any has a removal."""
+    blockers = [pin_mod.setting_blocker(key, "file:c") for key in keys]
+    pin_mod.report_blockers(blockers, "keeping current pin", sys.stdout)
+    out = capsys.readouterr().out
+    removals = len([key for key in keys if key != "extensions.partialclone"])
+    assert out.count("a full clone solves it") == len(keys) - removals
+    assert out.count("remove:") == removals
+    assert ("re-runs `/agents:start`" in out) is bool(removals)
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "allowed"),
+    [
+        ("extensions.refstorage", "files", True),
+        ("extensions.refstorage", "reftable", True),
+        ("extensions.refstorage", "other", False),
+        ("commit.gpgsign", "true", True),
+        ("commit.gpgsign", "--x", False),
+        ("tag.gpgsign", "false", True),
+        ("tag.gpgsign", "--x", False),
+        ("gpg.format", "openpgp", True),
+        ("gpg.format", "x509", True),
+        ("gpg.format", "ssh", True),
+        ("gpg.format", "pgp", False),
+        ("core.sshcommand", "ssh", False),
+    ],
+)
+def test_the_reftable_and_signing_settings_take_the_listed_values(
+    pin_mod, key: str, value: str, allowed: bool
+) -> None:
+    """T4-1 (6); ``core.sshcommand`` is the control."""
+    assert pin_mod.setting_allowed(key, value) is allowed
+
+
+def test_the_transports_are_the_reviewed_ones(pin_mod) -> None:
+    """T4-1 (2)."""
+    assert pin_mod.PROTOCOLS == "file:git:http:https:ssh"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the stand-ins are sh scripts")
+@pytest.mark.parametrize("url", ["https://host.invalid/r", "ssh://host.invalid/r"])
+def test_git_accepts_the_transport_under_the_environment_of_the_script(
+    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, url: str
+) -> None:
+    """T4-1 (2). A stand-in replaces the https helper and ssh: nothing connects."""
+    mark = tmp_path / "ran"
+    helper = _program(tmp_path / "exec" / "git-remote-https", mark, "exit 1")
+    monkeypatch.setenv("GIT_EXEC_PATH", str(helper.parent))
+    monkeypatch.setenv("GIT_SSH_COMMAND", shlex.quote(str(helper)))
+    monkeypatch.setenv("GIT_SSH_VARIANT", "ssh")
+
+    real_mod.git(["ls-remote", url], cwd=tmp_path)
+
+    assert mark.exists()
 
 
 @NEEDS_SIGNING
@@ -2389,6 +2454,8 @@ def test_the_git_commands_printed_for_a_person_are_the_reviewed_ones(pin_mod) ->
     - what any other interpolation evaluates to; only the values of
       ``PRINTED_GIT`` and ``NO_PROGRAMS`` are read;
     - a command put together from a list of words, ``join``, ``format`` or ``%``;
+    - a command joined with ``+`` to a name: the text on each side of the name
+      is read on its own, so ``"git " + name`` is not seen at all;
     - ``git`` followed by a word outside ``SUBCOMMANDS``, called by a path, or
       separated by other than one space; a text before ``git`` on its line;
     - the sentences of ``PROSE``;
@@ -2399,3 +2466,81 @@ def test_the_git_commands_printed_for_a_person_are_the_reviewed_ones(pin_mod) ->
     assert pin_mod.PRINTED_GIT == PRINTED
     source = (SCRIPTS / "sync_agents_pin.py").read_text(encoding="utf-8")
     assert _source_commands(source) == REVIEWED_COMMANDS
+
+
+# Reviewed: each name of ``os`` and ``subprocess`` that the script reads.
+REVIEWED_PROCESS_NAMES = {
+    "os.devnull",
+    "os.environ",
+    "os.fsencode",
+    "os.name",
+    "os.path",
+    "os.readlink",
+    "subprocess.CompletedProcess",
+    "subprocess.TimeoutExpired",
+    "subprocess.run",
+}
+
+
+def _process_uses(source: str) -> tuple[list[str], set[str], list[str], int]:
+    """Imports, ``os``/``subprocess`` names, owners of ``run``, other mentions."""
+    tree = ast.parse(source)
+    imports = sorted(
+        ast.unparse(node) for node in ast.walk(tree)
+        if isinstance(node, (ast.Import, ast.ImportFrom))
+    )
+    used = [
+        (getattr(scope, "name", ""), node)
+        for scope in tree.body
+        for node in ast.walk(scope)
+        if isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and node.value.id in ("os", "subprocess")
+    ]
+    mentions = [
+        node for node in ast.walk(tree)
+        if isinstance(node, ast.Name) and node.id in ("os", "subprocess")
+    ]
+    return (
+        imports,
+        {ast.unparse(node) for _, node in used},
+        [owner for owner, node in used if ast.unparse(node) == "subprocess.run"],
+        len(mentions) - len(used),
+    )
+
+
+def test_the_only_process_start_is_the_one_inside_git() -> None:
+    """KI-066-46: equality with the reviewed imports and names, read from the AST.
+
+    ``subprocess.run`` appears once, in ``git``; ``os`` and ``subprocess`` are
+    read only as ``os.<name>`` or ``subprocess.<name>``.
+
+    Not covered:
+
+    - what the arguments of that ``run`` start;
+    - a module reached without an import statement (``__import__``,
+      ``sys.modules``), or through another object (``tempfile._os``);
+    - ``eval`` and ``exec``;
+    - what ``_mode``, ``_root`` and the standard library start themselves.
+    """
+    source = (SCRIPTS / "sync_agents_pin.py").read_text(encoding="utf-8")
+    imports, names, run_owners, other_mentions = _process_uses(source)
+    assert imports == [
+        "from __future__ import annotations",
+        "from _mode import is_nucleus",
+        "from _root import agents_root",
+        "from pathlib import Path",
+        "from typing import TextIO",
+        "import hashlib",
+        "import os",
+        "import re",
+        "import shlex",
+        "import shutil",
+        "import stat",
+        "import subprocess",
+        "import sys",
+        "import tempfile",
+    ]
+    assert names == REVIEWED_PROCESS_NAMES
+    assert run_owners == ["git"]
+    assert other_mentions == 0
