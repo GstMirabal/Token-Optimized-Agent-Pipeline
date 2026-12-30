@@ -132,6 +132,16 @@ Tracking of atomic goals achieved during the session.
     - `[x]` `memory_wipe`: no-op, `memory/` does not exist
     - `[x]` `platform_recheck`: `session_probe.py --force-platform` exit 0
     - `[x]` `branch_audit`: exit 2 on `deploy-notes/063` only, because the sandbox denies the `gh` configuration; `git cherry -v HEAD deploy-notes/063` marks its four commits `-`, so the deployment merge integrates it
+- [x] **Deployment `v4.47.0`** (`workflows/deployment_workflow.md`, 2026-12-30)
+    - `[x]` `sprint_seal_gate` and `ledger_seal`: `[4.47.0] - 2026-12-30` sealed in `45e0d3de`; `check_role_artifact.py --owner-commit HEAD`, `release` and `require-released --branch ai-sprint/066` exit 0, in separate invocations
+    - `[x]` `branch_push` and `pr_flow`: PR `#110`, five checks `success`; `.github/workflows` equal to `main`. After the human's yes, `merge_pr` with `merge` returned `8016fcb5`; `git merge-base --is-ancestor ai-sprint/066 origin/main` exits 0
+    - `[x]` `ci_cd_handover`: both pipelines of `8016fcb5` on `main` ended in success (Framework Self-Governance CI `#420`, which ended after the release run, and CodeQL `#231`)
+    - `[x]` `history_host_rewrite`: not run. `check_host_terms.py --history HEAD`, run on `ai-sprint/066` before the merge, exits 2 with the one finding of the human decision of 2026-12-27 (`docs/sprints/063-core-pipeline/SPRINT_LOG.md`): sha256 `cf2de4685d9a`, `2cee0ca8`
+    - `[x]` `release_tagging`: `https://github.com/GstMirabal/Token-Optimized-Agent-Pipeline/actions/runs/52718069507`, launched and approved by the human, ended in success; `verify-tag v4.47.0` exits 0; the tag points at `8016fcb5`, equal to `origin/main`; Release id 503675401, `https://github.com/GstMirabal/Token-Optimized-Agent-Pipeline/releases/tag/v4.47.0`, neither draft nor prerelease, body not empty
+    - `[x]` `local_prune`: `ai-sprint/066` and `deploy-notes/063` deleted as integrated; `origin/deploy-notes/061` and `origin/deploy-notes/062` remain
+    - `[x]` `baseline_refresh`: `last_close_commit` equals `8016fcb5`; `topology_writeback`: `4.47.0-066-closed_successfully`
+    - `[ ]` `bridge_lock_refresh`: `cursor` not stale, lock at `8016fcb5`; `claude` stale, waits for human step H3
+    - `[ ]` Human step H3: reinstall the graph hook copy in `~/.config/agents-graph` from the signed tag, run `python3 scripts/install.py --target claude` outside the sandbox and restart Claude Code
 
 ---
 
@@ -494,6 +504,6 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: `workflows/deployment_workflow.md`, stopped before it by agreement with the human on 2026-12-30: the merge into `main` needs their separate yes. After the deployment, human step H3. Next sprint: 064
+**Next Phase**: none; human step H3 of the Deployment item remains. Next sprint: 064
 
 *Certified under conventional commit standard: feat(scope): message #066*
