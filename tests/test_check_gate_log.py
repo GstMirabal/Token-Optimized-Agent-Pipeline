@@ -11,6 +11,7 @@ row placed below a real Verdict header was parsed as data.
 from __future__ import annotations
 
 import importlib
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -584,8 +585,14 @@ def _unit_row(rnd: int, unit: str, severity: str = "none", notes: str = "x",
     return f"| {gate} | {rnd} | RECORD | {unit} | testifying | {severity} | {notes} |"
 
 
+QA_SCRIPTS = (
+    "`python3 scripts/check_fix_reproduces.py` `python3 scripts/check_remediation_chain.py` "
+    "`python3 scripts/graph_battery.py`"
+)
+
+
 def _note(rnd: int, unit: str) -> str:
-    return f"| QA | {rnd} | {unit} | `make verify` | 0 |"
+    return f"| QA | {rnd} | {unit} | {QA_SCRIPTS} | 0 |"
 
 
 def _finding(rnd: int, unit: str, ident: str) -> str:
@@ -774,3 +781,199 @@ def test_a_unit_column_only_in_gate_findings_is_not_read(tmp_path: Path) -> None
     ])
     result = _unit_run(tmp_path, body)
     assert result.returncode == 0, result.stderr
+
+
+# --- G-05 (Sprint 064, D9): the notes of a round run the scripts of its gate ----
+
+FIX = "python3 scripts/check_fix_reproduces.py --range a..HEAD"
+CHAIN = "python3 scripts/check_remediation_chain.py --range a..HEAD"
+BATTERY = "python3 scripts/graph_battery.py"
+PYTEST = "venv_skillopt/bin/python -m pytest -q"
+QA_NAMES = ["check_fix_reproduces.py", "check_remediation_chain.py", "graph_battery.py"]
+
+
+def _script_log(*commands: str, gate: str = "QA Gate 1") -> str:
+    """Two rounds of one gate and one note row of round 1 per command."""
+    notes = "".join(f"| {gate} | 1 | `{command}` | 0 |\n" for command in commands)
+    return (
+        f"| {GATE_HEADER} |\n| :--- | :--- | :--- | :--- | :--- |\n"
+        f"| {gate} | 1 | RECORD | testifying | x |\n"
+        f"| {gate} | 2 | RECORD | testifying | x |\n\n{NOTES_HEADER}\n{notes}"
+    )
+
+
+def _scripts_run(tmp_path: Path, body: str, sprint: str = "064-core-pipeline"):
+    return _run("--sprint-dir", str(_log(tmp_path, sprint, body)))
+
+
+def test_shipped_gate_commands_hold_the_d9_lists() -> None:
+    data = json.loads((REPO / "config" / "gate_commands.json").read_text(encoding="utf-8"))
+    assert data["gates"] == {"QA": QA_NAMES, "Tester": ["pytest"]}
+
+
+def test_notes_that_only_name_true_are_rejected(tmp_path: Path) -> None:
+    result = _scripts_run(tmp_path, _script_log("true"))
+    assert result.returncode == 2
+    assert (
+        "gate 'QA Gate 1' round 2: the Remediation notes of round 1 do not run "
+        f"{', '.join(QA_NAMES)} (config/gate_commands.json)"
+    ) in result.stderr
+
+
+@pytest.mark.parametrize("absent", [0, 1, 2], ids=QA_NAMES)
+def test_each_missing_script_is_named_alone(tmp_path: Path, absent: int) -> None:
+    commands = [c for i, c in enumerate([FIX, CHAIN, BATTERY]) if i != absent]
+    result = _scripts_run(tmp_path, _script_log(*commands))
+    assert result.returncode == 2
+    assert f"do not run {QA_NAMES[absent]} (" in result.stderr
+
+
+def test_the_rows_of_a_round_count_together(tmp_path: Path) -> None:
+    result = _scripts_run(tmp_path, _script_log(FIX, CHAIN, BATTERY))
+    assert result.returncode == 0, result.stderr
+
+
+def test_a_missing_note_is_reported_once(tmp_path: Path) -> None:
+    result = _scripts_run(tmp_path, _script_log())
+    assert result.returncode == 2
+    assert result.stderr.count("\u2022") == 1
+    assert "no Remediation notes row" in result.stderr
+
+
+def test_a_repeated_round_reports_missing_scripts_once(check_mod) -> None:
+    body = _script_log("true").replace(
+        "| QA Gate 1 | 2 | RECORD | testifying | x |\n",
+        "| QA Gate 1 | 2 | RECORD | testifying | x |\n" * 2,
+    )
+    assert len(check_mod.script_findings(body)) == 1
+
+
+def test_a_round_without_a_verdict_needs_no_scripts(check_mod) -> None:
+    body = _script_log("true").replace("| 2 | RECORD | testifying |", "| 2 |  |  |")
+    assert check_mod.script_findings(body) == []
+
+
+def test_notes_of_the_latest_round_are_not_examined(check_mod) -> None:
+    body = _script_log(FIX, CHAIN, BATTERY) + "| QA Gate 1 | 2 | `true` | 0 |\n"
+    assert check_mod.script_findings(body) == []
+
+
+def test_each_round_is_judged_by_its_own_notes(check_mod) -> None:
+    body = _script_log(FIX, CHAIN, BATTERY).replace(
+        "\n\n| Gate | Round | Command", "\n| QA Gate 1 | 3 | RECORD | testifying | x |\n\n"
+        "| Gate | Round | Command") + "| QA Gate 1 | 2 | `true` | 0 |\n"
+    findings = check_mod.script_findings(body)
+    assert len(findings) == 1 and "round 3" in findings[0]
+
+
+@pytest.mark.parametrize("command", [
+    "pytest", "pytest -q tests/", PYTEST, "python -m pytest", "python3.12 -I -m pytest",
+    "python3 -Im pytest", "python3 -mpytest", "python3 -W error -X dev -m pytest",
+    'FILTER_REPO_BIN="$PWD/venv/bin/git-filter-repo" venv_skillopt/bin/python -m pytest -q',
+    "cd web && pytest -q", "true; pytest", "true | pytest", "(pytest)",
+])
+def test_the_forms_that_run_pytest(tmp_path: Path, command: str) -> None:
+    command = command.replace("|", r"\|")
+    result = _scripts_run(tmp_path, _script_log(command, gate="Tester Gate 2"))
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("command", [
+    "true", "ls tests/test_pytest.py", "echo pytest", "cat pytest", "pytest.bak", "mypytest",
+    "python3 -m pytester", "python3 -c pytest", "python3 -cpass pytest", "python3 -m",
+    "python3 -W pytest", "python3 tests/test_pytest.py", "true > pytest", "true # && pytest",
+    "true 'unclosed && pytest", "PYTEST=pytest", "echo '; pytest'", "python3-config -m pytest",
+])
+def test_the_forms_that_do_not_run_pytest(tmp_path: Path, command: str) -> None:
+    result = _scripts_run(tmp_path, _script_log(command, gate="Tester Gate 2"))
+    assert result.returncode == 2
+    assert "do not run pytest (" in result.stderr
+
+
+@pytest.mark.parametrize("command", [
+    "python3 scripts/graph_battery.py", "python3 .agents/scripts/graph_battery.py",
+    "python3 /opt/x/scripts/graph_battery.py", "./scripts/graph_battery.py",
+    "venv_skillopt/bin/python -I scripts/graph_battery.py --flag",
+    'python3 "scripts/graph_battery.py"',
+])
+def test_the_path_of_a_script_is_not_compared(check_mod, command: str) -> None:
+    assert check_mod.script_findings(_script_log(FIX, CHAIN, command)) == []
+
+
+@pytest.mark.parametrize("command", [
+    "python3 scripts/my_graph_battery.py", "python3 scripts/graph_battery.py.bak",
+    "echo scripts/graph_battery.py", "cat graph_battery.py", "ruff check scripts/graph_battery.py",
+    "python3 scripts/other.py scripts/graph_battery.py",
+])
+def test_a_near_miss_does_not_run_the_script(check_mod, command: str) -> None:
+    findings = check_mod.script_findings(_script_log(FIX, CHAIN, command))
+    assert len(findings) == 1 and "do not run graph_battery.py (" in findings[0]
+
+
+def test_a_name_in_prose_outside_the_command_does_not_count(check_mod) -> None:
+    body = _script_log(FIX, CHAIN)
+    body +="| QA Gate 1 | 1 | `true` and python3 scripts/graph_battery.py | 0 |\n"
+    assert "graph_battery.py" in check_mod.script_findings(body)[0]
+
+
+def test_the_notes_of_one_gate_do_not_serve_another(check_mod) -> None:
+    body = _script_log("true", gate="Tester Gate 2") + f"| QA Gate 1 | 1 | `{PYTEST}` | 0 |\n"
+    assert "Tester Gate 2" in check_mod.script_findings(body)[0]
+
+
+@pytest.mark.parametrize(("sprint", "code"), [("063-x-y", 0), ("064-x-y", 2), ("065-x-y", 2)])
+def test_the_scripts_rule_starts_at_sprint_64(tmp_path: Path, sprint: str, code: int) -> None:
+    assert _scripts_run(tmp_path, _script_log("true"), sprint).returncode == code
+
+
+def test_a_host_is_not_examined(check_mod, monkeypatch: pytest.MonkeyPatch) -> None:
+    body = _script_log("true")
+    assert check_mod.collect_findings(body, 64)
+    monkeypatch.setattr(check_mod, "is_nucleus", lambda: False)
+    monkeypatch.setattr(check_mod, "_gate_commands", lambda: pytest.fail("config read in a host"))
+    assert check_mod.collect_findings(body, 64) == []
+
+
+def test_scripts_are_judged_per_unit(check_mod) -> None:
+    gates = [_unit_row(n, unit) for unit in ("A-01", "A-02") for n in (1, 2)]
+    notes = [_note(1, "A-01"), "| QA | 1 | A-02 | `true` | 0 |"]
+    findings = check_mod.script_findings(_unit_log(gates, notes))
+    assert len(findings) == 1 and "gate 'QA' unit 'A-02' round 2" in findings[0]
+
+
+GOOD_GATES = '"gates": {"QA": ["a.py"], "Tester": ["pytest"]}'
+
+
+@pytest.mark.parametrize("content", [
+    None, b"\xff\xfe", b"", b"{", b"[]", b"{}", b"[" * 100000,
+    b'{"gates": []}', b'{"gates": {}}', b'{"gates": {"QA": ["a.py"]}}',
+    b'{"gates": {"QA": ["a.py"], "Tester": []}}',
+    b'{"gates": {"QA": "a.py", "Tester": ["pytest"]}}',
+    b'{"gates": {"QA": [1], "Tester": ["pytest"]}}',
+    b'{"gates": {"QA": [""], "Tester": ["pytest"]}}',
+    b'{"gates": {"QA": ["scripts/a.py"], "Tester": ["pytest"]}}',
+    b'{"gates": {"QA": ["a.py"], "Tester": ["pytest"], "qa": ["b.py"]}}',
+    ('{' + GOOD_GATES + ', "extra": 1}').encode(),
+    ('{' + GOOD_GATES + ', ' + GOOD_GATES + '}').encode(),
+])
+def test_a_broken_config_exits_2_and_names_the_file(
+    check_mod, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str], content: bytes | None,
+) -> None:
+    if content is not None:
+        (tmp_path / "config").mkdir()
+        (tmp_path / "config" / "gate_commands.json").write_bytes(content)
+    monkeypatch.setattr(check_mod, "agents_root", lambda: tmp_path)
+    sprint = _log(tmp_path, "064-core-pipeline", _script_log(FIX))
+    assert check_mod.check(sprint) == 2
+    assert "cannot use config/gate_commands.json" in capsys.readouterr().err
+
+
+def test_a_config_with_comment_keys_is_read(
+    check_mod, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config" / "gate_commands.json").write_text(
+        '{"_doc": "d", ' + GOOD_GATES + '}', encoding="utf-8")
+    monkeypatch.setattr(check_mod, "agents_root", lambda: tmp_path)
+    assert check_mod.script_findings(_script_log("python3 a.py")) == []

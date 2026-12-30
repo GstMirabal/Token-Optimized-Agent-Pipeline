@@ -25,6 +25,22 @@ Scope of the remediation-notes check: it runs only when the sprint id parsed
 from the directory name is >= 58 (`NOTES_FROM`). Earlier sprint logs carry
 round >= 2 rows with no notes table and are not examined by it.
 
+Gate scripts (plan D9 of Sprint 064). `config/gate_commands.json` lists, for the
+"QA" and "Tester" gates, the scripts that gate runs. For each round that needs a
+notes row (above), the Command cells of all the notes rows of that gate (and
+unit) and round, taken together, run every script of the gate. A backticked
+span is split at `;`, `&`, `|` and parentheses (also when quoted alone, as in
+`';'`); after leading `NAME=value`
+words, the first word of each part is the program, and for a `python` program it
+is the `-m` module or the first argument that is not an option. Names are
+compared without their path. Limits: a name anywhere else does not count, so a
+script started through another wrapper (`uv run`, `timeout`, `env`, `bash`) is
+reported missing; the arguments, the Exit value and whether the command was run
+are not examined; a gate cell starting with neither "QA" nor "Tester" is not
+examined by this rule. It runs in the nucleus from sprint id 64
+(`SCRIPTS_FROM`) and not in a host. Where it runs, a missing, unreadable or
+malformed config file is a finding.
+
 Gate findings rows (RV-8, "one row per S0-S2 finding"). When the sprint id is
 >= 60 (`FINDINGS_FROM`), a gate row whose Severity cell is S0, S1 or S2 needs
 at least one row of the ``### Gate findings`` table (columns Round and ID) for
@@ -83,14 +99,18 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
+import json
 import re
+import shlex
 import sys
 from collections import Counter
+from itertools import groupby
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _current_sprint import CurrentSprintError, current_sprint_dir, project_root
 from _md_table import split_cells
+from _mode import is_nucleus
 from _root import agents_root
 from check_task_scope import sprint_id_from_dir
 
@@ -98,6 +118,12 @@ SKIP_BEFORE = 31
 NOTES_FROM = 58
 FINDINGS_FROM = 60
 ROUNDS_FROM = 62
+SCRIPTS_FROM = 64
+GATE_COMMANDS = Path("config", "gate_commands.json")
+_INTERPRETER = re.compile(r"python(\d+(\.\d+)?)?")
+_ASSIGNMENT = re.compile(r"[A-Za-z_]\w*=")
+_MODULE_OPTION = re.compile(r"-[bBdEhiIOPqsSuvx]*m(.*)")
+_SEPARATORS = frozenset(";&|()")
 GATE_PREFIXES = ("QA", "Tester")
 SEVERE = frozenset({"S0", "S1", "S2"})
 _FINDING_ID = re.compile(r"(?<!\w)(?<!\w-)(?:\w+-)*[A-Z]\d+-\d+\b(?!\s*\(S3\))")
@@ -234,6 +260,9 @@ def collect_findings(text: str, sprint_id: int | None) -> list[str]:
         findings.extend(finding_row_findings(text))
     if sprint_id is not None and sprint_id >= ROUNDS_FROM:
         findings.extend(round_findings(text))
+    start = _scripts_from()
+    if sprint_id is not None and start is not None and sprint_id >= start:
+        findings.extend(script_findings(text))
     return findings
 
 
@@ -297,7 +326,7 @@ def _missing_unit_column(table: str, header: list[str], units: bool) -> list[str
     return [f"{table} table has no Unit column"] if units and "Unit" not in header else []
 
 
-def _note_tables(text: str) -> tuple[set[tuple[str, str, int]], list[str]]:
+def _note_tables(text: str) -> tuple[dict[tuple[str, str, int], list[str]], list[str]]:
     """Collect the (gate, unit, round) keys recorded by Remediation notes tables.
 
     A table qualifies when its header names Gate, Round, Command and Exit.
@@ -306,12 +335,12 @@ def _note_tables(text: str) -> tuple[set[tuple[str, str, int]], list[str]]:
         text: The full SPRINT_LOG.md content.
 
     Returns:
-        tuple: (recorded keys, findings for malformed note rows and, under
-        the Unit column, for a table without it or an empty cell). The unit is
-        empty when the log uses no units.
+        tuple: (Command cells per recorded key, findings for malformed note
+        rows and, under the Unit column, for a table without it or an empty
+        cell). The unit is empty when the log uses no units.
     """
     units = _uses_units(text)
-    recorded: set[tuple[str, str, int]] = set()
+    recorded: dict[tuple[str, str, int], list[str]] = {}
     findings: list[str] = []
     header: list[str] = []
     for line in _strip_html_comments(text).splitlines():
@@ -346,7 +375,7 @@ def _note_row(
     header: list[str],
     cells: list[str],
     units: bool,
-    recorded: set[tuple[str, str, int]],
+    recorded: dict[tuple[str, str, int], list[str]],
     findings: list[str],
 ) -> None:
     """Validate one note row and add its key to ``recorded`` when well formed.
@@ -355,8 +384,8 @@ def _note_row(
         header: Header names of the Remediation notes table.
         cells: Cells of the row, in header order.
         units: Whether the log uses the Unit column.
-        recorded: (gate, unit, round) keys accepted so far; a well-formed row is
-            added to it.
+        recorded: Command cells of the (gate, unit, round) keys accepted so far;
+            a well-formed row adds its cell.
         findings: Findings so far; a malformed row appends one.
     """
     row = dict(zip(header, cells, strict=False))
@@ -370,11 +399,11 @@ def _note_row(
     unit = _plain(row.get("Unit", "")) if units else ""
     if units and "Unit" in header and (fault := _unit_cell_fault(unit, len(cells) < len(header))):
         findings.append(f"Remediation notes row for gate {gate!r} round {round_text}: {fault}")
-    recorded.add((gate, unit, int(round_text)))
+    recorded.setdefault((gate, unit, int(round_text)), []).append(command)
 
 
 def _round_finding(
-    header: list[str], row: list[str], units: bool, recorded: set[tuple[str, str, int]]
+    header: list[str], row: list[str], units: bool, recorded: dict[tuple[str, str, int], list[str]]
 ) -> str | None:
     """Find the missing Remediation note for one gate row.
 
@@ -419,6 +448,160 @@ def remediation_findings(text: str) -> list[str]:
         items = (_round_finding(header, row, units, recorded) for row in rows)
         findings.extend(item for item in items if item)
     return findings
+
+
+def _scripts_from() -> int | None:
+    """First sprint id whose notes must run the gate scripts; None means never."""
+    return SCRIPTS_FROM if is_nucleus() else None
+
+
+def _unique_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    """Build one JSON object, refusing a key written twice."""
+    if len({key for key, _ in pairs}) != len(pairs):
+        raise ValueError("duplicate key")
+    return dict(pairs)
+
+
+def _is_script_list(names: object) -> bool:
+    """True for a non-empty list of names that hold no path separator."""
+    return (
+        isinstance(names, list)
+        and bool(names)
+        and all(isinstance(name, str) and name and "/" not in name for name in names)
+    )
+
+
+def _gate_commands() -> dict[str, list[str]]:
+    """Read the scripts that each gate runs from ``config/gate_commands.json``.
+
+    Returns:
+        dict[str, list[str]]: Script names per gate prefix.
+
+    Raises:
+        OSError: If the file is absent, not a regular file or unreadable.
+        ValueError: If it is not JSON or does not have the expected shape.
+    """
+    path = agents_root() / GATE_COMMANDS
+    if not path.is_file():
+        raise OSError("not a regular file")
+    data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_unique_keys)
+    if not isinstance(data, dict) or {k for k in data if not k.startswith("_")} != {"gates"}:
+        raise ValueError("expected an object with the key 'gates'")
+    gates = data["gates"]
+    if not isinstance(gates, dict) or set(gates) != set(GATE_PREFIXES):
+        raise ValueError("'gates' must hold the keys 'QA' and 'Tester' only")
+    if not all(_is_script_list(names) for names in gates.values()):
+        raise ValueError("each gate needs a non-empty list of script names without a path")
+    return gates
+
+
+def _program_name(words: list[str]) -> str:
+    """Name, without path, of what one simple command runs; empty if unknown."""
+    while words and _ASSIGNMENT.match(words[0]):
+        words = words[1:]
+    if not words:
+        return ""
+    program = Path(words[0]).name
+    if not _INTERPRETER.fullmatch(program):
+        return program
+    arguments = iter(words[1:])
+    for word in arguments:
+        if module := _MODULE_OPTION.fullmatch(word):
+            return module.group(1) or next(arguments, "")
+        if word.startswith("-c"):
+            return ""
+        if word in ("-W", "-X"):
+            next(arguments, "")
+            continue
+        if not word.startswith("-"):
+            return Path(word).name
+    return ""
+
+
+def _tokens(span: str) -> list[str]:
+    """Shell words and operators of one span; none when a quote is not closed."""
+    lexer = shlex.shlex(span, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    try:
+        return list(lexer)
+    except ValueError:
+        return []
+
+
+def _run_names(cell: str) -> set[str]:
+    """Names of the programs and scripts that the backticked spans of a cell run."""
+    return {
+        _program_name(list(words))
+        for span in re.findall(r"`([^`]+)`", cell)
+        for separator, words in groupby(_tokens(span), key=lambda t: set(t) <= _SEPARATORS)
+        if not separator
+    }
+
+
+def _script_finding(
+    header: list[str],
+    row: list[str],
+    units: bool,
+    recorded: dict[tuple[str, str, int], list[str]],
+    required: dict[str, list[str]],
+) -> str | None:
+    """Find the gate scripts that the notes of the prior round do not run.
+
+    Args:
+        header: Header names of the gate table.
+        row: Cells of the gate row, in header order.
+        units: Whether the log uses the Unit column.
+        recorded: Command cells per (gate, unit, round).
+        required: Script names per gate prefix.
+
+    Returns:
+        str | None: The finding, or None when nothing is missing, the row needs
+        no note, or the note is absent (``_round_finding`` reports that).
+    """
+    gate = _plain(_col(header, row, "Gate"))
+    round_text = _plain(_col(header, row, "Round"))
+    prefix = _gate_of(gate)
+    if not _plain(_col(header, row, "Verdict")) or prefix is None or not round_text.isdigit():
+        return None
+    previous = int(round_text) - 1
+    unit = _plain(_col(header, row, "Unit")) if units else ""
+    cells = recorded.get((gate.casefold(), unit, previous))
+    if previous < 1 or cells is None:
+        return None
+    ran = set().union(*(_run_names(cell) for cell in cells))
+    missing = [name for name in required[prefix] if name not in ran]
+    if not missing:
+        return None
+    return (
+        f"gate {gate!r}{_unit_label(unit)} round {round_text}: the Remediation notes of round "
+        f"{previous} do not run {', '.join(missing)} ({GATE_COMMANDS.as_posix()})"
+    )
+
+
+def script_findings(text: str) -> list[str]:
+    """Findings for notes that leave out a script of their gate.
+
+    No sprint id is consulted here: ``collect_findings`` applies the start.
+
+    Args:
+        text: The full SPRINT_LOG.md content.
+
+    Returns:
+        list[str]: One finding per gate row lacking scripts, or one naming the
+        config file when it cannot be used.
+    """
+    try:
+        required = _gate_commands()
+    except (OSError, ValueError, RecursionError) as exc:
+        return [f"cannot use {GATE_COMMANDS.as_posix()}: {exc}"]
+    recorded = _note_tables(text)[0]
+    units = _uses_units(text)
+    items = (
+        _script_finding(header, row, units, recorded, required)
+        for header, rows in gate_tables(text)
+        for row in rows
+    )
+    return list(dict.fromkeys(item for item in items if item))
 
 
 def _findings_rows(
