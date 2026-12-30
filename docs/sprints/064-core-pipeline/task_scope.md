@@ -335,3 +335,13 @@ T1-3 is the second occurrence of the family of R1-3, so its fix includes a deter
 | QG1-6 | `scripts/session_start.py` | T1-3: the two reads that do not catch `UnicodeDecodeError` catch it, and a test fails on any `read_text` of this script whose handler lets that error through. Paired `tests/test_session_start.py` | `implementer_agent` | ✅ `261219f6` |
 
 Human decision, 2026-12-30, after abort criterion 3 was met by R-04 (R1-1, T1-2): R-04 stays as it is, with QG1-1 and QG1-5, and the sprint goes on with Wave 2 in a new session. The gates of Wave 2 also review QG1-1 to QG1-6, the diff `36d9c662..HEAD` included.
+
+## Remediation — QA Gate 1 round 2 (Wave 2, verdict `REJECTED`, `instructing`)
+
+R2-2 and R2-3 (S3) are not corrected: the first follows the text of D5 and the second predates the sprint.
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| QG2-1 | `commands/graphify.md` | R2-1: the row for the vendored MCP example requires `-I` as the first element of `args` and a server name other than `graphify` | `doc_orchestrator` | ✅ `db23f954` |
+| QG2-2 | `README.md` | R2-4: the sentence says that the MCP template ships no server | `doc_orchestrator` | ✅ `2180e2a1` |
+| QG2-3 | `docs/guides/AGENTS_SLASH_COMMANDS_GUIDE.md` | R2-4: the same | `doc_orchestrator` | ✅ `e7b719b9` |

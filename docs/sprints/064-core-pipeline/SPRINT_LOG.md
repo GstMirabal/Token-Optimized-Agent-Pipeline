@@ -71,6 +71,7 @@ escape token: write the literal lowercase word `escape` in the Notes cell of a
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | QA Gate 1 | 1 | RECORD | testifying | S2 | Wave 1. `8016fcb5..b71d4911`: `check_fix_reproduces.py` 0, 2 OK; `check_remediation_chain.py` 0, 0 chains; `graph_battery.py` 0; paired tests 0, 128 passed; ruff, `quality_audit.py`, `check_changelog_tags.py` 0. R1-1, R1-2, R1-3 (S2), R1-4 (S3) |
 | Tester Gate 2 | 1 | RECORD | testifying | S2 | Wave 1. `8016fcb5..36d9c662`: full suite in 5 parts over 108 files, each exit 0, 4402 passed, 1 skipped; `check_changelog_tags.py`, `verify_references.py`, `upstream_intake.py` 0; 38 mutations, 29 killed, 9 survived. T1-1, T1-2, T1-3 (S2); T1-3 predates the range |
+| QA Gate 1 | 2 | REJECTED | instructing | S2 | Wave 2 and QG1-1 to QG1-6. `8016fcb5..14c2727f`: `check_fix_reproduces.py` 0, 7 OK; `check_remediation_chain.py` 0, 1 chain (C-01, C-02); `graph_battery.py` 0; 8 paired files 0, 594 passed; `test_installer.sh`, ruff, `quality_audit.py`, `verify_references.py` 0; 15 mutants killed. R2-1 (S2); R2-2, R2-3, R2-4 (S3) |
 
 The Notes cell holds at most 400 characters: commands and exits, finding ids,
 counts. Each S0-S2 finding gets one row below, whose `Check` is the command that
@@ -98,6 +99,10 @@ one gate round. An empty `Unit` cell, or a missing column, exits 2.
 | 1 | T1-1 | S2 | `tests/test_check_changelog_tags.py:258` | Three mutants survive: `Fixed in` in any cell, a cell split that ignores the escape, and no `-` in the `HOST_PREFIX_RE` lookbehind |
 | 1 | T1-2 | S2 | `tests/test_upstream_intake.py:563` | Six mutants of `read_verdicts`, `_record` and `pending_lines` survive; the `unescaped-pipe` case passes without the cell-count check |
 | 1 | T1-3 | S2 | `scripts/session_start.py:142` | `load_anchor` on a `docs/active_state.json` that holds the bytes `ff fe` raises `UnicodeDecodeError`; same family as R1-3 |
+| 2 | R2-1 | S2 | `commands/graphify.md:62` | `sed -n 62p commands/graphify.md` at `14c2727f`: the row for the vendored MCP example replaces only the command, and `rules/graphify.md:26` says that a registration MUST put `-I` first |
+| 2 | R2-2 | S3 | `scripts/merge_json.py:221` | `merge` over a `graphify` entry with args `-Im graphify.serve`: the notice says that it is not isolated, and `python3 -Im` isolates. The text follows D5. Not corrected |
+| 2 | R2-3 | S3 | `scripts/merge_json.py:243` | `merge_into` on a `.mcp.json` in a read-only directory prints the removal and then exits 3 without writing. The print order predates the sprint. Not corrected |
+| 2 | R2-4 | S3 | `README.md:184` | `sed -n 184p README.md` at `14c2727f` names the servers that the template merges, and it ships none; the same in `docs/guides/AGENTS_SLASH_COMMANDS_GUIDE.md:98` |
 
 ### Remediation notes
 
@@ -131,6 +136,16 @@ Exit: a non-negative integer, read with `$?` on that command alone, never throug
 | Tester Gate 2 | 1 | `python3 scripts/check_changelog_tags.py` | 0 |
 | Tester Gate 2 | 1 | `python3 scripts/verify_references.py` | 0 |
 | Tester Gate 2 | 1 | `python3 scripts/upstream_intake.py` | 0 |
+| QA Gate 1 | 2 | `python3 scripts/check_fix_reproduces.py --range 8016fcb5..HEAD` | 0 |
+| QA Gate 1 | 2 | `python3 scripts/check_remediation_chain.py --range 8016fcb5..HEAD` | 0 |
+| QA Gate 1 | 2 | `python3 scripts/graph_battery.py` | 0 |
+| QA Gate 1 | 2 | `venv_skillopt/bin/ruff check scripts tests` | 0 |
+| QA Gate 1 | 2 | `python3 scripts/quality_audit.py` | 0 |
+| QA Gate 1 | 2 | `python3 scripts/verify_references.py` | 0 |
+| QA Gate 1 | 2 | `python3 scripts/check_changelog_tags.py` | 0 |
+| QA Gate 1 | 2 | `python3 scripts/check_host_terms.py` | 0 |
+| QA Gate 1 | 2 | `bash tests/test_installer.sh` | 0 |
+| QA Gate 1 | 2 | `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` on the 8 paired files | 0 |
 
 ---
 
