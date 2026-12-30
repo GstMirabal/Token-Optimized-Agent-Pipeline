@@ -2047,6 +2047,7 @@ Items routed by D1 and the `## Out of scope` table of `docs/sprints/062-core-pip
 | 41 | `KI-066-43` (`S3`): in `scripts/check_gate_log.py:103`, notes that cite `R1-1-2` are satisfied by a row `R1-1`. No log uses that form of id | 066 `SPRINT_LOG.md` KI table (human decision 2026-12-30) | Not started |
 | 42 | R12-1, R12-2 and T5-1 (`S3`), tests only. `tests/test_check_gate_log.py` and `tests/test_sync_agents_pin.py` try two "any" conditions in one order; no test fails without `user.signingkey` in the allow list of the pin script; the fixture `real_mod` lets `GIT_CONFIG_COUNT` entries reach git | 066 `SPRINT_LOG.md` gate findings (human decision 2026-12-30) | Not started |
 | 43 | T4-2 (`S3`): the allow list of `scripts/sync_agents_pin.py` does not hold `branch.<name>.rebase`, which git writes when the user sets `branch.autoSetupRebase=always`, so the version of `.agents` does not move, exit `0`; the script prints the setting and its removal | 066 `SPRINT_LOG.md` gate findings (human decision 2026-12-30) | Not started |
+| 44 | `KI-066-47` (`S3`): the command of `bridge_lock_refresh` in `workflows/deployment_workflow.md` passes `Path('.')` to `bridge_stale`, which needs an absolute root, so in the nucleus it reports the `claude` bridge as stale when it is up to date. `python3 scripts/bridge_state.py` answers correctly | 066 `SPRINT_LOG.md` KI table (human decision 2026-12-30) | Not started |
 
 ---
 
