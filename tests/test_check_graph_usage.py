@@ -390,10 +390,12 @@ def test_a_search_before_the_registration_is_not_judged(
         "guard: not registered"]
 
 
-def test_a_search_after_the_registration_is_reported(env: Path) -> None:
+def test_a_search_after_the_registration_is_reported(
+        env: Path, capsys: pytest.CaptureFixture[str]) -> None:
     _write(env / "s1.jsonl", [_call("Grep", AFTER_REGISTRATION)])
     _dated(REGISTERED)
     assert cgu.main([]) == 2
+    assert f"judged from: {REGISTERED} " in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("since, status", [
