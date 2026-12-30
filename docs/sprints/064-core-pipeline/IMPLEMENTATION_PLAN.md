@@ -244,7 +244,7 @@ La sesión se suspende al menos al final de cada oleada.
 | :--- | :--- |
 | **Approved by** | the human |
 | **Date** | 2026-12-30 |
-| **Plan commit at approval** | `4be76b69` |
+| **Plan commit at approval** | `4be76b69` (31 units); `0c2c5f6c` for the added units W-07 and W-08, approved by the human on 2026-12-30 |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an

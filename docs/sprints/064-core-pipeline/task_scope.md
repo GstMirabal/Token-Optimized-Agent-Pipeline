@@ -482,3 +482,8 @@ one the human chooses between applying it without another round and carrying it 
 `RECORD`.
 
 **Round result**: opened RV-64-34 S3; highest S3; next human approval
+
+The human approved W-07 and W-08 at `0c2c5f6c`, with RV-64-34 applied there and RV-64-30 applied in
+the Approval table of the plan, both without another round.
+
+**Human decision**: 2026-12-30; approval

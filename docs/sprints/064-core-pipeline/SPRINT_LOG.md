@@ -9,7 +9,7 @@
 | :--- | :--- |
 | **Active Layer** | core / pipeline |
 | **Strategic Goal** | host-findings-and-return-circuit: the end state in `IMPLEMENTATION_PLAN.md` `## Context` |
-| **Intelligence State** | Plan approved by the human on 2026-12-30 at `4be76b69`, 31 units, after five audit rounds recorded in `task_scope.md`. Phase 6 in progress. |
+| **Intelligence State** | Plan approved by the human on 2026-12-30 at `4be76b69`, 31 units, after five audit rounds recorded in `task_scope.md`; W-07 and W-08 added and approved the same day at `0c2c5f6c`, 33 units, after rounds 6 to 8. Phase 6 in progress. |
 | **Start Time** | 2026-12-30 |
 
 Base: `main` at `8016fcb5`. Branch: `ai-sprint/064`.
@@ -206,7 +206,7 @@ Result: non-empty; the observed outcome.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: open; Phase 5 approved on 2026-12-30
-**Next Phase**: Phase 6, Wave 3 (G-01 to G-11), in a new session; its gates are QA Gate 1 round 4 and Tester Gate 2 round 3, and also review QG3-1 and QG2-4. W-07 and W-08 (Wave 4) wait for the human approval of their audited text, with the open findings RV-64-30 and RV-64-34; neither runs before it
+**Next Phase**: Phase 6, Wave 3 (G-01 to G-11), in a new session; its gates are QA Gate 1 round 4 and Tester Gate 2 round 3, and also review QG3-1 and QG2-4. W-07 and W-08 (Wave 4) were approved by the human on 2026-12-30 at `0c2c5f6c`
 
 <!-- A superseded Next Phase stays, reduced to one line naming what superseded it. -->
 
