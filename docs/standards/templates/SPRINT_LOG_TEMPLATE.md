@@ -92,7 +92,7 @@ one gate round. An empty `Unit` cell, or a missing column, exits 2.
 ### Remediation notes
 
 The remediator fills this table before re-sending a REJECTED round to its gate, one
-row per command run; `scripts/check_gate_log.py` (sprint ids >= 58) exits 2 when a
+row per command run; `scripts/check_gate_log.py` (from sprint 58; a host can change it, `rules/qa_and_testing.md` §4) exits 2 when a
 Quality Gate row of Round N >= 2 has no row here for the same Gate and Round N-1.
 Leave it with **no data rows** until a gate emits a REJECTED round.
 When the Quality Gate table holds a `Unit` column, this table holds it too, in any
