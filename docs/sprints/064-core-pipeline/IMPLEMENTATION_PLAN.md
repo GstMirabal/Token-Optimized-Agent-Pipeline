@@ -51,6 +51,8 @@ su motivo, y una actualización de pin en un host desechable imprime los ids cor
 | D11 | La segunda etiqueta `remediation-regression` se cuenta por unidad cuando el registro usa la columna `Unit`, y por sprint cuando no. La regla de cadenas A-1 sigue por sprint, que es lo que cuenta su script | Contar siempre por sprint: detiene un bloque por el fallo de otro sin relación | `grep -n "per unit when" rules/qa_and_testing.md` → exit 0 |
 | D12 | `S117-quality-audit-tree-sitter-segfault` se rechaza: 116 ejecuciones sobre 150 archivos TSX, ninguna terminada por señal, con `tree-sitter` 0.25.2, la versión fijada. El host tenía 0.26.0, que el framework no fija | Cambiar el recorrido del árbol sin un fallo reproducido | Registro, sección `Sprint 064 intake` |
 | D13 | `S117-mcp-create-pr-interactive-form` necesita una medición en un host que solo puede hacer el humano. Con ella, W-03 corrige la guía; sin ella, W-03 no se ejecuta y la fila 37 del apéndice 065 sigue abierta | Escribir la guía a partir del informe del host: la regla del registro exige medir antes | Decisión registrada en `task_scope.md` |
+| D14 | La vía base de consulta del grafo es `scripts/graph_query.py`, sin servidor MCP. `rules/graphify.md` gana una tabla que dice qué usar en cada necesidad: relaciones entre símbolos o archivos, contenido, texto literal, pregunta abierta y servidores MCP. `agents-graph` no entra en la base sin la medición de la fila 5 del apéndice 065. Petición del humano del 2026-12-30 | Dejar `graphify` como vía base: medido el 2026-12-30 con la herramienta `affected` (profundidad 1) frente a `graph_query.py dependents`, en caracteres: `upstream_intake.py` 2149 y 93, `_repro_grammar.py` 2551 y 89, `merge_json.py` 7903 y 78; sus 12 definiciones ocupan 8669. El servidor devuelve más datos, y no se midieron sesiones completas | `grep -n "graph_query.py" rules/graphify.md` → exit 0 |
+| D15 | El aviso de retirada de `graphify` dice que el grafo se sigue generando con `scripts/graph_update.py` y consultando con `scripts/graph_query.py`, y que quien quiera el servidor lo registre con otro nombre | El aviso genérico `removed retired MCP server`: no dice cómo conservarlo | Test de C-01 |
 
 ---
 
@@ -71,10 +73,10 @@ Orden: las oleadas van en serie. Dentro de una, el orden de las filas.
 
 | # | File | Operation | Risk | Assignee (proposed) |
 | :--- | :--- | :--- | :--- | :--- |
-| C-01 | `scripts/merge_json.py` | modify: D5, `graphify` entra en los servidores retirados con todas las formas que entregó la plantilla; paired `tests/test_merge_json.py` (`H-MCP-1`) | medium | `implementer_agent` |
+| C-01 | `scripts/merge_json.py` | modify: D5, `graphify` entra en los servidores retirados con todas las formas que entregó la plantilla, y con el aviso de D15; paired `tests/test_merge_json.py` (`H-MCP-1`) | medium | `implementer_agent` |
 | C-02 | `claude/mcp.json` | modify: D5, `mcpServers` queda como objeto vacío; paired `tests/test_merge_json.py`, los casos que leen la plantilla real | medium | `implementer_agent` |
 | C-03 | `scripts/merge_json.py` | modify: D6; paired `tests/test_merge_json.py` (`S117-merge-keeps-retired-key`) | medium | `implementer_agent` |
-| C-04 | `rules/graphify.md` | modify: la línea del servidor de la plantilla dice que se retiró | low | `doc_orchestrator` |
+| C-04 | `rules/graphify.md` | modify: D14, la tabla de vías; la línea del servidor de la plantilla dice que se retiró | low | `doc_orchestrator` |
 
 ### Wave 3 — controles de los gates
 
@@ -145,6 +147,8 @@ La sesión se suspende al menos al final de cada oleada.
 | Una fila `Fixed in` sin cita se rechaza (R-03) | **Yes** | El mismo comando → exit 0, y ningún `H-GRAPH` ni `H-STATE` aparece en `CHANGELOG.md` |
 | La cola separa lo clasificado (R-04) | **Yes** | `python3 scripts/upstream_intake.py` → 29 entradas en una sola lista |
 | Un host pierde el servidor `graphify` tal como se entregó y conserva uno modificado (C-01, C-02) | **Yes** | Entorno creado solo con `requirements-core.txt`: `python -I -m graphify.serve graphify-out/graph.json` → exit 1, `No module named 'mcp'`; control con `mcp` instalado, exit 0 |
+| El aviso de retirada nombra los dos scripts y el registro con otro nombre (C-01) | **Yes** | leído en `_retire_mcp_servers`: un solo texto para todos los servidores |
+| Un host sin `mcp` genera y consulta el grafo (C-02) | **No** — protección | Host desechable con `.agents` como submódulo y sin `mcp`: `graph_update.py` creó `graph.json`; `graph_query.py impact backend/a.py` → exit 0, `backend/b.py` |
 | `merge` resuelve `auto` junto a `disable` (C-03) | **Yes** | Función `merge` → quedan las dos claves, y la plantilla no trae ninguna |
 | `merge` conserva un `auto` sin `disableAutoMode` (C-03) | **No** — protección | leído en `_merge_value`: un valor escalar del host no se toca |
 | Un `fix(` que solo cambia `requirements.txt` se juzga (G-01) | **Yes** | Repositorio desechable, `check_fix_reproduces.py --range` → exit 0, `0 fix( commits in range`; control con un `.py`, `1 fix( commits`, `OK` |
@@ -182,7 +186,7 @@ La sesión se suspende al menos al final de cada oleada.
 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | Sección `Sprint 064 intake` y destino de cada hallazgo corregido |
 | `CHANGELOG.md` | Citas legibles de lo corregido desde `v4.45.0` |
 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | Codex y Cursor pasan al 067; filas del apéndice 065 |
-| `rules/qa_and_testing.md`, `rules/graphify.md` | D5, D8 a D11 |
+| `rules/qa_and_testing.md`, `rules/graphify.md` | D5, D8 a D11, D14 |
 | `workflows/pipeline_workflow.md`, `workflows/reconciliation_workflow.md` | Phase 5 y Phase 3 |
 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | Solo con la medición de D13 |
 
