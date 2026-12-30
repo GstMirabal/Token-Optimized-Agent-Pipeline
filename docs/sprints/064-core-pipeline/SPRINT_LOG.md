@@ -40,8 +40,8 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | S2: unit C-02 emptied `claude/mcp.json` and `make verify` failed at `tests/test_installer.sh:71`, which required the `graphify` server in the host `.mcp.json`. The audit of the plan did not name the file: `python3 scripts/graph_query.py dependents claude/mcp.json` does not list it, and the simulation of round 3 ran `pytest` only. | Corrected in the companion commit `test(install)` of C-02. Destination: unit W-07, added by the human on 2026-12-30. | KI-064-2 |
 | S3: `_write_mcp` of `scripts/cursor_adapter.py` writes `.cursor/mcp.json` whole, so `install.py --target cursor` also removes the servers of the host. Observed in a scratch host with an `own` server. It predates the sprint. | Destination: unit W-04, in the same appendix row as RV-64-16. | KI-064-3 |
 | S3: `workflows/start_workflow.md:26` offers MCP as a route to build or query the graph; decision D14 says the base route has no MCP server. No unit changes that file. | Destination: unit W-08, added by the human on 2026-12-30. | KI-064-4 |
-| S2: `scripts/check_fix_reproduces.py` gives `OK` to a `fix(` whose `Repro:` test fails on the parent and is skipped at the commit, because pytest exits 0. Reproduced by the implementer of G-04 in a throwaway repository. It predates the sprint; the `REPAIRED` path of G-04 rejects the case. | Destination: not decided; no unit changes the `OK` path. | KI-064-5 |
-| S3: four statements became false or incomplete with Wave 3 and no plan row covers them: `agents/qa_agent.md:20` and `workflows/pipeline_workflow.md:25` omit `REPAIRED`; the latter also gives sprint 62 as fixed and says that `check_sprint_refs.py` reads any `R<n>-<n>` token; `docs/standards/templates/SPRINT_LOG_TEMPLATE.md:95` gives sprint 58 as fixed. | Destination: not decided. | KI-064-6 |
+| S1: `scripts/check_fix_reproduces.py` gives `OK` to a `fix(` whose `Repro:` test fails on the parent and is skipped at the commit, because pytest exits 0. Reproduced by the implementer of G-04 in a throwaway repository. It predates the sprint; the `REPAIRED` path of G-04 rejects the case. | Destination: not decided; no unit changes the `OK` path. | KI-064-5 |
+| S2: four statements became false or incomplete with Wave 3 and no plan row covers them: `agents/qa_agent.md:20` and `workflows/pipeline_workflow.md:25` omit `REPAIRED`; the latter also gives sprint 62 as fixed and says that `check_sprint_refs.py` reads any `R<n>-<n>` token; `docs/standards/templates/SPRINT_LOG_TEMPLATE.md:95` gives sprint 58 as fixed. | Destination: not decided. | KI-064-6 |
 | S3: the subject of `d6648054` (G-02) cites the finding of unit G-08; the finding of G-02 is `H-REPRO-1`. | Not amended (`RA-08`); this row is the correction. | KI-064-7 |
 
 ---
@@ -77,6 +77,7 @@ escape token: write the literal lowercase word `escape` in the Notes cell of a
 | QA Gate 1 | 2 | REJECTED | instructing | S2 | Wave 2 and QG1-1 to QG1-6. `8016fcb5..14c2727f`: `check_fix_reproduces.py` 0, 7 OK; `check_remediation_chain.py` 0, 1 chain (C-01, C-02); `graph_battery.py` 0; 8 paired files 0, 594 passed; `test_installer.sh`, ruff, `quality_audit.py`, `verify_references.py` 0; 15 mutants killed. R2-1 (S2); R2-2, R2-3, R2-4 (S3) |
 | QA Gate 1 | 3 | RECORD | testifying | S2 | `14c2727f..2a6b6df1` and the fix of R2-1: `check_fix_reproduces.py` 0, 7 OK; `check_remediation_chain.py` 0, 1 chain (C-01, C-02); `graph_battery.py`, `verify_references.py`, `check_gate_log.py`, `check_readme_counts.py`, `check_host_terms.py`, `verify_commands.py` 0. R2-1 and R2-4 fixed. R3-1 (S2) |
 | Tester Gate 2 | 2 | RECORD | testifying | S2 | `36d9c662..a8ffdc75`: full suite in 5 parts over 108 files, each exit 0, 4477 passed, 1 skipped; `test_installer.sh`, `check_changelog_tags.py`, `verify_references.py`, `upstream_intake.py` 0; 68 mutants, 64 killed, 4 survived, 2 equivalent; scratch installs run twice, abort criterion 2 not met. T2-1 (S2), T2-2 (S3), both C-03 |
+| QA Gate 1 | 4 | REJECTED | charter | S1 | Wave 3, QG3-1, QG2-4. `2a6b6df1..7c88ffc3`; first three checks from `8016fcb5`: `check_fix_reproduces.py` 0, 12 OK; `check_remediation_chain.py` 0, 1 chain; `graph_battery.py` 0; paired tests 0, 1513 passed; ruff, `quality_audit.py`, `verify_references.py`, `check_sprint_refs.py` 0; 14 mutants killed. Abort criterion 1 met with a vitest stand-in. R4-1 (S1); R4-2, R4-3, R4-4 (S2); R4-5, R4-6 (S3) |
 
 The Notes cell holds at most 400 characters: commands and exits, finding ids,
 counts. Each S0-S2 finding gets one row below, whose `Check` is the command that
@@ -111,6 +112,12 @@ one gate round. An empty `Unit` cell, or a missing column, exits 2.
 | 3 | R3-1 | S2 | `scripts/merge_json.py:221` | R2-2 was closed as an S3, and it is a false statement in the output of the installer: `_kept_notice` on args `-Im graphify.serve` prints that the entry is not isolated, and `python3 -Im` does not run a local `graphify/serve.py` |
 | 2 | T2-1 | S2 | `tests/test_install.py:134` | The mutant `if True:` for `if removed_auto:` in `_write_nucleus_settings` survives: no test installs the nucleus with `auto` and without `disableAutoMode` |
 | 2 | T2-2 | S3 | `tests/test_install.py:122` | The mutant that compares `disableAutoMode` with `disable` survives: no test holds another value of the key |
+| 4 | R4-1 | S1 | `scripts/check_fix_reproduces.py:396` | With a `pnpm` stand-in that selects files by path substring and tests by unanchored regex: id `web/a.test.ts::adds`, where `adds` passes on the parent and `adds two` fails there, gives `REPAIRED`, exit 0; id `web/a.test.ts`, with only `web/src/data.test.ts` failing on the parent, too. G-03 opens the second case on the `OK` path; the first predates the range there |
+| 4 | R4-2 | S2 | `rules/qa_and_testing.md:73` | A host with `{"notes": 3, "rounds": 3, "scripts": 3}` and a wrong log in `docs/sprints/003-a-b/`: `check_gate_log.py --sprint-dir` exits 0. The rule does not state the floor of 31 (`SKIP_BEFORE`) |
+| 4 | R4-3 | S2 | `CONTRIBUTING.md:11` | `grep -n "it must pass" CONTRIBUTING.md`: with `REPAIRED`, a `fix(` whose own test fails at the commit is accepted |
+| 4 | R4-4 | S2 | `docs/sprints/064-core-pipeline/SPRINT_LOG.md:50` | `grep -n "not decided" docs/sprints/064-core-pipeline/SPRINT_LOG.md`: `KI-064-5` and `KI-064-6` had no destination, and their severities were too low |
+| 4 | R4-5 | S3 | `scripts/check_gate_log.py` | A gate row with Round `²`: a traceback, exit 1; `isdigit()` accepts it and `int()` refuses it. The defect predates the range |
+| 4 | R4-6 | S3 | `docs/sprints/064-core-pipeline/SPRINT_LOG.md` | The `**Next Phase**` line said that Wave 3 came next after its units had landed |
 
 ### Remediation notes
 
@@ -186,6 +193,7 @@ Observation: what the command showed. A criterion closes only on the observation
 | 1 | `git log --oneline 8016fcb5..HEAD -- scripts/check_fix_reproduces.py` | 0 | End of Wave 2: no output, G-04 has not run |
 | 2 | `bash tests/test_installer.sh` | 0 | End of Wave 2: not met. The install removes the retired entry and keeps the server of the host. QA round 2 and Tester round 2 installed over the three shapes of D5 and over changed entries, and found none wrongly removed or left |
 | 3 | `python3 scripts/check_gate_log.py --current-sprint` | 0 | End of Wave 2: not met by a unit of the wave. Order of the rounds: QA 2 opened an `S2` in C-04 (R2-1), QA 3 in C-01 (R3-1), Tester 2 in C-03 (T2-1); no unit has one in two rounds in a row. R3-1 raises R2-2, which QA 2 opened in C-01 as `S3` |
+| 1 | `python3 scripts/check_fix_reproduces.py --range <base>..HEAD` in a throwaway repository, with a `pnpm` stand-in | 0 | Wave 3, QA round 4: **met** on the vitest route (R4-1). A `fix(` whose named test passes on the parent got `REPAIRED`. No breach on the pytest route. Real vitest was not run |
 
 ---
 
@@ -211,7 +219,7 @@ Result: non-empty; the observed outcome.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: open; Phase 5 approved on 2026-12-30
-**Next Phase**: Phase 6, Wave 3 (G-01 to G-11), in a new session; its gates are QA Gate 1 round 4 and Tester Gate 2 round 3, and also review QG3-1 and QG2-4. W-07 and W-08 (Wave 4) were approved by the human on 2026-12-30 at `0c2c5f6c`
+**Next Phase**: Phase 6, Wave 3: units landed, QA Gate 1 round 4 `REJECTED`, abort criterion 1 met by G-04. Work on G-04 is stopped until the human decides; Tester Gate 2 round 3 has not run
 
 <!-- A superseded Next Phase stays, reduced to one line naming what superseded it. -->
 
