@@ -37,6 +37,9 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | Friction Point | Resolution / Workaround | KI ID |
 | :--- | :--- | :--- |
 | S3: `scripts/check_sprint_refs.py` reads the tail of a longer host finding id as its own finding id. Observed on the draft plan, which cited the id of appendix 065 row 32: exit 2; without that citation, exit 0. | Destination: unit G-09. The id is cited as "appendix 065 row 32". | KI-064-1 |
+| S2: unit C-02 emptied `claude/mcp.json` and `make verify` failed at `tests/test_installer.sh:71`, which required the `graphify` server in the host `.mcp.json`. The audit of the plan did not name the file: `python3 scripts/graph_query.py dependents claude/mcp.json` does not list it, and the simulation of round 3 ran `pytest` only. | Corrected in the companion commit `test(install)` of C-02. Destination: the human decides whether Phase 4.3 also runs `bash tests/test_installer.sh` for a unit on a template that the installer reads. | KI-064-2 |
+| S3: `_write_mcp` of `scripts/cursor_adapter.py` writes `.cursor/mcp.json` whole, so `install.py --target cursor` also removes the servers of the host. Observed in a scratch host with an `own` server. It predates the sprint. | Destination: unit W-04, in the same appendix row as RV-64-16. | KI-064-3 |
+| S3: `workflows/start_workflow.md:26` offers MCP as a route to build or query the graph; decision D14 says the base route has no MCP server. No unit changes that file. | Destination: the human decides, a unit in Wave 4 or a row of W-04. | KI-064-4 |
 
 ---
 
