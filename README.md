@@ -181,7 +181,7 @@ The Orchestrator will scan your source code, identify your project's current Pha
 > [!IMPORTANT]
 > **Orchestration manifest:** The Orchestrator uses `.agents/skills/manifest_skills.json` to statically route tools, drastically reducing token consumption and discovery time during sessions — see the guide above for a worked example.
 
-Check [`workflows/`](workflows/) for automated protocols like project scaffolding, and [`claude/mcp.json`](claude/mcp.json) for the MCP servers merged into the host.
+Check [`workflows/`](workflows/) for automated protocols like project scaffolding, and [`claude/mcp.json`](claude/mcp.json) for the MCP template merged into the host `.mcp.json`. The template ships no server.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
