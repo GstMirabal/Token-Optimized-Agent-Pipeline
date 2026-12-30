@@ -1,0 +1,158 @@
+# 📝 Sprint Log: #064
+**Session Tracker**: 51623a2d-edf4-43e0-bfbc-5ab92073406d
+**Role Active**: `orchestrator` (Phase 3)
+
+---
+
+## 🚦 Session Metadata
+| Parameter | Value |
+| :--- | :--- |
+| **Active Layer** | core / pipeline |
+| **Strategic Goal** | host-findings-and-return-circuit: the end state in `IMPLEMENTATION_PLAN.md` `## Context` |
+| **Intelligence State** | Draft plan committed at `fa383e14`, then amended with D14 and D15. Intake verdicts are written in `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md`, uncommitted: the commit hook refuses paths outside the sprint directory until `task_scope.md` exists. Phase 5 approval is pending. |
+| **Start Time** | 2026-12-30 |
+
+Base: `main` at `8016fcb5`. Branch: `ai-sprint/064`.
+
+---
+
+## 🏁 Sprint Progression
+One objective per wave of the plan's `## Work`. Unit status is in `task_scope.md`.
+
+- [ ] **Sprint opening**
+    - `[x]` Five deployment notes of Sprint 066 cherry-picked: `d2c88305`, `15c43461`, `950e97af`, `d4ae15ca`, `8be955a6`
+    - `[x]` Draft plan committed at `fa383e14`, then amended with D14 and D15
+    - `[x]` Phase 2 checks, 2026-12-30: `check_venv_relocatable.py`, `install_lock.py check` and `bridge_state.py` each exit 0; no Docker or database is touched
+    - `[ ]` Phase 5 approval (pending)
+- [ ] **Objective 1, Wave 1**: R-01 to R-04 (D1 to D4)
+- [ ] **Objective 2, Wave 2**: C-01 to C-04 (D5, D6, D14, D15)
+- [ ] **Objective 3, Wave 3**: G-01 to G-09 (D7 to D11)
+- [ ] **Objective 4, Wave 4**: W-01 to W-05 (D1, D13)
+
+---
+
+## 🧠 Rule Amendments & Heuristic Harvest
+Extraction of knowledge for the **Memory Purge Protocol**.
+
+| Friction Point | Resolution / Workaround | KI ID |
+| :--- | :--- | :--- |
+| S3: `scripts/check_sprint_refs.py` reads the tail of a longer host finding id as its own finding id. Observed on the draft plan, which cited the id of appendix 065 row 32: exit 2; without that citation, exit 0. | Destination: unit G-09. The id is cited as "appendix 065 row 32". | KI-064-1 |
+
+---
+
+## 🚦 Quality Gate
+
+Transcribed here by `orchestrator` from the gate agents' emissions at Phase 7
+(`workflows/pipeline_workflow.md`). No data rows until Phase 7.
+
+<!--
+Verdict vocabulary (`rules/qa_and_testing.md §4`, `RA-17`):
+  Verdict ∈ APPROVED | REJECTED | RECORD
+  APPROVED  → Class cell empty
+  REJECTED  → Class ∈ charter | instructing   (more than 3 consecutive REJECTED
+              of one logic block → workflows/remediation_workflow.md Phase 0)
+  RECORD    → Class = testifying               (does NOT count toward remediation)
+Gate cell: Gate 1 row starts with "QA"; Gate 2 row starts with "Tester".
+Severity cell ∈ S0 | S1 | S2 | S3 | none. Scale and definitions: `rules/qa_and_testing.md §4`
+  (not restated here). Write the highest severity found in that round; write
+  `none` for a round with no findings.
+escape token: write the literal lowercase word `escape` in the Notes cell of a
+  row when that round reports an S0 or S1 finding that is new in round 2 or later
+  AND sits on material an earlier round of the same gate already reviewed
+  (`rules/qa_and_testing.md §4` convergence rule 2; an S2 or S3 carries no token). Write it
+  once per row, with no other use of the word `escape` in Notes. Rows without
+  such a finding carry no token.
+-->
+
+| Gate | Round | Verdict | Class | Severity | Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+
+The Notes cell holds at most 400 characters: commands and exits, finding ids,
+counts. Each S0-S2 finding gets one row below, whose `Check` is the command that
+reproduces it; `scripts/check_sprint_refs.py` exits 2 on a longer Notes cell or a
+cited finding id with no row.
+
+The Quality Gate table MAY hold a `Unit` column, placed after `Verdict`; rounds then
+run 1 to n per gate and unit. `scripts/check_gate_log.py` exits 2 on a missing or
+repeated round, on `Unit` before `Verdict` and on an empty `Unit` cell in a row with
+a verdict.
+
+### Gate findings
+
+When the Quality Gate table holds a `Unit` column, this table holds it too, in any
+position. An S0-S2 gate row needs a row here of its unit and round, and a cited id a
+row of its unit. An id is in one row only: its number is unique across the units of
+one gate round. An empty `Unit` cell, or a missing column, exits 2.
+
+| Round | ID | Severity | File:line | Check |
+| :--- | :--- | :--- | :--- | :--- |
+
+### Remediation notes
+
+The remediator fills this table before re-sending a REJECTED round to its gate, one
+row per command run; `scripts/check_gate_log.py` (sprint ids >= 58) exits 2 when a
+Quality Gate row of Round N >= 2 has no row here for the same Gate and Round N-1.
+No data rows until a gate emits a REJECTED round.
+When the Quality Gate table holds a `Unit` column, this table holds it too, in any
+position, and a note row counts for its own Gate and unit only. An empty `Unit` cell,
+or a missing column, exits 2.
+
+<!--
+Gate: repeats the Gate cell of the Quality Gate table (compared case-insensitively).
+Round: the REJECTED round being remediated.
+Command: at least one backticked command.
+Exit: a non-negative integer, read with `$?` on that command alone, never through a pipe.
+-->
+
+| Gate | Round | Command | Exit |
+| :--- | :--- | :--- | :--- |
+
+---
+
+## 🛑 Abort Criteria
+
+`principal_agent` measures each numbered item of the plan's `## Abort criterion` at
+every phase boundary and appends one row per measurement; `scripts/check_plan_closure.py`
+reads it at close (`workflows/close_workflow.md` Phase 2.6) and requires at least one
+row per criterion. No data rows until the first measurement.
+
+<!--
+Criterion: the integer of a numbered item in the plan's `## Abort criterion`.
+Command: at least one backticked command.
+Exit: an integer.
+Observation: what the command showed. A criterion closes only on the observation it
+  names; "met by arithmetic" leaves it open.
+-->
+
+| Criterion | Command | Exit | Observation |
+| :--- | :--- | :--- | :--- |
+
+---
+
+## ✅ Plan Results
+
+`principal_agent` fills this table at close; `scripts/check_plan_closure.py` reads it
+and requires exactly one row per data row of the plan's Tests table and per data row
+of its Verification table, each with a non-empty Result. No data rows until close.
+
+<!--
+Section: `Tests` or `Verification`.
+Row: the 1-based index of a data row in that plan table.
+Check: the check that row names.
+Result: non-empty; the observed outcome.
+-->
+
+| Section | Row | Check | Result |
+| :--- | :--- | :--- | :--- |
+
+---
+
+## ⚓ Documentation Entry Point Seal
+Closing the session state and certifying traceability.
+
+**Strategic Lock**: open; Phase 5 approval pending
+**Next Phase**: Phase 4 (`task_scope.md`), then Phase 5 (Approval Gate)
+
+<!-- A superseded Next Phase stays, reduced to one line naming what superseded it. -->
+
+*Certified under conventional commit standard: feat(scope): message #064*
