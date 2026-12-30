@@ -188,8 +188,11 @@ def _is_as_shipped(name: str, entry: Any) -> bool:
     return config == RETIRED_HTTP_MCP_SERVERS[name]
 
 
-def _is_unisolated_graphify(entry: Any) -> bool:
-    """Tell whether an entry runs `graphify.serve` without `-I` as its first argument.
+def _serves_graphify_without_leading_i(entry: Any) -> bool:
+    """Tell whether an entry names `graphify.serve` and `-I` is not its first argument.
+
+    Only the argument text is read, so a True result does not prove that the
+    server runs unisolated: `-Im`, a later `-I` or a wrapper also give True.
 
     Args:
         entry: The host `mcpServers` value under `graphify`.
@@ -213,13 +216,15 @@ def _kept_notice(name: str, entry: Any) -> str:
         entry: The host entry; none of its values is put in the notice.
 
     Returns:
-        The notice, with a warning when a `graphify` entry is not isolated.
+        The notice, with a warning when a `graphify` entry names `graphify.serve`
+        and `-I` is not its first argument.
     """
     notice = (f"kept MCP server '{name}': the name is retired, but its configuration "
               "differs from the one the framework shipped")
-    if name == "graphify" and _is_unisolated_graphify(entry):
-        notice += ("; it is not isolated: it runs graphify.serve without `-I` as the first "
-                   "argument, so a `graphify/` package in the project root would run")
+    if name == "graphify" and _serves_graphify_without_leading_i(entry):
+        notice += ("; `-I` is not its first argument, so it may not be isolated: without "
+                   "`-I`, a `graphify/` package in the project root runs instead of the "
+                   "installed one")
     return notice
 
 

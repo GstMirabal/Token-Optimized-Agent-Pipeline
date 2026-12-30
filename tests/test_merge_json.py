@@ -647,7 +647,7 @@ TEMPLATES_WITHOUT_GRAPHIFY = {
     "shipped": _real_mcp_template,
     "other server": lambda: {"mcpServers": {"other": {"command": "x"}}},
 }
-NOT_ISOLATED = "it is not isolated"
+NOT_ISOLATED = "`-I` is not its first argument, so it may not be isolated"
 
 
 def _created_graphify(shape: str, **changes: object) -> dict:
@@ -740,12 +740,19 @@ class TestRetiredGraphifyServer:
         {"command": "python3", "args": ["-mgraphify.serve", "g.json"]},
         {"command": "bash", "args": ["-c", "python3 -m graphify.serve g.json"]},
         {"command": "python3", "args": [5, "-I", "graphify.serve"]},
-    ], ids=["no -I", "-I last", "joined -m", "shell string", "non-string first"])
-    def test_unisolated_kept_entry_is_flagged(
+        {"command": "python3", "args": ["-Im", "graphify.serve", GRAPH_PATH]},
+        {"command": "python3", "args": ["-E", "-I", "-m", "graphify.serve", GRAPH_PATH]},
+        {"command": "uv", "args": ["run", "python", "-I", "-m", "graphify.serve", GRAPH_PATH]},
+    ], ids=["no -I", "-I last", "joined -m", "shell string", "non-string first",
+            "combined -Im", "-I second", "uv run wrapper"])
+    def test_entry_without_leading_i_is_flagged(
         self, entry: dict, capsys: pytest.CaptureFixture[str]
     ) -> None:
+        """The notice says what was checked and asserts nothing about isolation."""
         assert _merge_graphify(entry)["graphify"] == entry
-        assert NOT_ISOLATED in capsys.readouterr().err
+        notice = capsys.readouterr().err
+        assert NOT_ISOLATED in notice
+        assert "it is not isolated" not in notice
 
     @pytest.mark.parametrize("entry", [
         _created_graphify("isolated", env={}),
