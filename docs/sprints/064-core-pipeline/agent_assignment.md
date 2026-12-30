@@ -66,6 +66,8 @@ In the `Mode` column, `sequential` marks a unit that appears in `## Execution or
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | W-01 | `workflows/pipeline_workflow.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | W-02 | `workflows/reconciliation_workflow.md` | modify | ruleset | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| W-07 | `workflows/pipeline_workflow.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
+| W-08 | `workflows/start_workflow.md` | modify | ruleset | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | W-03 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify | sequential | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | W-04 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | ruleset | `doc_orchestrator` | N/A | `agents/doc_orchestrator.md` |
 | T-01 | `scripts/session_state.py` | modify | sequential | `implementer_agent` | N/A | `agents/implementer_agent.md` |
@@ -87,7 +89,7 @@ One unit is one commit. Text units with the same assignee may share one dispatch
 | `scripts/check_gate_log.py` and `tests/test_check_gate_log.py` | G-05, G-06 |
 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | R-01, W-05 |
 | `CHANGELOG.md` | R-02, W-06 |
-| `workflows/pipeline_workflow.md` | W-01, T-04 |
+| `workflows/pipeline_workflow.md` | W-01, W-07, T-04 |
 
 | Order dependency | Source |
 | :--- | :--- |
@@ -106,14 +108,14 @@ G-05 also changes `README.md` (plan G-05, the count). `README.md` is not in the 
 
 ## Candidates
 
-Forge trigger of `docs/decisions/ADR-0028-forge-trigger.md`. Unit counts are counted from the plan Work tables: 31 units, 17 assigned to `implementer_agent` and 14 to `doc_orchestrator`, both existing profiles in `agents/`.
+Forge trigger of `docs/decisions/ADR-0028-forge-trigger.md`. Unit counts are counted from the plan Work tables: 33 units, 17 assigned to `implementer_agent` and 16 to `doc_orchestrator`, both existing profiles in `agents/`.
 
 | Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Gate and intake script specialist | R-03, R-04, G-01 to G-07, G-09, G-11, T-01, T-02, T-05 | a, b | Plan Work tables: 14 units that modify a Python file under `scripts/`; `config/rule_triggers.json` applies `rules/project_topology.md` to `scripts/**`, and `agents/implementer_agent.md` does not cite it; `capability_usage.py`: implementer_agent 629 assignments, 190 invocations | reuse | No A/B was run; `forge` requires >= 30 % fewer `fresh` tokens |
 | Host-configuration merge specialist | C-01, C-02, C-03 | a, b | Plan Work tables: 3 units on `scripts/merge_json.py`, `claude/mcp.json` and `scripts/install.py`; `rules/project_topology.md` names the three and the assignee does not cite it; `capability_usage.py`: implementer_agent 629 assignments, 190 invocations | reuse | No A/B was run; `forge` requires >= 30 % fewer `fresh` tokens |
 | Ledger and record documentation specialist | R-01, R-02, W-04, W-05, W-06 | a | Plan Work tables: 5 units on the findings register, `CHANGELOG.md` and the program queue; `capability_usage.py`: doc_orchestrator 427 assignments, 155 invocations | reuse | No A/B was run; `forge` requires >= 30 % fewer `fresh` tokens |
-| Rule, workflow and guide documentation specialist | C-04, C-05, G-08, G-10, W-01, W-02, W-03, T-03, T-04 | a, b | Plan Work tables: 9 units on `rules/`, `workflows/`, `commands/` and `docs/guides/`; `agents/doc_orchestrator.md` cites `rules/documentation_standard.md` and `rules/graphify.md`, not `rules/loop_governance.md` nor `rules/token_economy.md`, which `config/rule_triggers.json` applies to W-01, W-02, T-03 and T-04; `capability_usage.py`: doc_orchestrator 427 assignments, 155 invocations | reuse | No A/B was run; `forge` requires >= 30 % fewer `fresh` tokens |
+| Rule, workflow and guide documentation specialist | C-04, C-05, G-08, G-10, W-01, W-02, W-03, W-07, W-08, T-03, T-04 | a, b | Plan Work tables: 11 units on `rules/`, `workflows/`, `commands/` and `docs/guides/`; `agents/doc_orchestrator.md` cites `rules/documentation_standard.md` and `rules/graphify.md`, not `rules/loop_governance.md` nor `rules/token_economy.md`, which `config/rule_triggers.json` applies to W-01, W-02, W-07, W-08, T-03 and T-04; `capability_usage.py`: doc_orchestrator 427 assignments, 155 invocations | reuse | No A/B was run; `forge` requires >= 30 % fewer `fresh` tokens |
 
 Usage figures come from `python3 scripts/capability_usage.py`, run on 2026-12-30 before this file was written.
 
@@ -124,8 +126,8 @@ The assigned profile does not cite these files, so the dispatch text names them 
 | Units | Rule file |
 | :--- | :--- |
 | R-03, R-04, C-01 to C-03, G-01 to G-07, G-09, G-11, T-01, T-02, T-05 | `rules/project_topology.md` |
-| W-01, W-02, T-03, T-04 | `rules/loop_governance.md`, `rules/token_economy.md` |
+| W-01, W-02, W-07, W-08, T-03, T-04 | `rules/loop_governance.md`, `rules/token_economy.md` |
 
 ## Disagreements with the plan
 
-None. The 31 `Assignee (proposed)` values stand.
+None. The 33 `Assignee (proposed)` values stand.

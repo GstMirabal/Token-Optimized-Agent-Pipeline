@@ -102,6 +102,8 @@ Orden: las oleadas van en serie. Dentro de una, el orden de las filas. Antes de 
 | :--- | :--- | :--- | :--- | :--- |
 | W-01 | `workflows/pipeline_workflow.md` | modify: la Phase 5 dice que ni el botón de un IDE ni una frase genérica de continuar son la aprobación, y que esta cubre el plan y `task_scope.md` de un sprint (`S116-P5`) | low | `doc_orchestrator` |
 | W-02 | `workflows/reconciliation_workflow.md` | modify: el commit del ledger toca solo los tres archivos exentos de `scripts/detect_drift.py`; otra edición va en un commit anterior (`S116-reconcile-ledger-only`) | low | `doc_orchestrator` |
+| W-07 | `workflows/pipeline_workflow.md` | modify: la fila de la Phase 6 dice que, en el núcleo y con despacho en serie, la sesión principal ejecuta `bash tests/test_installer.sh` después del commit de cada unidad y no despacha la siguiente hasta que salga con `0`. No hay lista de archivos: el test tarda 14 segundos (medido el 2026-12-30). Si falla una aserción que describe el comportamiento que el plan sustituye, `implementer_agent` la corrige en un commit `test(` propio; si falla otra, el asignado de la unidad corrige el cambio, y no el test, en un commit nuevo. Un lote en paralelo no cambia: su `make verify` del paso 4 ya ejecuta ese test (`KI-064-2`) | low | `doc_orchestrator` |
+| W-08 | `workflows/start_workflow.md` | modify: D14, el paso `read_graph` deja de ofrecer `MCP/CLI`: genera con `scripts/graph_update.py` y consulta con `scripts/graph_query.py` (`KI-064-4`) | low | `doc_orchestrator` |
 | W-03 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify: D13, solo con la medición del humano | low | `doc_orchestrator` |
 | W-04 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify: D1, el apéndice 064 pasa a 067, y bajo el título antiguo queda una línea que lleva al nuevo, porque ADR-0041 y ADR-0042 lo nombran; su mención de `graphify` sigue a D5, y la fila 4 anota que un host de Cursor lo pierde sin aviso; estado de las filas 6 y 29 a 39 del apéndice 065 | low | `doc_orchestrator` |
 | T-01 | `scripts/session_state.py` | modify: D16, la función del título y su línea en `open-sprint`; paired `tests/test_session_state.py` | low | `implementer_agent` |
@@ -140,8 +142,8 @@ None. D5 evita 27 paquetes.
 | Field | Value | Reproduce |
 | :--- | :--- | :--- |
 | Delegation | `native` | `docs/active_state.json` `delegation_mode` |
-| Work units | 31 | Filas de las tablas Work: R 4, C 5, G 11, T 5, W 6 |
-| Subagents dispatched | hasta 31 de ejecución, más las Phases 2 a 4 y dos gates por oleada | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
+| Work units | 33 | Filas de las tablas Work: R 4, C 5, G 11, T 5, W 8 |
+| Subagents dispatched | hasta 33 de ejecución, más las Phases 2 a 4 y dos gates por oleada | `agent_assignment.md` puede agrupar unidades de texto del mismo asignado |
 | Prior session ratio | 2.5 en esta sesión, con 202621 tokens de contexto | `python3 scripts/session_cost.py --bound` |
 
 La sesión se suspende al menos al final de cada oleada.
@@ -191,6 +193,9 @@ La sesión se suspende al menos al final de cada oleada.
 | `python3 scripts/check_host_terms.py` | exit 0 | exit 0, `0 findings in 998 files` | no aplica: se espera un código de salida |
 | `grep -n "graphify.serve" claude/mcp.json` | no output | una línea, la 8: es el defecto que quita C-02 | La misma orden en la base imprime la línea 8 |
 | `grep -n "Vendored MCP example" rules/graphify.md` | exit 0 | exit 1: la regla no avisa del ejemplo | no aplica: se espera un código de salida |
+| `grep -n "test_installer.sh" workflows/pipeline_workflow.md` | exit 0 | exit 1: el workflow no nombra el test (W-07) | no aplica: se espera un código de salida |
+| `grep -n "graph_query.py" workflows/start_workflow.md` | exit 0 | exit 1: el paso no nombra la vía de consulta (W-08) | no aplica: se espera un código de salida |
+| `grep -n "MCP/CLI" workflows/start_workflow.md` | no output | una línea, la 26: es el defecto que quita W-08 | La misma orden en la base imprime la línea 26 |
 | `python3 scripts/upstream_intake.py` | exit 0; solo lista entradas sin veredicto o aplazadas, y el número de clasificadas | 29 entradas listadas | Los tests de R-04 |
 | `python3 -c "import sys; sys.path.insert(0, 'scripts'); from pathlib import Path; from sync_agents_pin import shipped_host_ids as s; print(s(Path('.'), 'v4.46.0', 'HEAD'))"` | la lista con los ids de R-02 y W-06 | lista vacía: es el defecto. No prueba la actualización entera, que exige una etiqueta firmada por el humano | La misma orden de `v4.46.0` a `v4.47.0` da la lista vacía |
 | `FILTER_REPO_BIN="$PWD/venv_skillopt/bin/git-filter-repo" venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` | exit 0 | run at close: lento; antes de cada gate se ejecuta en cinco partes como máximo | no aplica: se espera un código de salida |
@@ -205,7 +210,7 @@ La sesión se suspende al menos al final de cada oleada.
 | `CHANGELOG.md` | Citas legibles de lo corregido desde `v4.45.0` |
 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | Codex y Cursor pasan al 067; filas del apéndice 065 |
 | `rules/qa_and_testing.md`, `rules/graphify.md`, `rules/code_craft.md`, `rules/project_topology.md` | D5, D8 a D11, D14 |
-| `workflows/pipeline_workflow.md`, `workflows/reconciliation_workflow.md` | Phase 5 y título del chat; Phase 3 |
+| `workflows/pipeline_workflow.md`, `workflows/reconciliation_workflow.md`, `workflows/start_workflow.md` | Phase 5, Phase 6 y título del chat; Phase 3; paso `read_graph` |
 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | Solo con la medición de D13 |
 | `commands/start.md` | Título del chat |
 

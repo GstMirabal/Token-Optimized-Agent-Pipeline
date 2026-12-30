@@ -10,7 +10,7 @@ Source: `docs/sprints/064-core-pipeline/IMPLEMENTATION_PLAN.md`, `agent_assignme
 | :--- | :--- |
 | `Model`, `Effort` | `config/model_tiers.json` tier `author`, `claude_code` column (`sonnet`, `medium`). `agents/implementer_agent.md` and `agents/doc_orchestrator.md` declare `tier: author`. No `token_economy_agent` verdict exists for this sprint, so no escalation is declared |
 | `Est. cost` | `config/unit_cost_estimates.json`: `modify/script/high` 66204, `modify/script/medium` 10101, `modify/script/low` 4717, `modify/rule/low` 4037, `modify/doc/low` 2798. `claude/mcp.json` counts as `script`; a workflow, `commands/start.md` and `CHANGELOG.md` count as `doc` |
-| `Suspend after` | `yes` on the last unit of each wave. The wave sums are 25798, 38377, 138934 and 36535; the largest is below 242448 (four times `baseline_context` 60612) |
+| `Suspend after` | `yes` on the last unit of each wave. The wave sums are 25798, 38377, 138934 and 42131; the largest is below 242448 (four times `baseline_context` 60612) |
 
 No `Depends on` column: Phase 6 dispatches in series, in table order. Reason: many
 units share a subject or a paired test (`scripts/check_fix_reproduces.py`,
@@ -19,7 +19,7 @@ units share a subject or a paired test (`scripts/check_fix_reproduces.py`,
 The table order holds every order constraint of `agent_assignment.md`: R-01 and R-02
 before R-03; C-02 before C-04 and C-05; G-01, G-03 and G-04 before G-10; G-04, G-05 and G-06
 before G-08; G-02 before G-03 before G-04; G-05 before G-06 before G-11; T-01 before
-T-02 to T-05; W-01 before T-04; W-06 before W-05.
+T-02 to T-05; W-01 before W-07 before T-04; W-06 before W-05.
 
 ## Work
 
@@ -64,6 +64,8 @@ T-02 to T-05; W-01 before T-04; W-06 before W-05.
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | W-01 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | W-02 | `workflows/reconciliation_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| W-07 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| W-08 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | W-03 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | W-04 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | T-01 | `scripts/session_state.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
@@ -101,7 +103,7 @@ Each commit holds the subject and the files below. Dependents come from
 | T-02 | none | `tests/test_session_start.py` | none |
 | T-05 | `scripts/bridge_state.py`, `scripts/install.py`, `scripts/session_start.py`, `tests/test_cursor_adapter.py` | `tests/test_cursor_adapter.py` | none |
 | T-03 | not a script; rendered for Cursor by `scripts/cursor_adapter.py` | none | none (the rendered copy is git-ignored) |
-| W-01, W-02, T-04 | not scripts | none | `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` when `python3 scripts/map_workflows.py --check` reports drift |
+| W-01, W-02, W-07, W-08, T-04 | not scripts | none | `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` when `python3 scripts/map_workflows.py --check` reports drift |
 | R-01, R-02, C-04, C-05, G-08, G-10, W-03 to W-06 | not scripts | none | none |
 
 The intake section `Sprint 064 intake` of the register is committed alone in `ea60c2bd`,
@@ -357,3 +359,126 @@ R2-3 (S3) is not corrected: the print order predates the sprint. R2-2 is correct
 | ID | Subject | Change | Committer | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | QG2-4 | `tests/test_install.py` | T2-1 and T2-2, tests only: the two surviving mutants that are not equivalent fail | `implementer_agent` | ✅ `8deadb62` |
+
+On 2026-12-30 the human added units W-07 (`KI-064-2`) and W-08 (`KI-064-4`) to Wave 4.
+
+**Human decision**: 2026-12-30; re-plan
+
+## Rule audit — round 6
+
+First round of the loop that the decision above starts (clause (d)). Diff audited (clause (a)),
+measured with `git diff HEAD -- docs/sprints/064-core-pipeline`: the rows W-07 and W-08, their
+two Verification rows, the documentary impact row, the Cost counts, Objective 4, the
+Destination cells of `KI-064-2` and `KI-064-4`, and the matching rows and counts of
+`agent_assignment.md` and `skill_assignment.md`. No exclusions.
+
+The Work tables, the commit-content table and the wave sums above now hold the plan's 33
+units.
+
+| Id | Severity | Finding and proof | Plan change needed |
+| :--- | :--- | :--- | :--- |
+| RV-64-26 | S1 | `instructing` (unsatisfiable row). W-07 makes the Phase 4.3 audit apply the change of a unit in a disposable clone and run `bash tests/test_installer.sh`. The owner of Phase 4.3 is `rule_validator`, and `grep -n "bash_scope\|restriction" agents/rule_validator.md` shows that the profile allows neither a clone nor that command, prohibits writing files by redirection, and says it "Does NOT execute project business logic or write tests". No unit changes that file. At Phase 4.3 the change does not exist: the auditor would write the code of the unit before Phase 5 approves it (`agents.md §2 triple_lock`, `§6` role usurpation). Rounds 3 to 5 worked in clones; that practice is outside the same profile row and does not license a rule | Move the run to Phase 6: the W-07 row says that the implementer runs `bash tests/test_installer.sh` before the commit of such a unit, and Phase 4.3 only lists the test in the commit content when `grep` shows an assertion on what the unit changes. Keeping the run in Phase 4.3 needs a unit on `agents/rule_validator.md` and still has no change to apply. The human decides, as `KI-064-2` was answered by adding W-07 |
+| RV-64-27 | S2 | The three subjects of W-07 miss other inputs of that test. `scripts/install.py` imports `scripts/merge_json.py` (line 120) and `scripts/cursor_adapter.py` (line 1784); `tests/test_installer.sh` asserts the merged `.mcp.json` (lines 83-85, 107-111) and the counts of the Cursor commands, rules and agents (lines 173-179). C-01 changed the first file and T-05 changes the second, and neither is in the list | Name the two files too, or word the condition as "a file that `scripts/install.py` reads or imports" |
+| RV-64-28 | S2 | W-07 says that a non-zero exit puts `tests/test_installer.sh` in the commit of the unit. A non-zero exit also comes from a defect of the change, and the rule then orders an edit of the test that hides it | The test enters only when its failing assertion states behavior that the plan replaces; otherwise the change is corrected |
+| RV-64-29 | S3 | The W-08 Verification row proves that `MCP/CLI` leaves the file, not that the step names `graph_query.py`: `grep -c "graph_query.py" workflows/start_workflow.md` prints `0` today, and deleting the two words passes the row | Add `grep -n "graph_query.py" workflows/start_workflow.md`, exit `0` |
+| RV-64-30 | S3 | The plan's Approval table names commit `4be76b69`, which does not hold W-07 or W-08, and `agents.md §2 triple_lock` asks for a committed plan before execution. No unit landed for either row | The main session commits the plan and records the approval of the added rows with that commit |
+
+Checked with no finding on W-08: line 26 of `workflows/start_workflow.md` is the one line with
+`MCP/CLI` under `workflows/`, `commands/` and `agents/`, the row does not collide with another
+unit, and it agrees with D14 and `rules/graphify.md` ("Which graph route"). Counts: 33 units,
+17 and 16 assignees, and the `grep -cE` result `16` of `skill_assignment.md`. The graph claim of
+W-07 holds: `graph_query.py dependents` prints `[]` for `claude/mcp.json` and for
+`tests/test_installer.sh`, and exits `2` (unknown file) for `claude/settings.hooks.json`.
+`Makefile:127` already runs the test inside `verify`, which is where `KI-064-2` was caught.
+`audit_plan.py` on the plan exit `0`. Not measured: `tests/test_installer.sh` itself, the full
+suite, `map_workflows.py --check`, the other Cost counts of `skill_assignment.md`, a signed pin
+update in a host, and a Cursor session.
+
+Checks run before this report (clause (e)): `python3 scripts/check_task_scope.py
+--current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit
+`0`.
+
+The `instructing` row RV-64-26 is an unsatisfiable plan row (`rules/qa_and_testing.md`
+section 4), so the plan returns to Phase 1 before Phase 5.
+
+**Round result**: opened RV-64-26 S1, RV-64-27 S2, RV-64-28 S2, RV-64-29 S3, RV-64-30 S3; highest S1; next round 7
+
+## Rule audit — round 7
+
+Diff audited (clause (a)), measured with `git diff HEAD -- docs/sprints/064-core-pipeline`:
+the fixes of round 6, which are the rewritten row W-07, the Verification rows on
+`test_installer.sh`, `graph_query.py` and `MCP/CLI`, the documentary impact row and row W-08
+of `skill_assignment.md`. The diff also shows the round 6 set because both are uncommitted.
+No row entered the plan besides these. No exclusions.
+
+| Round 6 id | State | Proof |
+| :--- | :--- | :--- |
+| RV-64-26 | resolved; the new wording opens RV-64-31 | W-07 moves the run to Phase 6, before the commit, and no longer asks Phase 4.3 to run or apply anything. `agents/implementer_agent.md` holds `Bash` and owns `scripts/` and `tests/` |
+| RV-64-27 | resolved | "a file that `scripts/install.py` reads or imports" covers `scripts/merge_json.py` (`install.py:120`) and `scripts/cursor_adapter.py` (`install.py:1784`) |
+| RV-64-28 | resolved | W-07 corrects an assertion only when it states behavior that the plan replaces, and corrects the change otherwise |
+| RV-64-29 | resolved | The plan and `skill_assignment.md` hold `grep -n "graph_query.py" workflows/start_workflow.md`; `grep -n "" workflows/start_workflow.md` shows no `graph_query` today and `MCP/CLI` on line 26 only |
+| RV-64-30 | open | The `Plan commit at approval` cell of the plan still reads `4be76b69`. The main session asks for the approval after this loop |
+
+| Id | Severity | Finding and proof | Plan change needed |
+| :--- | :--- | :--- | :--- |
+| RV-64-31 | S1 | `instructing` (unsatisfiable row). W-07 orders "quien la implementa" to run `bash tests/test_installer.sh`, and some of those units belong to `doc_orchestrator`. Row `bash_scope` of `agents/doc_orchestrator.md` allows only `graph_query.py` and `git ls-files`, prohibits every other command and says that the lead session runs the checks of its units. `scripts/install.py` links `commands/*.md` (lines 1423 and 1686) and `scripts/cursor_adapter.py`, which it imports, reads `commands/` and `rules/`. T-03 (`commands/start.md`, `doc_orchestrator`) comes after W-07 in the Work table | W-07 names the runner per profile: `implementer_agent` runs the test for its units; for a unit of `doc_orchestrator` the lead session runs it before the commit |
+| RV-64-32 | S2 | "un archivo que ese script lee o importa" does not name its set (`agents.md §1 unambiguous_action`). It does not say whether a linked file counts (`commands/*.md`, `agents/*.md`) or one read by an imported module (`rules/*.md`, `commands/` in `cursor_adapter.py`), and the test asserts counts of the Cursor commands, rules and agents (lines 173-179). `scripts/install.sh`, which the test runs (line 62), is neither read nor imported by `install.py` | W-07 lists the set, for example `scripts/install.sh`, `scripts/install.py`, the scripts that it imports, and `claude/`, `commands/`, `agents/`, `rules/`, `skills/` |
+| RV-64-33 | S3 | The Phase 6 row, step (2) of "Parallel batches", lets a batch subagent run "only that unit's tests", and it does not commit. W-07 does not say whether this run is one of those tests or runs after the batch. The test copies the whole working tree, with the edits of the other units of the batch. This sprint dispatches in series | W-07 says that in a parallel batch the orchestrator runs the test before the commit of that unit |
+
+Checked with no finding: W-08 agrees with "Which graph route" of `rules/graphify.md`; the
+Verification row of W-07 proves that the test is named, not the text, which the QA gate reads
+against the plan row; the documentary impact row names `workflows/start_workflow.md`;
+`grep -n "test_installer" Makefile` shows line 127, inside `verify`. Not measured:
+`tests/test_installer.sh` itself (outside `bash_scope`), the full suite, a signed pin update
+in a host, and a Cursor session.
+
+Checks run before this report (clause (e)): `python3 scripts/check_task_scope.py
+--current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit
+`0`.
+
+The `instructing` row RV-64-31 is an unsatisfiable plan row (`rules/qa_and_testing.md`
+section 4), so the plan returns to Phase 1 before Phase 5. This is the second consecutive
+round of this loop that opens an `S0`-`S2`: a third one stops the loop (clause (c)).
+
+**Round result**: opened RV-64-31 S1, RV-64-32 S2, RV-64-33 S3; highest S1; next round 8
+
+## Rule audit — round 8
+
+Diff audited (clause (a)): the fix of round 7, which is the rewritten row W-07, measured with
+`git diff HEAD -- docs/sprints/064-core-pipeline` (the diff also shows the sets of rounds 6 and
+7, which are uncommitted). No row entered the plan after round 7. No exclusions.
+
+| Round 7 id | State | Proof |
+| :--- | :--- | :--- |
+| RV-64-31 | resolved | W-07 names one runner for every unit, the main session. Row `bash_scope` of `agents/doc_orchestrator.md` (line 20) says that the lead session runs the checks of its units, so no subagent profile has to run the test |
+| RV-64-32 | resolved | The row holds no file list and no condition on files: the test runs after the commit of every unit under serial dispatch in the nucleus |
+| RV-64-33 | resolved | The row excludes parallel batches. Step (4) of "Parallel batches" (Phase 6 row) runs `make verify`, and `Makefile` line 127, inside `verify`, runs `bash tests/test_installer.sh`; step (2) leaves batch subagents with their unit's tests only |
+| RV-64-30 | open (S3) | The `Plan commit at approval` cell of the plan still reads `4be76b69`. The main session asks for the approval of the added rows after this loop |
+
+| Id | Severity | Finding and proof | Plan change needed |
+| :--- | :--- | :--- | :--- |
+| RV-64-34 | S3 | `agent_assignment.md` line 83 lets text units with the same assignee share one dispatch with one commit per unit, and W-01, W-02, W-07, W-08, W-03 and W-04 share `doc_orchestrator`. In a shared dispatch the next unit is dispatched before the commit of the previous one, so "no despacha la siguiente hasta que salga con `0`" cannot hold, and the test reads the working tree (`rsync` of `tests/test_installer.sh`), so it also reads the uncommitted edits of the later units. The grouping is optional ("may"), so the row can be met by not grouping | W-07 adds that units of one shared dispatch count as one: the test runs after the last commit of the group. The alternative is to dispatch one unit at a time |
+
+Checked with no finding: the test runs inside `verify` (`Makefile` line 127);
+`grep -c "test_installer" workflows/pipeline_workflow.md` prints `0`, so the Verification row
+states the base correctly and the unit does not duplicate a rule;
+`python3 scripts/graph_query.py dependents workflows/pipeline_workflow.md` prints `[]`;
+`agents/implementer_agent.md` row `write_scope` covers the `test(` commit in `tests/`; the new
+commit for a correction agrees with the prohibition on amending a landed unit commit (Phase 6
+row, `RA-08`); a `grep -rniE` over `rules/`, `workflows/` and `agents.md` for a rule that
+requires each commit to pass the suite found none, so the order "commit, then run" breaks no
+rule; a non-zero exit with no failing assertion still blocks the next dispatch. Not measured by
+this role: `tests/test_installer.sh` (outside `bash_scope`; the lead session reports exit `0`
+in 13.6 s on this tree), the full suite, `map_workflows.py --check`, a signed pin update in a
+host, and a Cursor session.
+
+Checks run before this report (clause (e)): `python3 scripts/check_task_scope.py
+--current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit
+`0`.
+
+This round opens no `S0`-`S2`, so it closes the loop (clause (b)); the stop of clause (c) is
+not met. The open `S3` findings for the approval request are RV-64-30 and RV-64-34; for each
+one the human chooses between applying it without another round and carrying it to Phase 7 as
+`RECORD`.
+
+**Round result**: opened RV-64-34 S3; highest S3; next human approval

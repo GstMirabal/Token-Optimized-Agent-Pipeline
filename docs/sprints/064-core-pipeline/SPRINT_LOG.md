@@ -27,7 +27,7 @@ One objective per wave of the plan's `## Work`. Unit status is in `task_scope.md
 - [ ] **Objective 1, Wave 1**: R-01 to R-04 (D1 to D4). Landed and reviewed by both gates (`RECORD`); remediation QG1-1 to QG1-6 landed; the whole suite after it: 4416 passed, 1 skipped
 - [ ] **Objective 2, Wave 2**: C-01 to C-05 (D5, D6, D14, D15). Landed and reviewed by both gates (`RECORD`); remediation QG2-1 to QG2-4 and QG3-1 landed; the whole suite after it: 4481 passed, 1 skipped
 - [ ] **Objective 3, Wave 3**: G-01 to G-11 (D7 to D11)
-- [ ] **Objective 4, Wave 4**: W-01 to W-06, T-01 to T-05 (D1, D13, D16)
+- [ ] **Objective 4, Wave 4**: W-01 to W-08, T-01 to T-05 (D1, D13, D16)
 
 ---
 
@@ -37,9 +37,9 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | Friction Point | Resolution / Workaround | KI ID |
 | :--- | :--- | :--- |
 | S3: `scripts/check_sprint_refs.py` reads the tail of a longer host finding id as its own finding id. Observed on the draft plan, which cited the id of appendix 065 row 32: exit 2; without that citation, exit 0. | Destination: unit G-09. The id is cited as "appendix 065 row 32". | KI-064-1 |
-| S2: unit C-02 emptied `claude/mcp.json` and `make verify` failed at `tests/test_installer.sh:71`, which required the `graphify` server in the host `.mcp.json`. The audit of the plan did not name the file: `python3 scripts/graph_query.py dependents claude/mcp.json` does not list it, and the simulation of round 3 ran `pytest` only. | Corrected in the companion commit `test(install)` of C-02. Destination: the human decides whether Phase 4.3 also runs `bash tests/test_installer.sh` for a unit on a template that the installer reads. | KI-064-2 |
+| S2: unit C-02 emptied `claude/mcp.json` and `make verify` failed at `tests/test_installer.sh:71`, which required the `graphify` server in the host `.mcp.json`. The audit of the plan did not name the file: `python3 scripts/graph_query.py dependents claude/mcp.json` does not list it, and the simulation of round 3 ran `pytest` only. | Corrected in the companion commit `test(install)` of C-02. Destination: unit W-07, added by the human on 2026-12-30. | KI-064-2 |
 | S3: `_write_mcp` of `scripts/cursor_adapter.py` writes `.cursor/mcp.json` whole, so `install.py --target cursor` also removes the servers of the host. Observed in a scratch host with an `own` server. It predates the sprint. | Destination: unit W-04, in the same appendix row as RV-64-16. | KI-064-3 |
-| S3: `workflows/start_workflow.md:26` offers MCP as a route to build or query the graph; decision D14 says the base route has no MCP server. No unit changes that file. | Destination: the human decides, a unit in Wave 4 or a row of W-04. | KI-064-4 |
+| S3: `workflows/start_workflow.md:26` offers MCP as a route to build or query the graph; decision D14 says the base route has no MCP server. No unit changes that file. | Destination: unit W-08, added by the human on 2026-12-30. | KI-064-4 |
 
 ---
 
@@ -206,7 +206,7 @@ Result: non-empty; the observed outcome.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: open; Phase 5 approved on 2026-12-30
-**Next Phase**: Phase 6, Wave 3 (G-01 to G-11), in a new session; its gates are QA Gate 1 round 4 and Tester Gate 2 round 3, and also review QG3-1 and QG2-4. KI-064-2 and KI-064-4 wait for a human decision
+**Next Phase**: Phase 6, Wave 3 (G-01 to G-11), in a new session; its gates are QA Gate 1 round 4 and Tester Gate 2 round 3, and also review QG3-1 and QG2-4. W-07 and W-08 (Wave 4) wait for the human approval of their audited text, with the open findings RV-64-30 and RV-64-34; neither runs before it
 
 <!-- A superseded Next Phase stays, reduced to one line naming what superseded it. -->
 
