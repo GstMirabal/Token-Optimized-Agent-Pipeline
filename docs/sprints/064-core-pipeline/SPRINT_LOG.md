@@ -24,7 +24,7 @@ One objective per wave of the plan's `## Work`. Unit status is in `task_scope.md
     - `[x]` Draft plan committed at `fa383e14`, then amended with D14 and D15
     - `[x]` Phase 2 checks, 2026-12-30: `check_venv_relocatable.py`, `install_lock.py check` and `bridge_state.py` each exit 0; no Docker or database is touched
     - `[x]` Phase 5 approval, 2026-12-30, plan at `4be76b69`
-- [ ] **Objective 1, Wave 1**: R-01 to R-04 (D1 to D4)
+- [ ] **Objective 1, Wave 1**: R-01 to R-04 (D1 to D4). Landed and reviewed by both gates (`RECORD`); remediation QG1-1 to QG1-6 landed; the whole suite after it: 4416 passed, 1 skipped
 - [ ] **Objective 2, Wave 2**: C-01 to C-05 (D5, D6, D14, D15)
 - [ ] **Objective 3, Wave 3**: G-01 to G-11 (D7 to D11)
 - [ ] **Objective 4, Wave 4**: W-01 to W-06, T-01 to T-05 (D1, D13, D16)
@@ -66,7 +66,8 @@ escape token: write the literal lowercase word `escape` in the Notes cell of a
 
 | Gate | Round | Verdict | Class | Severity | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| QA Gate 1 (Wave 1) | 1 | RECORD | testifying | S2 | `8016fcb5..b71d4911`: `check_fix_reproduces.py` 0, 2 OK; `check_remediation_chain.py` 0, 0 chains; `graph_battery.py` 0; paired tests 0, 128 passed; ruff, `quality_audit.py`, `check_changelog_tags.py` 0. R1-1, R1-2, R1-3 (S2), R1-4 (S3) |
+| QA Gate 1 | 1 | RECORD | testifying | S2 | Wave 1. `8016fcb5..b71d4911`: `check_fix_reproduces.py` 0, 2 OK; `check_remediation_chain.py` 0, 0 chains; `graph_battery.py` 0; paired tests 0, 128 passed; ruff, `quality_audit.py`, `check_changelog_tags.py` 0. R1-1, R1-2, R1-3 (S2), R1-4 (S3) |
+| Tester Gate 2 | 1 | RECORD | testifying | S2 | Wave 1. `8016fcb5..36d9c662`: full suite in 5 parts over 108 files, each exit 0, 4402 passed, 1 skipped; `check_changelog_tags.py`, `verify_references.py`, `upstream_intake.py` 0; 38 mutations, 29 killed, 9 survived. T1-1, T1-2, T1-3 (S2); T1-3 predates the range |
 
 The Notes cell holds at most 400 characters: commands and exits, finding ids,
 counts. Each S0-S2 finding gets one row below, whose `Check` is the command that
@@ -91,6 +92,9 @@ one gate round. An empty `Unit` cell, or a missing column, exits 2.
 | 1 | R1-2 | S2 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md:24` | `grep -nE "not released\|no verdict yet" docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` prints statements that later rows contradict |
 | 1 | R1-3 | S2 | `scripts/session_start.py:234` | `section_upstream` on a register that holds the bytes `ff fe` raises `UnicodeDecodeError`; the defect predates the range |
 | 1 | R1-4 | S3 | `scripts/upstream_intake.py:384` | `grep -n "host: dict\[str" scripts/upstream_intake.py` |
+| 1 | T1-1 | S2 | `tests/test_check_changelog_tags.py:258` | Three mutants survive: `Fixed in` in any cell, a cell split that ignores the escape, and no `-` in the `HOST_PREFIX_RE` lookbehind |
+| 1 | T1-2 | S2 | `tests/test_upstream_intake.py:563` | Six mutants of `read_verdicts`, `_record` and `pending_lines` survive; the `unescaped-pipe` case passes without the cell-count check |
+| 1 | T1-3 | S2 | `scripts/session_start.py:142` | `load_anchor` on a `docs/active_state.json` that holds the bytes `ff fe` raises `UnicodeDecodeError`; same family as R1-3 |
 
 ### Remediation notes
 
@@ -111,6 +115,19 @@ Exit: a non-negative integer, read with `$?` on that command alone, never throug
 
 | Gate | Round | Command | Exit |
 | :--- | :--- | :--- | :--- |
+| QA Gate 1 | 1 | `python3 scripts/check_fix_reproduces.py --range 8016fcb5..HEAD` | 0 |
+| QA Gate 1 | 1 | `python3 scripts/check_remediation_chain.py --range 8016fcb5..HEAD` | 0 |
+| QA Gate 1 | 1 | `python3 scripts/graph_battery.py` | 0 |
+| QA Gate 1 | 1 | `venv_skillopt/bin/ruff check scripts tests` | 0 |
+| QA Gate 1 | 1 | `python3 scripts/quality_audit.py` | 0 |
+| QA Gate 1 | 1 | `python3 scripts/check_changelog_tags.py` | 0 |
+| QA Gate 1 | 1 | `python3 scripts/upstream_intake.py` | 0 |
+| QA Gate 1 | 1 | `python3 scripts/verify_references.py` | 0 |
+| QA Gate 1 | 1 | `python3 scripts/check_host_terms.py` | 0 |
+| Tester Gate 2 | 1 | `FILTER_REPO_BIN="$PWD/venv_skillopt/bin/git-filter-repo" venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` | 0 |
+| Tester Gate 2 | 1 | `python3 scripts/check_changelog_tags.py` | 0 |
+| Tester Gate 2 | 1 | `python3 scripts/verify_references.py` | 0 |
+| Tester Gate 2 | 1 | `python3 scripts/upstream_intake.py` | 0 |
 
 ---
 
@@ -131,6 +148,9 @@ Observation: what the command showed. A criterion closes only on the observation
 
 | Criterion | Command | Exit | Observation |
 | :--- | :--- | :--- | :--- |
+| 1 | `git log --oneline 8016fcb5..HEAD -- scripts/check_fix_reproduces.py` | 0 | End of Wave 1: no output, G-04 has not run |
+| 2 | `git log --oneline 8016fcb5..HEAD -- scripts/merge_json.py claude/mcp.json` | 0 | End of Wave 1: no output, C-01 and C-02 have not run |
+| 3 | `python3 scripts/check_gate_log.py --current-sprint` | 0 | Met by R-04 on 2026-12-30, with the reading of Sprint 066 (rounds of both gates count): QA Gate 1 round 1 (R1-1) and Tester Gate 2 round 1 (T1-2) open an `S2`. Neither shows wrong behavior; QG1-1 and QG1-5 corrected them. Wave 2 waits for the re-plan with the human |
 
 ---
 
@@ -156,7 +176,7 @@ Result: non-empty; the observed outcome.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: open; Phase 5 approved on 2026-12-30
-**Next Phase**: Phase 6 (Execution), Wave 1
+**Next Phase**: human decision on abort criterion 3 (R-04), then suspend (R-04 holds `Suspend after: yes`) and Wave 2 in a new session
 
 <!-- A superseded Next Phase stays, reduced to one line naming what superseded it. -->
 

@@ -323,3 +323,13 @@ This round opens no `S0`-`S2`, so the loop closes (clause (b)). It opens no `S3`
 | QG1-1 | `scripts/upstream_intake.py` | R1-1 and R1-4: the docstring states that one register row classifies the entry of every host with that id and artifact (the key of plan D4 is not changed), with a two-host test; the type hints of `run_host` and `host_lines` match the record they receive. No behavior change. Paired `tests/test_upstream_intake.py` | `implementer_agent` | ✅ `be534a57` |
 | QG1-2 | `scripts/session_start.py` | R1-3: a register that is not UTF-8 gives a line in the boot briefing and does not end it. Paired `tests/test_session_start.py` | `implementer_agent` | ✅ `c2e99c17` |
 | QG1-3 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | R1-2: the statements on the Sprint 063 and Sprint 066 intakes say what was released and which verdicts exist | `doc_orchestrator` | ✅ `7d98a02f` |
+
+## Remediation — Tester Gate 2 round 1 (Wave 1, verdict `RECORD`)
+
+T1-3 is the second occurrence of the family of R1-3, so its fix includes a deterministic check (`rules/qa_and_testing.md` section 4, convergence rule 3).
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| QG1-4 | `tests/test_check_changelog_tags.py` | T1-1, tests only: the three surviving mutants fail | `implementer_agent` | ✅ `6daf9478` |
+| QG1-5 | `tests/test_upstream_intake.py` | T1-2, tests only: the six surviving mutants fail | `implementer_agent` | ✅ `3c433648` |
+| QG1-6 | `scripts/session_start.py` | T1-3: the two reads that do not catch `UnicodeDecodeError` catch it, and a test fails on any `read_text` of this script whose handler lets that error through. Paired `tests/test_session_start.py` | `implementer_agent` | ✅ `261219f6` |
