@@ -402,7 +402,10 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 
 | Criterion | Command | Exit | Observation |
 | :--- | :--- | :--- | :--- |
-| 4 | `python3 scripts/check_gate_log.py --current-sprint` | 0 | Met on 2026-12-29: Tester Gate 2 round 2 (T2-1) and QA Gate 1 round 5 (R5-1) open an `S2` in I-05. The installer waits for a re-plan with the human |
+| 1 | `venv_skillopt/bin/python -m pytest -q tests/test_git_data.py` | 0 | Not met: 48 passed at the close; row 1 of `Plan Results` also runs the cases of `tests/test_on_commit.py`. No planted program runs |
+| 2 | `python3 -c` with `find_hardcoded_secret` over the tracked files | 1 | Not met: over the 888 tracked text files that are not tests, the form of S-08 (`8810f991`) flags no line. Three findings of the older forms, in `.md` files of vendored skills, are the same at `d8feaa60` |
+| 3 | `python3 scripts/check_gate_log.py --current-sprint` | 0 | Met on 2026-12-28 by R1-2 of QA Gate 1 round 1: S-10, S-09 and S-18 reverted by `630c1610`, `8dfe8c44` and `fcfe937a` (plan D21) |
+| 4 | `python3 scripts/check_gate_log.py --current-sprint` | 0 | Met on 2026-12-29: Tester Gate 2 round 2 (T2-1) and QA Gate 1 round 5 (R5-1) open an `S2` in I-05. Re-planned with the human in D23 and corrected by QG5-1 (`b6d0e31a`) |
 
 ---
 
@@ -410,6 +413,63 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 
 | Section | Row | Check | Result |
 | :--- | :--- | :--- | :--- |
+| Tests | 1 | A planted program does not run at the commit | Exit 0, 11 cases of 2 test files: `test_a_planted_program_does_not_run`, `test_a_relative_global_hooks_path_does_not_run` and 3 more (S-02 `055d1d2e`, S-03 `6a80be88`) |
+| Tests | 2 | The chain check accepts a pin change and a subdirectory | Exit 0, 5 cases of `tests/test_check_remediation_chain.py`: `test_a_pin_is_left_out_and_the_files_beside_it_are_judged`, `test_a_subdirectory_gives_the_result_of_the_top` (S-04 `bb487487`) |
+| Tests | 3 | A program named by the configuration of `.agents` does not run | Exit 0, 3 cases of `tests/test_submodule_purity.py`: `test_a_program_of_the_submodule_configuration_does_not_run`, `test_a_program_of_a_nested_submodule_does_not_run` (S-05 `bba61068`) |
+| Tests | 4 | `submodule_purity.py` does not approve when git fails | Exit 0, 8 cases of `tests/test_submodule_purity.py`: `test_a_check_that_cannot_judge_exits_2_and_never_says_clean` (S-05 `bba61068`) |
+| Tests | 5 | `submodule_purity.py` loads no module of the host | Exit 0, 1 cases of `tests/test_submodule_purity.py`: `test_a_hooks_package_of_the_host_is_not_imported` (S-05 `bba61068`) |
+| Tests | 6 | A push that rewrites `main` is refused with `replace` and with grafts | Exit 0, 4 cases of `tests/test_on_push.py`: `test_disguised_rewrite_rejected`, `test_graft_or_replace_ref_does_not_block_advance` (S-06 `f3947b76`) |
+| Tests | 7 | A rewrite with a space in the source, and a line not understood, are refused | Exit 0, 16 cases of `tests/test_on_push.py`: `test_rewrite_with_space_in_source_rejected`, `test_line_not_understood_rejected` (S-13 `8227ab06`) |
+| Tests | 8 | A normal advance with a space in the source passes | Exit 0, 2 cases of `tests/test_on_push.py`: `test_fast_forward_with_space_in_source_allowed` (S-13 `8227ab06`) |
+| Tests | 9 | The `uploadpack` program of a partial clone does not run | Exit 0, 1 cases of `tests/test_on_push.py`: `test_partial_clone_history_query_runs_no_program` (S-13 `8227ab06`) |
+| Tests | 10 | `.pem`, `.key`, `server.pem.` and names with a final space are refused | Exit 0, 24 cases of `tests/test_on_commit.py`: `test_a_suffix_only_or_padded_secret_name_is_forbidden`, `test_a_commit_that_adds_a_padded_secret_name_is_refused` (S-15 `f5cde510`) |
+| Tests | 11 | Names with a final tab or U+00A0 are refused | Exit 0, 4 cases of `tests/test_on_commit.py`: `test_a_suffix_only_or_padded_secret_name_is_forbidden`, `test_a_commit_that_adds_a_padded_secret_name_is_refused` (S-15 `f5cde510`) |
+| Tests | 12 | A commit that deletes a tracked `x.pem` is allowed | Exit 0, 5 cases of `tests/test_on_commit.py`: `test_a_commit_that_removes_a_forbidden_file_is_allowed` (S-15 `f5cde510`) |
+| Tests | 13 | The three hooks state the limit and claim no total coverage | Exit 0, 3 cases of `tests/test_code_craft_gates.py`: `test_hook_docstring_states_its_limit_and_claims_no_coverage` (S-16 `33005c18`) |
+| Tests | 14 | The installer texts claim no total coverage; the `pre-push` notice uses `script_path` | Exit 0, 2 cases of `tests/test_install_links.py`: `test_git_hook_texts_claim_no_total_coverage`, `test_pre_push_advice_names_the_script_path` (I-10 `cf3ec485`) |
+| Tests | 15 | Every other change of a forbidden file stays refused | Exit 0, 7 cases of `tests/test_on_commit.py`: `test_every_other_change_of_a_forbidden_file_is_refused` (S-15 `f5cde510`) |
+| Tests | 16 | A branch is created and deleted in a SHA-256 repository | Exit 0, 1 cases of `tests/test_on_push.py`: `test_sha256_branch_created_and_deleted` (S-13 `8227ab06`) |
+| Tests | 17 | Forbidden names in upper case are refused | Exit 0, 9 cases of `tests/test_on_commit.py`: `test_forbidden_secret_files_match_without_case`, `test_audit_blocks_an_upper_case_key_file` (S-07 `62b90f01`) |
+| Tests | 18 | The ten common forms of a secret are detected | Exit 0, 10 cases of `tests/test_on_commit.py`: `test_each_common_assignment_form_is_detected` (S-08 `8810f991`) |
+| Tests | 19 | The refusal of a JSON value gives the remedy of D16, and the remedy works | Exit 0, 8 cases of `tests/test_on_commit.py`: `test_the_refusal_of_a_json_file_gives_the_json_remedy`, `test_the_member_of_the_json_remedy_waives_and_keeps_the_json_valid` and 2 more (S-17 `af55e0cf`) |
+| Tests | 20 | A phrase in a `.json` file is not flagged | Exit 0, 6 cases of `tests/test_on_commit.py`: `test_a_phrase_in_a_json_file_is_not_flagged` (S-17 `af55e0cf`) |
+| Tests | 21 | A JSON value that breaks a condition of D16 is flagged | Exit 0, 23 cases of `tests/test_on_commit.py`: `test_a_json_value_that_is_not_a_phrase_is_flagged`, `test_a_phrase_outside_a_json_file_is_flagged` (S-17 `af55e0cf`) |
+| Tests | 22 | The hook prints no text of the line but the key name | Exit 0, 8 cases of `tests/test_on_commit.py`: `test_the_announcement_prints_no_text_of_the_line` (S-17 `af55e0cf`) |
+| Tests | 23 | A marker without a reason waives nothing | Exit 0, 11 cases of `tests/test_on_commit.py`: `test_a_marker_without_a_reason_waives_nothing` (S-17 `af55e0cf`) |
+| Tests | 24 | A marker with a reason waives, and names the key and the line | Exit 0, 6 cases of `tests/test_on_commit.py`: `test_a_marker_with_a_reason_waives_and_names_its_line`, `test_every_announced_waiver_names_its_own_line` (S-17 `af55e0cf`) |
+| Tests | 25 | Private content in `recurs` is refused and not printed | Exit 0, 5 cases of `tests/test_upstream_outbox.py`: `test_recurs_with_private_content_is_refused_without_echoing_it`, `test_recurs_that_is_null_or_an_id_passes` (S-19 `da987da4`) |
+| Tests | 26 | A forbidden gitlink is refused with `ignore = all` | Exit 0, 2 cases of `tests/test_on_commit.py`: `test_a_gitlink_at_a_forbidden_name_is_refused` (S-20 `404d82fa`) |
+| Tests | 27 | The same without `ignore = all`; allowed gitlinks pass | Exit 0, 12 cases of `tests/test_on_commit.py`: `test_a_gitlink_at_a_forbidden_name_is_refused`, `test_an_allowed_gitlink_change_is_committed` (S-20 `404d82fa`) |
+| Tests | 28 | A new `leftpad` in `requirements.txt` without its line is refused (R1-1) | Exit 0, 4 cases of `tests/test_on_commit.py`: `test_leftpad_added_without_its_dependency_line_is_refused` (S-24 `f4ee227f`) |
+| Tests | 29 | A new `leftpad` in `[project] dependencies` without its line is refused (R1-2) | Exit 0, 1 cases of `tests/test_on_commit.py`: `test_leftpad_added_without_its_dependency_line_is_refused` (S-24 `f4ee227f`) |
+| Tests | 30 | The installer does not write through a link | Exit 0, 30 cases of `tests/test_install_links.py`: `test_linked_json_file_is_refused`, `test_linked_claude_directory_takes_no_json` and 3 more (I-03 `5809c9c5`, I-04 `2c5962fa`, I-05 `d3506279`) |
+| Tests | 31 | A refused destination does not stop the other hooks nor the `with_env.py` cleanup | Exit 0, 12 cases of `tests/test_install_links.py`: `test_linked_json_file_is_refused`, `test_linked_nucleus_settings_are_refused` and 1 more (I-03 `5809c9c5`, I-04 `2c5962fa`, I-05 `d3506279`) |
+| Tests | 32 | A module of the host does not replace that of the framework | Exit 0, 8 cases of 4 test files: `test_installer_imports_its_own_hooks_over_a_host_package`, `test_session_start_imports_its_own_hooks_over_a_host_package` and 2 more (I-07 `2207ab55`, B-01 `2d9952c5`, B-04 `09a1a062`, B-05 `853cb21b`) |
+| Tests | 33 | A `.cursor` without permission does not break the boot | Exit 0, 2 cases of `tests/test_session_protocol.py`: `test_triage_advises_when_cursor_has_no_permission` (B-02 `06ae18c3`). It runs the bridge step of the boot, not a whole boot |
+| Tests | 34 | The anchor hook loads no module of the host | Exit 0, 2 cases of `tests/test_state_mirror.py`: `test_a_host_hooks_package_on_pythonpath_is_not_loaded` (S-12 `66eacc36`) |
+| Tests | 35 | The text of an issue with a form of D5 is refused | Exit 0, 10 cases of `tests/test_upstream_outbox.py`: `test_each_commit_secret_form_is_refused_without_echoing_it` (S-11 `a1dc34de`) |
+| Tests | 36 | The installed git hooks can be executed | Exit 0, 3 cases of `tests/test_install_links.py`: `test_installed_hooks_are_executable_under_a_restrictive_umask`, `test_commit_with_a_secret_is_refused_by_the_installed_hook` (I-04 `2c5962fa`) |
+| Tests | 37 | The boot detects incomplete nucleus settings | Exit 0, 11 cases of `tests/test_bridge_state.py`: `test_nucleus_settings_the_installer_would_change_are_stale`, `test_nucleus_settings_that_cannot_be_compared_are_stale` and 2 more (B-03 `39e2588b`) |
+| Tests | 38 | Searches before the hook registration are not judged | Exit 0, 4 cases of `tests/test_check_graph_usage.py`: `test_a_search_before_the_registration_is_not_judged`, `test_a_search_after_the_registration_is_reported` and 1 more (B-08 `edb0c233`) |
+| Tests | 39 | The graph guard judges a subagent by its own transcript | Exit 0, 3 cases of `tests/test_graph_first_guard.py`: `test_a_subagent_is_not_covered_by_the_query_of_the_main_session`, `test_a_subagent_that_queried_is_allowed` and 1 more (B-11 `adb2d476`) |
+| Tests | 40 | A unit id of one or three digits is read from the plan | Exit 0, 6 cases of `tests/test_check_task_scope.py`: `test_a_plan_id_that_does_not_have_two_digits_is_read`, `test_a_plan_id_of_any_length_missing_from_the_scope_fails` (B-13 `5da36e37`) |
+| Tests | 41 | Rounds and notes are counted per unit | Exit 0, 3 cases of `tests/test_check_gate_log.py`: `test_rounds_are_counted_per_unit`, `test_a_unit_does_not_borrow_the_round_of_another` and 1 more (B-14 `1f4e0ad9`) |
+| Tests | 42 | A unit missing in `agent_assignment.md` is detected | Exit 0, 3 cases of `tests/test_check_sprint_refs.py`: `test_a_unit_id_of_any_length_missing_from_a_mirror_exits_2` (B-17 `110fb3c9`) |
+| Tests | 43 | A group `K-1` of `## Dispatch groups` is not a unit | Exit 0, 1 cases of `tests/test_check_sprint_refs.py`: `test_a_row_of_a_later_section_is_not_a_unit` (B-17 `110fb3c9`) |
+| Tests | 44 | A row `F-1` of a later section is not a unit | Exit 0, 2 cases of `tests/test_check_sprint_refs.py`: `test_a_row_of_a_later_section_is_not_a_unit` (B-17 `110fb3c9`) |
+| Tests | 45 | An empty `Unit` cell and a repeated finding id are findings, per unit | Exit 0, 12 cases of `tests/test_check_gate_log.py`: `test_a_unit_column_finding`, `test_an_unwritten_unit_cell_is_an_empty_one` (B-14 `1f4e0ad9`) |
+| Tests | 46 | A commented gate row is found with `Unit`; `Unit` before `Verdict` is a finding | Exit 0, 2 cases of `tests/test_check_gate_log.py`: `test_a_commented_row_is_still_found_with_the_unit_column`, `test_the_unit_column_before_verdict_is_a_finding` (B-14 `1f4e0ad9`) |
+| Tests | 47 | A finding id is read whole | Exit 0, 1 cases of `tests/test_check_gate_log.py`: `test_a_longer_finding_id_is_read_whole` (B-14 `1f4e0ad9`) |
+| Tests | 48 | A log without `Unit` is judged as before | Exit 0, 78 cases of `tests/test_check_gate_log.py`: `test_historical_030_is_skipped`, `test_rejected_without_class_fails` and 55 more (B-14 `1f4e0ad9`). The exit and output at the base and here are equal on the 42 logs without `Unit` |
+| Tests | 49 | A parent run without a test is not a reproduction | Exit 0, 4 cases of `tests/test_check_fix_reproduces.py`: `test_exit_1_on_the_parent_without_a_failed_test_is_wrong_failure`, `test_test_passing_on_parent_is_refused` (B-15 `55503599`) |
+| Tests | 50 | The time-limit test is stable | Exit 0, 1 cases of `tests/test_on_commit.py`: `test_a_child_process_past_the_time_limit_is_killed` (S-01 `8fc6fdd2`). It passes with the forced 1 s delay, and 10 more times in a row |
+| Verification | 1 | Full suite with `FILTER_REPO_BIN` | Exit 0 at `ae890ac8`: 4356 passed, 1 skipped, in 174 processes (Gate 2 round 5) |
+| Verification | 2 | `make verify` | Exit 0 at `ae890ac8`: its 24 steps, `test_installer.sh` and the suite, run in parallel (Gate 2 round 5) |
+| Verification | 3 | `python3 scripts/graph_battery.py` | Exit 0, 14 cases, 0 inverted edges (Gate 2 round 5) |
+| Verification | 4 | `python3 scripts/check_host_terms.py` | Exit 0, 0 findings in 996 files (at the close) |
+| Verification | 5 | `grep` for `graphify update .` in `scripts/session_probe.py` | No output, exit 1 (at the close) |
+| Verification | 6 | `python3 scripts/check_fix_reproduces.py --range d8feaa60..HEAD` | Exit 0 in three adjacent ranges: 51 `fix(` commits, 0 violations (Gate 2 round 5) |
+| Verification | 7 | `python3 scripts/check_remediation_chain.py --range d8feaa60..HEAD` | Exit 2, `chains: 10`, the ten that the human accepted (Gate 2 round 5) |
 
 ---
 
@@ -417,6 +477,6 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: UNLOCKED
-**Next Phase**: Phase 8, `/agents:close`. `check_plan_closure.py` exits 2 until this log holds the `Plan results` rows and the `Abort criteria` rows; the audit by `rule_validator` of the routing of the round 10 lesson is not done
+**Next Phase**: Phase 8, `heuristic_pulse_gate`: the human decides the routing of the known issues and the exception of `graph_usage_check`
 
 *Certified under conventional commit standard: feat(scope): message #066*
