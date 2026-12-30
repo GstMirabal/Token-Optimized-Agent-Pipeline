@@ -6,12 +6,17 @@ is absent from that directory, or when a Double-Gate role that is due left no
 Gate row in ``SPRINT_LOG.md`` (registry ``gate_evidence``; the role is due once
 the gate before it has an APPROVED or RECORD row).
 
-From sprint id ``ROUNDS_FROM`` of ``check_gate_log.py`` on (read from the
-directory name), a Double-Gate role also exits ``2``, due or not, on:
+From the ``rounds`` start sprint of ``check_gate_log.rule_starts`` on (the
+sprint id is read from the directory name; a host sets the start in
+``.agents-gate-log.json`` at the root that holds that directory), a Double-Gate
+role also exits ``2``, due or not, on:
 ``round_findings`` of that script for its gate (a Gate cell of neither gate
 counts for both); a visible verdict row of its gate whose Round is not an
 integer; or a ``gate_evidence`` token that is not one of ``GATE_PREFIXES``.
 A directory name without a sprint id, and an earlier sprint, get none of these.
+A ``.agents-gate-log.json`` that ``rule_starts`` cannot use is itself a finding
+of a Double-Gate role; it is read only where ``check_gate_log.py`` reads it (a
+gate log, a sprint id of ``SKIP_BEFORE`` or more, a host).
 
 ``--role`` accepts either form: the registry display name (``Rule Validator``)
 or the profile name the rest of the framework uses (``rule_validator``). Until
@@ -443,10 +448,12 @@ def missing_gate_row(role: str, sprint_dir: Path) -> str | None:
 
 
 def gate_round_findings(role: str, sprint_dir: Path) -> list[str]:
-    """Round findings of ``role``'s gate in the sprint log, from ``ROUNDS_FROM`` on.
+    """Round findings of ``role``'s gate in the sprint log, from the ``rounds`` start on.
 
-    The criterion is ``check_gate_log.round_findings``. It skips a Round that is
-    not an integer, so those rows of this gate are added here.
+    The start sprint is ``check_gate_log.rule_starts`` for the repository that
+    holds ``sprint_dir``. The criterion is ``check_gate_log.round_findings``. It
+    skips a Round that is not an integer, so those rows of this gate are added
+    here.
 
     Args:
         role: Registry role display name.
@@ -454,14 +461,19 @@ def gate_round_findings(role: str, sprint_dir: Path) -> list[str]:
 
     Returns:
         list[str]: Finding messages; empty for a role with no gate, a log that
-            is absent, or a sprint that the rule does not cover.
+            is absent, or a sprint that the rule does not cover. One message
+            naming the file when ``.agents-gate-log.json`` cannot be used.
     """
+    from _current_sprint import project_root
     from check_gate_log import (
         GATE_PREFIXES,
-        ROUNDS_FROM,
+        SKIP_BEFORE,
+        GateLogConfigError,
         _gate_of,
+        _origin,
         _verdict_rows,
         round_findings,
+        rule_starts,
     )
     from check_task_scope import sprint_id_from_dir
 
@@ -469,7 +481,13 @@ def gate_round_findings(role: str, sprint_dir: Path) -> list[str]:
     token = (block.get("roles") or {}).get(role)
     log = sprint_dir / (block.get("file") or "SPRINT_LOG.md")
     sprint_id = sprint_id_from_dir(sprint_dir)
-    if not token or sprint_id is None or sprint_id < ROUNDS_FROM or not log.is_file():
+    if not token or sprint_id is None or sprint_id < SKIP_BEFORE or not log.is_file():
+        return []
+    try:
+        start = rule_starts(project_root(sprint_dir))["rounds"]
+    except GateLogConfigError as exc:
+        return [str(exc)]
+    if sprint_id < start:
         return []
     if token not in GATE_PREFIXES:
         return [f"gate_evidence token {token!r} of {role!r} is not one of {GATE_PREFIXES}"]
@@ -479,7 +497,8 @@ def gate_round_findings(role: str, sprint_dir: Path) -> list[str]:
         for cell, number in _verdict_rows(text)
         if _gate_of(cell) == token and not number.isdecimal()
     ]
-    return round_findings(text, token) + unnumbered
+    suffix = _origin("rounds", start)
+    return [item + suffix for item in round_findings(text, token) + unnumbered]
 
 
 def _report(role: str, sprint_dir: Path) -> int:
