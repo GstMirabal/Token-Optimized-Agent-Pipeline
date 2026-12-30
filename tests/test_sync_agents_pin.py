@@ -2314,30 +2314,41 @@ def _texts(node: ast.AST, names: dict[str, str]):
             yield from _texts(part.value, names)
 
 
+def _replacement(value: ast.expr, names: dict[str, str]) -> str | None:
+    """What replaces a name assigned ``value``; None when the name stays."""
+    text = _rendered(value, names)
+    if text and (isinstance(value, ast.Constant) or COMMAND.search(text)):
+        return text
+    source = ast.unparse(value)
+    return f"{{{source}}}" if source.startswith("shlex.quote(") else None
+
+
 def _command_names(scope: ast.AST) -> dict[str, str]:
     """What replaces the names ``scope`` assigns: text, command or quoting."""
     names: dict[str, str] = {}
     for node in ast.walk(scope):
-        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
-            text = _rendered(node.value, names)
-            literal = isinstance(node.value, ast.Constant)
-            wanted = text and (literal or COMMAND.search(text))
-            source = ast.unparse(node.value)
-            if wanted and node.targets[0].id != "PRINTED_GIT":
-                names[node.targets[0].id] = text
-            elif source.startswith("shlex.quote("):
-                names[node.targets[0].id] = f"{{{source}}}"
+        if not isinstance(node, ast.Assign) or not isinstance(node.targets[0], ast.Name):
+            continue
+        name, text = node.targets[0].id, _replacement(node.value, names)
+        if text is not None and name != "PRINTED_GIT":
+            names[name] = text
     return names
 
 
+def _without_prose(text: str) -> str:
+    for phrase in PROSE:
+        text = text.replace(phrase, "")
+    return text
+
+
 def _source_commands(source: str) -> list[str]:
-    found = []
-    for scope in ast.parse(source).body:
-        for text in _texts(scope, _command_names(scope)):
-            for phrase in PROSE:
-                text = text.replace(phrase, "")
-            found += [match.strip() for match in COMMAND.findall(text)]
-    return sorted(found)
+    """Every git command in the strings of ``source``, sorted."""
+    return sorted(
+        match.strip()
+        for scope in ast.parse(source).body
+        for text in _texts(scope, _command_names(scope))
+        for match in COMMAND.findall(_without_prose(text))
+    )
 
 
 # Reviewed: each git command in the strings of the script. A new or changed one
