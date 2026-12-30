@@ -4,6 +4,19 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 
 ## [Unreleased]
 
+### Fixed
+- These fixes shipped in earlier versions; their citations are repeated because earlier sections left them out or wrote them in a form that `scripts/sync_agents_pin.py` cannot read.
+- The boot reports a missing `.agents` graph in a host (`71127d31`, `v4.46.0`; host:H-GRAPH-1).
+- `scripts/graph_query.py` reads the graph of the host project when `--root` is missing (`2e907e3e`, `v4.45.0`; host:H-GRAPH-2).
+- A search that the graph-first hook blocked no longer counts as a violation (`7d1bfcb1`, `v4.46.0`; host:H-GRAPH-3).
+- `open-sprint` no longer keeps the `slug` of the previous sprint (`b8a24d18`, `v4.46.0`; host:H-STATE-1).
+- A reinstall removes a retired hook from an event that the template lacks (`5ff477b0`, `v4.46.0`; host:S116-M5).
+- Plan unit ids of any number of digits are read (`5da36e37`, `v4.47.0`; host:S117-task-scope-one-digit-ids).
+- Gate rounds are counted per unit under a `Unit` column (`1f4e0ad9`, `v4.47.0`; host:S117-gate-round-sequence-per-unit).
+- One notes row no longer satisfies the gate rows of every unit under a `Unit` column (`1f4e0ad9`, `v4.47.0`; host:S116-M6).
+- A parent run without a failed test no longer counts as a reproduction (`55503599`, `v4.47.0`; host:S116-N2).
+- The graph-first guard judges a subagent by the transcript of that subagent (`adb2d476`, `v4.47.0`; host:S118-graph-guard-reads-parent-transcript).
+
 ## [4.47.0] - 2026-12-30
 
 ### Security
