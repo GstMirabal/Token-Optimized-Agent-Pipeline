@@ -25,7 +25,7 @@ One objective per wave of the plan's `## Work`. Unit status is in `task_scope.md
     - `[x]` Phase 2 checks, 2026-12-30: `check_venv_relocatable.py`, `install_lock.py check` and `bridge_state.py` each exit 0; no Docker or database is touched
     - `[x]` Phase 5 approval, 2026-12-30, plan at `4be76b69`
 - [ ] **Objective 1, Wave 1**: R-01 to R-04 (D1 to D4). Landed and reviewed by both gates (`RECORD`); remediation QG1-1 to QG1-6 landed; the whole suite after it: 4416 passed, 1 skipped
-- [ ] **Objective 2, Wave 2**: C-01 to C-05 (D5, D6, D14, D15)
+- [ ] **Objective 2, Wave 2**: C-01 to C-05 (D5, D6, D14, D15). Landed and reviewed by both gates (`RECORD`); remediation QG2-1 to QG2-4 and QG3-1 landed; the whole suite after it: 4481 passed, 1 skipped
 - [ ] **Objective 3, Wave 3**: G-01 to G-11 (D7 to D11)
 - [ ] **Objective 4, Wave 4**: W-01 to W-06, T-01 to T-05 (D1, D13, D16)
 
@@ -73,6 +73,7 @@ escape token: write the literal lowercase word `escape` in the Notes cell of a
 | Tester Gate 2 | 1 | RECORD | testifying | S2 | Wave 1. `8016fcb5..36d9c662`: full suite in 5 parts over 108 files, each exit 0, 4402 passed, 1 skipped; `check_changelog_tags.py`, `verify_references.py`, `upstream_intake.py` 0; 38 mutations, 29 killed, 9 survived. T1-1, T1-2, T1-3 (S2); T1-3 predates the range |
 | QA Gate 1 | 2 | REJECTED | instructing | S2 | Wave 2 and QG1-1 to QG1-6. `8016fcb5..14c2727f`: `check_fix_reproduces.py` 0, 7 OK; `check_remediation_chain.py` 0, 1 chain (C-01, C-02); `graph_battery.py` 0; 8 paired files 0, 594 passed; `test_installer.sh`, ruff, `quality_audit.py`, `verify_references.py` 0; 15 mutants killed. R2-1 (S2); R2-2, R2-3, R2-4 (S3) |
 | QA Gate 1 | 3 | RECORD | testifying | S2 | `14c2727f..2a6b6df1` and the fix of R2-1: `check_fix_reproduces.py` 0, 7 OK; `check_remediation_chain.py` 0, 1 chain (C-01, C-02); `graph_battery.py`, `verify_references.py`, `check_gate_log.py`, `check_readme_counts.py`, `check_host_terms.py`, `verify_commands.py` 0. R2-1 and R2-4 fixed. R3-1 (S2) |
+| Tester Gate 2 | 2 | RECORD | testifying | S2 | `36d9c662..a8ffdc75`: full suite in 5 parts over 108 files, each exit 0, 4477 passed, 1 skipped; `test_installer.sh`, `check_changelog_tags.py`, `verify_references.py`, `upstream_intake.py` 0; 68 mutants, 64 killed, 4 survived, 2 equivalent; scratch installs run twice, abort criterion 2 not met. T2-1 (S2), T2-2 (S3), both C-03 |
 
 The Notes cell holds at most 400 characters: commands and exits, finding ids,
 counts. Each S0-S2 finding gets one row below, whose `Check` is the command that
@@ -105,6 +106,8 @@ one gate round. An empty `Unit` cell, or a missing column, exits 2.
 | 2 | R2-3 | S3 | `scripts/merge_json.py:243` | `merge_into` on a `.mcp.json` in a read-only directory prints the removal and then exits 3 without writing. The print order predates the sprint. Not corrected |
 | 2 | R2-4 | S3 | `README.md:184` | `sed -n 184p README.md` at `14c2727f` names the servers that the template merges, and it ships none; the same in `docs/guides/AGENTS_SLASH_COMMANDS_GUIDE.md:98` |
 | 3 | R3-1 | S2 | `scripts/merge_json.py:221` | R2-2 was closed as an S3, and it is a false statement in the output of the installer: `_kept_notice` on args `-Im graphify.serve` prints that the entry is not isolated, and `python3 -Im` does not run a local `graphify/serve.py` |
+| 2 | T2-1 | S2 | `tests/test_install.py:134` | The mutant `if True:` for `if removed_auto:` in `_write_nucleus_settings` survives: no test installs the nucleus with `auto` and without `disableAutoMode` |
+| 2 | T2-2 | S3 | `tests/test_install.py:122` | The mutant that compares `disableAutoMode` with `disable` survives: no test holds another value of the key |
 
 ### Remediation notes
 
@@ -148,6 +151,10 @@ Exit: a non-negative integer, read with `$?` on that command alone, never throug
 | QA Gate 1 | 2 | `python3 scripts/check_host_terms.py` | 0 |
 | QA Gate 1 | 2 | `bash tests/test_installer.sh` | 0 |
 | QA Gate 1 | 2 | `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` on the 8 paired files | 0 |
+| QA Gate 1 | 3 | `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider tests/test_merge_json.py` | 0 |
+| QA Gate 1 | 3 | `python3 scripts/check_remediation_chain.py --range 8016fcb5..HEAD` | 0 |
+| Tester Gate 2 | 2 | `FILTER_REPO_BIN="$PWD/venv_skillopt/bin/git-filter-repo" venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` | 0 |
+| Tester Gate 2 | 2 | `bash tests/test_installer.sh` | 0 |
 
 ---
 
@@ -171,6 +178,9 @@ Observation: what the command showed. A criterion closes only on the observation
 | 1 | `git log --oneline 8016fcb5..HEAD -- scripts/check_fix_reproduces.py` | 0 | End of Wave 1: no output, G-04 has not run |
 | 2 | `git log --oneline 8016fcb5..HEAD -- scripts/merge_json.py claude/mcp.json` | 0 | End of Wave 1: no output, C-01 and C-02 have not run |
 | 3 | `python3 scripts/check_gate_log.py --current-sprint` | 0 | Met by R-04 on 2026-12-30, with the reading of Sprint 066 (rounds of both gates count): QA Gate 1 round 1 (R1-1) and Tester Gate 2 round 1 (T1-2) open an `S2`. Neither shows wrong behavior; QG1-1 and QG1-5 corrected them. Re-planned with the human the same day: R-04 stays as it is and Wave 2 goes on |
+| 1 | `git log --oneline 8016fcb5..HEAD -- scripts/check_fix_reproduces.py` | 0 | End of Wave 2: no output, G-04 has not run |
+| 2 | `bash tests/test_installer.sh` | 0 | End of Wave 2: not met. The install removes the retired entry and keeps the server of the host. QA round 2 and Tester round 2 installed over the three shapes of D5 and over changed entries, and found none wrongly removed or left |
+| 3 | `python3 scripts/check_gate_log.py --current-sprint` | 0 | End of Wave 2: not met by a unit of the wave. Order of the rounds: QA 2 opened an `S2` in C-04 (R2-1), QA 3 in C-01 (R3-1), Tester 2 in C-03 (T2-1); no unit has one in two rounds in a row. R3-1 raises R2-2, which QA 2 opened in C-01 as `S3` |
 
 ---
 
@@ -196,7 +206,7 @@ Result: non-empty; the observed outcome.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: open; Phase 5 approved on 2026-12-30
-**Next Phase**: Phase 6, Wave 2 (C-01 to C-05), in a new session; its gates are round 2 and also review QG1-1 to QG1-6
+**Next Phase**: Phase 6, Wave 3 (G-01 to G-11), in a new session; its gates are QA Gate 1 round 4 and Tester Gate 2 round 3, and also review QG3-1 and QG2-4. KI-064-2 and KI-064-4 wait for a human decision
 
 <!-- A superseded Next Phase stays, reduced to one line naming what superseded it. -->
 

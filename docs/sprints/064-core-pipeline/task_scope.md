@@ -351,3 +351,9 @@ R2-3 (S3) is not corrected: the print order predates the sprint. R2-2 is correct
 | ID | Subject | Change | Committer | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | QG3-1 | `scripts/merge_json.py` | R3-1: the notice of a kept `graphify` entry says that `-I` is not its first argument and that it may not be isolated. The condition of D5 does not change. Paired `tests/test_merge_json.py` | `implementer_agent` | ✅ `a000cc88` |
+
+## Remediation — Tester Gate 2 round 2 (Wave 2, verdict `RECORD`)
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| QG2-4 | `tests/test_install.py` | T2-1 and T2-2, tests only: the two surviving mutants that are not equivalent fail | `implementer_agent` | ✅ `8deadb62` |
