@@ -46,17 +46,17 @@ T-02 to T-05; W-01 before W-07 before T-04; W-06 before W-05.
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| G-01 | `scripts/_repro_grammar.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| G-02 | `scripts/check_fix_reproduces.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| G-03 | `scripts/check_fix_reproduces.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| G-04 | `scripts/check_fix_reproduces.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
-| G-05 | `scripts/check_gate_log.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| G-06 | `scripts/check_gate_log.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| G-07 | `scripts/check_readme_counts.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| G-08 | `rules/qa_and_testing.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | | ⏳ |
-| G-09 | `scripts/check_sprint_refs.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| G-10 | `rules/code_craft.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | | ⏳ |
-| G-11 | `scripts/check_role_artifact.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
+| G-01 | `scripts/_repro_grammar.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ cbbbf73d |
+| G-02 | `scripts/check_fix_reproduces.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ d6648054 |
+| G-03 | `scripts/check_fix_reproduces.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ ca16cc20 |
+| G-04 | `scripts/check_fix_reproduces.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ 1c96c796 |
+| G-05 | `scripts/check_gate_log.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 7a2e98a0 |
+| G-06 | `scripts/check_gate_log.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 360a0ebc |
+| G-07 | `scripts/check_readme_counts.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ eb0dcbab |
+| G-08 | `rules/qa_and_testing.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | | ✅ bb271ecf |
+| G-09 | `scripts/check_sprint_refs.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ f8ec7f08 |
+| G-10 | `rules/code_craft.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | | ✅ 3633e3fc |
+| G-11 | `scripts/check_role_artifact.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ✅ 962a6842 |
 
 ### Wave 4 — procedures, chat title and queue
 
