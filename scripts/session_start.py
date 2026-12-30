@@ -234,6 +234,10 @@ def _findings_summary(root: Path) -> list[str]:
     except OSError as exc:
         lines.append(f"unreadable: {exc}")
         return lines
+    except UnicodeDecodeError as exc:
+        # The type name only: the message quotes a byte of the file.
+        lines.append(f"unreadable: {type(exc).__name__}")
+        return lines
     file_lines = text.count("\n") + (0 if text.endswith("\n") or not text else 1)
     open_entries = _open_entry_count(text)
     lines.append(f"file lines: {file_lines} — do not load full UPSTREAM at start")

@@ -162,6 +162,19 @@ def test_upstream_lists_intake_queue_in_nucleus(
     assert "intake queue" not in "\n".join(session_start.section_upstream(root))
 
 
+def test_upstream_reports_a_non_utf8_register_and_still_reads_the_queue(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    root = _write_minimal_root(tmp_path / "repo", upstream_body="")
+    register = root / "docs" / "audits" / "UPSTREAM_FINDINGS_FROM_HOSTS.md"
+    register.write_bytes(b"REGISTER-TEXT \xff")
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: True)
+    lines = session_start.section_upstream(root)
+    assert lines[1] == "unreadable: UnicodeDecodeError"
+    assert lines[2].startswith("intake queue (channel A)")
+    assert "REGISTER-TEXT" not in "\n".join(lines)
+
+
 class FreshIntakeError(Exception):
     """An exception type no production code can know about."""
 
