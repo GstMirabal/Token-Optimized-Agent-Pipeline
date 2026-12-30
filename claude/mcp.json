@@ -1,14 +1,3 @@
 {
-  "mcpServers": {
-    "graphify": {
-      "command": ".agents/venv_skillopt/bin/python",
-      "args": [
-        "-I",
-        "-m",
-        "graphify.serve",
-        "graphify-out/graph.json"
-      ],
-      "description": "Graphify Knowledge Graph MCP Server"
-    }
-  }
+  "mcpServers": {}
 }

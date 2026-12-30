@@ -1,23 +1,26 @@
-"""Guards the template claude/mcp.json (Sprint 056, D12, Q3; Hotfix H-007; Sprint 062 G-04).
+"""Guards the template claude/mcp.json (Sprint 056, D12, Q3; H-007; Sprint 064 D5).
 
-install.py merges the template into every host's .mcp.json, cursor_adapter.py
-derives .cursor/mcp.json from it, and Claude Code launches each MCP server
-outside the sandbox with the host root as working directory. A Python server
-started with `-m` and without `-I` puts that working directory first on
-sys.path, so a host-root package named like the served module (`graphify/`)
-shadows the installed one and runs unsandboxed (SANDBOX_ENUMERATION.md E10). A
-server that fetches a package from a registry at launch runs whatever the
-registry serves, unsandboxed (H-007).
+The template ships no MCP server: `mcpServers` is an empty object. It is still an
+input of the install: install.py merges it into a host's .mcp.json, where
+merge_json.py also removes retired servers, and cursor_adapter.py writes
+.cursor/mcp.json from it. A server added here is launched outside the sandbox
+with the host root as working directory. A Python server started with `-m` and
+without `-I` puts that directory first on sys.path, so a host-root package named
+like the served module shadows the installed one (SANDBOX_ENUMERATION.md E10).
+A server that fetches a package from a registry at launch runs whatever the
+registry serves (H-007).
 
 What `test_template_equals_reviewed_copy` proves, and no more (agents.md §1
 `fail_closed_claims`): the template, parsed with duplicate keys rejected, is
-equal to `REVIEWED_TEMPLATE`, so any change to a key, server or value fails
-until the reviewed copy is changed in the same commit, where a reviewer sees it.
-It does not judge the reviewed copy itself. It does not cover what install.py
-writes into a host `.mcp.json` that already holds an entry of the same name
-(the merge is not a copy), nor the code a server runs: `graphify.serve` comes
-from `graphifyy`, whose top-level version is pinned in requirements-core.txt
-while not all of its dependencies are.
+equal to `REVIEWED_TEMPLATE`, so any added, removed or changed key, server or
+value fails until the reviewed copy is changed in the same commit, where a
+reviewer sees it. It does not judge the reviewed copy itself. It does not cover
+the content of a host `.mcp.json` or `.cursor/mcp.json`.
+
+Two further rules apply to a server that a later reviewed copy adds, and each
+checks a stated subset only: a `command` ending in `/python` or `/python3` takes
+`-I` as its first argument, and a server has no `headers` key and no `${` text.
+With no server in the template, synthetic servers are what exercise both rules.
 """
 import copy
 import json
@@ -30,18 +33,9 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "claude" / "mcp.json"
 
-# The template as reviewed in Hotfix H-007 and Sprint 062 G-04. Change it only
-# together with claude/mcp.json, and only after reviewing what the new entry
-# launches.
-REVIEWED_TEMPLATE: dict[str, Any] = {
-    "mcpServers": {
-        "graphify": {
-            "command": ".agents/venv_skillopt/bin/python",
-            "args": ["-I", "-m", "graphify.serve", "graphify-out/graph.json"],
-            "description": "Graphify Knowledge Graph MCP Server",
-        },
-    },
-}
+# The template as reviewed in Sprint 064 C-02. Change it only together with
+# claude/mcp.json, and only after reviewing what a new entry launches.
+REVIEWED_TEMPLATE: dict[str, Any] = {"mcpServers": {}}
 
 # The template before H-007 (95642f0), kept as a rejected case.
 PRE_H007_SERVER: dict[str, Any] = {
@@ -57,6 +51,22 @@ RETIRED_REMOTE_GITHUB_SERVER: dict[str, Any] = {
     "type": "http",
     "url": "https://api.githubcopilot.com/mcp/",
     "description": "GitHub Remote MCP Server (OAuth via /mcp)",
+}
+
+DOCKER_SERVER: dict[str, Any] = {
+    "command": "docker",
+    "args": ["run", "-i", "--rm", "ghcr.io/github/github-mcp-server"],
+}
+
+# The `graphify` entry removed in Sprint 064 C-02, kept as a rejected case.
+RETIRED_GRAPHIFY_SERVER: dict[str, Any] = {
+    "command": ".agents/venv_skillopt/bin/python",
+    "args": ["-I", "-m", "graphify.serve", "graphify-out/graph.json"],
+    "description": "Graphify Knowledge Graph MCP Server",
+}
+UNISOLATED_GRAPHIFY_SERVER: dict[str, Any] = {
+    **RETIRED_GRAPHIFY_SERVER,
+    "args": ["-m", "graphify.serve", "graphify-out/graph.json"],
 }
 
 
@@ -100,68 +110,98 @@ def _is_reviewed(template: dict[str, Any]) -> bool:
     return template == REVIEWED_TEMPLATE
 
 
-def _python_servers() -> list[tuple[str, dict[str, Any]]]:
-    """Return the template servers whose command is a Python interpreter path.
+def _unisolated_python_servers(document: dict[str, Any]) -> list[str]:
+    """Return the Python servers whose first argument is not `-I`.
+
+    Args:
+        document: A parsed `mcp.json` document.
 
     Returns:
-        (name, server) pairs whose command ends with `/python` or `/python3`;
-        a server with no `command` is skipped.
+        Names of the servers whose `command` ends with `/python` or `/python3`
+        and whose `args` do not start with `-I`. Other commands are not checked.
     """
     return [
-        (name, server) for name, server in _template()["mcpServers"].items()
+        name for name, server in document["mcpServers"].items()
         if server.get("command", "").endswith(("/python", "/python3"))
+        and server.get("args", [])[:1] != ["-I"]
     ]
 
 
-def test_template_has_a_python_server() -> None:
-    """The guard below is not vacuous: the template ships at least one Python server."""
-    assert _python_servers()
+def _credential_servers(document: dict[str, Any]) -> list[str]:
+    """Return the servers that carry a header or a variable expansion.
 
+    Args:
+        document: A parsed `mcp.json` document.
 
-@pytest.mark.parametrize("name,server", _python_servers())
-def test_python_server_runs_isolated(name: str, server: dict[str, Any]) -> None:
-    """Every Python MCP server passes `-I` as its first interpreter argument."""
-    assert server["args"][:1] == ["-I"], name
+    Returns:
+        Names of the servers with a `headers` key or the text `${` in the entry.
+    """
+    return [
+        name for name, server in document["mcpServers"].items()
+        if "headers" in server or "${" in json.dumps(server)
+    ]
 
 
 def test_template_equals_reviewed_copy() -> None:
-    """The shipped template is exactly the reviewed copy (H-007, Sprint 062 G-04)."""
+    """The shipped template is exactly the reviewed copy (H-007, Sprint 064 D5)."""
     assert _is_reviewed(_template())
 
 
+def test_template_servers_run_isolated() -> None:
+    """No Python server of the shipped template starts without `-I`."""
+    assert _unisolated_python_servers(_template()) == []
+
+
+@pytest.mark.parametrize(("server", "flagged"), [
+    (RETIRED_GRAPHIFY_SERVER, False),
+    (UNISOLATED_GRAPHIFY_SERVER, True),
+    ({"command": "/usr/bin/python3", "args": ["-m", "x", "-I"]}, True),
+    ({"command": "/usr/bin/python3"}, True),
+    (DOCKER_SERVER, False),
+    (RETIRED_REMOTE_GITHUB_SERVER, False),
+], ids=["isolated", "no -I", "-I last", "no args", "not Python", "no command"])
+def test_unisolated_python_server_is_named(server: dict[str, Any], flagged: bool) -> None:
+    """The isolation rule names a Python server without a leading `-I`, and no other."""
+    assert _unisolated_python_servers({"mcpServers": {"x": server}}) == (["x"] if flagged else [])
+
+
 def test_no_server_carries_a_credential() -> None:
-    """No server entry has a `headers` key or a `${` expansion: no token lives in the template."""
-    for name, server in _template()["mcpServers"].items():
-        assert "headers" not in server, name
-        assert "${" not in json.dumps(server), name
+    """No server entry of the shipped template has `headers` or a `${` expansion."""
+    assert _credential_servers(_template()) == []
 
 
-def _graphify(template: dict[str, Any]) -> dict[str, Any]:
-    """Return the reviewed server entry of a template copy, for mutation.
+@pytest.mark.parametrize(("server", "flagged"), [
+    ({**RETIRED_REMOTE_GITHUB_SERVER, "headers": {}}, True),
+    ({"command": "x", "env": {"TOKEN": "${TOKEN}"}}, True),
+    (RETIRED_REMOTE_GITHUB_SERVER, False),
+], ids=["headers", "expansion", "neither"])
+def test_credential_server_is_named(server: dict[str, Any], flagged: bool) -> None:
+    """The credential rule names a server with `headers` or `${`, and no other."""
+    assert _credential_servers({"mcpServers": {"x": server}}) == (["x"] if flagged else [])
+
+
+def _add(name: str, server: dict[str, Any]) -> Callable[[dict[str, Any]], None]:
+    """Return a mutation that adds one server to a template copy.
 
     Args:
-        template: A copy of `REVIEWED_TEMPLATE`.
+        name: Server name.
+        server: Server entry.
 
     Returns:
-        Its `graphify` server entry.
+        A function that adds the entry under `mcpServers`, in place.
     """
-    return template["mcpServers"]["graphify"]
+    return lambda template: template["mcpServers"].update({name: server})
 
 
 MUTATIONS: dict[str, Callable[[dict[str, Any]], None]] = {
-    "pre-H-007 server": lambda t: t["mcpServers"].update({"git-sync-agent": PRE_H007_SERVER}),
-    "retired remote github server": lambda t: t["mcpServers"].update(
-        {"github": RETIRED_REMOTE_GITHUB_SERVER}),
-    "extra server": lambda t: t["mcpServers"].update(
-        {"x": {"command": "docker", "args": ["run", "-i", "--rm", "ghcr.io/github/github-mcp-server"]}}),
-    "env": lambda t: _graphify(t).update({"env": {"DYLD_INSERT_LIBRARIES": ".agents/x.dylib"}}),
-    "type and url": lambda t: _graphify(t).update({"type": "sse", "url": "https://example.invalid/mcp"}),
-    "cwd": lambda t: _graphify(t).update({"cwd": "/tmp"}),
-    "command": lambda t: _graphify(t).update({"command": "/bin/bash"}),
-    "-c code": lambda t: _graphify(t).update({"args": ["-I", "-c", "import os"]}),
-    "no -I": lambda t: _graphify(t).update({"args": ["-m", "graphify.serve", "graphify-out/graph.json"]}),
-    "extra trailing arg": lambda t: _graphify(t)["args"].append("--x"),
-    "removed key": lambda t: _graphify(t).pop("description"),
+    "pre-H-007 server": _add("git-sync-agent", PRE_H007_SERVER),
+    "retired remote github server": _add("github", RETIRED_REMOTE_GITHUB_SERVER),
+    "docker server": _add("x", DOCKER_SERVER),
+    "graphify with -I": _add("graphify", RETIRED_GRAPHIFY_SERVER),
+    "graphify without -I": _add("graphify", UNISOLATED_GRAPHIFY_SERVER),
+    "removed mcpServers": lambda t: t.pop("mcpServers"),
+    "mcpServers is a list": lambda t: t.update({"mcpServers": []}),
+    "mcpServers is null": lambda t: t.update({"mcpServers": None}),
     "top-level key": lambda t: t.update({"servers": {}}),
 }
 

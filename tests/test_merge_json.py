@@ -397,7 +397,7 @@ class TestShippedRetiredValues:
         assert "gh run list *" in excluded
 
 
-# MCP server entries the template has shipped, and the shapes the additive merge
+# `graphify` entries the template has shipped, and the shapes the additive merge
 # left in hosts bridged before `bb2c683` (Hotfix H-008).
 GRAPHIFY_PRE_246CD20 = {
     "command": ".agents/venv_skillopt/bin/python",
@@ -405,10 +405,16 @@ GRAPHIFY_PRE_246CD20 = {
     "description": "Graphify Knowledge Graph MCP Server",
 }
 RETIRED_LAUNCHER = ".agents/mcp_servers/github_mcp/scripts/start_mcp.sh"
+# A template that defines a server. The shipped one defines none (Sprint 064 D5),
+# so the replace-whole rule of H-008 is exercised with this one.
+SYNTHETIC_MCP_TEMPLATE = {"mcpServers": {"graphify": {
+    **GRAPHIFY_PRE_246CD20,
+    "args": ["-I", *GRAPHIFY_PRE_246CD20["args"]],
+}}}
 
 
 def _graphify_host_shapes() -> dict[str, dict]:
-    """Return the host `graphify` entries that a template merge must repair.
+    """Return the host entries that a template defining `graphify` must replace.
 
     Returns:
         Named host entries: the pre-`bb2c683` shape, that shape after an
@@ -438,7 +444,7 @@ class TestTemplateOwnedMcpServers:
     @pytest.mark.parametrize("shape", SHAPES)
     def test_template_server_replaces_host_entry(self, shape: str) -> None:
         """Every historical host shape of a template server becomes the template entry."""
-        template = _real_mcp_template()
+        template = copy.deepcopy(SYNTHETIC_MCP_TEMPLATE)
         dest = {"mcpServers": {"graphify": copy.deepcopy(_graphify_host_shapes()[shape])}}
         assert merge(dest, template)["mcpServers"]["graphify"] == template["mcpServers"]["graphify"]
 
@@ -450,8 +456,9 @@ class TestTemplateOwnedMcpServers:
 
     def test_replacement_is_reported(self, capsys: pytest.CaptureFixture[str]) -> None:
         """A host entry that differed from the template is named on stderr."""
-        merge({"mcpServers": {"graphify": copy.deepcopy(GRAPHIFY_PRE_246CD20)}}, _real_mcp_template())
-        assert "graphify" in capsys.readouterr().err
+        dest = {"mcpServers": {"graphify": copy.deepcopy(GRAPHIFY_PRE_246CD20)}}
+        merge(dest, copy.deepcopy(SYNTHETIC_MCP_TEMPLATE))
+        assert "replaced MCP server 'graphify'" in capsys.readouterr().err
 
     @pytest.mark.parametrize("host_servers", [["x"], None, "x"])
     def test_non_mapping_host_servers_are_reported(
@@ -466,14 +473,13 @@ class TestTemplateOwnedMcpServers:
     def test_retired_server_with_shipped_launch_is_removed(self, name: str) -> None:
         """A retired server whose launch is the one the framework shipped is removed."""
         entry = {"command": "/bin/bash", "args": [RETIRED_LAUNCHER], "env": {"GITHUB_TOKEN": "x"}}
-        template = {"mcpServers": {"graphify": GRAPHIFY_PRE_246CD20}}
-        assert name not in merge({"mcpServers": {name: entry}}, template)["mcpServers"]
+        assert name not in merge({"mcpServers": {name: entry}}, _real_mcp_template())["mcpServers"]
 
     def test_retired_name_with_host_launch_is_kept(self, capsys: pytest.CaptureFixture[str]) -> None:
         """A retired name the host relaunched differently is kept and reported."""
         entry = {"command": "node", "args": ["mine.js"]}
-        template = {"mcpServers": {"graphify": GRAPHIFY_PRE_246CD20}}
-        result = merge({"mcpServers": {"github-sentinel": copy.deepcopy(entry)}}, template)
+        dest = {"mcpServers": {"github-sentinel": copy.deepcopy(entry)}}
+        result = merge(dest, _real_mcp_template())
         assert result["mcpServers"]["github-sentinel"] == entry
         assert "github-sentinel" in capsys.readouterr().err
 
@@ -531,13 +537,15 @@ class TestRetiredHttpMcpServer:
         result = merge({"mcpServers": {"github": copy.deepcopy(SHIPPED_GITHUB)}}, template)
         assert result["mcpServers"]["github"] == SHIPPED_GITHUB
 
-    def test_real_template_merge_leaves_host_servers_and_graphify(self) -> None:
-        """A host holding the shipped entry ends with its own servers plus `graphify`."""
+    def test_real_template_merge_leaves_only_host_servers(self) -> None:
+        """A host holding shipped `github` and `graphify` entries ends with its own servers."""
         own = {"type": "http", "url": "https://host.example.com/mcp/"}
-        dest = {"mcpServers": {"github": copy.deepcopy(SHIPPED_GITHUB), "host-server": own}}
-        result = merge(dest, _real_mcp_template())
-        assert set(result["mcpServers"]) == {"host-server", "graphify"}
-        assert result["mcpServers"]["host-server"] == own
+        dest = {"mcpServers": {
+            "github": copy.deepcopy(SHIPPED_GITHUB),
+            "graphify": copy.deepcopy(SYNTHETIC_MCP_TEMPLATE["mcpServers"]["graphify"]),
+            "host-server": copy.deepcopy(own),
+        }}
+        assert merge(dest, _real_mcp_template())["mcpServers"] == {"host-server": own}
 
 
 def _retired_stop_command() -> str:
@@ -634,10 +642,10 @@ GRAPHIFY_CREATED_ARGS = {
     "not isolated": ["-m", "graphify.serve", GRAPH_PATH],
     "appended -I": ["-m", "graphify.serve", GRAPH_PATH, "-I"],
 }
-# Templates that do not define `graphify`; the empty one is what C-02 ships.
+# Loaders of templates that do not define `graphify`.
 TEMPLATES_WITHOUT_GRAPHIFY = {
-    "empty": {"mcpServers": {}},
-    "other server": {"mcpServers": {"other": {"command": "x"}}},
+    "shipped": _real_mcp_template,
+    "other server": lambda: {"mcpServers": {"other": {"command": "x"}}},
 }
 NOT_ISOLATED = "it is not isolated"
 
@@ -660,7 +668,7 @@ def _created_graphify(shape: str, **changes: object) -> dict:
     }
 
 
-def _merge_graphify(entry: object, template: str = "empty") -> dict:
+def _merge_graphify(entry: object, template: str = "shipped") -> dict:
     """Merge a template without `graphify` into a host that holds that entry.
 
     Args:
@@ -671,7 +679,7 @@ def _merge_graphify(entry: object, template: str = "empty") -> dict:
         The merged `mcpServers` mapping.
     """
     dest = {"mcpServers": {"graphify": copy.deepcopy(entry)}}
-    return merge(dest, copy.deepcopy(TEMPLATES_WITHOUT_GRAPHIFY[template]))["mcpServers"]
+    return merge(dest, TEMPLATES_WITHOUT_GRAPHIFY[template]())["mcpServers"]
 
 
 class TestRetiredGraphifyServer:
