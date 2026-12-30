@@ -139,7 +139,7 @@ def load_anchor(root: Path) -> dict[str, object] | None:
         return None
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         return None
     return data if isinstance(data, dict) else None
 
@@ -294,6 +294,10 @@ def section_chat_vs_map(root: Path) -> list[str]:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         lines.append(f"unreadable: {exc}")
+        return lines
+    except UnicodeDecodeError as exc:
+        # The type name only: the message quotes bytes of the file.
+        lines.append(f"unreadable: {type(exc).__name__}")
         return lines
     lines.append(f"map author (cursor): {_cursor_author_model(data)}")
     lines.append(

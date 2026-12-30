@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import importlib
 import json
 import re
@@ -1800,3 +1801,89 @@ def test_a_refused_host_file_does_not_stop_the_boot(session_start, monkeypatch, 
     assert code == 0
     assert "Not written" in notes[0]
     assert "Not written" in session_start._install_failure_cause(4, "")
+
+
+# --- QG1-6: a file that is not UTF-8 must not end the boot briefing ---
+
+
+def test_load_anchor_returns_none_for_a_non_utf8_anchor(
+    session_start, tmp_path: Path
+) -> None:
+    root = _write_minimal_root(tmp_path / "repo")
+    (root / "docs" / "active_state.json").write_bytes(b"\xff\xfe")
+    assert session_start.load_anchor(root) is None
+
+
+def test_chat_vs_map_names_only_the_error_type_for_a_non_utf8_map(
+    session_start, tmp_path: Path
+) -> None:
+    root = _write_minimal_root(tmp_path / "repo")
+    (root / "config" / "model_tiers.json").write_bytes(b"\xff\xfe")
+    assert session_start.section_chat_vs_map(root) == [
+        "## Chat vs map (Cursor tiers)",
+        "unreadable: UnicodeDecodeError",
+    ]
+
+
+# Handler names that let no `UnicodeDecodeError` through.
+DECODE_CATCHERS = frozenset(
+    {"UnicodeDecodeError", "UnicodeError", "ValueError", "Exception", "BaseException"}
+)
+
+
+def _catches_decode_error(handler: ast.ExceptHandler) -> bool:
+    """Tell whether one `except` clause catches `UnicodeDecodeError`.
+
+    Args:
+        handler: The clause.
+
+    Returns:
+        bool: True for a bare clause or one naming a member of `DECODE_CATCHERS`.
+    """
+    if handler.type is None:
+        return True
+    kinds = handler.type.elts if isinstance(handler.type, ast.Tuple) else [handler.type]
+    return any(isinstance(k, ast.Name) and k.id in DECODE_CATCHERS for k in kinds)
+
+
+def _read_text_calls(node: ast.AST, guarded: bool = False) -> list[tuple[int, bool]]:
+    """List the `read_text` calls under a node and whether a `try` guards each.
+
+    Args:
+        node: Root of the walk.
+        guarded: Whether an enclosing `try` of the same function guards `node`.
+
+    Returns:
+        list[tuple[int, bool]]: Line number and guarded flag of each call.
+    """
+    found: list[tuple[int, bool]] = []
+    if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "read_text":
+        found.append((node.lineno, guarded))
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+        guarded = False
+    inside: list[ast.stmt] = []
+    if isinstance(node, ast.Try):
+        inside = node.body
+    covered = guarded or any(_catches_decode_error(h) for h in getattr(node, "handlers", []))
+    for child in ast.iter_child_nodes(node):
+        found += _read_text_calls(child, covered if child in inside else guarded)
+    return found
+
+
+def test_every_read_text_guards_against_a_non_utf8_file() -> None:
+    """Every `.read_text(` call of `session_start.py` catches the decode error.
+
+    Covers: each call spelled `<object>.read_text(...)` in that one file must
+    sit in the body of a `try`, in the same function, with a handler that is
+    bare or names a member of `DECODE_CATCHERS`. A guard in a caller does not
+    count, and neither does `errors=` on the call.
+
+    Does not cover: other files; `open`, `read_bytes().decode`, `subprocess`
+    text mode or an aliased `read_text`; a handler naming its types through a
+    variable or a dotted name (reported as unguarded); what a handler does
+    after catching, including a re-raise.
+    """
+    source = (SCRIPTS / "session_start.py").read_text(encoding="utf-8")
+    calls = _read_text_calls(ast.parse(source))
+    assert calls, "no read_text call found: the check would be vacuous"
+    assert [line for line, guarded in calls if not guarded] == []
