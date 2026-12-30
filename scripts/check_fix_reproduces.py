@@ -17,6 +17,10 @@ on the parent). The main checkout's ``node_modules`` is symlinked into the
 temporary clone; without it, or without ``pnpm`` on PATH, the verdict is
 ``UNREPLAYED`` naming the missing piece. The nucleus ships no JS dependency.
 
+A ``fix(`` commit of the range that changes no source file
+(``_repro_grammar.is_source_path``) is not judged; one line before the summary
+gives the count and the short SHAs of those commits.
+
 Verdicts: OK, MANUAL, MISSING_TRAILER, UNREPLAYED, PASSES_ON_PARENT,
 WRONG_FAILURE, FAILS_AT_COMMIT. Everything except OK and MANUAL is a violation.
 RUNNER_UNAVAILABLE is not a per-commit verdict: the runner interpreter cannot
@@ -555,6 +559,20 @@ def source_text_hits(repo: Path, sha: str, ids: list[str]) -> list[str]:
     return lines
 
 
+def is_fix(repo: Path, sha: str) -> bool:
+    """Tell whether a commit's subject is a ``fix(`` subject.
+
+    Args:
+        repo: Repository directory.
+        sha: Commit to inspect.
+
+    Returns:
+        True when the subject matches, in any letter case.
+    """
+    subject = _git(repo, "log", "-1", "--format=%s", sha).stdout.strip()
+    return bool(_FIX_SUBJECT.match(subject))
+
+
 def select_fixes(repo: Path, commits: list[str]) -> list[str]:
     """Keep the ``fix(`` commits that touch a source file.
 
@@ -565,12 +583,23 @@ def select_fixes(repo: Path, commits: list[str]) -> list[str]:
     Returns:
         The SHAs to replay, in order.
     """
-    picked = []
-    for sha in commits:
-        subject = _git(repo, "log", "-1", "--format=%s", sha).stdout.strip()
-        if _FIX_SUBJECT.match(subject) and touches_source(repo, sha):
-            picked.append(sha)
-    return picked
+    return [sha for sha in commits if is_fix(repo, sha) and touches_source(repo, sha)]
+
+
+def report_unjudged(repo: Path, commits: list[str], judged: list[str]) -> None:
+    """Print the ``fix(`` commits of the range that were not judged, if any.
+
+    Args:
+        repo: Repository directory.
+        commits: Every SHA of the range.
+        judged: The SHAs ``select_fixes`` kept.
+    """
+    skipped = [sha[:7] for sha in commits if sha not in judged and is_fix(repo, sha)]
+    if skipped:
+        print(
+            f"{len(skipped)} fix( commit(s) not judged, no source file changed "
+            f"(_repro_grammar.is_source_path): {' '.join(skipped)}"
+        )
 
 
 def _replay(repo: Path, fixes: list[str]) -> int:
@@ -616,7 +645,8 @@ def main(argv: list[str] | None = None) -> int:
     global RUNNER_PYTHON
     RUNNER_PYTHON = resolve_python(repo, args.python)
     try:
-        fixes = select_fixes(repo, list_commits(repo, normalize_range(args.spec)))
+        commits = list_commits(repo, normalize_range(args.spec))
+        fixes = select_fixes(repo, commits)
     except ValueError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
@@ -636,6 +666,7 @@ def main(argv: list[str] | None = None) -> int:
         label = "git clone refused" if isinstance(exc, CloneError) else type(exc).__name__
         print(f"ERROR: {label}: {exc}", file=sys.stderr)
         return 2
+    report_unjudged(repo, commits, fixes)
     print(f"{len(fixes)} fix( commits in range, {violations} violation(s)")
     return 2 if violations else 0
 

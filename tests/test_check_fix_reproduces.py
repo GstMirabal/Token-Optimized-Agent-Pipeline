@@ -487,3 +487,44 @@ def test_exit_1_on_the_parent_without_a_failed_test_is_wrong_failure(repo, capsy
     assert code == 2, out
     assert "WRONG_FAILURE" in out
     assert "no failed test" in out
+
+
+# --- fix( commits that are not judged (G-02) ---
+
+
+def short(repo: Path) -> str:
+    return git(repo, "rev-parse", "--short=7", "HEAD")
+
+
+def test_unjudged_fixes_are_counted_and_named_when_nothing_is_judged(repo, capsys):
+    base = commit_fix(repo, {"README.md": "a\n"}, None)
+    first = short(repo)
+    commit_fix(repo, {"docs.md": "b\n"}, None)
+    code, out = run(repo, base, capsys)
+    assert code == 0
+    assert out.splitlines() == [
+        ("2 fix( commit(s) not judged, no source file changed "
+         f"(_repro_grammar.is_source_path): {first} {short(repo)}"),
+        "0 fix( commits in range, 0 violation(s)",
+    ]
+
+
+def test_unjudged_line_precedes_the_summary_beside_a_judged_fix(repo, capsys):
+    base = commit_fix(repo, {"calc.py": FIXED, "tests/test_calc.py": RED_TEST}, TRAILER)
+    judged = short(repo)
+    commit_fix(repo, {"README.md": "a\n"}, None)
+    skipped = short(repo)
+    commit_fix(repo, {"other.md": "a\n"}, None, subject="docs: other")
+    code, out = run(repo, base, capsys)
+    assert code == 0
+    lines = out.splitlines()
+    assert lines[-2].startswith("1 fix( commit(s) not judged")
+    assert lines[-2].endswith(f": {skipped}")
+    assert judged not in lines[-2]
+    assert lines[-1] == "1 fix( commits in range, 0 violation(s)"
+
+
+def test_no_unjudged_line_when_every_fix_is_judged(repo, capsys):
+    base = commit_fix(repo, {"calc.py": FIXED, "tests/test_calc.py": RED_TEST}, TRAILER)
+    _, out = run(repo, base, capsys)
+    assert "not judged" not in out
