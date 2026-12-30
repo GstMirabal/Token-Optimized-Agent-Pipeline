@@ -72,6 +72,7 @@ escape token: write the literal lowercase word `escape` in the Notes cell of a
 | QA Gate 1 | 1 | RECORD | testifying | S2 | Wave 1. `8016fcb5..b71d4911`: `check_fix_reproduces.py` 0, 2 OK; `check_remediation_chain.py` 0, 0 chains; `graph_battery.py` 0; paired tests 0, 128 passed; ruff, `quality_audit.py`, `check_changelog_tags.py` 0. R1-1, R1-2, R1-3 (S2), R1-4 (S3) |
 | Tester Gate 2 | 1 | RECORD | testifying | S2 | Wave 1. `8016fcb5..36d9c662`: full suite in 5 parts over 108 files, each exit 0, 4402 passed, 1 skipped; `check_changelog_tags.py`, `verify_references.py`, `upstream_intake.py` 0; 38 mutations, 29 killed, 9 survived. T1-1, T1-2, T1-3 (S2); T1-3 predates the range |
 | QA Gate 1 | 2 | REJECTED | instructing | S2 | Wave 2 and QG1-1 to QG1-6. `8016fcb5..14c2727f`: `check_fix_reproduces.py` 0, 7 OK; `check_remediation_chain.py` 0, 1 chain (C-01, C-02); `graph_battery.py` 0; 8 paired files 0, 594 passed; `test_installer.sh`, ruff, `quality_audit.py`, `verify_references.py` 0; 15 mutants killed. R2-1 (S2); R2-2, R2-3, R2-4 (S3) |
+| QA Gate 1 | 3 | RECORD | testifying | S2 | `14c2727f..2a6b6df1` and the fix of R2-1: `check_fix_reproduces.py` 0, 7 OK; `check_remediation_chain.py` 0, 1 chain (C-01, C-02); `graph_battery.py`, `verify_references.py`, `check_gate_log.py`, `check_readme_counts.py`, `check_host_terms.py`, `verify_commands.py` 0. R2-1 and R2-4 fixed. R3-1 (S2) |
 
 The Notes cell holds at most 400 characters: commands and exits, finding ids,
 counts. Each S0-S2 finding gets one row below, whose `Check` is the command that
@@ -100,9 +101,10 @@ one gate round. An empty `Unit` cell, or a missing column, exits 2.
 | 1 | T1-2 | S2 | `tests/test_upstream_intake.py:563` | Six mutants of `read_verdicts`, `_record` and `pending_lines` survive; the `unescaped-pipe` case passes without the cell-count check |
 | 1 | T1-3 | S2 | `scripts/session_start.py:142` | `load_anchor` on a `docs/active_state.json` that holds the bytes `ff fe` raises `UnicodeDecodeError`; same family as R1-3 |
 | 2 | R2-1 | S2 | `commands/graphify.md:62` | `sed -n 62p commands/graphify.md` at `14c2727f`: the row for the vendored MCP example replaces only the command, and `rules/graphify.md:26` says that a registration MUST put `-I` first |
-| 2 | R2-2 | S3 | `scripts/merge_json.py:221` | `merge` over a `graphify` entry with args `-Im graphify.serve`: the notice says that it is not isolated, and `python3 -Im` isolates. The text follows D5. Not corrected |
+| 2 | R2-2 | S3 | `scripts/merge_json.py:221` | `merge` over a `graphify` entry with args `-Im graphify.serve`: the notice says that it is not isolated, and `python3 -Im` isolates. Raised to S2 as R3-1 and corrected there |
 | 2 | R2-3 | S3 | `scripts/merge_json.py:243` | `merge_into` on a `.mcp.json` in a read-only directory prints the removal and then exits 3 without writing. The print order predates the sprint. Not corrected |
 | 2 | R2-4 | S3 | `README.md:184` | `sed -n 184p README.md` at `14c2727f` names the servers that the template merges, and it ships none; the same in `docs/guides/AGENTS_SLASH_COMMANDS_GUIDE.md:98` |
+| 3 | R3-1 | S2 | `scripts/merge_json.py:221` | R2-2 was closed as an S3, and it is a false statement in the output of the installer: `_kept_notice` on args `-Im graphify.serve` prints that the entry is not isolated, and `python3 -Im` does not run a local `graphify/serve.py` |
 
 ### Remediation notes
 

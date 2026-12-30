@@ -338,10 +338,16 @@ Human decision, 2026-12-30, after abort criterion 3 was met by R-04 (R1-1, T1-2)
 
 ## Remediation — QA Gate 1 round 2 (Wave 2, verdict `REJECTED`, `instructing`)
 
-R2-2 and R2-3 (S3) are not corrected: the first follows the text of D5 and the second predates the sprint.
+R2-3 (S3) is not corrected: the print order predates the sprint. R2-2 is corrected as R3-1.
 
 | ID | Subject | Change | Committer | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | QG2-1 | `commands/graphify.md` | R2-1: the row for the vendored MCP example requires `-I` as the first element of `args` and a server name other than `graphify` | `doc_orchestrator` | ✅ `db23f954` |
 | QG2-2 | `README.md` | R2-4: the sentence says that the MCP template ships no server | `doc_orchestrator` | ✅ `2180e2a1` |
 | QG2-3 | `docs/guides/AGENTS_SLASH_COMMANDS_GUIDE.md` | R2-4: the same | `doc_orchestrator` | ✅ `e7b719b9` |
+
+## Remediation — QA Gate 1 round 3 (Wave 2, verdict `RECORD`)
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| QG3-1 | `scripts/merge_json.py` | R3-1: the notice of a kept `graphify` entry says that `-I` is not its first argument and that it may not be isolated. The condition of D5 does not change. Paired `tests/test_merge_json.py` | `implementer_agent` | ✅ `a000cc88` |
