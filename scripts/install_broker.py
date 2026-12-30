@@ -18,8 +18,9 @@ to) the local `main` ref; no signature is checked for it. Every git call runs
 with replacement refs, the commit-graph file, the multi-pack index and the
 graft file off, and the calls of this script also with hooks and fsmonitor off.
 No call downloads an object that a partial clone lacks (`GIT_NO_LAZY_FETCH`,
-`D27`, `KI-066-44`): the install is refused. A git older than 2.45 may ignore
-the variable.
+`D27`, `KI-066-44`): an install from a partial clone is refused when a needed
+object is missing; one that lacks no needed object installs. A git older than
+2.45 may ignore the variable.
 
 Accepted limit: whoever can rewrite the whole repository, the installed commit
 included, can still deceive the check. For `--commit` that includes moving
