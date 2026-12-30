@@ -16,7 +16,7 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 
 ### Added
 - Optional `Unit` column in the gate tables of `SPRINT_LOG.md`: rounds, notes and findings are judged per unit (`1f4e0ad9`, `21b3fac9`, `0e09afa4`, `503b0d10`, `2e09f6a5`); host:`S117-gate-round-sequence-per-unit`, host:`S116-M6`.
-- Appendix 065 of the program queue gains rows 12 to 39 (`4d367cc5`).
+- Appendix 065 of the program queue gains rows 12 to 43 (`4d367cc5`; rows 40 to 43 at the close).
 
 ### Changed
 - **Hosts after the update**:
