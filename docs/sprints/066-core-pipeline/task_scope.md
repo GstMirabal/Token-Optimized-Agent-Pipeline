@@ -1640,3 +1640,13 @@ Human decision, 2026-12-29, after Tester Gate 2 round 3: T3-1 and T3-2 are corre
 | QG6-2 | `tests/test_install.py` | T3-1, tests only: a copied source that holds a link to a file, and the remedy text for a source that cannot be read | `implementer_agent` | ✅ `c50bdbb0` |
 | QG6-3 | `scripts/install.py` | KI-066-26, added by the human on 2026-12-29: the command that the exit 2 refusal of `sandbox.excludedCommands` gives repeats the target and the profile option of the refused run. Paired `tests/test_install.py` | `implementer_agent` | ✅ `cee9e54a` |
 | QG6-4 | `scripts/check_gate_log.py` | KI-066-27, added by the human on 2026-12-29: a `Gate findings` row that does not write its `Unit` cell is a finding, as an empty cell is. Paired `tests/test_check_gate_log.py`. A ninth chain of `1f4e0ad9` and this commit is accepted, and no other | `implementer_agent` | ✅ `21b3fac9` |
+
+Human decision, 2026-12-30, after QA Gate 1 round 11 and Tester Gate 2 round 4: R11-1, R11-2, KI-066-46 and T4-1 are corrected as below, with tests only, so no chain grows. T4-2 (`S3`) stays as recorded in `SPRINT_LOG.md`.
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| QG11-1 | `tests/test_sync_agents_pin.py` | Tests only. R11-1: a partial clone marked only by `extensions.partialclone`, and the notice and closing line of the message. R11-2: the docstring of the reviewed-list test. KI-066-46: a process started outside `git()`. T4-1 (2) and (6): `PROTOCOLS`, `extensions.refstorage` and the signing settings | `implementer_agent` | ⏳ |
+| QG11-2 | `tests/test_bridge_state.py` | Tests only. T4-1 (1): a retired key, and a transcript grant of another project, make the settings stale | `implementer_agent` | ⏳ |
+| QG11-3 | `tests/test_check_gate_log.py` | Tests only. T4-1 (3) and (7): two gate tables of which one holds `Unit`, and a `Unit` column that only `Gate findings` holds | `implementer_agent` | ⏳ |
+| QG11-4 | `tests/test_check_sprint_refs.py` | Tests only. T4-1 (4): an id with a final letter, and ids of three digits | `implementer_agent` | ⏳ |
+| QG11-5 | `tests/test_check_graph_usage.py` | Tests only. T4-1 (5): `judged from:` is printed at every exit | `implementer_agent` | ⏳ |
