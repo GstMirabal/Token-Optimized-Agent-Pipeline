@@ -105,9 +105,9 @@ RV-66-21).
 | B-32 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `84dd9e05` |
 | B-33 | `scripts/sync_agents_pin.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `35169db8` |
 | B-34 | `scripts/install_broker.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | yes | ✅ `e8d0196c` |
-| B-35 | `scripts/sync_agents_pin.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| B-36 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| B-37 | `scripts/install_broker.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | yes | ⏳ |
+| B-35 | `scripts/sync_agents_pin.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `735b167a` |
+| B-36 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `ce8a5db8` |
+| B-37 | `scripts/install_broker.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | yes | ✅ `1d09a1aa` |
 
 ## Jurisdiction and cost
 
