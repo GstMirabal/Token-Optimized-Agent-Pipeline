@@ -257,8 +257,11 @@ def _edit_settings(root: Path, edit) -> None:
     lambda data: data["permissions"]["deny"].pop(),
     lambda data: data["sandbox"]["filesystem"]["denyWrite"].remove("./agents"),
     lambda data: data.update(sandbox="off"),
-], ids=["no-sandbox", "one-deny-rule", "one-nucleus-path", "sandbox-not-an-object"])
-def test_nucleus_settings_that_lack_something_are_stale(
+    lambda data: data["permissions"].update(disableAutoMode="disable"),
+    lambda data: data["sandbox"]["filesystem"]["allowRead"].append("~/.claude/projects/-other"),
+], ids=["no-sandbox", "one-deny-rule", "one-nucleus-path", "sandbox-not-an-object",
+        "retired-key", "other-project-transcript"])
+def test_nucleus_settings_the_installer_would_change_are_stale(
     bridge_state, tmp_path: Path, edit
 ) -> None:
     _sources(tmp_path)
