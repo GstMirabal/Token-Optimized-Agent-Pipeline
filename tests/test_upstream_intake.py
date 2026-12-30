@@ -517,6 +517,22 @@ def test_classified_entry_is_counted_and_not_listed(tmp_path: Path, verdict: str
     assert _queue(tmp_path, _table(("H-7", ARTIFACT, verdict))) == [COUNTED]
 
 
+def test_one_row_classifies_the_same_key_of_every_host(tmp_path: Path) -> None:
+    """Documented limit of D4: the verdict key does not name the host."""
+    root = _nucleus(tmp_path, _entry())
+    other = tmp_path / "other.json"
+    own_finding = _entry(title="Another defect", defect="A different finding")
+    other.write_text(json.dumps({"entries": [own_finding]}), encoding="utf-8")
+    hosts_file = root / ".upstream_hosts.json"
+    hosts = json.loads(hosts_file.read_text(encoding="utf-8"))
+    hosts["hosts"].append({"name": "h2", "outbox": str(other)})
+    hosts_file.write_text(json.dumps(hosts), encoding="utf-8")
+    _register(root, _table(("H-7", ARTIFACT, "accept")))
+    lines, healthy = upstream_intake.intake_lines(root)
+    assert healthy
+    assert lines[1:] == [COUNTED, "- h2: 1 entry classified, not listed"]
+
+
 def test_deferred_entry_is_listed_and_marked(tmp_path: Path) -> None:
     register = _table(("H-7", ARTIFACT, "deferred by the human"))
     assert _queue(tmp_path, register) == [f"{LISTED} | deferred"]

@@ -43,6 +43,9 @@ starts with ``deferred`` is listed with a trailing ``| deferred``. Every other
 printable entry is listed without it: no row, another artifact, another word as
 verdict, or a row whose cell count differs from its header. A register that
 cannot be read is reported on the header line, and then no entry is classified.
+**Limit:** the key does not name a host, so one register row classifies the
+entry of every host that sends that id and artifact. A second host's own,
+different finding under the same id and artifact is only counted, never listed.
 
 With no host registered (no ``.upstream_hosts.json``, or an empty ``hosts``
 list) no outbox is read, and the only line says so; it does not report an empty
@@ -301,9 +304,10 @@ def pending_lines(host: dict[str, Any], entries: list[dict[str, Any]]) -> list[s
         list[str]: One line per pending entry that is not classified, either
         its fields (with ``| deferred`` when so) or, when its ``status`` or
         ``nucleus_artifact`` is not a token, its ``id`` and the cause; then one
-        line counting the classified entries; then one line counting pending entries invalid or not
-        genericized (an entry that is not pending is never counted), and
-        one counting pending entries whose ``id`` is not a token.
+        line counting the classified entries; then one line counting pending
+        entries invalid or not genericized (an entry that is not pending is
+        never counted), and one counting pending entries whose ``id`` is not a
+        token.
     """
     lines: list[str] = []
     counts = {"invalid": 0, "non_token": 0}
@@ -381,11 +385,12 @@ def _child_failure(stdout: str) -> ChildError:
     return ChildError(name if is_token(name, TYPE_NAME_RE) else "ChildExit")
 
 
-def run_host(host: dict[str, str]) -> list[str]:
+def run_host(host: dict[str, Any]) -> list[str]:
     """Run one host's work in a child killed after ``HOST_BUDGET_SECONDS``.
 
     Args:
-        host: The host record, already validated by ``load_hosts``.
+        host: The host record, already validated by ``load_hosts``, plus the
+            optional ``verdicts``.
 
     Returns:
         list[str]: The lines the child printed, shape re-validated.
@@ -412,7 +417,7 @@ def run_host(host: dict[str, str]) -> list[str]:
     return lines
 
 
-def host_lines(host: dict[str, str]) -> tuple[list[str], bool]:
+def host_lines(host: dict[str, Any]) -> tuple[list[str], bool]:
     """Build the lines of one host behind a total fault boundary and a budget.
 
     Every step of one host sits inside ``run_host`` (a child process) under a
@@ -424,7 +429,8 @@ def host_lines(host: dict[str, str]) -> tuple[list[str], bool]:
     cause-independent for the same reason.
 
     Args:
-        host: The host record, already validated by ``load_hosts``.
+        host: The host record, already validated by ``load_hosts``, plus the
+            optional ``verdicts``.
 
     Returns:
         tuple[list[str], bool]: That host's lines, and False when the host
