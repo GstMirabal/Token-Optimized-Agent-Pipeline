@@ -23,6 +23,7 @@ business logic. Where a measurement is quoted it is a count, not an identity.
 | *Reported by a host — 2026-11-01* | `F-116-N1` and `F-116-N2`, from one free-form message outside the outbox schema, accepted directly by the human | Both reproduced in the nucleus; both closed by Sprint 059 (2026-11-09) |
 | *Reported by a host — Sprint 063 intake* | Four findings from the channel A outbox, one verdict row each | Measured against `v4.45.0` (`6889f52f`) in a throwaway host; `H-GRAPH-2` no longer reproduced; the three `accept` fixes are on `ai-sprint/063`, not released |
 | *Reported by a host — Sprint 066 intake* | Twenty findings from the channel A outbox of a second host, one verdict row each | Measured on `ai-sprint/066` over `v4.46.0` (`d8feaa60`), except the rows that say otherwise; two rows have no verdict yet |
+| *Reported by a host — Sprint 064 intake* | Three new findings from the channel A outbox and one that Sprint 066 deferred, one verdict row each | Measured on `ai-sprint/064` at `8be955a6`; two `accept`, two `reject` |
 
 A finding carried forward on the strength of an old record is exactly the defect
 several of these findings are about — which is why *Inherited from host sprint
@@ -2281,6 +2282,17 @@ These entries arrived on 2026-12-27 through the channel A outbox of a host that 
 | `S117-quality-audit-tree-sitter-segfault` | `scripts/quality_audit.py` | The process ends with SIGSEGV on JS/TS files | Not measured; the host did not reproduce it either | deferred by the human | Appendix 065 (unit B-10 of Sprint 066 adds the row): measure first |
 | `S118-graph-guard-reads-parent-transcript` | `scripts/graph_first_guard.py` | The guard judges a subagent by the transcript of the parent session | Read: `decide()` passes `transcript_path` to `queried_before()`. The host measured exit 0 with the parent transcript and exit 2 with the subagent transcript, as Gate 2 of Sprint 063 did | merge-into:`KI-063-16` | Sprint 066 units B-09 and B-11 |
 | `S118-readme-counts-pycache-skill-dirs` | `scripts/check_readme_counts.py` | A directory of `skills/` that holds only ignored bytecode counts as a skill | Throwaway clone at `19291884`: `python3 scripts/check_readme_counts.py` exit 0; with a `skills/` directory that holds only a `.pyc`, exit 2 (31 declared, 32 counted) and `git status --porcelain` prints nothing | accept | Appendix 065 (unit B-10 of Sprint 066 adds the row) |
+
+## Reported by a host — Sprint 064 intake (channel A, measured against `v4.47.0`)
+
+The first three entries arrived through the channel A outbox with pin `v4.44.0` and had no verdict; the fourth is a row that Sprint 066 deferred until it was measured. The ids are the host's and the text is genericized per `RA-15`. The nucleus main session measured them on 2026-12-30 at `8be955a6` (release `v4.47.0` plus five documentation commits), on throwaway environments and repositories.
+
+| Id | Artifact | Defect, in brief | Command and exit code at base | Verdict | Where it stands |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `H-MCP-1` | `requirements-core.txt` | The registered `graphify` MCP server cannot start from the core requirements | Environment built with `pip install --require-hashes -r requirements-core.txt`: `python -I -m graphify.serve graphify-out/graph.json` exit 1, `No module named 'mcp'`; control with `mcp` installed: exit 0 | accept | Sprint 064 units C-01 and C-02, proposed |
+| `H-REPRO-1` | `scripts/_repro_grammar.py` | A `fix(` commit whose only source change is `requirements.txt` is not judged | `check_fix_reproduces.py --range` on that commit: exit 0, `0 fix( commits in range`; control with a `.py` source: exit 0, `1 fix( commits in range`, `OK` | accept | Sprint 064 units G-01 and G-02, proposed |
+| `H-GHMCP-1` | `claude/mcp.json` | The registered remote GitHub server may not complete its sign-in | The host command still prints `False` (no `registration_endpoint`), but `claude/mcp.json` no longer registers that server; no longer reproduced in the template | reject | Already fixed: the entry left the template in `19d050c0` (`v4.45.0`), and `scripts/merge_json.py` retires it from hosts |
+| `S117-quality-audit-tree-sitter-segfault` | `scripts/quality_audit.py` | The process ends with SIGSEGV on JS/TS files | `quality_audit.py --report` over 150 generated TSX files, 116 runs in 4 parallel workers: every run exit 0, none ended by a signal, with the pinned `tree-sitter` 0.25.2 | reject | Not reproduced. The host report names `tree-sitter` 0.26.0, which the framework does not pin |
 
 ## How to work this file
 
