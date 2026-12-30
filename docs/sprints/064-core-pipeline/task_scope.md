@@ -36,11 +36,11 @@ T-02 to T-05; W-01 before T-04; W-06 before W-05.
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| C-01 | `scripts/merge_json.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| C-02 | `claude/mcp.json` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| C-03 | `scripts/install.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| C-04 | `rules/graphify.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | | ⏳ |
-| C-05 | `rules/project_topology.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | yes | ⏳ |
+| C-01 | `scripts/merge_json.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 466053fe |
+| C-02 | `claude/mcp.json` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ bfda98d6 |
+| C-03 | `scripts/install.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ a59b44b3 |
+| C-04 | `rules/graphify.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | | ✅ dfe60a4a |
+| C-05 | `rules/project_topology.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | yes | ✅ e58a22a4 |
 
 ### Wave 3 — gate controls
 
