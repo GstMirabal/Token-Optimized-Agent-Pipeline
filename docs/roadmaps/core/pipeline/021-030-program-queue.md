@@ -1952,7 +1952,7 @@ Items routed to this sprint by two decisions: D1 of Sprint 061 (with the `## Out
 
 ## Appendix — Sprint 066, proposed
 
-This sprint runs after Sprint 063 and before Sprint 064 (plan D2 of `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md`, confirmed by the human with the plan approval on 2026-12-27). Order of the rows is the order of work. The three waves of Sprint 066 passed both gates on 2026-12-30: the State column names the units and commits on branch `ai-sprint/066`, not deployed when this line was written. Unit ids and limits come from `docs/sprints/066-core-pipeline/task_scope.md`, `SPRINT_LOG.md` and `IMPLEMENTATION_PLAN.md` of that sprint (D-numbers in the State column are decisions of that plan).
+This sprint runs after Sprint 063 and before Sprint 064 (plan D2 of `docs/sprints/063-core-pipeline/IMPLEMENTATION_PLAN.md`, confirmed by the human with the plan approval on 2026-12-27). Order of the rows is the order of work. The three waves of Sprint 066 passed both gates on 2026-12-30: the State column names the units and commits of branch `ai-sprint/066`. `v4.47.0` was deployed on 2026-12-30 (merge commit `8016fcb5`). Unit ids and limits come from `docs/sprints/066-core-pipeline/task_scope.md`, `SPRINT_LOG.md` and `IMPLEMENTATION_PLAN.md` of that sprint (D-numbers in the State column are decisions of that plan).
 
 | # | Item | Origin | State |
 | :--- | :--- | :--- | :--- |
