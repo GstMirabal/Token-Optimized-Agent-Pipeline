@@ -66,6 +66,7 @@ escape token: write the literal lowercase word `escape` in the Notes cell of a
 
 | Gate | Round | Verdict | Class | Severity | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
+| QA Gate 1 (Wave 1) | 1 | RECORD | testifying | S2 | `8016fcb5..b71d4911`: `check_fix_reproduces.py` 0, 2 OK; `check_remediation_chain.py` 0, 0 chains; `graph_battery.py` 0; paired tests 0, 128 passed; ruff, `quality_audit.py`, `check_changelog_tags.py` 0. R1-1, R1-2, R1-3 (S2), R1-4 (S3) |
 
 The Notes cell holds at most 400 characters: commands and exits, finding ids,
 counts. Each S0-S2 finding gets one row below, whose `Check` is the command that
@@ -86,6 +87,10 @@ one gate round. An empty `Unit` cell, or a missing column, exits 2.
 
 | Round | ID | Severity | File:line | Check |
 | :--- | :--- | :--- | :--- | :--- |
+| 1 | R1-1 | S2 | `scripts/upstream_intake.py:36` | Two hosts with the same id and artifact and one `accept` row: both entries are counted as classified, and no text states it |
+| 1 | R1-2 | S2 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md:24` | `grep -nE "not released\|no verdict yet" docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` prints statements that later rows contradict |
+| 1 | R1-3 | S2 | `scripts/session_start.py:234` | `section_upstream` on a register that holds the bytes `ff fe` raises `UnicodeDecodeError`; the defect predates the range |
+| 1 | R1-4 | S3 | `scripts/upstream_intake.py:384` | `grep -n "host: dict\[str" scripts/upstream_intake.py` |
 
 ### Remediation notes
 

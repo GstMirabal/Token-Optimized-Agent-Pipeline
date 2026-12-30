@@ -315,3 +315,11 @@ This round opens no `S0`-`S2`, so the loop closes (clause (b)). It opens no `S3`
 **Round result**: opened none; highest none; next human approval
 
 **Human decision**: 2026-12-30; approval
+
+## Remediation — QA Gate 1 round 1 (Wave 1, verdict `RECORD`)
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| QG1-1 | `scripts/upstream_intake.py` | R1-1 and R1-4: the docstring states that one register row classifies the entry of every host with that id and artifact (the key of plan D4 is not changed), with a two-host test; the type hints of `run_host` and `host_lines` match the record they receive. No behavior change. Paired `tests/test_upstream_intake.py` | `implementer_agent` | ✅ `be534a57` |
+| QG1-2 | `scripts/session_start.py` | R1-3: a register that is not UTF-8 gives a line in the boot briefing and does not end it. Paired `tests/test_session_start.py` | `implementer_agent` | ✅ `c2e99c17` |
+| QG1-3 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | R1-2: the statements on the Sprint 063 and Sprint 066 intakes say what was released and which verdicts exist | `doc_orchestrator` | ✅ `7d98a02f` |
