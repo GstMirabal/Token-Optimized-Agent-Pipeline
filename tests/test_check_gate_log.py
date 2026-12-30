@@ -754,3 +754,23 @@ def test_without_the_unit_column_the_notes_table_may_have_one(tmp_path: Path) ->
         "| Gate | Round | Command | Exit |", "| Gate | Round | Command | Exit | Unit |")
     result = _run("--sprint-dir", str(_log(tmp_path, "066-core-pipeline", body)))
     assert "Unit" not in result.stderr
+
+
+def test_one_gate_table_with_unit_makes_every_gate_row_need_it(tmp_path: Path) -> None:
+    """T4-1 (3): only the first of two gate tables holds Unit."""
+    body = _unit_log([_unit_row(1, "A-01")]) + (
+        f"\n## Quality Gate 2\n\n| {GATE_HEADER} |\n| :--- | :--- | :--- | :--- | :--- |\n"
+        "| Tester | 1 | RECORD | testifying | x |\n")
+    result = _unit_run(tmp_path, body)
+    assert result.returncode == 2
+    assert "gate 'Tester' round 1: empty Unit cell" in result.stderr
+
+
+def test_a_unit_column_only_in_gate_findings_is_not_read(tmp_path: Path) -> None:
+    """T4-1 (7): without Unit in a gate table, findings rows are not keyed by unit."""
+    body = "\n".join([
+        "## Quality Gate", "", SEV_HEADER, "| QA | 1 | RECORD | testifying | S2 | R1-1 open. |", "",
+        "### Gate findings", "", UNIT_FINDINGS, _finding(1, "A-01", "R1-1"), "",
+    ])
+    result = _unit_run(tmp_path, body)
+    assert result.returncode == 0, result.stderr
