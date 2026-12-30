@@ -7,7 +7,12 @@ Links form chains: fix A <- fix B <- fix C is one chain. Attribution is
 ranges. The old-side paths come from a `-z` listing of the commit's changes
 (`git diff-tree --no-renames`, added paths excluded), and the ranges from the
 `-U0` hunk headers of a diff limited to one path, so no file name is parsed
-from diff text. A hunk with no removed lines (a pure addition) has nothing to
+from diff text. A submodule pin (old-side mode 160000) is no file of this
+repository, so it has nothing to blame and is left out; the files the same commit
+changes are still judged. A path that was a file and becomes a pin is still
+blamed. `git blame` reads its path from the current directory, so the path is
+written from there, and any directory of the work tree gives the same result.
+A hunk with no removed lines (a pure addition) has nothing to
 blame and is skipped, as are root commits. Only commits inside the range count:
 a correction of a line from a `fix(` outside it is not a link. A deleted or
 renamed file is blamed at its old path in the parent, so neither crashes the
@@ -41,6 +46,8 @@ import sys
 FIX_RE = re.compile(r"^fix(\([^)]*\))?!?:|^fix\(", re.IGNORECASE)
 HUNK_RE = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+")
 BLAME_RE = re.compile(r"^([0-9a-f]{40}|[0-9a-f]{64}) \d+ \d+")
+# The mode git gives a submodule pin (a gitlink) in a tree.
+GITLINK_MODE = "160000"
 # A full object name: SHA-1 has 40 digits, SHA-256 has 64.
 COMMIT_ID_RE = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 # The start of every git call, as in `hooks/on_commit.py`: `git replace` would
@@ -151,15 +158,18 @@ def _old_paths(parent: str, sha: str) -> list[str]:
         sha: The commit id.
 
     Returns:
-        The paths relative to the repository root; added paths are left out,
-        because they hold no line to blame.
+        The paths relative to the repository root; added paths and submodule
+        pins are left out, because they hold no line to blame.
 
     Raises:
         RuntimeError: When git exits non-zero.
     """
-    out = _git_bytes("diff-tree", "-r", "-z", "--name-only", "--no-renames",
+    # Each change is two fields: `:<old mode> <new mode> <ids> <status>`, path.
+    out = _git_bytes("diff-tree", "-r", "-z", "--raw", "--no-renames",
                      "--diff-filter=a", parent, sha)
-    return [path for path in os.fsdecode(out).split("\0") if path]
+    fields = os.fsdecode(out).split("\0")
+    return [path for change, path in zip(fields[::2], fields[1::2])
+            if not change.startswith(f":{GITLINK_MODE} ")]
 
 
 def _removed_span(line: str) -> tuple[int, int] | None:
@@ -179,12 +189,25 @@ def _removed_span(line: str) -> tuple[int, int] | None:
     return (start, start + count - 1) if count > 0 else None
 
 
+def _path_to_root() -> str:
+    """Return the way from the current directory up to the work tree's top.
+
+    Returns:
+        One `../` for each directory below the top; empty at the top and where
+        git names no directory of a work tree.
+
+    Raises:
+        RuntimeError: When git exits non-zero.
+    """
+    return "../" * _git("rev-parse", "--show-prefix").count("/")
+
+
 def blamed_commits(parent: str, path: str, first: int, last: int) -> set[str]:
     """Return the commits that introduced the given lines in `parent`.
 
     Args:
         parent: Commit whose tree is blamed.
-        path: Old-side path.
+        path: Old-side path, as seen from the current directory.
         first: First line, 1-based.
         last: Last line, inclusive.
 
@@ -208,12 +231,13 @@ def find_links(commits: list[tuple[str, str, str]]) -> list[tuple[str, str]]:
     """
     fixes = {sha for sha, _, subj in commits if FIX_RE.match(subj)}
     links: list[tuple[str, str]] = []
+    up = _path_to_root()
     for sha, parent, _ in commits:
         if sha not in fixes or not parent:
             continue
         sources: set[str] = set()
         for path, first, last in removed_ranges(parent, sha):
-            sources |= blamed_commits(parent, path, first, last)
+            sources |= blamed_commits(parent, up + path, first, last)
         links.extend((src, sha) for src in sorted(sources & fixes) if src != sha)
     return links
 

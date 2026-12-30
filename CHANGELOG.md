@@ -4,6 +4,37 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 
 ## [Unreleased]
 
+## [4.47.0] - 2026-12-30
+
+### Security
+- **Sprint 066 `core-pipeline`**: hosts must update, run `python3 .agents/scripts/install.py --target claude` outside the sandbox and restart the session. #066
+  - **Commit hook** (`hooks/on_commit.py`): a program planted in the git directory of the project no longer runs at commit time; the hook queries git through the new `hooks/git_data.py`, without the configuration of the repository (`055d1d2e`, `6a80be88`; closes `KI-062-39`).
+  - **Secret scan**: it finds a quoted secret after any name in the line, such as `const apiKey = "..."` or a JSON `"api_key"` key, and `export NAME=value` (`8810f991`); it compares forbidden file names without case and with trailing dots and blanks removed (`62b90f01`, `f5cde510`); it lists a gitlink that `.gitmodules` hides (`404d82fa`); it no longer prints the text of a waived line (`af55e0cf`). Closes `KI-063-3` and `KI-063-4`.
+  - **Force-push guard** (`hooks/on_push.py`): `git replace`, a graft file or a source that holds a space no longer hide a rewrite of `main` (`f3947b76`, `8227ab06`). Closes `KI-063-5`.
+  - **Installer** (`scripts/install.py`): it refuses to write or delete through a linked `.claude`, `.mcp.json` or git hook file (`df56eb74`, `5809c9c5`, `2c5962fa`, `d3506279`). Closes `KI-063-6` to `KI-063-8`.
+  - **Version update** (`scripts/sync_agents_pin.py`, `scripts/install_broker.py`): the signature check names the programs it runs, and what is installed is the commit of the verified tag, compared file by file on disk; no setting of the repository of `.agents` that is outside a short list is accepted (`d30c7d2e`, `209d532b`, `c7847967`, `ac83da83`, `934193b2`, `4c43b767`, `35169db8`, `e8d0196c`, `735b167a`). Limits: the docstring of each script.
+  - `scripts/submodule_purity.py` runs no program that the configuration of `.agents` names, and exits `2` when git cannot judge (`bba61068`). `scripts/upstream_outbox.py` scans the text of an issue with the detector of the commit hook, the `recurs` field included (`a1dc34de`, `da987da4`).
+  - Known limits, accepted by the human: the native git hooks do not stop whoever writes the git command, its environment or the files of `.git/` (`KI-066-8`, `KI-066-9`, `KI-066-11`); in a `.json` file a secret shaped as a phrase passes (`KI-066-14`); the dependency gate does not read every file that declares dependencies and accepts a `Dependency:` line with any name (`KI-066-15`, `KI-066-19`, `KI-066-20`).
+
+### Added
+- Optional `Unit` column in the gate tables of `SPRINT_LOG.md`: rounds, notes and findings are judged per unit (`1f4e0ad9`, `21b3fac9`, `0e09afa4`, `503b0d10`, `2e09f6a5`); host:`S117-gate-round-sequence-per-unit`, host:`S116-M6`.
+- Appendix 065 of the program queue gains rows 12 to 43 (`4d367cc5`; rows 40 to 43 at the close).
+
+### Changed
+- **Hosts after the update**:
+  - `sync_agents_pin.py` does not update a partial clone, or an `.agents` with a git setting outside its list: it keeps the version, exits `0` and prints what a person runs. It no longer initializes a missing submodule: it exits `2` and prints the command.
+  - `install.py` installs the git hooks first and exits `4` when a path of the host is a link or permissions deny it, and `3` when permissions deny a bridge link or copy; the message repeats the target and profile of the run (`b142f7a3`, `74675a6b`, `b6d0e31a`, `f3c25b53`, `cee9e54a`).
+  - A waiver needs a reason that starts with a letter or a digit; in a `.json` file it goes inside a string on the same line (`af55e0cf`).
+  - The copy of the graph-first hook in `~/.config/agents-graph` needs a reinstall.
+- `scripts/check_graph_usage.py` judges searches from the date on which the graph-first hook was registered, which the installer now stores (`1c745793`, `8f7d12e5`, `edb0c233`, `9c23b41e`).
+
+### Fixed
+- **Boot**: a `.cursor` without permission gives an advisory (`06ae18c3`), an incomplete nucleus `.claude/settings.json` is found (`39e2588b`) and the messages for installer exit `4` name permissions (`bde352a5`, `9a4848f8`).
+- **Graph instruments**: a subagent search is judged by the transcript of that subagent (`adb2d476`; host:`S118-graph-guard-reads-parent-transcript`), and the advice names `scripts/graph_update.py` (`d5d8460f`, `e249b5ff`, `bbe5012e`, `60e78ac9`).
+- **Gate scripts**: unit ids of any number of digits (`5da36e37`, `110fb3c9`; host:`S117-task-scope-one-digit-ids`), finding ids read whole (`1f4e0ad9`; host:`S117-gate-findings-id-tail-and-threshold`, part 1), a parent run without a failed test is not a reproduction (`55503599`; host:`S116-N2`), and `check_remediation_chain.py` accepts a submodule pin change and a subdirectory (`bb487487`).
+- **Module shadowing**: five scripts and hooks load the module of the framework when the host has a `hooks/` package (`66eacc36`, `2207ab55`, `2d9952c5`, `09a1a062`, `853cb21b`).
+- **Dependency gate**: three corrections (`23dfa3cd`, `e0e8be14`, `6ea50607`) were withdrawn in Phase 7 (`8dfe8c44`, `630c1610`, `fcfe937a`); the rule of `v4.46.0` stays, and `KI-062-32` and `KI-062-33` go to appendix 065.
+
 ## [4.46.0] - 2026-12-27
 
 ### Security

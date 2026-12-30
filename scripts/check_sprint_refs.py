@@ -6,10 +6,14 @@ nothing else:
 
 | Check | Home | Cited where |
 | :--- | :--- | :--- |
-| Work units | the unit ids of the plan's ``## Work`` tables | the same set in ``task_scope.md`` ``## Work`` and ``agent_assignment.md`` ``## Staffing`` (set equality) |
+| Work units | the unit ids of the plan's ``## Work`` section | the same set in ``task_scope.md`` ``## Work`` and ``agent_assignment.md`` ``## Staffing`` (set equality) |
 | Decisions ``D<n>`` | the ``ID`` column of the plan's ``## Design`` table | the four artifacts |
 | ``KI-<NNN>-<n>`` of this sprint | the ``KI ID`` column of ``SPRINT_LOG.md`` | the four artifacts |
 | Gate findings ``R<round>-<n>`` | the ``ID`` column of ``### Gate findings`` | the four artifacts, from the first round the table covers |
+
+A unit id is a capital letter, a hyphen, digits and an optional lower-case letter
+(``A-1``, ``A-100``, ``C-01b``). Each of the three unit sections ends at the next
+``## `` heading, so a unit row under a later heading is not read.
 
 It also checks that a known-issue row (a ``SPRINT_LOG.md`` table row whose last
 cell is a ``KI-<sprint>-<n>`` id) which names a unit that ``task_scope.md`` marks
@@ -58,10 +62,10 @@ ARTIFACTS = ("IMPLEMENTATION_PLAN.md", "task_scope.md", "agent_assignment.md", "
 CHECK_FROM_DECISION = {59: 37}
 FINDINGS_FROM_ROUND = {59: 13}
 NOTES_FROM_ROUND = {59: {"qa agent (gate 1)": 13, "tester agent (gate 2)": 2}}
-UNIT = re.compile(r"^\| ([A-Z]-\d{2}[a-z]?) \|", re.MULTILINE)
+UNIT = re.compile(r"^\| ([A-Z]-\d+[a-z]?) \|", re.MULTILINE)
 DECISION = re.compile(r"\bD(\d+)\b")
 FINDING = re.compile(r"\bR(\d+)-\d+\b")
-UNIT_ID = re.compile(r"[A-Z]-\d{2}[a-z]?")
+UNIT_ID = re.compile(r"[A-Z]-\d+[a-z]?")
 KI_ID = re.compile(r"KI-\d+-\d+")
 SHA = re.compile(r"`([0-9a-f]{7,40})`")
 HEX_TOKEN = re.compile(r"\b[0-9a-f]{7,40}\b")
@@ -112,8 +116,8 @@ def unit_findings(texts: dict[str, str]) -> list[str]:
     """Unit ids of task_scope and agent_assignment must equal the plan's."""
     plan = set(UNIT.findall(section(texts["IMPLEMENTATION_PLAN.md"], "## Work", "## ")))
     mirrors = {
-        "task_scope.md": section(texts.get("task_scope.md", ""), "## Work", "## Jurisdiction"),
-        "agent_assignment.md": section(texts.get("agent_assignment.md", ""), "## Staffing", "## Disagreements"),
+        "task_scope.md": section(texts.get("task_scope.md", ""), "## Work", "## "),
+        "agent_assignment.md": section(texts.get("agent_assignment.md", ""), "## Staffing", "## "),
     }
     findings = []
     for name, body in mirrors.items():

@@ -836,3 +836,29 @@ def test_a_sprint_from_60_without_a_plan_file_fails(tmp_path: Path) -> None:
 def test_an_earlier_sprint_keeps_ignoring_the_plan(tmp_path: Path) -> None:
     sprint = _plan_sprint(tmp_path, ["A-01", "A-02"], ["A-01"], name="059-core-pipeline")
     assert _run("--sprint-dir", str(sprint)).returncode == 0
+
+
+# --- unit ids of one or more digits (Sprint 066, B-13, D14) -------------------
+
+@pytest.mark.parametrize("unit", ["A-1", "A-100", "A-1b"])
+def test_a_plan_id_that_does_not_have_two_digits_is_read(tmp_path: Path, unit: str) -> None:
+    """Repro S117-task-scope-one-digit-ids: the same id in both files is no finding."""
+    sprint = _plan_sprint(tmp_path, ["A-01", unit], ["A-01", unit])
+    result = _run("--sprint-dir", str(sprint))
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("unit", ["A-2", "A-100", "A-2b"])
+def test_a_plan_id_of_any_length_missing_from_the_scope_fails(tmp_path: Path, unit: str) -> None:
+    sprint = _plan_sprint(tmp_path, ["A-01", unit], ["A-01"])
+    result = _run("--sprint-dir", str(sprint))
+    assert result.returncode == 2
+    assert f"Unit {unit}: in the plan Work section but not in task_scope.md." in result.stderr
+
+
+def test_a_scope_id_of_another_shape_is_still_compared(tmp_path: Path) -> None:
+    """The ids of task_scope.md are not filtered by the plan pattern (RV-66-33)."""
+    sprint = _plan_sprint(tmp_path, ["A-01"], ["A-01", "QG1-1"])
+    result = _run("--sprint-dir", str(sprint))
+    assert result.returncode == 2
+    assert "Unit QG1-1: in task_scope.md but not in the plan Work section." in result.stderr

@@ -361,3 +361,73 @@ def test_blocked_query_does_not_count_as_a_query(env: Path, capsys: pytest.Captu
     refused_query = _use(REFUSED_ID, "2026-01-01T00:00:01Z", command=QUERY)
     lines = _violations(env, capsys, [refused_query, _result(), LATER_SEARCH])
     assert lines == ["s1.jsonl Bash 2026-01-01T00:00:03Z"]
+
+
+# --- the registration date of the graph-first hook (Sprint 066, B-08, D9) ----
+
+REGISTERED = "2026-01-02T00:00:00+00:00"
+BEFORE_REGISTRATION = "2026-01-01T00:00:01Z"
+AFTER_REGISTRATION = "2026-01-03T00:00:01Z"
+
+
+def _registered(content: str) -> None:
+    dest = Path.cwd() / ".agent_state" / "graph_guard_registered.json"
+    dest.parent.mkdir(exist_ok=True)
+    dest.write_text(content, encoding="utf-8")
+
+
+def _dated(value: str) -> None:
+    _registered(json.dumps({"registered_at": value}))
+
+
+def test_a_search_before_the_registration_is_not_judged(
+        env: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    _write(env / "s1.jsonl", [_call("Grep", BEFORE_REGISTRATION)])
+    _dated(REGISTERED)
+    assert cgu.main([]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        f"judged from: {REGISTERED} (graph-first hook registered at {REGISTERED})",
+        "guard: not registered"]
+
+
+def test_a_search_after_the_registration_is_reported(
+        env: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    _write(env / "s1.jsonl", [_call("Grep", AFTER_REGISTRATION)])
+    _dated(REGISTERED)
+    assert cgu.main([]) == 2
+    assert f"judged from: {REGISTERED} " in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("since, status", [
+    ("2025-12-01T00:00:00+00:00", 0), ("2026-01-04T00:00:00+00:00", 0),
+], ids=["registration-is-later", "since-is-later"])
+def test_the_later_of_the_two_bounds_is_used(
+        env: Path, capsys: pytest.CaptureFixture[str], since: str, status: int) -> None:
+    ts = BEFORE_REGISTRATION if since < REGISTERED else AFTER_REGISTRATION
+    _write(env / "s1.jsonl", [_call("Grep", ts)])
+    _dated(REGISTERED)
+    assert cgu.main(["--since", since]) == status
+    used = max(since, REGISTERED)
+    assert capsys.readouterr().out.startswith(f"judged from: {used} ")
+
+
+@pytest.mark.parametrize("content", [
+    json.dumps({"registered_at": "2999-01-01T00:00:00+00:00"}), "{not json", "{}", "[]",
+    json.dumps({"registered_at": 1}), json.dumps({"registered_at": ""}),
+    " " * 5000 + json.dumps({"registered_at": REGISTERED}),
+], ids=["future", "not-json", "no-key", "not-an-object", "not-a-string", "empty", "too-long"])
+def test_an_unusable_registration_date_exits_2(
+        env: Path, capsys: pytest.CaptureFixture[str], content: str) -> None:
+    _registered(content)
+    assert cgu.main([]) == 2
+    captured = capsys.readouterr()
+    assert "guard:" not in captured.out
+    if "2999" in content:
+        assert "2999-01-01T00:00:00+00:00" in captured.err
+
+
+def test_the_date_is_read_where_the_installer_writes_it() -> None:
+    import install
+
+    assert cgu.GUARD_DATE_REL == install.GRAPH_GUARD_DATE_PATH
+    assert cgu.GUARD_DATE_KEY == install.GRAPH_GUARD_DATE_KEY

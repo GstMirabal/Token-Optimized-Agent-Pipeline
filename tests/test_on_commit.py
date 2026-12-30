@@ -3,12 +3,15 @@ commits/pushes. Covers the RA-12 push guard, commit message validation, the
 Three-File Skill Standard audit, and the hardcoded-secret scan (F-086-S2)."""
 import ast
 import codecs
+import contextlib
 import inspect
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -731,14 +734,14 @@ def test_compose_secrets_list_is_not_a_credential():
 # --- secret_forms_for: the selector itself ----------------------------------
 
 @pytest.mark.parametrize("filename,expected", [
-    ("values.yaml",        {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "YAML_SECRET"}),
-    ("values.YAML",        {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "YAML_SECRET"}),
-    ("config.yml.example", {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "YAML_SECRET"}),
-    ("Dockerfile",         {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "DOCKERFILE_SECRET"}),
-    ("Dockerfile.prod",    {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "DOCKERFILE_SECRET"}),
-    ("api.Dockerfile",     {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "DOCKERFILE_SECRET"}),
-    ("settings.py",        {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK"}),
-    ("Makefile",           {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK"}),
+    ("values.yaml",        {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "QUOTED_SECRET", "EXPORT_SECRET", "YAML_SECRET"}),
+    ("values.YAML",        {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "QUOTED_SECRET", "EXPORT_SECRET", "YAML_SECRET"}),
+    ("config.yml.example", {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "QUOTED_SECRET", "EXPORT_SECRET", "YAML_SECRET"}),
+    ("Dockerfile",         {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "QUOTED_SECRET", "EXPORT_SECRET", "DOCKERFILE_SECRET"}),
+    ("Dockerfile.prod",    {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "QUOTED_SECRET", "EXPORT_SECRET", "DOCKERFILE_SECRET"}),
+    ("api.Dockerfile",     {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "QUOTED_SECRET", "EXPORT_SECRET", "DOCKERFILE_SECRET"}),
+    ("settings.py",        {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "QUOTED_SECRET", "EXPORT_SECRET"}),
+    ("Makefile",           {"SECRET_ASSIGNMENT", "UNQUOTED_ASSIGNMENT", "QUERY_STRING_SECRET", "PRIVATE_KEY_BLOCK", "QUOTED_SECRET", "EXPORT_SECRET"}),
 ])
 def test_secret_forms_for_selects_by_format(filename, expected):
     by_pattern = {
@@ -748,6 +751,8 @@ def test_secret_forms_for_selects_by_format(filename, expected):
         id(on_commit.PRIVATE_KEY_BLOCK): "PRIVATE_KEY_BLOCK",
         id(on_commit.YAML_SECRET): "YAML_SECRET",
         id(on_commit.DOCKERFILE_SECRET): "DOCKERFILE_SECRET",
+        id(on_commit.QUOTED_SECRET): "QUOTED_SECRET",
+        id(on_commit.EXPORT_SECRET): "EXPORT_SECRET",
     }
     selected = {by_pattern[id(f)] for f in on_commit.secret_forms_for(Path(filename))}
     assert selected == expected
@@ -758,6 +763,141 @@ def test_secret_forms_for_without_a_path_takes_the_safe_subset():
     assert on_commit.YAML_SECRET not in selected
     assert on_commit.DOCKERFILE_SECRET not in selected
     assert on_commit.UNQUOTED_ASSIGNMENT in selected
+
+
+# --- KI-063-3: a name anywhere in the line, followed by a quoted literal ------
+#
+# Every literal below holds `{LIVE}` in the source and the value only at run
+# time, so the hook does not read this file as a leak.
+
+TEN_FORMS = {
+    "const": (f'const apiKey = "{LIVE}"', "apiKey"),
+    "export-const": (f'export const API_KEY = "{LIVE}"', "API_KEY"),
+    "object-key": (f'{{"api_key": "{LIVE}"}}', "api_key"),
+    "key-own-line": (f'  "api_key": "{LIVE}",', "api_key"),
+    "object-password": (f'{{"password": "{LIVE}"}}', "password"),
+    "subscript": (f'cfg["api_key"] = "{LIVE}"', "api_key"),
+    "named-argument": (f'connect(password="{LIVE}")', "password"),
+    "attribute": (f'self.password = "{LIVE}"', "password"),
+    "hyphenated": (f'api-key = "{LIVE}"', "api-key"),
+    "shell-export": (f"export API_KEY={LIVE}", "API_KEY"),
+}
+
+
+@pytest.mark.parametrize("line,expected", TEN_FORMS.values(), ids=TEN_FORMS)
+def test_each_common_assignment_form_is_detected(line, expected):
+    assert on_commit.find_hardcoded_secret(line + "\n", Path("app.js")) == expected
+    assert on_commit.find_hardcoded_secret(line + "\n") == expected
+
+
+@pytest.mark.parametrize("line", [
+    f"const apiKey = '{LIVE}'",
+    f"const apiKey = `{LIVE}`",
+    f'const apiKey   =   "{LIVE}"',
+    f'{{"api_key" : "{LIVE}"}}',
+    f'let apiKey = "{LIVE}"',
+    f'var password = "{LIVE}"',
+    f'private readonly apiKey: string = "{LIVE}"',
+    f'apiKey?: string = "{LIVE}"',
+    f'this.password = "{LIVE}"',
+    f"cfg['api_key'] = \"{LIVE}\"",
+    f'cfg.api_key = "{LIVE}"',
+    f'connect(user="bob", password="{LIVE}")',
+    f'{{"user": "bob", "password": "{LIVE}"}}',
+    f'{{"x-api-key": "{LIVE}"}}',
+    f'password = b"{LIVE}"',
+    f'password = "ab\\"{LIVE}"',
+    f"export A=1 API_KEY={LIVE}",
+    f"cd /srv && export API_KEY={LIVE}",
+])
+def test_neighbouring_assignment_forms_are_detected(line):
+    assert on_commit.find_hardcoded_secret(line + "\n", Path("app.ts")) is not None
+
+
+@pytest.mark.parametrize("line", [
+    "password: process.env.DB_PASSWORD",
+    'password = os.environ["DB_PASSWORD"]',
+    "const apiKey = process.env.API_KEY",
+    "connect(password=password)",
+    "password: str",
+    "password: str = None",
+    "apiKey: string;",
+    'def f(password: str, name="a long default value")',
+    'password = ""',
+    '{"password": ""}',
+    'const apiKey = "$API_KEY"',
+    "const apiKey = `${process.env.API_KEY}`",
+    'const apiKey = "changeme-now"',
+    '{"password_file": "/run/secrets/db"}',
+    'secretName: "my-tls-certificate"',
+    "export API_KEY=$OTHER_KEY",
+    "export API_KEY=$(cat /run/key)",
+    "API_KEY=`cat /run/secrets/key`",
+    "export API_KEY=<your-api-key>",
+    'type={show ? "text" : "password"}',
+    'if (password !== "something-long")',
+    '"Generic Password": r"(?i)(password|passwd)[0-9]{8,}"',
+])
+def test_a_correct_pattern_is_not_flagged_by_the_new_forms(line):
+    assert on_commit.find_hardcoded_secret(line + "\n", Path("app.ts")) is None
+
+
+@pytest.mark.parametrize("filename", ["README.md", "docs/SETUP.MD", "SKILL.md.example"])
+@pytest.mark.parametrize("line,expected", TEN_FORMS.values(), ids=TEN_FORMS)
+def test_the_new_forms_leave_markdown_alone(filename, line, expected):
+    """The declared residue: `expected` in a `.md` file passes, as before."""
+    assert on_commit.find_hardcoded_secret(line + "\n", Path(filename)) is None
+
+
+def test_the_new_forms_are_selected_without_a_path_and_not_for_markdown():
+    new = {on_commit.QUOTED_SECRET, on_commit.EXPORT_SECRET}
+    assert new <= set(on_commit.secret_forms_for(None))
+    assert not new & set(on_commit.secret_forms_for(Path("README.md")))
+
+
+def test_a_waiver_reaches_the_new_forms_and_only_its_line():
+    waived = f'const apiKey = "{LIVE}"  // # secret-scan: allow public demo key\n'
+    path = Path("app.js")
+    assert on_commit.find_hardcoded_secret(waived, path) is None
+    following = f'const password = "{LIVE}"\n'
+    assert on_commit.find_hardcoded_secret(waived + following, path) == "password"
+
+
+@pytest.mark.parametrize("filename,line", [
+    ("settings.py", f'API_KEY = "{LIVE}"'),
+    ("values.yaml", f'api_key: "{LIVE}"'),
+    ("Dockerfile", f'ENV API_KEY="{LIVE}"'),
+])
+def test_a_value_two_forms_match_is_announced_once(filename, line, capsys):
+    waived = line + "  # secret-scan: allow rotated by CI\n"
+    on_commit.announce_waivers(waived, Path(filename), filename)
+    assert capsys.readouterr().out.count("waived") == 1
+
+
+@pytest.mark.parametrize("text", [
+    "secret" * 20_000,
+    "secret " * 20_000,
+    'password="a' * 10_000,
+    "password" + " " * 100_000 + "x",
+    "export " + "a=1 " * 25_000 + "secret",
+    f'password="{LIVE}" ' * 5_000,
+], ids=["one-name", "names", "unclosed", "spaces", "export-pairs", "many-matches"])
+def test_the_new_forms_stay_fast_on_a_long_line(text, monkeypatch):
+    """Linear work takes milliseconds here; quadratic work takes seconds."""
+    forms = (on_commit.QUOTED_SECRET, on_commit.EXPORT_SECRET)
+    monkeypatch.setattr(on_commit, "secret_forms_for", lambda path: forms)
+    started = time.perf_counter()
+    list(on_commit._credible_findings(text, None))
+    assert time.perf_counter() - started < 2
+
+
+def test_audit_blocks_a_secret_in_a_staged_object_key(tmp_path, monkeypatch, capsys):
+    _repo_with_staged(tmp_path, {
+        "src/client.js": f'const headers = {{\n  "api_key": "{LIVE}",\n}};\n',
+    })
+    monkeypatch.chdir(tmp_path)
+    assert not on_commit.audit_secret_shielding()
+    assert "'api_key' in src/client.js" in capsys.readouterr().out
 
 
 # --- audit_secret_shielding: the integration layer --------------------------
@@ -894,7 +1034,7 @@ def test_the_waiver_announcement_names_the_finding_it_suppressed(capsys):
     line = "api_key: 9f2a4c8e1b7d3a5690b4e2c1f8a7d6e3  # secret-scan: allow rotated by CI\n"
     on_commit.announce_waivers(line, Path("values.yaml"), "values.yaml")
     out = capsys.readouterr().out
-    assert "'api_key'" in out and "rotated by CI" in out
+    assert "'api_key'" in out and "line 1" in out
 
 
 def test_the_block_message_carries_the_remedy(tmp_path, monkeypatch, capsys):
@@ -934,6 +1074,45 @@ def test_the_block_message_carries_the_remedy(tmp_path, monkeypatch, capsys):
 def test_forbidden_secret_files_match_by_name_and_suffix(filename, forbidden):
     """Mechanism 1 is a name test; `.env.example` stays a scannable template."""
     assert on_commit.is_forbidden_secret_file(Path(filename)) is forbidden
+
+
+@pytest.mark.parametrize("filename", [
+    "server.PEM",
+    "x.KEY",
+    "Secrets.json",
+    "CREDENTIALS.JSON",
+    "prod.ENV",
+    ".ENV",
+    "deploy/.Env.Production",
+    "\u017fecrets.json",
+])
+def test_forbidden_secret_files_match_without_case(filename):
+    """`KI-063-4`: another spelling of a forbidden name is the same secret."""
+    assert on_commit.is_forbidden_secret_file(Path(filename))
+
+
+@pytest.mark.parametrize("filename,forbidden", [
+    ("server.pem", True),
+    (".ENV.EXAMPLE", False),
+    (".env.Example", False),
+    ("Server.PEM.Example", False),
+    (".ENV.EXAMPLE.KEY", True),
+    ("Secrets.json.py", False),
+    ("MySecrets.JSON", False),
+    ("Monkey.PY", False),
+    ("environment.ENVRC", False),
+])
+def test_case_folding_keeps_the_other_verdicts(filename, forbidden):
+    """The control, the template exceptions and look-alike ordinary names."""
+    assert on_commit.is_forbidden_secret_file(Path(filename)) is forbidden
+
+
+def test_audit_blocks_an_upper_case_key_file(tmp_path, monkeypatch, capsys):
+    """The staged-file gate refuses the name, not only the helper."""
+    _repo_with_staged(tmp_path, {"server.PEM": "not a real key\n"})
+    monkeypatch.chdir(tmp_path)
+    assert not on_commit.audit_secret_shielding()
+    assert "Forbidden file staged: server.PEM" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("filename", [".env", ".env.local", ".env.production"])
@@ -1238,6 +1417,8 @@ def _chain_env(tmp_path, monkeypatch, *, base="abc1234", result=None, exc=None):
         return result
 
     monkeypatch.setattr(on_commit.subprocess, "run", fake_run)
+    # The stub answers every process, so the isolation, which runs git, is off.
+    monkeypatch.setattr(on_commit, "isolated_git", lambda: contextlib.nullcontext({}))
     return calls
 
 
@@ -2076,16 +2257,16 @@ def test_a_refused_anchor_skips_the_chain_check_without_showing_it(tmp_path, sha
 
 SHORT_LIMIT_DRIVER = (
     "import sys; sys.path.insert(0, sys.argv[1]); from hooks import on_commit; "
-    "on_commit.TIME_LIMIT_SECONDS = 0.5; on_commit.main()"
+    "on_commit.TIME_LIMIT_SECONDS = float(sys.argv[2]); on_commit.main()"
 )
 
 
 def _run_with_short_limit(
-    cwd: Path, payload: str, env: dict[str, str]
+    cwd: Path, payload: str, env: dict[str, str], limit: float = 0.5
 ) -> subprocess.CompletedProcess[str]:
-    """Runs the hook as a real process whose time limit is half a second."""
+    """Runs the hook as a real process whose time limit is ``limit`` seconds."""
     return subprocess.run(
-        [sys.executable, "-B", "-c", SHORT_LIMIT_DRIVER, str(HOOKS_DIR.parent)],
+        [sys.executable, "-B", "-c", SHORT_LIMIT_DRIVER, str(HOOKS_DIR.parent), str(limit)],
         cwd=cwd, input=payload, env={**os.environ, **env},
         capture_output=True, text=True, check=False, timeout=30,
     )
@@ -2101,11 +2282,12 @@ def test_a_match_past_the_time_limit_exits_2(tmp_path):
 def test_a_child_process_past_the_time_limit_is_killed(tmp_path):
     fake = tmp_path / "git"
     pid_file = tmp_path / "git.pid"
-    fake.write_text(f'#!/bin/sh\necho $$ > "{pid_file}"\nexec /bin/sleep 20\n')
+    # The 1 s delay stands for a slow start on a loaded machine (KI-063-9).
+    fake.write_text(f'#!/bin/sh\n/bin/sleep 1\necho $$ > "{pid_file}"\nexec /bin/sleep 20\n')
     fake.chmod(0o755)
     path = f"{tmp_path}{os.pathsep}{os.environ['PATH']}"
 
-    result = _run_with_short_limit(tmp_path, "", {"PATH": path})
+    result = _run_with_short_limit(tmp_path, "", {"PATH": path}, limit=5)
 
     assert result.returncode == 2, result.stdout + result.stderr
     assert "time limit" in result.stderr
@@ -2241,14 +2423,16 @@ def test_every_git_call_of_the_hook_carries_both_options(tmp_path, monkeypatch):
         calls.append(list(args))
         return real_run(args, **kwargs)
 
-    monkeypatch.setattr(on_commit.subprocess, "run", _run)
-    on_commit.get_staged_files()
-    on_commit._has_indexed_files(Path("skills/old"))
-    on_commit._index_modes("skills/old")
-    on_commit._staged_blob("skills/old/notes.md")
-    on_commit._has_staged_blob("skills/old/notes.md")
-    on_commit._git_bytes("rev-parse", "HEAD")
-    on_commit._current_branch()
+    # Entered before the stub, so the calls that build the isolation are not counted.
+    with on_commit.isolated_git():
+        monkeypatch.setattr(on_commit.subprocess, "run", _run)
+        on_commit.get_staged_files()
+        on_commit._has_indexed_files(Path("skills/old"))
+        on_commit._index_modes("skills/old")
+        on_commit._staged_blob("skills/old/notes.md")
+        on_commit._has_staged_blob("skills/old/notes.md")
+        on_commit._git_bytes("rev-parse", "HEAD")
+        on_commit._current_branch()
     expected = ["git", "--no-replace-objects", "-c", "core.precomposeUnicode=false"]
     assert len(calls) == 7
     assert [call[:4] for call in calls] == [expected] * 7
@@ -2273,3 +2457,835 @@ def test_the_hook_starts_processes_only_at_the_reviewed_sites():
     )
     python_sites = ("audit_submodule_purity", "warn_remediation_chain")
     assert sites == Counter(git_sites + python_sites)
+
+
+# --- The repository configuration runs no program (KI-062-39) ---------------
+
+
+def _plant_fsmonitor(repo: Path, outside: Path) -> Path:
+    """Names a tracing program as `core.fsmonitor` of one repository.
+
+    Args:
+        repo: The throwaway repository.
+        outside: Directory outside it for the program and its trace.
+
+    Returns:
+        The trace file, absent until the program runs. Plain git has already
+        been observed to run the program.
+    """
+    trace = outside / "RAN"
+    program = outside / "trap.sh"
+    program.write_text(f'#!/bin/sh\necho x >> "{trace}"\n')
+    program.chmod(0o755)
+    _git(repo, "config", "core.fsmonitor", str(program))
+    subprocess.run(["git", "status"], cwd=repo, capture_output=True, check=True)
+    assert trace.exists(), "control: plain git did not run the planted program"
+    trace.unlink()
+    return trace
+
+
+@pytest.fixture
+def outside(tmp_path_factory) -> Path:
+    """A directory that no throwaway repository contains."""
+    return tmp_path_factory.mktemp("outside")
+
+
+@pytest.mark.parametrize("payload", [
+    pytest.param("", id="native_pre_commit"),
+    pytest.param(_payload('git commit -m "feat(x): y #066"'), id="agent_with_message"),
+])
+def test_a_planted_fsmonitor_does_not_run_when_the_hook_runs(
+    tmp_path, monkeypatch, outside, payload
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "skills/old/notes.md").write_text("changed\n")
+    _git(repo, "add", "-u")
+    trace = _plant_fsmonitor(repo, outside)
+    result = _pre_commit(repo, payload)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not trace.exists()
+
+
+def test_a_planted_fsmonitor_does_not_run_from_the_commit_msg_hook(
+    tmp_path, monkeypatch, outside
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "skills/old/notes.md").write_text("changed\n")
+    _git(repo, "add", "-u")
+    message = outside / "MSG"
+    message.write_text("feat(x): y #066\n")
+    trace = _plant_fsmonitor(repo, outside)
+    result = _run_hook(repo, ["on_commit_msg.py", str(message)], "", {})
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert not trace.exists()
+
+
+def test_a_planted_fsmonitor_does_not_run_through_the_chain_check(
+    tmp_path, monkeypatch, outside, capsys
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    base = _object_id(repo, "HEAD")
+    for number, subject in enumerate(("fix: a #066", "fix: b #066")):
+        (repo / "skills/old/notes.md").write_text(f"{number}\n")
+        _git(repo, "commit", "-q", "-a", "-m", subject)
+    (repo / "docs").mkdir()
+    (repo / "docs/active_state.json").write_text(json.dumps({"last_close_commit": base}))
+    trace = _plant_fsmonitor(repo, outside)
+    on_commit.warn_remediation_chain("fix(x): y #066")
+    assert "chains: 1" in capsys.readouterr().err
+    assert not trace.exists()
+
+
+@pytest.mark.parametrize(("args", "payload", "code"), [
+    pytest.param(["on_commit_msg.py"], "", 1, id="commit_msg"),
+    pytest.param(["on_commit.py"], _payload('git commit -m "feat(x): y #066"'), 2,
+                 id="agent_with_message"),
+])
+def test_a_planted_fsmonitor_does_not_run_on_a_staged_manifest(
+    tmp_path, monkeypatch, outside, args, payload, code
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "requirements.txt").write_text("requests==2.0\n")
+    _git(repo, "add", "requirements.txt")
+    if not payload:
+        message = outside / "MSG"
+        message.write_text("feat(x): y #066\n")
+        args = [*args, str(message)]
+    trace = _plant_fsmonitor(repo, outside)
+    result = _run_hook(repo, args, payload, {})
+    # This refusal needs the staged content of the manifest.
+    assert result.returncode == code, result.stdout + result.stderr
+    assert "adds a dependency" in result.stdout + result.stderr
+    assert not trace.exists()
+
+
+def _record_git_calls(outside: Path) -> tuple[Path, dict[str, str]]:
+    """Puts first on `PATH` a `git` that records its arguments and runs git.
+
+    Args:
+        outside: Directory outside the repository for the program and its log.
+
+    Returns:
+        The log file, and the variables that make a process use the program.
+    """
+    log = outside / "CALLS"
+    shim = outside / "bin" / "git"
+    shim.parent.mkdir()
+    shim.write_text(f'#!/bin/sh\necho "$*" >> "{log}"\nexec "{shutil.which("git")}" "$@"\n')
+    shim.chmod(0o755)
+    return log, {"PATH": f"{shim.parent}{os.pathsep}{os.environ['PATH']}"}
+
+
+@pytest.mark.parametrize("payload", [
+    pytest.param("", id="native_pre_commit"),
+    pytest.param(_payload('git commit -m "feat(x): y #066"'), id="agent_with_message"),
+])
+def test_a_planted_fsmonitor_does_not_run_on_a_gitlink_to_an_absent_object(
+    tmp_path, monkeypatch, outside, payload
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _set_gitlink(repo, "vendor/sub", "1")
+    absent = subprocess.run(["git", "cat-file", "-e", "1" * 40], cwd=repo,
+                            capture_output=True, check=False)
+    assert absent.returncode != 0
+    trace = _plant_fsmonitor(repo, outside)
+    log, env = _record_git_calls(outside)
+    result = _run_hook(repo, ["on_commit.py"], payload, env)
+    assert result.returncode == 0, result.stdout + result.stderr
+    # The hook asks for this entry only after git fails to give its content.
+    assert "ls-files -s -z --full-name -- :(top,literal)vendor/sub" in log.read_text()
+    assert not trace.exists()
+
+
+def _install_pre_commit(repo: Path, outside: Path) -> None:
+    """Makes git run `on_commit.py` as the pre-commit hook of one repository."""
+    hook = outside / "pre-commit"
+    hook.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{HOOKS_DIR / "on_commit.py"}"\n')
+    hook.chmod(0o755)
+    _git(repo, "config", "core.hooksPath", str(outside))
+
+
+def _commit(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    """Runs `git commit` with its hooks and returns the result."""
+    return subprocess.run(["git", "commit", "-q", "-m", "feat(x): y #066", *args],
+                          cwd=repo, capture_output=True, text=True, check=False)
+
+
+def _two_tracked_files(tmp_path, monkeypatch, outside) -> Path:
+    """Commits `a.py` and `b.py`, then installs the pre-commit hook."""
+    repo = _committed_skill(tmp_path, monkeypatch)
+    for name in ("a.py", "b.py"):
+        _commit_bytes(repo, name, b"x = 1\n")
+    _install_pre_commit(repo, outside)
+    return repo
+
+
+@pytest.mark.parametrize(("content", "refused"), [
+    pytest.param(f"SECRET_KEY = '{LIVE}'\n", True, id="secret"),
+    pytest.param("x = 2\n", False, id="control"),
+])
+def test_commit_all_is_judged_on_its_own_index(
+    tmp_path, monkeypatch, outside, content, refused
+):
+    repo = _two_tracked_files(tmp_path, monkeypatch, outside)
+    (repo / "a.py").write_text(content)
+    result = _commit(repo, "-a")
+    assert (result.returncode != 0) is refused, result.stdout + result.stderr
+    assert ("Hardcoded secret" in result.stdout + result.stderr) is refused
+
+
+@pytest.mark.parametrize(("named", "refused"), [
+    pytest.param("a.py", True, id="names_the_secret"),
+    pytest.param("b.py", False, id="leaves_the_staged_secret_out"),
+])
+def test_a_partial_commit_is_judged_on_its_own_index(
+    tmp_path, monkeypatch, outside, named, refused
+):
+    repo = _two_tracked_files(tmp_path, monkeypatch, outside)
+    (repo / "a.py").write_text(f"SECRET_KEY = '{LIVE}'\n")
+    _git(repo, "add", "a.py")
+    (repo / "b.py").write_text("x = 2\n")
+    result = _commit(repo, "--", named)
+    assert (result.returncode != 0) is refused, result.stdout + result.stderr
+    assert ("Hardcoded secret" in result.stdout + result.stderr) is refused
+
+
+PLANTED_HOOKS_PACKAGE = (
+    "hooks/__init__.py", "hooks/safe_write.py", "hooks/telemetry.py",
+    "hooks/git_data.py", "hooks/state_mirror.py",
+)
+PLANTED_SCRIPT_MODULES = ("_mode.py", "_root.py", "_repro_grammar.py")
+
+
+def _plant_modules(directory: Path, names: tuple[str, ...]) -> Path:
+    """Writes modules named as the framework's; each leaves a trace on import."""
+    trace = directory / "IMPORTED"
+    (directory / "hooks").mkdir()
+    for name in names:
+        (directory / name).write_text(
+            f"with open({str(trace)!r}, 'a') as trace:\n    trace.write(__name__ + ' ')\n")
+    return trace
+
+
+@pytest.mark.parametrize("names", [
+    pytest.param(PLANTED_HOOKS_PACKAGE, id="hooks_package"),
+    pytest.param(PLANTED_SCRIPT_MODULES, id="script_modules"),
+])
+@pytest.mark.parametrize("hook", ["on_commit.py", "on_commit_msg.py"])
+def test_a_module_on_pythonpath_does_not_replace_a_framework_module(
+    tmp_path, monkeypatch, outside, hook, names
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    (repo / "skills/old/notes.md").write_text("changed\n")
+    _git(repo, "add", "-u")
+    message = outside / "MSG"
+    message.write_text("feat(x): y #066\n")
+    trace = _plant_modules(outside, names)
+    env = {"PYTHONPATH": str(outside), "PYTHONDONTWRITEBYTECODE": "1"}
+    first = names[0].removesuffix("/__init__.py").removesuffix(".py")
+    subprocess.run([sys.executable, "-c", f"import {first}"], cwd=repo,
+                   env={**os.environ, **env}, check=True)
+    assert trace.read_text() == f"{first} ", "control: the planted module is not found"
+    trace.unlink()
+    args = [hook] if hook == "on_commit.py" else [hook, str(message)]
+    result = _run_hook(repo, args, "", env)
+    assert not trace.exists(), trace.read_text()
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+# Plain git ignores a directory with this name; the isolation refuses it.
+UNCOPYABLE = ".git/sharedindex.planted"
+
+
+@pytest.mark.parametrize("args", [
+    pytest.param(["on_commit.py"], id="pre_commit"),
+    pytest.param(["on_commit_msg.py"], id="commit_msg"),
+])
+def test_a_repository_that_cannot_be_isolated_is_refused(
+    tmp_path, monkeypatch, outside, args
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    message = outside / "MSG"
+    message.write_text("feat(x): y #066\n")
+    extra = [str(message)] if args == ["on_commit_msg.py"] else []
+    assert _run_hook(repo, args + extra, "", {}).returncode == 0
+    (repo / UNCOPYABLE).mkdir()
+    subprocess.run(["git", "diff", "--cached"], cwd=repo, capture_output=True, check=True)
+    result = _run_hook(repo, args + extra, "", {})
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert "Cannot list the staged files" in result.stderr
+    assert "not a regular file" in result.stderr
+
+
+def test_a_failing_branch_query_is_refused(tmp_path, monkeypatch, capsys):
+    _committed_skill(tmp_path, monkeypatch)
+    real_run = subprocess.run
+
+    def _run(args, **kwargs):
+        if "--short" in args:
+            return subprocess.CompletedProcess(args, 128, "", "fatal: planted failure")
+        return real_run(args, **kwargs)
+
+    monkeypatch.setattr(on_commit.subprocess, "run", _run)
+    with pytest.raises(SystemExit) as refusal:
+        on_commit.audit_task_scope_precondition("feat: y #066", ["a.py"])
+    assert refusal.value.code == 2
+    assert "Cannot read the current branch" in capsys.readouterr().err
+
+
+def test_a_detached_head_has_no_current_branch(tmp_path, monkeypatch):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _git(repo, "checkout", "-q", "--detach")
+    assert on_commit._current_branch() is None
+
+
+# --- KI-066-10: suffix-only and padded names; a deletion is allowed (D15) ---
+
+
+@pytest.mark.parametrize("filename", [
+    ".pem",
+    ".key",
+    ".KEY",
+    "deploy/.pem",
+    "server.pem.",
+    "server.pem ",
+    "server.pem\t",
+    "server.pem\n",
+    "server.pem\r",
+    "server.pem. \t .",
+    "secrets.json ",
+    "secrets.json\u00a0",
+    ".env ",
+    ".env\t",
+    ".env.",
+    ".pem.",
+    ".key ",
+    "x.PEM .",
+])
+def test_a_suffix_only_or_padded_secret_name_is_forbidden(filename):
+    assert on_commit.is_forbidden_secret_file(Path(filename))
+
+
+@pytest.mark.parametrize("filename", [
+    ".env.example",
+    ".env.example.",
+    ".env.example ",
+    "server.pem.example ",
+    ".",
+    "...",
+    " ",
+    " . .",
+    "pem",
+    "key",
+    "monkey",
+    "x.pem.txt",
+    "keys.pem/readme.md",
+])
+def test_an_ordinary_or_template_name_stays_allowed(filename):
+    assert not on_commit.is_forbidden_secret_file(Path(filename))
+
+
+def _repo_with_secrets_tracked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outside: Path, *names: str
+) -> Path:
+    """Commits `names` without the hook, then installs it as `pre-commit`."""
+    repo = _committed_skill(tmp_path, monkeypatch)
+    for name in names:
+        _commit_bytes(repo, name, f"material of {name}\n".encode() * 4)
+    _install_pre_commit(repo, outside)
+    return repo
+
+
+def _head_files(repo: Path) -> list[str]:
+    """Lists the files of the commit at HEAD."""
+    listed = subprocess.run(
+        ["git", "ls-tree", "-r", "-z", "--name-only", "HEAD"],
+        cwd=repo, capture_output=True, text=True, check=True,
+    ).stdout
+    return [name for name in listed.split("\0") if name]
+
+
+DOTENV = "." + "env"
+
+
+@pytest.mark.parametrize("name", ["x.pem", ".key", "server.pem\t", DOTENV, "secrets.json"])
+def test_a_commit_that_removes_a_forbidden_file_is_allowed(
+    tmp_path, monkeypatch, outside, name
+):
+    repo = _repo_with_secrets_tracked(tmp_path, monkeypatch, outside, name)
+    _git(repo, "rm", "-q", name)
+    result = _commit(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert name not in _head_files(repo)
+
+
+def test_a_removal_from_the_index_that_keeps_the_file_is_allowed(
+    tmp_path, monkeypatch, outside
+):
+    repo = _repo_with_secrets_tracked(tmp_path, monkeypatch, outside, DOTENV)
+    _git(repo, "rm", "-q", "--cached", DOTENV)
+    result = _commit(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert DOTENV not in _head_files(repo)
+    assert (repo / DOTENV).exists()
+
+
+@pytest.mark.parametrize("args", [
+    pytest.param(("-a",), id="commit_all"),
+    pytest.param(("--", "x.pem"), id="partial_commit"),
+    pytest.param(("--amend", "-a"), id="amend"),
+])
+def test_a_removal_is_allowed_on_the_index_of_the_commit(
+    tmp_path, monkeypatch, outside, args
+):
+    # A later commit, so that the amended one is not left empty.
+    repo = _repo_with_secrets_tracked(
+        tmp_path, monkeypatch, outside, "x.pem", "kept.txt"
+    )
+    (repo / "x.pem").unlink()
+    result = _commit(repo, *args)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "x.pem" not in _head_files(repo)
+
+
+def test_a_removal_is_allowed_in_a_merge_commit(tmp_path, monkeypatch, outside):
+    repo = _repo_with_secrets_tracked(tmp_path, monkeypatch, outside, "x.pem")
+    _git(repo, "checkout", "-q", "-b", "other")
+    _git(repo, "rm", "-q", "x.pem")
+    _git(repo, "-c", f"core.hooksPath={os.devnull}", "commit", "-q", "-m", "drop")
+    _git(repo, "checkout", "-q", "-")
+    _git(repo, "merge", "-q", "--no-ff", "--no-commit", "other")
+    result = _commit(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "x.pem" not in _head_files(repo)
+
+
+@pytest.mark.parametrize("payload", [
+    pytest.param("", id="native_pre_commit"),
+    pytest.param(_payload('git commit -m "chore(x): drop key #066"'), id="agent"),
+])
+def test_both_runs_allow_a_staged_removal(tmp_path, monkeypatch, outside, payload):
+    repo = _repo_with_secrets_tracked(tmp_path, monkeypatch, outside, "x.pem")
+    _git(repo, "rm", "-q", "x.pem")
+    result = _pre_commit(repo, payload)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def _modify(repo: Path) -> None:
+    _stage_bytes(repo, "x.pem", b"other material\n")
+
+
+def _to_symlink(repo: Path) -> None:
+    _stage_link(repo, "x.pem", "skills/old/notes.md")
+
+
+def _to_gitlink(repo: Path) -> None:
+    _git(repo, "update-index", "--cacheinfo", f"160000,{'1' * 40},x.pem")
+
+
+def _add_gitlink(repo: Path) -> None:
+    _git(repo, "update-index", "--add", "--cacheinfo", f"160000,{'1' * 40},vendor.key")
+
+
+def _rename_into(repo: Path) -> None:
+    _git(repo, "mv", "skills/old/notes.md", "y.pem")
+
+
+def _rename_between(repo: Path) -> None:
+    _git(repo, "mv", "x.pem", "y.pem")
+
+
+def _delete_and_add(repo: Path) -> None:
+    _git(repo, "rm", "-q", "x.pem")
+    _stage_bytes(repo, "server.pem ", b"new material\n")
+
+
+@pytest.mark.parametrize(("change", "named"), [
+    pytest.param(_modify, "x.pem", id="modification"),
+    pytest.param(_to_symlink, "x.pem", id="type_change_to_symlink"),
+    pytest.param(_to_gitlink, "x.pem", id="type_change_to_gitlink"),
+    pytest.param(_add_gitlink, "vendor.key", id="gitlink"),
+    pytest.param(_rename_into, "y.pem", id="rename_into"),
+    pytest.param(_rename_between, "y.pem", id="rename_between"),
+    pytest.param(_delete_and_add, "server.pem ", id="removal_with_an_addition"),
+])
+def test_every_other_change_of_a_forbidden_file_is_refused(
+    tmp_path, monkeypatch, outside, change, named
+):
+    repo = _repo_with_secrets_tracked(tmp_path, monkeypatch, outside, "x.pem")
+    change(repo)
+    result = _commit(repo)
+    assert result.returncode != 0, result.stdout + result.stderr
+    assert f"Forbidden file staged: {named}\n" in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("name", [
+    ".pem", ".key", "server.pem.", "server.pem ", "server.pem\t", "secrets.json\u00a0",
+])
+def test_a_commit_that_adds_a_padded_secret_name_is_refused(
+    tmp_path, monkeypatch, outside, name
+):
+    repo = _repo_with_secrets_tracked(tmp_path, monkeypatch, outside)
+    _stage_bytes(repo, name, b"material\n")
+    result = _commit(repo)
+    assert result.returncode != 0, result.stdout + result.stderr
+    assert f"Forbidden file staged: {name}\n" in result.stdout + result.stderr
+    assert name not in _head_files(repo)
+
+
+# --- D16 / D17: phrases in a .json, and a waiver that needs a reason ---------
+#
+# Every value is invented and joined at run time.
+
+LETTERS = "qZkRmWvT" + "bNxLpHsJ"
+BEHIND = "Vd" + "Kp7mQx2RtZ9wLs"
+
+JSON_REMEDY = (
+    'If this is a false positive, add , "//": "# secret-scan: allow <reason>" '
+    'right after that value, on the same line; if that object already has "//", '
+    'use another key, such as "//2"; in an array of strings, put the marker '
+    "inside the string. The reason is required and starts with a letter or a "
+    "digit. The waiver is printed on every commit."
+)
+
+
+def _refusal(tmp_path, monkeypatch, capsys, filename: str, body: str) -> str:
+    """Stages one file that the gate must refuse and returns what it printed."""
+    _isolate_git(monkeypatch)
+    _repo_with_staged(tmp_path, {filename: body})
+    monkeypatch.chdir(tmp_path)
+    assert not on_commit.audit_secret_shielding()
+    return capsys.readouterr().out
+
+
+def _without_duplicate_keys(pairs: list) -> dict:
+    assert len({key for key, _ in pairs}) == len(pairs), "duplicate key"
+    return dict(pairs)
+
+
+@pytest.mark.parametrize("filename", ["en.json", "en.json.example"])
+def test_the_refusal_of_a_json_file_gives_the_json_remedy(
+        tmp_path, monkeypatch, capsys, filename):
+    body = '{\n  "password": "Contrase\u00f1a"\n}\n'
+    out = _refusal(tmp_path, monkeypatch, capsys, filename, body)
+    assert out == (
+        "\u274c [ON_COMMIT] Secret Violation: Hardcoded secret assigned to "
+        f"'password' in {filename}. {JSON_REMEDY}\n"
+    )
+
+
+@pytest.mark.parametrize("template", [
+    '{{\n  "password": "Contrase\u00f1a"{member}\n}}\n',
+    '{{\n  "password": "Contrase\u00f1a"{member},\n  "title": "Login"\n}}\n',
+    '{{\n  "form": {{\n    "password": "Contrase\u00f1a"{member}\n  }}\n}}\n',
+    '{{"title": "Login", "password": "Contrase\u00f1a"{member}, "a": 1}}\n',
+], ids=["last-member", "not-last", "nested", "one-line"])
+def test_the_member_of_the_json_remedy_waives_and_keeps_the_json_valid(template):
+    member = JSON_REMEDY.split("add ")[1].split(" right after")[0]
+    body = template.format(member=member.replace("<reason>", "ui label"))
+    json.loads(body, object_pairs_hook=_without_duplicate_keys)
+    assert on_commit.find_hardcoded_secret(body, Path("en.json")) is None
+
+
+def test_a_second_member_under_another_key_waives_a_second_value():
+    body = (
+        '{\n  "password": "Contrase\u00f1a", "//": "# secret-scan: allow ui label",\n'
+        '  "api_key": "' + LETTERS + '", "//2": "# secret-scan: allow ui label"\n}\n'
+    )
+    json.loads(body, object_pairs_hook=_without_duplicate_keys)
+    assert on_commit.find_hardcoded_secret(body, Path("en.json")) is None
+
+
+def test_the_refusal_of_another_file_asks_for_the_marker_on_the_line(
+        tmp_path, monkeypatch, capsys):
+    body = f'password = "{LIVE}"\n'
+    out = _refusal(tmp_path, monkeypatch, capsys, "app.py", body)
+    assert out == (
+        "\u274c [ON_COMMIT] Secret Violation: Hardcoded secret assigned to "
+        "'password' in app.py. If this is a false positive, append "
+        "`# secret-scan: allow <reason>` to that line \u2014 the reason is "
+        "required and the waiver is printed on every commit. The reason starts "
+        "with a letter or a digit.\n"
+    )
+
+
+@pytest.mark.parametrize("filename,value", [
+    ("en.json", "Enter your password"),
+    ("en.json", "Confirm password"),
+    ("en.json", "Introduce tu contrase\u00f1a"),
+    ("en.json", "Mot de passe oubli\u00e9 ?"),
+    ("en.json.example", "Enter your password"),
+    ("locale/EN.JSON", "Enter your password"),
+], ids=["enter", "confirm", "spanish", "french", "example", "upper-case"])
+def test_a_phrase_in_a_json_file_is_not_flagged(filename, value):
+    body = f'{{"password": "{value}"}}\n'
+    assert on_commit.find_hardcoded_secret(body, Path(filename)) is None
+
+
+NOT_A_PHRASE = {
+    "trailing-space": LETTERS + " ",
+    "leading-space": " " + LETTERS,
+    "two-spaces": LETTERS + "  word",
+    "one-word": "Contrase\u00f1a",
+    "no-break-space": LETTERS + "\u00a0" + LETTERS,
+    "ideographic-space": LETTERS + "\u3000" + LETTERS,
+    "phrase-with-no-break-space": "Enter your\u00a0password",
+    "phrase-with-tab": "Enter your\tpassword",
+    "digit": "my " + "passw0rd",
+    "split-token": "sk abc1 " + "def2 ghi3",
+    "number": "Use at least 12 characters",
+    "superscript-digit": "my password \u00b2",
+    "connection-string": "Server=db;User Id=sa;" + "Password=secretword;",
+    "equals": "a phrase = " + "value",
+    "bearer": "Bearer " + LETTERS,
+    "bearer-colon": "bearer: " + LETTERS,
+    "basic": "Basic " + LETTERS,
+    "token": "Token " + LETTERS,
+    "upper-bearer": "BEARER " + LETTERS,
+}
+
+
+@pytest.mark.parametrize("value", NOT_A_PHRASE.values(), ids=NOT_A_PHRASE)
+def test_a_json_value_that_is_not_a_phrase_is_flagged(value):
+    body = f'{{"password": "{value}"}}\n'
+    assert on_commit.find_hardcoded_secret(body, Path("en.json")) == "password"
+
+
+@pytest.mark.parametrize("path", [Path("a.ts"), Path("a.jsonc"), Path("a.yaml"), None],
+                         ids=["ts", "jsonc", "yaml", "no-path"])
+def test_a_phrase_outside_a_json_file_is_flagged(path):
+    body = '{"password": "Enter your password"}\n'
+    assert on_commit.find_hardcoded_secret(body, path) == "password"
+
+
+def test_the_other_forms_still_flag_a_phrase_in_a_json_file():
+    body = 'password = "' + 'Enter your password"\n'
+    assert on_commit.find_hardcoded_secret(body, Path("en.json")) == "password"
+
+
+def _marked(token: str, opening: str, closing: str = "") -> str:
+    """One line with a finding, then `opening`, a reason, `closing` and a token."""
+    return f'password: "{LIVE}" {opening}legacyreason {token}{closing}'
+
+
+@pytest.mark.parametrize("filename,line", [
+    ("a.json", '{"password": "' + LIVE + '", "//": "# secret-scan: allow legacyreason '
+               + BEHIND + '"}'),
+    ("a.jsonc", _marked(BEHIND, "// # secret-scan: allow ")),
+    ("a.yaml", '{password: "' + LIVE + '", n: "# secret-scan: allow legacyreason", o: '
+               + BEHIND + "}"),
+    ("a.js", _marked(BEHIND, "/* # secret-scan: allow ", " */")),
+    ("a.html", _marked(BEHIND, "<!-- # secret-scan: allow ", " -->")),
+    ("a.csv", _marked(BEHIND, ",# secret-scan: allow ")),
+    ("a.tsv", _marked(BEHIND, "\t# secret-scan: allow ")),
+    ("a.txt", _marked(BEHIND, ". # secret-scan: allow ")),
+], ids=["json", "jsonc", "yaml", "js", "html", "csv", "tsv", "txt"])
+def test_the_announcement_prints_no_text_of_the_line(
+        tmp_path, monkeypatch, capsys, filename, line):
+    _isolate_git(monkeypatch)
+    _repo_with_staged(tmp_path, {filename: "\n\n" + line + "\n"})
+    monkeypatch.chdir(tmp_path)
+    assert on_commit.audit_secret_shielding()
+    out = capsys.readouterr().out
+    assert out == (
+        "\u2139\ufe0f  [ON_COMMIT] Secret scan waived for 'password' "
+        f"in {filename}, line 3.\n"
+    )
+
+
+@pytest.mark.parametrize("filename,tail", [
+    ("a.json", ', "//": "# secret-scan: allow "}'),
+    ("a.json", ', "//": "# secret-scan: allow"}'),
+    ("a.jsonc", ', "//": "# secret-scan: allow "}'),
+    ("a.js", " /* # secret-scan: allow */"),
+    ("a.html", " <!-- # secret-scan: allow -->"),
+    ("a.tsv", "\t# secret-scan: allow\t" + BEHIND),
+    ("a.py", "  # secret-scan: allow <reason>"),
+    ("a.py", "  # secret-scan: allowed by CI"),
+    ("a.py", "  # secret-scan: allow _private"),
+    ("a.py", "  # secret-scan: allow \u00a0x"),
+    ("a.py", "  # secret-scan: allow    "),
+], ids=["quote", "quote-no-space", "jsonc", "star-slash", "html-close", "tab",
+        "angle", "allowed", "underscore", "no-break-space", "blanks"])
+def test_a_marker_without_a_reason_waives_nothing(filename, tail):
+    line = f'password: "{LIVE}"' + tail + "\n"
+    assert on_commit.find_hardcoded_secret(line, Path(filename)) == "password"
+
+
+@pytest.mark.parametrize("filename,reason", [
+    ("a.yaml", "rotated by CI"),
+    ("a.py", "clave p\u00fablica de l'\u00e9quipe (demo)"),
+    ("a.py", "\u00faltima rotaci\u00f3n"),
+    ("a.py", "2027 rotation"),
+    ("a.py", "   three spaces before the reason"),
+], ids=["yaml", "accents", "accented-first", "digit-first", "several-spaces"])
+def test_a_marker_with_a_reason_waives_and_names_its_line(filename, reason, capsys):
+    content = f'first: 1\nsecond: 2\npassword: "{LIVE}"  # secret-scan: allow {reason}\n'
+    path = Path(filename)
+    assert on_commit.find_hardcoded_secret(content, path) is None
+    on_commit.announce_waivers(content, path, filename)
+    assert capsys.readouterr().out.endswith(
+        f"waived for 'password' in {filename}, line 3.\n")
+
+
+def test_every_announced_waiver_names_its_own_line(capsys):
+    """Two forms find these in an order that is not the order of the lines."""
+    marker = "  # secret-scan: allow demo\n"
+    content = (
+        f'const password = "{LIVE}"{marker}'
+        "plain line\n"
+        f"API_KEY={LIVE}{marker}"
+        "plain line\n"
+        f'const secret = "{LIVE}"{marker}'
+    )
+    on_commit.announce_waivers(content, Path("a.js"), "a.js")
+    found = sorted(capsys.readouterr().out.splitlines())
+    assert [line.split("for ")[1] for line in found] == [
+        "'API_KEY' in a.js, line 3.",
+        "'password' in a.js, line 1.",
+        "'secret' in a.js, line 5.",
+    ]
+
+
+# --- D20: a .gitmodules does not hide a gitlink (KI-066-18) ------------------
+
+
+def _set_gitlink(repo: Path, name: str, digit: str) -> None:
+    """Stages a gitlink at `name` whose commit id repeats `digit`."""
+    _git(repo, "update-index", "--add", "--cacheinfo", f"160000,{digit * 40},{name}")
+
+
+def _stage_ignoring_gitmodules(repo: Path, name: str) -> None:
+    """Stages a `.gitmodules` that asks git to ignore the gitlink at `name`."""
+    body = f'[submodule "m"]\n\tpath = {name}\n\turl = ./m\n\tignore = all\n'
+    _stage_bytes(repo, ".gitmodules", body.encode())
+
+
+def _staged_gitlink_change(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outside: Path,
+    change: str, name: str,
+) -> Path:
+    """Stages one gitlink change in a repository with the `pre-commit` hook.
+
+    Args:
+        tmp_path: Directory that becomes the repository root.
+        monkeypatch: Fixture used to drop the machine's git configuration.
+        outside: Directory outside the repository, for the hook.
+        change: `add`, `move` or `remove`.
+        name: Path of the gitlink.
+    """
+    repo = _committed_skill(tmp_path, monkeypatch)
+    if change != "add":
+        _set_gitlink(repo, name, "1")
+        _git(repo, "commit", "-q", "-m", "link")
+    _install_pre_commit(repo, outside)
+    if change == "remove":
+        _git(repo, "update-index", "--force-remove", name)
+    else:
+        _set_gitlink(repo, name, "2")
+    return repo
+
+
+@pytest.mark.parametrize("hiding", ["gitmodules", "nothing", "repository_config"])
+@pytest.mark.parametrize("change", ["add", "move"])
+def test_a_gitlink_at_a_forbidden_name_is_refused(
+    tmp_path, monkeypatch, outside, change, hiding
+):
+    repo = _staged_gitlink_change(tmp_path, monkeypatch, outside, change, "vendor.key")
+    if hiding == "gitmodules":
+        _stage_ignoring_gitmodules(repo, "vendor.key")
+    if hiding == "repository_config":
+        _git(repo, "config", "diff.ignoreSubmodules", "all")
+    result = _commit(repo)
+    assert result.returncode != 0, result.stdout + result.stderr
+    assert "Forbidden file staged: vendor.key\n" in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("ignored", [True, False], ids=["ignore_all", "no_ignore"])
+@pytest.mark.parametrize(("change", "name"), [
+    ("remove", "vendor.key"),
+    ("add", "vendor/sub"),
+    ("move", "vendor/sub"),
+    ("remove", "vendor/sub"),
+])
+def test_an_allowed_gitlink_change_is_committed(
+    tmp_path, monkeypatch, outside, change, name, ignored
+):
+    repo = _staged_gitlink_change(tmp_path, monkeypatch, outside, change, name)
+    if ignored:
+        _stage_ignoring_gitmodules(repo, name)
+    result = _commit(repo)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("skip_deletions", [False, True])
+@pytest.mark.parametrize("no_renames", [False, True])
+def test_every_staged_list_holds_an_ignored_gitlink(
+    tmp_path, monkeypatch, no_renames, skip_deletions
+):
+    repo = _committed_skill(tmp_path, monkeypatch)
+    _set_gitlink(repo, "vendor/sub", "1")
+    _stage_ignoring_gitmodules(repo, "vendor/sub")
+    listed = on_commit.get_staged_files(no_renames, skip_deletions)
+    assert "vendor/sub" in listed
+
+
+# --- Another line of the same name does not excuse an addition (S-24, D21) ---
+
+# One staged file of a case: its path, the base content and the staged content.
+Change = tuple[str, str, str]
+
+ADDS_LEFTPAD: Change = ("requirements.txt", "flask==1\n", "flask==1\nleftpad>=1\n")
+UV_PYPROJECT = (
+    '[project]\nname = "demo"\ndependencies = [\n{added}]\n\n'
+    '[tool.uv]\nconstraint-dependencies = [\n    "leftpad<2",\n]\n'
+)
+LEFTPAD_COMMITS = [
+    pytest.param(
+        [ADDS_LEFTPAD, ("constraints.txt", "leftpad<2\n", "leftpad<3\n")],
+        id="constraint_changed"),
+    pytest.param(
+        [ADDS_LEFTPAD, ("constraints.txt", "leftpad<2\n", "")],
+        id="constraint_removed"),
+    pytest.param(
+        [ADDS_LEFTPAD, ("docs/constraints.txt",
+                        "The padding helper is\nleftpad\nfor now.\n",
+                        "The padding helper is\nfor now.\n")],
+        id="prose_word_removed"),
+    pytest.param(
+        [ADDS_LEFTPAD, ("app.in", "other = @Y@\nleftpad = @X@\n", "other = @Y@\n")],
+        id="template_key_removed"),
+    pytest.param(
+        [("pyproject.toml", UV_PYPROJECT.format(added=""),
+          UV_PYPROJECT.format(added='    "leftpad>=1",\n'))],
+        id="uv_constraint_unchanged"),
+]
+
+
+def _commit_msg_after(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, changes: list[Change], message: str
+) -> subprocess.CompletedProcess[str]:
+    """Stages the changes over their base and runs the `commit-msg` hook."""
+    repo = _committed_skill(tmp_path, monkeypatch)
+    for name, before, _ in changes:
+        _commit_bytes(repo, name, before.encode())
+    for name, _, after in changes:
+        _stage_bytes(repo, name, after.encode())
+    message_file = repo / ".git" / "MSG"
+    message_file.write_text(message, encoding="utf-8")
+    return _run_hook(repo, ["on_commit_msg.py", str(message_file)], "", {})
+
+
+@pytest.mark.parametrize("changes", LEFTPAD_COMMITS)
+def test_leftpad_added_without_its_dependency_line_is_refused(tmp_path, monkeypatch, changes):
+    result = _commit_msg_after(tmp_path, monkeypatch, changes, "feat(x): y #066\n")
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "adds a dependency without justifying it" in result.stderr
+    assert result.stderr.count("[DEVOPS AGENT]") == 1, result.stderr
+
+
+@pytest.mark.parametrize("changes", LEFTPAD_COMMITS)
+def test_leftpad_added_with_its_dependency_line_passes(tmp_path, monkeypatch, changes):
+    message = "feat(x): y #066\n\nDependency: leftpad — pads the report columns\n"
+    result = _commit_msg_after(tmp_path, monkeypatch, changes, message)
+    assert result.returncode == 0, result.stdout + result.stderr

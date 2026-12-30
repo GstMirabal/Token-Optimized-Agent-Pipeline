@@ -136,3 +136,44 @@ def test_a_fifo_as_the_anchor_does_not_block(tmp_path: Path) -> None:
     os.mkfifo(project / "docs" / "active_state.json")
 
     _assert_refused(_run_stop_hook(project))
+
+
+# --- KI-063-12, RV-66-21: a host's package is not loaded in place of ours ---
+
+
+def _plant_hooks_package(host: Path, modules: list[str]) -> Path:
+    """A `hooks` package on the host root; each file leaves a trace when loaded."""
+    trace = host / "trace.txt"
+    (host / "hooks").mkdir()
+    for name in modules:
+        (host / "hooks" / f"{name}.py").write_text(
+            f"open({str(trace)!r}, 'a').write(__name__ + ' ')\n", encoding="utf-8"
+        )
+    return trace
+
+
+@pytest.mark.parametrize("modules", [
+    pytest.param(["__init__"], id="package_only"),
+    pytest.param(["__init__", "safe_write"], id="package_and_safe_write"),
+])
+def test_a_host_hooks_package_on_pythonpath_is_not_loaded(
+    tmp_path: Path, modules: list[str]
+) -> None:
+    host, _ = _project(tmp_path)
+    trace = _plant_hooks_package(host, modules)
+    env = {**os.environ, "PYTHONPATH": str(host), "PYTHONDONTWRITEBYTECODE": "1"}
+    imported = ", ".join("hooks" if m == "__init__" else f"hooks.{m}" for m in modules)
+    subprocess.run([sys.executable, "-c", f"import {imported}"], cwd=host, env=env,
+                   check=True, timeout=30)
+    assert trace.exists(), "control: the planted package is not found"
+    trace.unlink()
+
+    result = subprocess.run(
+        [sys.executable, "-B", str(REPO / "hooks" / "state_mirror.py")],
+        cwd=host, env=env, capture_output=True, text=True, check=False, timeout=30,
+    )
+
+    assert not trace.exists(), trace.read_text()
+    assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
+    mirror = host / ".agent_state" / "mirror.json"
+    assert mirror.read_bytes() == (host / "docs" / "active_state.json").read_bytes()

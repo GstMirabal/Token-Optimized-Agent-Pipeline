@@ -119,10 +119,20 @@ def is_git_ancestor(commit: str, descendant: str) -> bool:
     return result.returncode == 0
 
 
+def _work_graph_proposal() -> str:
+    """Name the rebuild of the work's graph, run from the project root.
+
+    Returns:
+        str: The `graph_update.py` command, in the nucleus or the host form.
+    """
+    prefix = "" if is_nucleus() else ".agents/"
+    return f"Propose: `{prefix}venv_skillopt/bin/python -I {prefix}scripts/graph_update.py`"
+
+
 def _probe_work_graph() -> str | None:
     """Is the knowledge graph older than the newest source commit?"""
     if not GRAPH.exists():
-        return "No knowledge graph at graphify-out/. Propose: `graphify update .`"
+        return f"No knowledge graph at graphify-out/. {_work_graph_proposal()}"
     built = graph_built_commit(GRAPH)
     if built is None:
         return None
@@ -133,7 +143,7 @@ def _probe_work_graph() -> str | None:
         return None
     return (
         f"Knowledge graph was built at {built[:7]}, which does not include "
-        "the latest source commit. Propose: `graphify update .`"
+        f"the latest source commit. {_work_graph_proposal()}"
     )
 
 

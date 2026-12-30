@@ -151,7 +151,7 @@ the matrix portable across tools rather than tied to one runner's agent names.
 | 3 | `rebuild_ledger` | write |
 | 4 | `rebuild_phase` | write |
 | 5 | `resync_state` | write |
-| 6 | `rebuild_graph` | write |
+| 6 | `rebuild_graph` | ambiguous |
 | 7 | `regate` | verify |
 | 8 | `declare_unrecoverable` | write |
 
@@ -187,7 +187,7 @@ the matrix portable across tools rather than tied to one runner's agent names.
 
 | Phase | Step | Effect |
 | :--- | :--- | :--- |
-| 1 | `Graph first.** `graphify update <path> --force`.` | write |
+| 1 | `Graph first.** From the root of the repository being documented: `.agents/venv_skillopt/bin/python -I .agents/scripts/graph_update.py --force` (nucleus: `venv_skillopt/bin/python -I scripts/graph_update.py --force`).` | write |
 | 2 (measure_coverage) | `Measure coverage.** Every source file present in the graph.` | prose |
 | 3 (read_existing) | `Read the existing documentation.** Every file under `docs/`, in full.` | prose |
 | 4 (contrast) | `Contrast each claim against the graph and the tree.` | verify |

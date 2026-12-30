@@ -7,7 +7,8 @@ and a lock file proves neither:
 * the mirror is **missing or incomplete** — wiped by ``git clean``, a manual
   deletion, or simply never installed on a fresh checkout;
 * the mirror is **present but divergent** — its content no longer matches
-  ``commands/`` and ``agents/``.
+  ``commands/`` and ``agents/``, or, for ``claude`` in the nucleus, its
+  ``.claude/settings.json`` lacks what the installer would write (D11).
 
 Before Sprint 041 the portable boot asked only whether ``.bridge_<target>.lock``
 matched ``HEAD``, and for every target but ``cursor`` it could not detect either
@@ -35,10 +36,13 @@ Usage:
 
 from __future__ import annotations
 
+import json
+import logging
 import subprocess
 import sys
 from pathlib import Path
 
+LOGGER = logging.getLogger("bridge_state")
 TARGETS: tuple[str, ...] = ("claude", "cursor")
 
 # Relative to the directory that holds the mirror. A broken symlink fails
@@ -179,13 +183,50 @@ def mirror_missing(
     return False
 
 
+def _nucleus_settings_stale(root: Path) -> bool:
+    """True when the installer would change the nucleus `.claude/settings.json`.
+
+    Applies the steps of ``install._write_nucleus_settings`` to a copy of the
+    settings, without writing. Keys the installer does not own do not count.
+
+    Args:
+        root: Nucleus root holding ``.claude/`` and ``claude/``.
+
+    Returns:
+        bool: True when the merged copy differs from the file, or when the
+        comparison cannot be made (fail-closed): the file or the template is
+        unreadable or malformed, or ``sandbox``, ``permissions`` or ``env`` is
+        not an object, which the installer refuses.
+    """
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    try:
+        import install
+        from merge_json import merge
+
+        raw = install.safe_write.read_bytes(".claude/settings.json", root=root)
+        before = {} if raw is None else json.loads(raw)
+        if any(not isinstance(before.get(k, {}), dict)
+               for k in ("sandbox", "permissions", "env")):
+            return True
+        block = install.nucleus_settings_block(root)
+        merged = json.loads(json.dumps(before))
+        install.prune_retired_keys(merged, block)
+        merged = merge(merged, block)
+        install.prune_stale_transcript_entries(merged, install.transcript_dir(root))
+    except Exception as exc:  # noqa: BLE001 - fault boundary: unknown means stale
+        LOGGER.warning("cannot compare .claude/settings.json: %s: %s", type(exc).__name__, exc)
+        return True
+    return merged != before
+
+
 def content_stale(host_dir: Path, target: str, *, nucleus: bool) -> bool:
     """True when a present mirror's content diverges from its source.
 
-    Claude's mirror is built from symlinks, so its content cannot drift while
-    the links resolve — membership is the only failure mode, and
-    `mirror_missing` already covers it. Cursor's mirror is rendered copies,
-    which can drift after the lock was written (Sprint 039).
+    Claude's mirror is built from symlinks, so their content cannot drift while
+    the links resolve, and `mirror_missing` covers membership. Its merged
+    ``settings.json`` can drift, and is compared in the nucleus only (D11).
+    Cursor's mirror is rendered copies, which can drift after the lock was
+    written (Sprint 039).
 
     Args:
         host_dir: Directory that holds the mirror.
@@ -193,8 +234,11 @@ def content_stale(host_dir: Path, target: str, *, nucleus: bool) -> bool:
         nucleus: Same flag the Cursor renderer uses for its path rewrite.
 
     Returns:
-        bool: True when the rendered copies no longer match their source.
+        bool: True when the rendered copies, or the nucleus Claude settings,
+        no longer match their source.
     """
+    if target == "claude":
+        return nucleus and _nucleus_settings_stale(host_dir)
     if target != "cursor":
         return False
     sys.path.insert(0, str(Path(__file__).resolve().parent))

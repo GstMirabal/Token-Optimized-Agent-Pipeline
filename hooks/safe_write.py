@@ -1,4 +1,4 @@
-"""Read, atomically replace and delete a project file without following a link.
+"""Read, write, create and delete inside a project without following a link.
 
 The hooks run outside the agent sandbox, and the agent can plant a link inside
 the project. A plain ``open`` or ``shutil.copy2`` then lets the agent choose
@@ -6,19 +6,21 @@ which file is written, or whose content is copied to a place it can read.
 
 Every component that is opened below ``root`` is opened relative to the
 descriptor of its parent with ``O_NOFOLLOW``, so a link swapped in during the
-call is refused and never followed. A delete does not open the last component:
-it removes that name from the descriptor of its parent, so a link there is
-deleted and its target is left. ``root`` itself is trusted and may be a link.
+call is refused and never followed. A delete and a link creation do not open the
+last component: they remove or add that name in the descriptor of its parent, so
+a delete removes a link there and leaves its target, and a link creation fails on
+any entry there. ``root`` itself is trusted and may be a link.
 
 A platform without ``dir_fd`` support or ``O_NOFOLLOW`` is refused: nothing is
-read, written or deleted there. Native Windows is the one exception: the Claude
+read, written, created or deleted there. Native Windows is the one exception: the Claude
 Code sandbox does not exist there, so there is no boundary for a link to cross,
-and the framework's basic tools must work. There the three public functions use
+and the framework's basic tools must work. There the public functions use
 plain file operations, which **follow links** and protect nothing; a delete
 follows a linked directory, and deletes a link in the last component itself.
 
-A replaced file keeps its permission bits; a new file gets 0644 less the umask.
-Its owner, group and extended attributes are those of a new file.
+A replaced file keeps its permission bits; a new file gets 0644 less the umask,
+or exactly the ``mode`` the caller gives. Its owner, group and extended
+attributes are those of a new file.
 
 invoked_by: hooks/state_mirror.py, hooks/telemetry.py, hooks/on_commit.py,
 scripts/session_state.py, scripts/persist_session_context.py,
@@ -39,7 +41,8 @@ from pathlib import Path, PurePath
 SUPPORTED = (
     hasattr(os, "O_NOFOLLOW")
     and hasattr(os, "O_DIRECTORY")
-    and {os.open, os.mkdir, os.stat, os.rename, os.unlink} <= os.supports_dir_fd
+    and {os.open, os.mkdir, os.stat, os.rename, os.unlink, os.symlink}
+    <= os.supports_dir_fd
 )
 WINDOWS = os.name == "nt"
 NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
@@ -49,7 +52,7 @@ DIRECTORY = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | NOFOLLOW | NONBLOCK
 
 
 class Refused(OSError):
-    """The path is not one this module reads, writes or deletes; it was left as is."""
+    """The path is not one this module reads, writes, creates or deletes."""
 
 
 def _open_entry(name: str, flags: int, dir_fd: int, shown: PurePath) -> int:
@@ -113,6 +116,33 @@ def _plain_replace(relative: PurePath, data: bytes, root: str | Path) -> None:
     _refuse_directory(target, relative)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(data)
+
+
+def _plain_parents(directory: Path, relative: PurePath) -> None:
+    """Creates a directory and its parents (Windows rule).
+
+    Raises:
+        Refused: A component is not a directory, so that `FileExistsError`
+            from a link creation means only that the name is taken.
+    """
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+    except (FileExistsError, NotADirectoryError) as exc:
+        raise Refused(f"{relative}: a component is not a directory") from exc
+
+
+def _plain_make_directory(relative: PurePath, root: str | Path) -> None:
+    """Creates with an ordinary mkdir (Windows rule)."""
+    _require_below_root(relative)
+    _plain_parents(Path(root) / relative, relative)
+
+
+def _plain_make_link(relative: PurePath, target: str, root: str | Path) -> None:
+    """Links with an ordinary symlink (Windows rule)."""
+    _require_below_root(relative)
+    link = Path(root) / relative
+    _plain_parents(link.parent, relative)
+    link.symlink_to(target)
 
 
 def _plain_delete(relative: PurePath, root: str | Path) -> bool:
@@ -228,7 +258,9 @@ def _rename_over(temporary: str, relative: PurePath, dir_fd: int) -> None:
         raise Refused(f"{relative}: a directory, not a regular file") from exc
 
 
-def replace_bytes(path: str | Path, data: bytes, root: str | Path = ".") -> None:
+def replace_bytes(
+    path: str | Path, data: bytes, root: str | Path = ".", *, mode: int | None = None
+) -> None:
     """Atomically gives a file below `root` the content `data`.
 
     A temporary file is created exclusively next to the destination and renamed
@@ -239,6 +271,11 @@ def replace_bytes(path: str | Path, data: bytes, root: str | Path = ".") -> None
         path: Path below `root`.
         data: The whole new content.
         root: Trusted directory the walk starts from.
+        mode: Permission bits of a new file, set exactly on the descriptor
+            before the rename: the umask does not reduce them, because git
+            ignores a hook that lost its executable bit. It does not change the
+            bits of a replaced file, which keeps its own. Without it a new file
+            gets 0644 less the umask. Ignored under the Windows rule.
 
     Raises:
         Refused: A component is a symbolic link, or the destination exists and
@@ -250,16 +287,67 @@ def replace_bytes(path: str | Path, data: bytes, root: str | Path = ".") -> None
         _plain_replace(relative, data, root)
         return
     with _parent(relative, root, create=True) as dir_fd:
-        mode = _mode_to_keep(relative.name, dir_fd, relative)
+        kept = _mode_to_keep(relative.name, dir_fd, relative)
         temporary = f".{relative.name}.{secrets.token_hex(8)}.tmp"
         flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | NOFOLLOW
         fd = _open_entry(temporary, flags, dir_fd, relative)
         try:
-            _fill(fd, data, mode)
+            _fill(fd, data, mode if kept is None else kept)
             _rename_over(temporary, relative, dir_fd)
         except BaseException:
             os.unlink(temporary, dir_fd=dir_fd)
             raise
+
+
+def make_directory(path: str | Path, root: str | Path = ".") -> None:
+    """Creates a directory below `root`, and its missing parents, without
+    following a link.
+
+    A directory that already exists is accepted and left as it is.
+
+    Args:
+        path: Path below `root`.
+        root: Trusted directory the walk starts from.
+
+    Raises:
+        Refused: The platform is not supported, the path leaves `root`, or a
+            component, the last included, is a symbolic link (dangling or not)
+            or not a directory. Nothing is created at a link's target.
+        OSError: The directory cannot be created.
+    """
+    relative = PurePath(path)
+    if _is_plain_platform():
+        _plain_make_directory(relative, root)
+        return
+    with _parent(relative, root, create=True) as dir_fd:
+        os.close(_open_child(relative.name, dir_fd, relative, create=True))
+
+
+def make_link(path: str | Path, target: str | Path, root: str | Path = ".") -> None:
+    """Creates a symbolic link below `root` without following a link.
+
+    Missing parent directories are created. `target` is written as the text of
+    the link and is not checked: it may be absolute, hold `..`, leave `root` or
+    name nothing. The caller answers for it.
+
+    Args:
+        path: Path of the new link below `root`.
+        target: Text of the link.
+        root: Trusted directory the walk starts from.
+
+    Raises:
+        FileExistsError: An entry already has the name, a link included; it is
+            neither replaced nor followed.
+        Refused: The platform is not supported, the path leaves `root`, or a
+            directory of the path is a symbolic link or not a directory.
+        OSError: The link cannot be created.
+    """
+    relative = PurePath(path)
+    if _is_plain_platform():
+        _plain_make_link(relative, os.fspath(target), root)
+        return
+    with _parent(relative, root, create=True) as dir_fd:
+        os.symlink(os.fspath(target), relative.name, dir_fd=dir_fd)
 
 
 def _is_directory(name: str, dir_fd: int) -> bool:

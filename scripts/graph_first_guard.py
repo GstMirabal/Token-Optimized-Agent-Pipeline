@@ -3,10 +3,10 @@
 `rules/graphify.md` puts the structural query first: an agent asks
 `scripts/graph_query.py` (or an `mcp__agents-graph__*` tool) before it searches
 a tree by text. This `PreToolUse` hook reads the hook JSON from stdin
-(`tool_name`, `tool_input`, `transcript_path`, `cwd`) and exits `2` with one
-stderr line when the call is a tree search and the session transcript holds no
-earlier graph query. It never prints an `allow` decision: every other outcome
-exits `0` with nothing on stdout.
+(`tool_name`, `tool_input`, `transcript_path`, `cwd`, `agent_id`) and exits `2`
+with one stderr line when the call is a tree search and the judged transcript
+holds no earlier graph query. It never prints an `allow` decision: every other
+outcome exits `0` with nothing on stdout.
 
 Standard library only and no import from the repository, so it runs as
 `python3 -I` from a flat copy.
@@ -38,6 +38,17 @@ resolved, so symbolic links do not change the answer). The project root is
 `CLAUDE_PROJECT_DIR` when set and not empty, else the process directory.
 Relative paths in the tool input still resolve against `cwd`.
 
+**Judged transcript.** A payload without the field `agent_id` is judged on
+`transcript_path`. A payload with it is a call of a subagent, judged only on
+`<transcript_path without .jsonl>/subagents/agent-<agent_id>.jsonl`, never on
+`transcript_path`. The search is denied when that file is not a regular file,
+when `transcript_path` does not end in `.jsonl`, or when `agent_id` is not a
+non-empty string free of `/`, `\\`, `..` and NUL. Measured on 2026-12-29 for
+three `Bash` calls of subagents (the payload record of Sprint 066, unit B-09):
+the payload carried `agent_id`, `transcript_path` named the main session's file,
+and the derived file existed. Not measured: a `Grep` call, a subagent in the
+background, a subagent of a subagent, two subagents at once.
+
 invoked_by: claude/settings.hooks.json PreToolUse; scripts/install.py.
 
 Usage:
@@ -45,8 +56,9 @@ Usage:
 
 Exit codes:
     0 - allowed: no graph, not a tree search, or a graph query came first
-    2 - a search with no earlier query, stdin that is not a JSON object, or an
-        unreadable transcript (fail-closed)
+    2 - a search with no earlier query in the judged transcript, stdin that is
+        not a JSON object, or a judged transcript that cannot be located or read
+        (fail-closed)
 """
 
 from __future__ import annotations
@@ -66,6 +78,7 @@ QUERY_FORM = re.compile(
 )
 GRAPH_REL = "graphify-out/graph.json"
 LONG_RECURSIVE = ("--recursive", "--dereference-recursive")
+UNSAFE_ID_PARTS = ("/", "\\", "..", "\x00")
 
 
 def resolve(path: str, cwd: str) -> Path:
@@ -239,6 +252,48 @@ def graph_applies(cwd: str) -> bool:
     return (here == root or root in here.parents) and (root / GRAPH_REL).is_file()
 
 
+def subagent_transcript(transcript_path: object, agent_id: object) -> Path | None:
+    """Derive the transcript of a subagent from the path of the main session.
+
+    Args:
+        transcript_path: The `transcript_path` field of the payload.
+        agent_id: The `agent_id` field of the payload.
+
+    Returns:
+        Path | None: `<transcript_path without .jsonl>/subagents/agent-<agent_id>.jsonl`,
+        or None when a field cannot give that path. The file may not exist.
+    """
+    if not isinstance(agent_id, str) or not agent_id:
+        return None
+    if any(part in agent_id for part in UNSAFE_ID_PARTS):
+        return None
+    if not isinstance(transcript_path, str) or not transcript_path.endswith(".jsonl"):
+        return None
+    session = Path(transcript_path.removesuffix(".jsonl"))
+    return session / "subagents" / f"agent-{agent_id}.jsonl"
+
+
+def caller_queried(data: dict, cwd: str) -> bool:
+    """Tell whether the caller of a hook payload queried the graph before.
+
+    Args:
+        data: The hook payload.
+        cwd: Working directory of the call.
+
+    Returns:
+        bool: True when the judged transcript (module docstring) holds a query.
+
+    Raises:
+        OSError: The judged transcript of a main session cannot be read, or that
+            of a subagent is a regular file that cannot be read.
+        ValueError: The judged transcript is not valid UTF-8.
+    """
+    if "agent_id" not in data:
+        return queried_before(Path(str(data.get("transcript_path"))), cwd)
+    own = subagent_transcript(data.get("transcript_path"), data["agent_id"])
+    return own is not None and own.is_file() and queried_before(own, cwd)
+
+
 def decide(raw: str) -> int:
     """Decide the exit code for one hook payload.
 
@@ -259,12 +314,15 @@ def decide(raw: str) -> int:
     call = tool_input if isinstance(tool_input, dict) else {}
     if classify(str(data.get("tool_name")), call, cwd) != "search":
         return 0
-    if queried_before(Path(str(data.get("transcript_path"))), cwd):
+    if caller_queried(data, cwd):
         return 0
+    hint = ""
+    if "agent_id" in data:
+        hint = "; a subagent runs its own query, the main session's does not count"
     print(
         "graph-first: query the graph before a tree search: "
         "python3 scripts/graph_query.py (host form: "
-        "python3 .agents/scripts/graph_query.py), run from the project root",
+        "python3 .agents/scripts/graph_query.py), run from the project root" + hint,
         file=sys.stderr,
     )
     return 2

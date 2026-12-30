@@ -32,7 +32,7 @@ of writing its API contract — neither was visible in a blueprint.
 
 | Phase | Action | Gate |
 | :--- | :--- | :--- |
-| **1** | **Graph first.** `graphify update <path> --force`. | Node count and file coverage recorded. |
+| **1** | **Graph first.** From the root of the repository being documented: `.agents/venv_skillopt/bin/python -I .agents/scripts/graph_update.py --force` (nucleus: `venv_skillopt/bin/python -I scripts/graph_update.py --force`). | Node count and file coverage recorded. |
 | **2 (measure_coverage)** | **Measure coverage.** Every source file present in the graph. | Uncovered files listed and explained, not ignored. |
 | **3 (read_existing)** | **Read the existing documentation.** Every file under `docs/`, in full. | — |
 | **4 (contrast)** | **Contrast each claim against the graph and the tree.** | Every path, symbol and route the documentation declares is confirmed to exist. |
@@ -67,15 +67,13 @@ output. Writing first and validating later produces a document whose errors you
 then go looking for, which is a worse method than not making them.
 
 ```bash
-graphify update . --force        # --force is required after a refactor that deleted code
+# --force is required after a refactor that deleted code
+.agents/venv_skillopt/bin/python -I .agents/scripts/graph_update.py --force
+# nucleus: venv_skillopt/bin/python -I scripts/graph_update.py --force
 ```
 
-If `graphify` is not on `PATH`, it is usually installed inside the framework's
-own environment:
-
-```bash
-.agents/venv_skillopt/bin/python -m graphify update . --force
-```
+`graph_update.py` takes no path argument: it rebuilds the graph of the current
+directory, so run it from the root of the repository being documented.
 
 ## Phase 4 (contrast) — What "contrast" means, concretely
 

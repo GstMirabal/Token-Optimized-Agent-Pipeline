@@ -28,7 +28,8 @@ What it does:
      graphify-out/ — everything regenerated locally that must never be
      committed. .claude/settings.json itself is left trackable on purpose:
      it degrades gracefully without the submodule and must survive a fresh
-     clone for SessionStart to ever bootstrap the rest.
+     clone for SessionStart to ever bootstrap the rest. The graph-first date
+     file below is ignored too; the rest of .agent_state/ is left to the host.
   5. With --profile or --profile-path: additionally links the profile's
      {agents,skills} and imports its rules. --profile resolves
      profiles/<name> inside the submodule (illustrative packs only). --profile-path
@@ -54,39 +55,88 @@ already holds what is needed is left alone. The rest of the install runs, no
 lock is written (so the next session retries) and the exit code is 4. A path of
 the .cursor/ mirror that the Cursor bridge refuses (a link or an unexpected file
 type) is reported and ends the run the same way.
+
+The JSON files of steps 2, 4 and 6 and identity.config.json are read and written
+through hooks/safe_write.py with the project root as root, so a link in any
+component below that root is refused even when nothing would be written; the
+line names the linked component. The exclusions of a settings file that is
+refused are reported as not checked.
+
+The three git hooks are installed before the other steps, so a later step that
+fails does not leave the project without them. In a host with a Claude target they
+follow the check of `sandbox.excludedCommands`, which still refuses with nothing
+written. A hook that permissions keep from being written is recorded as refused;
+an existing one that cannot be read is left alone with one line.
+
+The three git hooks are written through hooks/safe_write.py with the directory
+that holds `.git` as the root: a linked `.git` or `.git/hooks`, and a dangling
+link at a hook name, are refused. An existing hook is left alone, a link to an
+existing file included.
+
+The bridge links, their copy fallback and the deletion of retired skill links go
+through hooks/safe_write.py with the project root as root: a linked directory
+below that root, or a file standing where a directory belongs, is refused and
+nothing is created or deleted through it. A bridge link or its copy that
+permissions deny at the destination ends the run with exit 3 and a line that names
+the path; a source that cannot be read for the copy is reported and ends the run
+with exit 4. The whole source of a copy is read before the copy is written, so a
+source that cannot be read leaves no partial copy; a write that fails midway
+leaves one (KI-066-23).
+
+The run that first registers the graph-first hook (the project
+.claude/settings.json had no `PreToolUse` command containing
+graph_first_guard.py, and the write of this run adds one) also writes
+`.agent_state/graph_guard_registered.json` at the project root, as
+`{"registered_at": "<ISO 8601 UTC with offset>"}`. An existing file is never
+changed, and no date is written for a hook that was already registered. The date
+is stored before the settings are written. When it cannot be (a linked
+`.agent_state` or date file, or denied permissions), that run writes the settings
+without the hook, records the path as refused and ends with exit 4, so the next
+run stores both. When the settings are then not written, the date this run
+created is deleted. Residue: the agent can write this file.
 """
 import argparse
 import errno
 import os
 import re
 import shlex
-import shutil
+import stat
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 AGENTS_DIR = SCRIPT_DIR.parent
 HOST_DIR = AGENTS_DIR.parent
 
-sys.path.insert(0, str(SCRIPT_DIR))
+# Ahead of every other entry, so a `hooks` package or a module of the same name
+# on PYTHONPATH, the host's included, is not imported instead.
+sys.path[:0] = [str(AGENTS_DIR), str(SCRIPT_DIR)]
 import json
 
 from _mode import is_nucleus
 from install_broker import graph_home
-from merge_json import RETIRED_VALUES, merge
+from merge_json import RETIRED_VALUES, merge, prune_shipped_hooks
 
-sys.path.append(str(AGENTS_DIR))
 from hooks import safe_write
 
 BRIDGE_WRITE_DENIED = 3
 EXCLUSION_REFUSED = 2
 HOST_FILE_REFUSED = 4
+REPLACE_REMEDY = "Replace it with a real file or directory and run the installer again."
 # Destinations refused during this run, in order, each once.
 REFUSED_HOST_FILES: list[Path] = []
+# What the exit 3 line and the exit 2 refusal propose to run again: main() stores
+# the target and the profile option of its run.
+RERUN = {"target": "claude", "options": ""}
 RENDER_OWNED_RE = re.compile(r"^.+ -I .+/scripts/with_env\.py \S+$")
 TRANSCRIPT_MARKER = "{{PROJECT_TRANSCRIPT_DIR}}"
 TRANSCRIPT_PREFIX = "~/.claude/projects/"
+# File, relative to the project root, and key of the registration date (D9).
+GRAPH_GUARD_DATE_PATH = ".agent_state/graph_guard_registered.json"
+GRAPH_GUARD_DATE_KEY = "registered_at"
+GRAPH_GUARD_SCRIPT = "graph_first_guard.py"
 # Linked directly, this skill installs unpinned packages without the
 # prohibitions of commands/graphify.md (Sprint 062, S-25).
 UNLINKED_SKILL = "graphify"
@@ -115,7 +165,28 @@ def _symlink_matches(dest: Path, target: str) -> bool:
         return False
 
 
-def _refuse_host_file(dest: Path, remedy: str) -> None:
+def _linked_component(dest: Path, root: Path) -> Path:
+    """Names what makes a destination refused.
+
+    Args:
+        dest: Refused path below `root`.
+        root: Project root; it is trusted and never named.
+
+    Returns:
+        Path: The first component below `root` that is a symbolic link or
+            something other than a directory, or `dest` when none is.
+    """
+    walked = root
+    for part in dest.relative_to(root).parts:
+        walked = walked / part
+        if walked.is_symlink() or (walked.exists() and not walked.is_dir()):
+            return walked
+    return dest
+
+
+def _refuse_host_file(dest: Path, remedy: str, root: Path | None = None,
+                      problem: str = "is a symbolic link, a hard link or not a regular file "
+                                     "or directory") -> None:
     """Records a refused destination and prints one line for it, once.
 
     The line goes to stdout: at SessionStart only stdout reaches the session.
@@ -123,12 +194,16 @@ def _refuse_host_file(dest: Path, remedy: str) -> None:
     Args:
         dest: Path that was not written.
         remedy: What the human can do about it.
+        root: Project root of `dest`; when given, the linked component below it
+            is recorded and named instead of `dest`.
+        problem: What is wrong with `dest`, printed after its path.
     """
+    if root is not None:
+        dest = _linked_component(dest, root)
     if dest in REFUSED_HOST_FILES:
         return
     REFUSED_HOST_FILES.append(dest)
-    print(f"🛑 Not written: {dest} is a symbolic link, a hard link or not a regular file. "
-          f"{remedy}")
+    print(f"🛑 Not written: {dest} {problem}. {remedy}")
 
 
 def _refuse_mirror_paths(refused: list[Path]) -> None:
@@ -181,28 +256,128 @@ def _append_to_host_file(dest: Path, addition: str, remedy: str) -> bool:
     return True
 
 
-def link_one(target: str, dest: Path) -> None:
-    """Creates dest as a relative symlink to target, never clobbering host content."""
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.is_symlink():
-        if _symlink_matches(dest, target):
-            return  # already correctly linked
-        print(f"⚠️  Skipping {dest}: exists as a different symlink.")
-        return
-    if dest.exists():
+def _report_taken(dest: Path, target: str) -> None:
+    """Says why a bridge link was not created over an existing entry.
+
+    A link that already holds `target` is left without a line.
+
+    Args:
+        dest: Existing entry, below directories that are not links.
+        target: Text the bridge link would hold.
+    """
+    if not dest.is_symlink():
         print(f"⚠️  Skipping {dest}: already exists and is not our symlink.")
-        return
+    elif not _symlink_matches(dest, target):
+        print(f"⚠️  Skipping {dest}: exists as a different symlink.")
+
+
+class _SourceDenied(Exception):
+    """Permissions keep the source of a bridge copy from being read."""
+
+
+def _read_source(source: Path) -> dict[str, object] | tuple[bytes, int]:
+    """Reads the whole source of a copy, before anything of it is written.
+
+    Links inside `source` are followed. Only regular files are opened.
+
+    Args:
+        source: File or directory to copy.
+
+    Returns:
+        dict[str, object] | tuple[bytes, int]: For a directory, what this
+            function returns for each child, by name; for a regular file, its
+            content and its permission bits.
+
+    Raises:
+        _SourceDenied: Permissions deny a read; it carries the path that was
+            being read.
+        OSError: A path is neither a regular file nor a directory, or a read
+            fails for another reason.
+    """
     try:
-        dest.symlink_to(target)
-        print(f"✅ Linked {dest} -> {target}")
-    except OSError:
-        # Windows without Developer Mode: degrade to a copy.
-        src = (dest.parent / target).resolve()
-        if src.is_dir():
-            shutil.copytree(src, dest)
-        else:
-            shutil.copy2(src, dest)
-        print(f"✅ Copied (no symlink support) {dest}")
+        if source.is_dir():
+            return {child.name: _read_source(child) for child in sorted(source.iterdir())}
+        mode = source.stat().st_mode
+        if not stat.S_ISREG(mode):
+            raise OSError(errno.EINVAL, "not a regular file", str(source))
+        return source.read_bytes(), mode & 0o777
+    except PermissionError as exc:
+        raise _SourceDenied(source) from exc
+
+
+def _copy_below_root(found: dict[str, object] | tuple[bytes, int], dest: Path,
+                     root: Path) -> None:
+    """Writes what `_read_source` returned to dest without following a link below root.
+
+    A file gets the permission bits of its source; a directory does not, and no
+    timestamp is kept.
+
+    Args:
+        found: Return value of `_read_source` for the source of the copy.
+        dest: Absent path below `root`.
+        root: Project root.
+
+    Raises:
+        safe_write.Refused: A component of the destination is refused.
+        OSError: A write fails. A write that fails midway leaves a partial copy
+            (KI-066-23).
+    """
+    if isinstance(found, dict):
+        safe_write.make_directory(dest.relative_to(root), root=root)
+        for name, child in found.items():
+            _copy_below_root(child, dest / name, root)
+        return
+    data, mode = found
+    safe_write.replace_bytes(dest.relative_to(root), data, root=root, mode=mode)
+
+
+def link_one(target: str, dest: Path, root: Path) -> None:
+    """Creates dest as a relative symlink to target, never clobbering host content.
+
+    Where a link cannot be created, `target` is copied instead. A refused
+    destination is recorded and printed, and is never copied to. A source that
+    permissions keep from being read is recorded and printed too, and nothing of
+    it is copied.
+
+    Args:
+        target: Link text, relative to the directory of dest.
+        dest: Bridge path below `root`.
+        root: Project root; no link below it is followed to write.
+
+    Raises:
+        SystemExit: With BRIDGE_WRITE_DENIED when permissions deny the link or
+            its copy at the destination.
+        OSError: The link or its copy fails for another reason.
+    """
+    try:
+        # Before any look at dest: a linked parent would answer for it.
+        safe_write.make_directory(dest.parent.relative_to(root), root=root)
+        if dest.is_symlink() or dest.exists():
+            _report_taken(dest, target)
+            return
+        try:
+            safe_write.make_link(dest.relative_to(root), target, root=root)
+            print(f"✅ Linked {dest} -> {target}")
+        except FileExistsError:
+            _report_taken(dest, target)
+        except safe_write.Refused:
+            raise
+        except OSError:
+            # Windows without Developer Mode: degrade to a copy. The source is
+            # normalised as text; no directory of dest.parent is a link.
+            found = _read_source(Path(os.path.normpath(dest.parent / target)))
+            _copy_below_root(found, dest, root)
+            print(f"✅ Copied (no symlink support) {dest}")
+    except safe_write.Refused:
+        _refuse_host_file(dest.parent, REPLACE_REMEDY, root)
+    except PermissionError as exc:
+        _report_write_denied(dest)
+        raise SystemExit(BRIDGE_WRITE_DENIED) from exc
+    except _SourceDenied as exc:
+        _refuse_host_file(dest, "Correct the permissions of the source and run the installer "
+                                "again.",
+                          problem=f"cannot be copied: its source {exc.args[0]} cannot be read "
+                                  "(permission denied)")
 
 
 def _is_retired_link(entry: Path) -> bool:
@@ -227,7 +402,7 @@ def _is_retired_link(entry: Path) -> bool:
     return entry.name == UNLINKED_SKILL or not (entry / "SKILL.md").is_file()
 
 
-def _remove_retired_link(entry: Path) -> None:
+def _remove_retired_link(entry: Path, root: Path) -> None:
     """Remove entry when it is a retired installer link; report a failure.
 
     A failure is printed to stderr and does not stop the install or change its
@@ -235,11 +410,13 @@ def _remove_retired_link(entry: Path) -> None:
 
     Args:
         entry: Symlink directly under the host's `.claude/skills`.
+        root: Project root; the delete follows no link below it.
     """
     try:
         if not _is_retired_link(entry):
             return
-        entry.unlink()
+        if not safe_write.delete_file(entry.relative_to(root), root=root):
+            return
     except OSError as exc:
         print(f"⚠️  Could not remove retired skill link {entry}: {type(exc).__name__}: {exc}. "
               "Delete it by hand.", file=sys.stderr)
@@ -247,14 +424,15 @@ def _remove_retired_link(entry: Path) -> None:
     print(f"🧹 Removed retired skill link {entry}")
 
 
-def _clean_skill_entry(entry: Path) -> None:
+def _clean_skill_entry(entry: Path, root: Path) -> None:
     """Remove a retired link, or name a real directory with a retired name.
 
     Args:
         entry: Direct child of the host's `.claude/skills`.
+        root: Project root.
     """
     if entry.is_symlink():
-        _remove_retired_link(entry)
+        _remove_retired_link(entry, root)
         return
     if entry.is_dir() and entry.name in RETIRED_SKILLS:
         print(f"⚠️  {entry} has the name of a skill this framework no longer installs. "
@@ -262,24 +440,33 @@ def _clean_skill_entry(entry: Path) -> None:
               "own. Nothing was deleted.")
 
 
-def remove_retired_skills(skills_dir: Path) -> None:
+def remove_retired_skills(skills_dir: Path, root: Path | None = None) -> None:
     """Clean the host's `.claude/skills` of skills the installer no longer links.
 
     Symlinks are removed per `_is_retired_link`. A real directory named in
     RETIRED_SKILLS may be a copy (platform without symlinks) or the host's own,
     so it is only named. Nothing is done when skills_dir is absent or resolves
-    into the framework checkout, where nothing may be deleted.
+    into the framework checkout, where nothing may be deleted. A linked
+    component below root, or a file in the place of a directory, is refused
+    before anything behind it is read.
 
     Args:
         skills_dir: The host's `.claude/skills` path.
+        root: Project root; by default the directory two levels above
+            skills_dir, the one that holds `.claude`.
     """
+    root = root or skills_dir.parent.parent
+    blocking = _linked_component(skills_dir, root)
+    if blocking != skills_dir or skills_dir.is_symlink() or skills_dir.is_file():
+        _refuse_host_file(blocking, REPLACE_REMEDY)
+        return
     if not skills_dir.is_dir():
         return
     real = skills_dir.resolve()
     if any(path.samefile(AGENTS_DIR) for path in (real, *real.parents)):
         return
     for entry in sorted(skills_dir.iterdir()):
-        _clean_skill_entry(entry)
+        _clean_skill_entry(entry, root)
 
 
 def install_command(target: str, nucleus: bool) -> str:
@@ -297,6 +484,20 @@ def install_command(target: str, nucleus: bool) -> str:
     return f"python3 {prefix}scripts/install.py --target {target}"
 
 
+def _remember_run(args: argparse.Namespace) -> None:
+    """Stores in RERUN what a command has to repeat to do this run again.
+
+    The profile value is kept as given: a relative path is resolved against the
+    host directory in the repeated run too.
+
+    Args:
+        args: Parsed CLI arguments.
+    """
+    chosen = (("--profile", args.profile), ("--profile-path", args.profile_path))
+    RERUN.update(target=args.target, options="".join(
+        f" {flag}={shlex.quote(value)}" for flag, value in chosen if value))
+
+
 def _report_write_denied(dest: Path) -> None:
     """Print the one-line advisory for a denied bridge write to stderr.
 
@@ -309,30 +510,83 @@ def _report_write_denied(dest: Path) -> None:
         shown = dest
     print(
         f"⚠️  PermissionError: cannot write {shown} (agent sandbox protects it). "
-        f"Run `{install_command('claude', is_nucleus())}` outside the sandbox.",
+        f"Run `{install_command(RERUN['target'], is_nucleus())}{RERUN['options']}` "
+        "outside the sandbox.",
         file=sys.stderr,
     )
 
 
-def _write_json(dest: Path, data: dict) -> None:
-    """Write data to dest as JSON, translating a refused write into an advisory.
+def _read_json(dest: Path, root: Path) -> tuple[bool, object]:
+    """Read a JSON file below the project root without following a link.
+
+    Args:
+        dest: JSON file below `root`.
+        root: Project root the walk starts from.
+
+    Returns:
+        tuple[bool, object]: (True, parsed value), with an empty dict for an
+            absent file; (False, None) when the path is refused, which is
+            recorded and printed. A refused file is not an absent one.
+    """
+    try:
+        raw = safe_write.read_bytes(dest.relative_to(root), root=root)
+    except safe_write.Refused:
+        _refuse_host_file(dest, REPLACE_REMEDY, root)
+        return False, None
+    return True, {} if raw is None else json.loads(raw)
+
+
+def _refuse_denied_file(dest: Path) -> None:
+    """Records a destination that permissions keep the run from storing.
+
+    Args:
+        dest: Path that was not written.
+    """
+    _refuse_host_file(dest, "Correct its permissions or those of its directory and run "
+                            "the installer again.",
+                      problem="cannot be read or written (permission denied)")
+
+
+def _write_json(dest: Path, data: dict, root: Path, *, denied_exits: bool = True) -> bool:
+    """Write data to dest as JSON without following a link below root.
+
+    `safe_write.replace_bytes` would replace a file that has no write
+    permission, so such a file is treated as a denied write first.
 
     Args:
         dest: Settings file to create or overwrite.
         data: JSON-serialisable mapping to store.
+        root: Project root of dest; created when absent.
+        denied_exits: When False, a write denied by permissions is recorded as a
+            refused file and the run goes on.
+
+    Returns:
+        bool: False when the file was not written, which is recorded and printed.
 
     Raises:
         SystemExit: With BRIDGE_WRITE_DENIED when the write is refused by
-            permissions; any other OSError propagates unchanged.
+            permissions and `denied_exits` is True; any other OSError propagates
+            unchanged.
     """
+    content = (json.dumps(data, indent=2) + "\n").encode("utf-8")
     try:
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_text(json.dumps(data, indent=2) + "\n")
+        root.mkdir(parents=True, exist_ok=True)
+        relative = dest.relative_to(root)
+        if safe_write.read_bytes(relative, root=root) is not None and not os.access(dest, os.W_OK):
+            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), str(dest))
+        safe_write.replace_bytes(relative, content, root=root)
+    except safe_write.Refused:
+        _refuse_host_file(dest, REPLACE_REMEDY, root)
+        return False
     except OSError as exc:
         if not isinstance(exc, PermissionError) and exc.errno not in (errno.EPERM, errno.EACCES):
             raise
+        if not denied_exits:
+            _refuse_denied_file(dest)
+            return False
         _report_write_denied(dest)
         raise SystemExit(BRIDGE_WRITE_DENIED) from exc
+    return True
 
 
 def encode_project_dir(root: Path) -> str:
@@ -456,33 +710,169 @@ def prune_retired_keys(dest: dict, template: dict) -> None:
             target.pop(key, None)
 
 
+def _graph_guard_commands(settings: object) -> list[str]:
+    """List the `PreToolUse` commands of settings that run the graph-first hook.
+
+    Same definition as `guard_line` of scripts/check_graph_usage.py.
+
+    Args:
+        settings: Parsed `.claude/settings.json`; any shape is accepted.
+
+    Returns:
+        list[str]: The commands that contain GRAPH_GUARD_SCRIPT.
+    """
+    hooks = settings.get("hooks") if isinstance(settings, dict) else None
+    groups = hooks.get("PreToolUse") if isinstance(hooks, dict) else None
+    inner = [g.get("hooks") for g in groups if isinstance(g, dict)] \
+        if isinstance(groups, list) else []
+    commands = [h.get("command") for item in inner if isinstance(item, list)
+                for h in item if isinstance(h, dict)]
+    return [c for c in commands if isinstance(c, str) and GRAPH_GUARD_SCRIPT in c]
+
+
+def _runs_graph_guard(settings: object) -> bool:
+    """Tell whether settings register the graph-first hook.
+
+    Args:
+        settings: Parsed `.claude/settings.json`; any shape is accepted.
+
+    Returns:
+        bool: True when a `PreToolUse` command contains GRAPH_GUARD_SCRIPT.
+    """
+    return bool(_graph_guard_commands(settings))
+
+
+def _leave_guard_out(before: dict, merged: dict) -> None:
+    """Remove from merged the graph-first hook that this run was to register.
+
+    Args:
+        before: Settings as read; they do not register the hook.
+        merged: Settings about to be written, mutated in place.
+    """
+    guards = [{"command": command} for command in _graph_guard_commands(merged)]
+    prune_shipped_hooks(merged, {"hooks": {"PreToolUse": [{"hooks": guards}]}})
+    if "hooks" not in before and not merged.get("hooks"):
+        merged.pop("hooks", None)
+
+
+def _record_guard_date(root: Path) -> bool | None:
+    """Store the date of the first registration of the graph-first hook (D9).
+
+    An existing file is left as it is, whatever it holds. A path that is refused
+    or denied by permissions is recorded and printed.
+
+    Args:
+        root: Project root.
+
+    Returns:
+        bool | None: True when this call created the file, False when it was
+            already there, None when the date cannot be stored.
+    """
+    dest = root / GRAPH_GUARD_DATE_PATH
+    try:
+        if safe_write.read_bytes(GRAPH_GUARD_DATE_PATH, root=root) is not None:
+            return False
+    except safe_write.Refused:
+        _refuse_host_file(dest, REPLACE_REMEDY, root)
+        return None
+    except PermissionError:
+        _refuse_denied_file(dest)
+        return None
+    now = datetime.now(timezone.utc).isoformat()
+    if not _write_json(dest, {GRAPH_GUARD_DATE_KEY: now}, root, denied_exits=False):
+        return None
+    print(f"✅ Recorded the graph-first hook registration date -> {dest}")
+    return True
+
+
+def _discard_guard_date(root: Path) -> None:
+    """Delete the date this run created for a hook it did not register.
+
+    A failure is printed to stderr, so the error of the settings write is kept.
+
+    Args:
+        root: Project root.
+    """
+    try:
+        safe_write.delete_file(GRAPH_GUARD_DATE_PATH, root=root)
+    except OSError as exc:
+        print(f"⚠️  Could not delete {root / GRAPH_GUARD_DATE_PATH}: {type(exc).__name__}: "
+              f"{exc}. Delete it by hand.", file=sys.stderr)
+
+
+def _write_settings(root: Path, dest: Path, before: dict, merged: dict, *,
+                    skip_unchanged: bool = False) -> bool:
+    """Write merged settings; store the graph-first hook date before them (D9).
+
+    When this write would register the hook for the first time and its date
+    cannot be stored, the hook is left out of what is written.
+
+    Args:
+        root: Project root.
+        dest: Settings file below root.
+        before: Settings as read from dest.
+        merged: Settings to write; may lose the graph-first hook.
+        skip_unchanged: When True, settings equal to `before` are not written.
+
+    Returns:
+        bool: True when dest was written.
+
+    Raises:
+        SystemExit: As `_write_json` raises it.
+    """
+    dated = None
+    if not _runs_graph_guard(before) and _runs_graph_guard(merged):
+        dated = _record_guard_date(root)
+        if dated is None:
+            _leave_guard_out(before, merged)
+            print(f"⚠️  The graph-first hook is not registered in {dest}: its registration "
+                  "date cannot be stored.")
+    if skip_unchanged and merged == before:
+        return False
+    written = False
+    try:
+        written = _write_json(dest, merged, root)
+    finally:
+        if dated and not written:
+            _discard_guard_date(root)
+    return written
+
+
 def merge_into(template: Path, dest: Path, project_root: Path | None = None) -> None:
     """Merge a JSON template into dest without clobbering existing keys.
 
     The `{{PROJECT_TRANSCRIPT_DIR}}` marker is rendered for `project_root`
     (default: the root two levels above dest, i.e. the project holding
     `.claude/settings.json`), stale transcript entries are pruned and an
-    unrendered marker aborts the write.
+    unrendered marker aborts the write. A refused dest is recorded and left.
+    A write that first registers the graph-first hook stores its date first, as
+    `_write_settings` does.
 
     Args:
         template: Template JSON file shipped by the framework.
         dest: Settings file to create or update.
-        project_root: Project root whose transcript directory is rendered.
+        project_root: Project root whose transcript directory is rendered, and
+            the root below which dest is read and written without following
+            a link.
 
     Raises:
         SystemExit: With BRIDGE_WRITE_DENIED when the write is refused by
             permissions, or non-zero when the marker would remain; any other
             OSError propagates unchanged.
     """
-    rendered = transcript_dir(project_root or dest.parent.parent)
+    root = project_root or dest.parent.parent
+    rendered = transcript_dir(root)
     template_data = render_transcript_marker(json.loads(template.read_text()), rendered)
-    dest_data = json.loads(dest.read_text()) if dest.exists() else {}
+    readable, dest_data = _read_json(dest, root)
+    if not readable:
+        return
+    before = json.loads(json.dumps(dest_data))
     prune_retired_keys(dest_data, template_data)
     merged = merge(dest_data, template_data)
     prune_stale_transcript_entries(merged, rendered)
     assert_marker_rendered(merged, dest)
-    _write_json(dest, merged)
-    print(f"✅ Merged {template} -> {dest}")
+    if _write_settings(root, dest, before, merged):
+        print(f"✅ Merged {template} -> {dest}")
 
 
 def prune_rendered_exclusions(host_dir: Path) -> None:
@@ -497,7 +887,8 @@ def prune_rendered_exclusions(host_dir: Path) -> None:
     pruning of the latter is the safe direction, since it is the same escape.
     Every other key and entry, including other host exclusions and the
     rendered write-denies, is left untouched. No file, a root JSON value
-    that is not an object, or nothing to prune means no write.
+    that is not an object, or nothing to prune means no write. A refused path
+    is recorded and left.
 
     Args:
         host_dir: Host root holding `.claude/settings.local.json`.
@@ -506,9 +897,7 @@ def prune_rendered_exclusions(host_dir: Path) -> None:
         SystemExit: With BRIDGE_WRITE_DENIED when the write is refused.
     """
     dest = host_dir / ".claude" / "settings.local.json"
-    if not dest.exists():
-        return
-    data = json.loads(dest.read_text())
+    _, data = _read_json(dest, host_dir)
     if not isinstance(data, dict):
         return
     sandbox = data.get("sandbox")
@@ -523,23 +912,27 @@ def prune_rendered_exclusions(host_dir: Path) -> None:
         sandbox["excludedCommands"] = kept
     else:
         del sandbox["excludedCommands"]
-    _write_json(dest, data)
-    print(f"✅ Pruned {pruned} rendered with_env exclusion(s) -> {dest}")
+    if _write_json(dest, data, host_dir):
+        print(f"✅ Pruned {pruned} rendered with_env exclusion(s) -> {dest}")
 
 
 def _excluded_commands(dest: Path) -> list:
     """Return the sandbox.excludedCommands list of a settings file.
 
     Args:
-        dest: Settings JSON file to read.
+        dest: Settings JSON file to read, in the `.claude/` of the project.
 
     Returns:
         list: The entries, or an empty list when the file, the `sandbox`
-            object or the list is absent, or the root is not an object.
+            object or the list is absent, or the root is not an object. A
+            refused file also gives an empty list, after a line that says its
+            exclusions were not checked.
     """
-    if not dest.exists():
+    readable, data = _read_json(dest, dest.parent.parent)
+    if not readable:
+        print(f"⚠️  Not checked: the sandbox.excludedCommands entries of {dest}, which "
+              "cannot be read without following a link.")
         return []
-    data = json.loads(dest.read_text())
     sandbox = data.get("sandbox") if isinstance(data, dict) else None
     current = sandbox.get("excludedCommands") if isinstance(sandbox, dict) else None
     return current if isinstance(current, list) else []
@@ -553,7 +946,8 @@ def surviving_exclusions(host_dir: Path) -> list[tuple[str, object]]:
     `.claude/settings.local.json` `prune_rendered_exclusions` removes only
     render-owned lines (RENDER_OWNED_RE). Every other entry survives, and any
     surviving entry is an escape: a command chained after it runs unsandboxed
-    (`N1`). Reads only; writes nothing.
+    (`N1`). Reads only; writes nothing. A refused file contributes no entry and
+    is recorded, so the run does not end as installed.
 
     Args:
         host_dir: Host root holding the `.claude/` settings files.
@@ -587,7 +981,8 @@ def report_surviving_exclusions(found: list[tuple[str, object]]) -> None:
           "\"Excluded commands\" row). No entry may be added, by the framework or by a host.",
           file=sys.stderr)
     print(f"   Fix: remove each entry listed above from the file named, then re-run "
-          f"`{install_command('claude', False)}`. Nothing was written.", file=sys.stderr)
+          f"`{install_command(RERUN['target'], False)}{RERUN['options']}`. "
+          "Nothing was written.", file=sys.stderr)
 
 
 USER_ADVICE_RE = re.compile(r"`(cp ~/\.claude/settings\.json [^`]*\.sandbox\.network\.strictAllowlist[^`]*)`")
@@ -723,6 +1118,7 @@ GITIGNORE_ENTRIES = [
     "/.cursor/agents/",
     "/.cursor/mcp.json",
     "/graphify-out/",
+    f"/{GRAPH_GUARD_DATE_PATH}",
 ]
 
 
@@ -752,14 +1148,22 @@ def scaffold_identity_config() -> None:
     """Copies docs/standards/templates/IDENTITY_TEMPLATE.json to the host root
     as identity.config.json, but only the first time — never touches or merges
     over a host's existing copy (plain existence-guard, same criterion as
-    link_one(), not a recursive merge since this is a flat file). Best-effort
+    link_one(), not a recursive merge since this is a flat file). A copy that
+    permissions keep from being read is left as it is, with one line. Best-effort
     auto-fills repo_slug from `git remote get-url origin`; a missing/foreign
     remote is not a failure, it just leaves repo_slug blank for the human to
     fill in manually. This script never runs render_readme.py itself — that
     stays a deliberate, manual step for the host owner.
     """
     dest = HOST_DIR / "identity.config.json"
-    if dest.exists():
+    try:
+        if safe_write.read_bytes(dest.name, root=HOST_DIR) is not None:
+            return
+    except safe_write.Refused:
+        _refuse_host_file(dest, REPLACE_REMEDY, HOST_DIR)
+        return
+    except PermissionError:
+        print(f"ℹ️  {dest} cannot be read (permission denied) and was left as it is.")
         return
     template = AGENTS_DIR / "docs" / "standards" / "templates" / "IDENTITY_TEMPLATE.json"
     data = json.loads(template.read_text())
@@ -777,9 +1181,9 @@ def scaffold_identity_config() -> None:
 
     text = json.dumps(data, indent=2) + "\n"
     try:
-        safe_write.replace_bytes(dest.name, text.encode("utf-8"), root=dest.parent)
+        safe_write.replace_bytes(dest.name, text.encode("utf-8"), root=HOST_DIR)
     except safe_write.Refused:
-        _refuse_host_file(dest, "Remove it, or make it a regular file.")
+        _refuse_host_file(dest, REPLACE_REMEDY, HOST_DIR)
         return
     print(f"✅ Scaffolded {dest}")
     print("📝 Fill in identity.config.json with your project's details, then run "
@@ -866,10 +1270,12 @@ def merge_platform_env(dest: Path) -> None:
     block = platform_env_block()
     if not block:
         return
-    data = json.loads(dest.read_text()) if dest.exists() else {}
+    root = dest.parent.parent
+    readable, data = _read_json(dest, root)
+    if not readable:
+        return
     merged = merge(json.loads(json.dumps(data)), block)
-    if merged != data:
-        _write_json(dest, merged)
+    if merged != data and _write_json(dest, merged, root):
         print(f"✅ Merged the pip env pair -> {dest}")
 
 
@@ -906,37 +1312,54 @@ def nucleus_settings_block(root: Path) -> dict:
     return block
 
 
-def merge_nucleus_sandbox(root: Path) -> None:
-    """Merge the nucleus settings block into `.claude/settings.json`.
-
-    Writes the fragment of `nucleus_settings_block` (D12, plan D59): no hook
-    except the installed graph-first guard (D31), and no `sandbox.excludedCommands`. Existing keys are kept, retired entries are
-    pruned by the shared merge, and a second run changes nothing.
+def _write_nucleus_settings(root: Path, dest: Path, data: object) -> None:
+    """Merge the nucleus block into the settings read from dest, and write it.
 
     Args:
-        root: Nucleus root holding `.claude/settings.json`.
+        root: Nucleus root.
+        dest: `.claude/settings.json` below root.
+        data: Parsed content of dest, or an empty dict when it is absent.
 
     Raises:
         SystemExit: Non-zero with a message when the file root, its `sandbox`
             value or its `permissions` value is present and not an object;
             nothing is written.
     """
-    dest = root / ".claude" / "settings.json"
-    data = json.loads(dest.read_text()) if dest.exists() else {}
     bad_key = isinstance(data, dict) and any(
         k in data and not isinstance(data[k], dict) for k in ("sandbox", "permissions", "env"))
     if not isinstance(data, dict) or bad_key:
         raise SystemExit(f"🛑 {dest}: the root or its `sandbox`, `permissions` or `env` value is "
                          "not a JSON object; refusing to overwrite it. "
                          "Fix the file and re-run the installer.")
+    before = json.loads(json.dumps(data))
     block = nucleus_settings_block(root)
     prune_retired_keys(data, block)
     merged = merge(data, block)
     prune_stale_transcript_entries(merged, transcript_dir(root))
     assert_marker_rendered(merged, dest)
-    if not dest.exists() or merged != json.loads(dest.read_text()):
-        _write_json(dest, merged)
+    if _write_settings(root, dest, before, merged, skip_unchanged=True):
         print(f"✅ Merged the nucleus settings block -> {dest}")
+
+
+def merge_nucleus_sandbox(root: Path) -> None:
+    """Merge the nucleus settings block into `.claude/settings.json`.
+
+    Writes the fragment of `nucleus_settings_block` (D12, plan D59): no hook
+    except the installed graph-first guard (D31), and no `sandbox.excludedCommands`. Existing keys are kept, retired entries are
+    pruned by the shared merge, and a second run changes nothing. A refused
+    settings.json is recorded and left, and the exclusions of
+    settings.local.json are still pruned.
+
+    Args:
+        root: Nucleus root holding `.claude/settings.json`.
+
+    Raises:
+        SystemExit: As `_write_nucleus_settings` and `_write_json` raise it.
+    """
+    dest = root / ".claude" / "settings.json"
+    readable, data = _read_json(dest, root)
+    if readable:
+        _write_nucleus_settings(root, dest, data)
     prune_rendered_exclusions(root)
 
 
@@ -951,9 +1374,10 @@ def install_nucleus_bridge() -> int:
     merge_nucleus_sandbox(AGENTS_DIR)
     for f in sorted((AGENTS_DIR / "commands").glob("*.md")):
         link_one(f"../../../commands/{f.name}",
-                 AGENTS_DIR / ".claude" / "commands" / "agents" / f.name)
+                 AGENTS_DIR / ".claude" / "commands" / "agents" / f.name, AGENTS_DIR)
     for f in sorted((AGENTS_DIR / "agents").glob("*.md")):
-        link_one(f"../../agents/{f.name}", AGENTS_DIR / ".claude" / "agents" / f.name)
+        link_one(f"../../agents/{f.name}", AGENTS_DIR / ".claude" / "agents" / f.name,
+                 AGENTS_DIR)
     claude_md = AGENTS_DIR / "CLAUDE.md"
     remedy = "Add the line `@agents.md` to it yourself, or make it a regular file."
     if ("@agents.md" not in _lines_of(claude_md)
@@ -963,29 +1387,73 @@ def install_nucleus_bridge() -> int:
     return 0
 
 
+def _install_git_hook(hooks_dir: Path | None, name: str, body: str, marker: str,
+                      advice: str, installed: str) -> None:
+    """Writes one native git hook without following a link.
+
+    The directory that holds `.git` is the root of the write. Nothing is done
+    when `.git` is absent or is a file (worktree, submodule). An existing hook
+    belongs to the project: it is never overwritten nor given another mode.
+
+    Args:
+        hooks_dir: The `hooks` directory of `.git`; None for the host's.
+        name: Hook file name.
+        body: Content of a new hook.
+        marker: Text whose presence means an existing hook already calls ours.
+        advice: Printed when an existing hook does not hold `marker`.
+        installed: Printed after the hook is written.
+
+    Raises:
+        OSError: The hook cannot be written for a reason other than a refusal
+            or denied permissions, which are recorded and printed instead.
+    """
+    if hooks_dir is None:
+        hooks_dir = HOST_DIR / ".git" / "hooks"
+    if not hooks_dir.parent.is_dir() and not hooks_dir.parent.is_symlink():
+        return
+    root = hooks_dir.parent.parent
+    hook_path = hooks_dir / name
+    try:
+        safe_write.make_directory(hooks_dir.relative_to(root), root=root)
+        present = hook_path.exists()
+        if not present:
+            safe_write.replace_bytes(hook_path.relative_to(root), body.encode("utf-8"),
+                                     root=root, mode=0o755)
+    except safe_write.Refused:
+        _refuse_host_file(hook_path, REPLACE_REMEDY, root)
+        return
+    except PermissionError:
+        _refuse_denied_file(hook_path)
+        return
+    if not present:
+        print(installed)
+        return
+    try:
+        current = hook_path.read_text(encoding="utf-8", errors="replace")
+    except PermissionError:
+        print(f"ℹ️  {hook_path} cannot be read (permission denied) and was left alone.")
+        return
+    if marker not in current:
+        print(advice)
+
+
 def install_git_commit_msg(
     *,
     hooks_dir: Path | None = None,
     script_path: str = ".agents/hooks/on_commit_msg.py",
 ) -> None:
-    """Install a native commit-msg hook so message gates cover every commit.
+    """Install a native commit-msg hook that runs the message gates.
 
     `on_commit.py` runs at pre-commit time, where the message does not yet
     exist — git has not finalised `COMMIT_EDITMSG`, so reading it there would
     test the previous commit's message. The agent path escapes this because its
     Bash command carries `-m`; a terminal or IDE commit had no message gate at
-    all. `commit-msg` is the hook that does have it.
+    all. `commit-msg` is the hook that does have it. It catches mistakes;
+    `--no-verify` skips it.
 
     Same ownership rule as the pre-commit installer: an existing hook belongs
     to the project and is never overwritten.
     """
-    if hooks_dir is None:
-        hooks_dir = HOST_DIR / ".git" / "hooks"
-    if not hooks_dir.parent.is_dir():
-        return
-    hooks_dir.mkdir(parents=True, exist_ok=True)
-
-    hook_path = hooks_dir / "commit-msg"
     body = (
         "#!/usr/bin/env bash\n"
         "# Installed by .agents/scripts/install.py\n"
@@ -993,25 +1461,19 @@ def install_git_commit_msg(
         "# Conventional Commit format, regression-test and dependency-\n"
         "# justification gates. pre-commit cannot run these: the message does\n"
         "# not exist yet at that point.\n"
+        "# It catches mistakes; --no-verify skips it.\n"
         "set -euo pipefail\n"
         f"[ -f {script_path} ] || exit 0\n"
         f'exec python3 {script_path} "$1"\n'
     )
 
-    if hook_path.exists():
-        current = hook_path.read_text(encoding="utf-8", errors="replace")
-        if "on_commit_msg.py" in current:
-            return
-        print(
-            "ℹ️  A commit-msg hook already exists and was left alone. To gate "
-            "commit messages too, add:\n"
-            f'      python3 {script_path} "$1"'
-        )
-        return
-
-    hook_path.write_text(body, encoding="utf-8")
-    hook_path.chmod(0o755)
-    print("🪝 Installed .git/hooks/commit-msg (message gates on every commit path)")
+    _install_git_hook(
+        hooks_dir, "commit-msg", body, "on_commit_msg.py",
+        "ℹ️  A commit-msg hook already exists and was left alone. To gate "
+        "commit messages too, add:\n"
+        f'      python3 {script_path} "$1"',
+        "🪝 Installed .git/hooks/commit-msg (runs the message gates)",
+    )
 
 
 def install_git_pre_commit(
@@ -1021,46 +1483,32 @@ def install_git_pre_commit(
 ) -> None:
     """Install a native pre-commit hook so a terminal commit is scanned too.
 
-    The secret scanner runs as a Claude Code `PreToolUse` hook, which sees only
-    commits the agent makes through its Bash tool. A commit typed in a terminal,
-    made from an IDE, or produced by any other tool bypasses it entirely — and
-    those are most of the commits in a repository with a human in it.
+    The secret scanner also runs as a Claude Code `PreToolUse` hook, which sees
+    the commits the agent makes through its Bash tool. The native hook runs when
+    git runs `pre-commit`, for a commit typed in a terminal too. It catches
+    mistakes; `--no-verify` skips it.
 
     Written only when no pre-commit hook exists. An existing one belongs to the
     project and is never overwritten; the path to add is printed instead.
     """
-    if hooks_dir is None:
-        hooks_dir = HOST_DIR / ".git" / "hooks"
-    if not hooks_dir.parent.is_dir():
-        return
-    hooks_dir.mkdir(parents=True, exist_ok=True)
-
-    hook_path = hooks_dir / "pre-commit"
     body = (
         "#!/usr/bin/env bash\n"
         "# Installed by .agents/scripts/install.py\n"
         "#\n"
-        "# The Claude Code PreToolUse hook only sees commits the agent makes.\n"
-        "# This covers every other path into the repository.\n"
+        "# Runs the secret scan when git runs pre-commit, for a commit typed\n"
+        "# in a terminal too. It catches mistakes; --no-verify skips it.\n"
         "set -euo pipefail\n"
         f"[ -f {script_path} ] || exit 0\n"
         f"exec python3 {script_path}\n"
     )
 
-    if hook_path.exists():
-        current = hook_path.read_text(encoding="utf-8", errors="replace")
-        if "on_commit.py" in current:
-            return
-        print(
-            "ℹ️  A pre-commit hook already exists and was left alone. To scan "
-            "terminal commits too, add:\n"
-            f"      python3 {script_path}"
-        )
-        return
-
-    hook_path.write_text(body, encoding="utf-8")
-    hook_path.chmod(0o755)
-    print("🪝 Installed .git/hooks/pre-commit (scans terminal commits too)")
+    _install_git_hook(
+        hooks_dir, "pre-commit", body, "on_commit.py",
+        "ℹ️  A pre-commit hook already exists and was left alone. To scan "
+        "terminal commits too, add:\n"
+        f"      python3 {script_path}",
+        "🪝 Installed .git/hooks/pre-commit (scans terminal commits too)",
+    )
 
 
 def install_git_pre_push(
@@ -1068,43 +1516,37 @@ def install_git_pre_push(
     hooks_dir: Path | None = None,
     script_path: str = ".agents/hooks/on_push.py",
 ) -> None:
-    """Install a native pre-push hook so force-push is blocked under any tool."""
-    if hooks_dir is None:
-        hooks_dir = HOST_DIR / ".git" / "hooks"
-    if not hooks_dir.parent.is_dir():
-        return
-    hooks_dir.mkdir(parents=True, exist_ok=True)
+    """Install a native pre-push hook that refuses a non-fast-forward push.
 
-    hook_path = hooks_dir / "pre-push"
+    It catches mistakes; `--no-verify` skips it.
+    """
     body = (
         "#!/usr/bin/env bash\n"
         "# Installed by .agents/scripts/install.py\n"
         "#\n"
         "# Blocks force-push and non-fast-forward updates. Claude Code\n"
         "# permissions.deny does not apply under Cursor.\n"
+        "# It catches mistakes; --no-verify skips it.\n"
         "set -euo pipefail\n"
         f"[ -f {script_path} ] || exit 0\n"
         f'exec python3 {script_path} "$@"\n'
     )
 
-    if hook_path.exists():
-        current = hook_path.read_text(encoding="utf-8", errors="replace")
-        if "on_push.py" in current:
-            return
-        print(
-            "ℹ️  A pre-push hook already exists and was left alone. To block "
-            "force-push too, add:\n"
-            '      python3 .agents/hooks/on_push.py "$@"'
-        )
-        return
-
-    hook_path.write_text(body, encoding="utf-8")
-    hook_path.chmod(0o755)
-    print("🪝 Installed .git/hooks/pre-push (blocks force-push for every tool)")
+    _install_git_hook(
+        hooks_dir, "pre-push", body, "on_push.py",
+        "ℹ️  A pre-push hook already exists and was left alone. To block "
+        "force-push too, add:\n"
+        f'      python3 {script_path} "$@"',
+        "🪝 Installed .git/hooks/pre-push (refuses a non-fast-forward push)",
+    )
 
 
 def install_host_git_hooks() -> None:
-    """Install native git hooks that must cover terminal and Cursor paths."""
+    """Install the three native git hooks in the host repository.
+
+    Git runs them for a commit or a push made in a terminal or in Cursor too.
+    They catch mistakes; `--no-verify` skips them.
+    """
     install_git_pre_commit()
     install_git_commit_msg()
     install_git_pre_push()
@@ -1125,12 +1567,12 @@ def install_profile_from_dir(profile_dir: Path) -> None:
     if agents_src.is_dir():
         for agent_file in sorted(agents_src.glob("*.md")):
             dest = HOST_DIR / ".claude" / "agents" / agent_file.name
-            link_one(os.path.relpath(agent_file, dest.parent), dest)
+            link_one(os.path.relpath(agent_file, dest.parent), dest, HOST_DIR)
     skills_src = profile_dir / "skills"
     if skills_src.is_dir():
         for skill_dir in sorted(p for p in skills_src.iterdir() if p.is_dir()):
             dest = HOST_DIR / ".claude" / "skills" / skill_dir.name
-            link_one(os.path.relpath(skill_dir, dest.parent), dest)
+            link_one(os.path.relpath(skill_dir, dest.parent), dest, HOST_DIR)
     rules_src = profile_dir / "rules"
     if rules_src.is_dir():
         for rule_file in sorted(rules_src.glob("*.md")):
@@ -1172,7 +1614,8 @@ def install_host_claude_bridge(profile_dir: Path | None) -> int:
     """Install the full Claude Code bridge into a host checkout.
 
     Refuses before any write when an excludedCommands entry would survive the
-    install (surviving_exclusions; Sprint 056, D8).
+    install (surviving_exclusions; Sprint 056, D8). The git hooks come next,
+    before every other step.
 
     Args:
         profile_dir: Profile pack to link after the bridge, or None.
@@ -1185,29 +1628,31 @@ def install_host_claude_bridge(profile_dir: Path | None) -> int:
         report_surviving_exclusions(found)
         return EXCLUSION_REFUSED
     print(f"🌉 Installing Claude Code bridge for .agents into {HOST_DIR} ...")
-    remove_retired_skills(HOST_DIR / ".claude" / "skills")
+    install_host_git_hooks()
+    remove_retired_skills(HOST_DIR / ".claude" / "skills", HOST_DIR)
 
     for f in sorted((AGENTS_DIR / "agents").glob("*.md")):
-        link_one(f"../../.agents/agents/{f.name}", HOST_DIR / ".claude" / "agents" / f.name)
+        link_one(f"../../.agents/agents/{f.name}", HOST_DIR / ".claude" / "agents" / f.name,
+                 HOST_DIR)
 
     for f in sorted((AGENTS_DIR / "commands").glob("*.md")):
         link_one(f"../../../.agents/commands/{f.name}",
-                 HOST_DIR / ".claude" / "commands" / "agents" / f.name)
+                 HOST_DIR / ".claude" / "commands" / "agents" / f.name, HOST_DIR)
 
     for d in sorted((AGENTS_DIR / "skills").iterdir()):
         if d.name != UNLINKED_SKILL and (d / "SKILL.md").is_file():
-            link_one(f"../../.agents/skills/{d.name}", HOST_DIR / ".claude" / "skills" / d.name)
+            link_one(f"../../.agents/skills/{d.name}", HOST_DIR / ".claude" / "skills" / d.name,
+                     HOST_DIR)
 
     merge_into(AGENTS_DIR / "claude" / "settings.hooks.json",
                HOST_DIR / ".claude" / "settings.json", HOST_DIR)
     merge_platform_env(HOST_DIR / ".claude" / "settings.json")
-    merge_into(AGENTS_DIR / "claude" / "mcp.json", HOST_DIR / ".mcp.json")
+    merge_into(AGENTS_DIR / "claude" / "mcp.json", HOST_DIR / ".mcp.json", HOST_DIR)
     prune_rendered_exclusions(HOST_DIR)
 
     add_claude_import("@.agents/agents.md")
     ensure_gitignore_entries()
     scaffold_identity_config()
-    install_host_git_hooks()
 
     if profile_dir is not None:
         print(f"📦 Installing profile: {profile_dir}")
@@ -1239,7 +1684,7 @@ def install_nucleus(args: argparse.Namespace, install_cursor_bridge) -> int:
     import, and the `sandbox` block in `.claude/settings.json`) is installed
     so the framework's own workflows are invocable while developing it.
 
-    **Every target ends the same way** — git hooks, then the lock. Neither is
+    **Every target gets both** — git hooks first, the lock last. Neither is
     Cursor-specific: the hooks are the secret scanner, the `#[Sprint_ID]`
     commit-message gate and the force-push block, and the lock is what tells
     the next boot the bridge is current. The `claude` branch used to
@@ -1258,13 +1703,13 @@ def install_nucleus(args: argparse.Namespace, install_cursor_bridge) -> int:
     if args.profile or args.profile_path:
         print("🛑 Profiles cannot be installed into the nucleus.", file=sys.stderr)
         return 1
+    install_nucleus_git_hooks()
     if args.target in ("claude", "both"):
         rc = install_nucleus_bridge()
         if rc != 0:
             return rc
     if args.target in ("cursor", "both"):
         _refuse_mirror_paths(install_cursor_bridge(AGENTS_DIR, nucleus=True))
-    install_nucleus_git_hooks()
     return finish_install(args.target)
 
 
@@ -1287,6 +1732,7 @@ def main() -> int:
     )
     args = parser.parse_args()
     REFUSED_HOST_FILES.clear()
+    _remember_run(args)
     from cursor_adapter import install_cursor_bridge
 
     if (AGENTS_DIR / ".git").is_dir():
@@ -1300,11 +1746,12 @@ def main() -> int:
             return rc
 
     if args.target in ("cursor", "both"):
+        # With `both`, the Claude bridge above has installed the git hooks.
+        if args.target == "cursor":
+            install_host_git_hooks()
         _refuse_mirror_paths(
             install_cursor_bridge(HOST_DIR, nucleus=False, profile_dir=profile_dir))
         ensure_gitignore_entries()
-        if args.target == "cursor":
-            install_host_git_hooks()
 
     return finish_install(args.target)
 

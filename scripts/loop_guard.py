@@ -45,8 +45,9 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-# Appended, not inserted: the script's own directory stays first on the path.
-sys.path.append(str(Path(__file__).resolve().parent.parent))
+# Ahead of every other entry, so a `hooks` package on PYTHONPATH, the host's
+# included, is not imported instead.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from hooks import safe_write
 
 ACTIVE_STATE = Path("docs/active_state.json")

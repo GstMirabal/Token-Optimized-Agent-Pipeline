@@ -459,3 +459,31 @@ def test_uppercase_fix_subject_is_selected_like_lowercase(repo, subject):
     head = git(repo, "rev-parse", "HEAD")
     assert cfr.select_fixes(repo, [head]) == [head]
     assert base != head
+
+
+# --- a parent run that executes no failing test (Sprint 066, B-15, S116-N2) ---
+
+TRUE_TEST = "def test_add():\n    assert True\n"
+ENDS_WITH_1 = {
+    "before-collection": (
+        "import pytest\n\n\ndef pytest_collection(session):\n"
+        '    pytest.exit("stop", returncode=1)\n'
+    ),
+    "process-dies": "import os\n\nos._exit(1)\n",
+    "after-passing-tests": "def pytest_sessionfinish(session):\n    session.exitstatus = 1\n",
+}
+
+
+@pytest.mark.parametrize("case", list(ENDS_WITH_1))
+def test_exit_1_on_the_parent_without_a_failed_test_is_wrong_failure(repo, capsys, case):
+    """Repro S116-N2: the parent ends with exit 1 and no test of the report failed."""
+    (repo / "conftest.py").write_text(
+        "from boot import *  # noqa: F403\n", encoding="utf-8")
+    (repo / "boot.py").write_text(ENDS_WITH_1[case], encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "chore: boot")
+    base = commit_fix(repo, {"boot.py": "", "tests/test_calc.py": TRUE_TEST}, TRAILER)
+    code, out = run(repo, base, capsys)
+    assert code == 2, out
+    assert "WRONG_FAILURE" in out
+    assert "no failed test" in out

@@ -385,3 +385,92 @@ def test_single_file_search_in_subdirectory_allowed(tmp_path: Path) -> None:
     command = {"command": "grep -rn foo check_graph_usage.py"}
     payload = hook("Bash", command, root / "scripts", transcript)
     assert run(GUARD, payload, root=str(root)).returncode == 0
+
+
+QUERY_BLOCK = {"name": "mcp__agents-graph__callers", "input": {}}
+AGENT_ID = "a1b2c3"
+
+
+def subagent_search(cwd: Path, transcript: Path, agent_id: object) -> str:
+    """Build the payload of a recursive grep made by a subagent.
+
+    Args:
+        cwd: Working directory of the call.
+        transcript: Transcript path of the main session.
+        agent_id: Value of the `agent_id` field.
+
+    Returns:
+        str: JSON text.
+    """
+    data = json.loads(search_from(cwd, transcript))
+    return json.dumps({**data, "agent_id": agent_id, "agent_type": "general-purpose"})
+
+
+def write_subagent_transcript(main: Path, blocks: list[dict]) -> Path:
+    """Write the transcript of subagent `AGENT_ID` of the session of `main`.
+
+    Args:
+        main: Transcript of the main session.
+        blocks: `tool_use` blocks, in order.
+
+    Returns:
+        Path: The subagent transcript.
+    """
+    directory = main.with_suffix("") / "subagents"
+    directory.mkdir(parents=True)
+    written = write_transcript(directory, blocks)
+    return written.rename(directory / f"agent-{AGENT_ID}.jsonl")
+
+
+def test_a_subagent_is_not_covered_by_the_query_of_the_main_session(tmp_path: Path) -> None:
+    """Repro KI-063-16: the main session queried, the subagent did not."""
+    cwd = make_cwd(tmp_path)
+    main = write_transcript(tmp_path, [QUERY_BLOCK])
+    write_subagent_transcript(main, [])
+    result = run(GUARD, subagent_search(cwd, main, AGENT_ID))
+    assert result.returncode == 2
+    lines = result.stderr.strip().splitlines()
+    assert len(lines) == 1
+    assert lines[0].startswith("graph-first: query the graph")
+    assert "scripts/graph_query.py" in lines[0]
+    assert "a subagent runs its own query" in lines[0]
+
+
+def test_a_subagent_that_queried_is_allowed(tmp_path: Path) -> None:
+    """The query of the subagent counts although the main session has none."""
+    cwd = make_cwd(tmp_path)
+    main = write_transcript(tmp_path, [])
+    write_subagent_transcript(main, [QUERY_BLOCK])
+    assert run(GUARD, subagent_search(cwd, main, AGENT_ID)).returncode == 0
+
+
+def test_a_subagent_without_a_transcript_file_is_denied(tmp_path: Path) -> None:
+    """A missing subagent transcript never falls back to the main one."""
+    cwd = make_cwd(tmp_path)
+    main = write_transcript(tmp_path, [QUERY_BLOCK])
+    result = run(GUARD, subagent_search(cwd, main, AGENT_ID))
+    assert result.returncode == 2
+    assert result.stderr.startswith("graph-first: query the graph")
+
+
+@pytest.mark.parametrize("agent_id", [None, 7, "", "..", "x..y", "a/b", "/../../x", "a\\b", "a\x00"])
+def test_an_unusable_agent_id_is_denied(tmp_path: Path, agent_id: object) -> None:
+    """An unusable id denies although the main session has a query."""
+    cwd = make_cwd(tmp_path)
+    main = write_transcript(tmp_path, [QUERY_BLOCK])
+    assert graph_first_guard.subagent_transcript(str(main), agent_id) is None
+    assert run(GUARD, subagent_search(cwd, main, agent_id)).returncode == 2
+
+
+def test_a_subagent_transcript_needs_a_jsonl_session_path(tmp_path: Path) -> None:
+    """A session path without the suffix gives no subagent path."""
+    assert graph_first_guard.subagent_transcript(str(tmp_path / "session"), AGENT_ID) is None
+    assert graph_first_guard.subagent_transcript(None, AGENT_ID) is None
+
+
+def test_a_subagent_call_that_is_no_search_needs_no_transcript(tmp_path: Path) -> None:
+    """Only a tree search consults a transcript."""
+    cwd = make_cwd(tmp_path)
+    main = write_transcript(tmp_path, [])
+    data = json.loads(hook("Bash", {"command": "ls"}, cwd, main))
+    assert run(GUARD, json.dumps({**data, "agent_id": AGENT_ID})).returncode == 0

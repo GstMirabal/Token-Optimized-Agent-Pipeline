@@ -401,3 +401,155 @@ def test_a_textconv_driver_does_not_shift_the_line_numbers(repo: Path) -> None:
 
     assert r.returncode == 0, r.stderr
     assert "chains: 1" in r.stdout
+
+
+# KI-063-15: submodule pins and runs from a subdirectory.
+
+HOOKS = CHECK.parent.parent / "hooks"
+
+
+def _stage_pin(repo: Path, name: str, digit: str) -> None:
+    """Put a gitlink in the index; its commit need not exist."""
+    _git(repo, "update-index", "--add", "--cacheinfo", f"160000,{digit * 40},{name}")
+
+
+def _stage_file(repo: Path, name: str, text: str) -> None:
+    (repo / name).parent.mkdir(parents=True, exist_ok=True)
+    (repo / name).write_text(text)
+    _git(repo, "add", name)
+
+
+def _save(repo: Path, subject: str) -> str:
+    _git(repo, "commit", "-q", "-m", subject)
+    return _git(repo, "rev-parse", "HEAD")
+
+
+def _two_fixes_in_a_subdirectory(repo: Path) -> str:
+    """Commit one chain under `deep/er` and return the base of its range."""
+    base = _git(repo, "rev-parse", "HEAD")
+    _stage_file(repo, "deep/er/a.txt", "1\n2\n")
+    _save(repo, "fix(a): first")
+    _stage_file(repo, "deep/er/a.txt", "1\n2b\n")
+    _save(repo, "fix(a): second")
+    return base
+
+
+@pytest.mark.parametrize("change", ["changed", "removed", "added"])
+def test_a_pin_is_left_out_and_the_files_beside_it_are_judged(
+    repo: Path, change: str
+) -> None:
+    """The pin is not named like a submodule: only its mode tells."""
+    if change != "added":
+        _stage_pin(repo, "plain.txt", "1")
+    _stage_file(repo, "a.txt", "1\n2\n")
+    _save(repo, "chore: seed")
+    base = _git(repo, "rev-parse", "HEAD")
+    _stage_file(repo, "a.txt", "1\n2b\n")
+    first = _save(repo, "fix(a): first")
+    if change == "removed":
+        _git(repo, "update-index", "--force-remove", "plain.txt")
+    else:
+        _stage_pin(repo, "plain.txt", "2")
+    _stage_file(repo, "a.txt", "1\n2c\n")
+    second = _save(repo, "fix(a): second")
+
+    r = _run(repo, f"{base}..HEAD")
+
+    assert r.returncode == 0, r.stderr
+    assert "chains: 1" in r.stdout
+    assert first[:7] in r.stdout and second[:7] in r.stdout
+
+
+def test_two_chains_beside_a_pin_change_are_still_the_stop(repo: Path) -> None:
+    _stage_pin(repo, "vendor", "1")
+    _save(repo, "chore: seed")
+    base = _git(repo, "rev-parse", "HEAD")
+    for name in ("a.txt", "b.txt"):
+        _stage_file(repo, name, "1\n")
+        _save(repo, f"fix({name[0]}): first")
+        _stage_file(repo, name, "2\n")
+        _stage_pin(repo, "vendor", "2" if name == "a.txt" else "3")
+        _save(repo, f"fix({name[0]}): second")
+
+    r = _run(repo, f"{base}..HEAD")
+
+    assert r.returncode == 2, r.stderr
+    assert "chains: 2" in r.stdout
+    assert "A-1 stop" in r.stderr
+
+
+def test_a_pin_that_becomes_a_file_is_left_out(repo: Path) -> None:
+    """The later fix also blames a file whose history crosses the pin."""
+    _stage_pin(repo, "vendor", "1")
+    _save(repo, "chore: seed")
+    base = _git(repo, "rev-parse", "HEAD")
+    _git(repo, "update-index", "--force-remove", "vendor")
+    _stage_file(repo, "vendor", "a\nb\n")
+    _save(repo, "fix(a): pin to file")
+    _stage_file(repo, "vendor", "a\nB\n")
+    _save(repo, "fix(a): edit the file")
+
+    r = _run(repo, f"{base}..HEAD")
+
+    assert r.returncode == 0, r.stderr
+    assert "chains: 1" in r.stdout
+
+
+def test_the_lines_of_a_file_that_becomes_a_pin_still_count(repo: Path) -> None:
+    base = _git(repo, "rev-parse", "HEAD")
+    _stage_file(repo, "vendor", "a\nb\n")
+    _save(repo, "fix(a): file")
+    _git(repo, "rm", "-q", "vendor")
+    _stage_pin(repo, "vendor", "1")
+    _save(repo, "fix(a): file to pin")
+
+    r = _run(repo, f"{base}..HEAD")
+
+    assert r.returncode == 0, r.stderr
+    assert "chains: 1" in r.stdout
+
+
+@pytest.mark.parametrize("where", ["deep", "deep/er"])
+def test_a_subdirectory_gives_the_result_of_the_top(repo: Path, where: str) -> None:
+    base = _two_fixes_in_a_subdirectory(repo)
+
+    top = _run(repo, f"{base}..HEAD")
+    below = _run(repo / where, f"{base}..HEAD")
+
+    assert top.returncode == 0, top.stderr
+    assert "chains: 1" in top.stdout
+    assert (below.returncode, below.stdout, below.stderr) == (0, top.stdout, "")
+
+
+@pytest.mark.parametrize("where", [".", "deep/er"])
+def test_the_isolated_environment_of_the_hook_gives_the_same_chain(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, where: str
+) -> None:
+    """GIT_DIR is private and GIT_WORK_TREE the top, as under the commit hook."""
+    monkeypatch.syspath_prepend(str(HOOKS))
+    from git_data import isolated_environment
+
+    base = _two_fixes_in_a_subdirectory(repo)
+
+    with isolated_environment(repo) as env:
+        assert Path(env["GIT_DIR"]) != repo / ".git"
+        assert {"GIT_WORK_TREE", "GIT_OBJECT_DIRECTORY"} <= env.keys()
+        r = subprocess.run(
+            [sys.executable, str(CHECK), "--range", f"{base}..HEAD"],
+            cwd=repo / where, env=env, capture_output=True, text=True, check=False,
+        )
+
+    assert r.returncode == 0, r.stderr
+    assert "chains: 1" in r.stdout
+
+
+def test_an_object_git_cannot_read_is_still_an_error(repo: Path) -> None:
+    base = _two_fixes_in_a_subdirectory(repo)
+    blob = _git(repo, "rev-parse", "HEAD^:deep/er/a.txt")
+    (repo / ".git" / "objects" / blob[:2] / blob[2:]).unlink()
+
+    r = _run(repo / "deep", f"{base}..HEAD")
+
+    assert r.returncode == 2, r.stdout
+    assert "check_remediation_chain: error:" in r.stderr
+    assert "chains:" not in r.stdout

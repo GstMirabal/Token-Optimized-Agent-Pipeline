@@ -74,7 +74,17 @@ counts. Each S0-S2 finding gets one row below, whose `Check` is the command that
 reproduces it; `scripts/check_sprint_refs.py` exits 2 on a longer Notes cell or a
 cited finding id with no row.
 
+The Quality Gate table MAY hold a `Unit` column, placed after `Verdict`; rounds then
+run 1 to n per gate and unit. `scripts/check_gate_log.py` exits 2 on a missing or
+repeated round, on `Unit` before `Verdict` and on an empty `Unit` cell in a row with
+a verdict.
+
 ### Gate findings
+
+When the Quality Gate table holds a `Unit` column, this table holds it too, in any
+position. An S0-S2 gate row needs a row here of its unit and round, and a cited id a
+row of its unit. An id is in one row only: its number is unique across the units of
+one gate round. An empty `Unit` cell, or a missing column, exits 2.
 
 | Round | ID | Severity | File:line | Check |
 | :--- | :--- | :--- | :--- | :--- |
@@ -85,6 +95,9 @@ The remediator fills this table before re-sending a REJECTED round to its gate, 
 row per command run; `scripts/check_gate_log.py` (sprint ids >= 58) exits 2 when a
 Quality Gate row of Round N >= 2 has no row here for the same Gate and Round N-1.
 Leave it with **no data rows** until a gate emits a REJECTED round.
+When the Quality Gate table holds a `Unit` column, this table holds it too, in any
+position, and a note row counts for its own Gate and unit only. An empty `Unit` cell,
+or a missing column, exits 2.
 
 <!--
 Gate: repeats the Gate cell of the Quality Gate table (compared case-insensitively).

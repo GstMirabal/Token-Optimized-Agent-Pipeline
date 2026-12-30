@@ -15,6 +15,15 @@ judges only entries whose `timestamp` is after the commit date of the commit tha
 adds this script (`git log --diff-filter=A --format=%cI`). `--since <ISO 8601>`
 sets that bound instead. An empty bound under `--current-sprint` exits `2`.
 
+**Registration date (D9).** `scripts/install.py` stores the date it first
+registered the graph-first hook in `.agent_state/graph_guard_registered.json` of
+the project. When the file exists, entries are judged from the later of that date
+and the bound above, and stdout prints `judged from: <date used> (graph-first
+hook registered at <stored date>)` before the `guard:` line. A date later than
+the run, or a file that holds no date, exits `2`. Without the file the bound
+above applies alone. Limit: the agent can write that file, so the close reads
+the printed date.
+
 **Classification.** `classify(name, tool_input, cwd)` of
 `scripts/graph_first_guard.py` decides each tool call (`search`, `query` or
 `other`); its docstring holds the rules, shared with the `PreToolUse` hook. `cwd`
@@ -53,8 +62,9 @@ Usage:
 Exit codes:
     0 - every judged transcript queried the graph before searching by text
     2 - a violation, a missing or unreadable directory or transcript, an
-        unreadable `docs/active_state.json`, an invalid `--since`, or an empty
-        bound under `--current-sprint` (fail-closed)
+        unreadable `docs/active_state.json`, an invalid `--since`, an empty
+        bound under `--current-sprint`, or a registration date that is unusable
+        or later than the run (fail-closed)
 """
 
 from __future__ import annotations
@@ -62,6 +72,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import stat
 import subprocess
 import sys
 from collections.abc import Iterator
@@ -75,6 +86,10 @@ from session_cost import PROJECTS, project_slug
 
 SCRIPT_REL = "scripts/check_graph_usage.py"
 GUARD_SCRIPT = "graph_first_guard.py"
+# Same path and key as `GRAPH_GUARD_DATE_PATH` and `_KEY` of scripts/install.py.
+GUARD_DATE_REL = ".agent_state/graph_guard_registered.json"
+GUARD_DATE_KEY = "registered_at"
+GUARD_DATE_MAX_BYTES = 4096
 REFUSAL = r"PreToolUse:{tool} hook error: \[command hook \d+\]: graph-first: "
 
 
@@ -342,6 +357,36 @@ def resolve_bound(args: argparse.Namespace, root: Path) -> datetime | None:
     return parse_timestamp(text)
 
 
+def registration_date(project: Path) -> datetime | None:
+    """Read the date the installer first registered the graph-first hook.
+
+    Args:
+        project: Project root.
+
+    Returns:
+        datetime | None: The stored date, or `None` when the file is absent.
+
+    Raises:
+        OSError: The file cannot be read.
+        ValueError: It is not a regular file, is over GUARD_DATE_MAX_BYTES, is
+            not JSON, or holds a date that is not ISO 8601 or is later than now.
+        KeyError: It holds no date.
+        TypeError: It holds no JSON object.
+        AttributeError: The date is not a string.
+    """
+    path = project / GUARD_DATE_REL
+    try:
+        info = path.stat()
+    except FileNotFoundError:
+        return None
+    if not stat.S_ISREG(info.st_mode) or info.st_size > GUARD_DATE_MAX_BYTES:
+        raise ValueError(f"{GUARD_DATE_REL} is not a regular file of a date")
+    value = parse_timestamp(json.loads(path.read_text(encoding="utf-8"))[GUARD_DATE_KEY])
+    if value > datetime.now(timezone.utc):
+        raise ValueError(f"{GUARD_DATE_REL} holds {value.isoformat()}, later than this run")
+    return value
+
+
 def select_entries(
     path: Path, branch: str | None
 ) -> tuple[list[dict] | None, bool]:
@@ -456,7 +501,13 @@ def main(argv: list[str] | None = None) -> int:
         if not directory.is_dir():
             raise OSError("project transcript directory is missing")
         bound = resolve_bound(args, agents_root())
+        registered = registration_date(project)
+        if registered is not None:
+            bound = registered if bound is None else max(bound, registered)
         status = check(directory, project, args, bound)
+        if registered is not None:
+            print(f"judged from: {bound.isoformat()} "
+                  f"(graph-first hook registered at {registered.isoformat()})")
         print(guard_line(project))
         return status
     except Exception as exc:  # noqa: BLE001 - fault boundary: any failure exits 2

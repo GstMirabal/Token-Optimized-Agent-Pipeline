@@ -4,8 +4,7 @@ Orchestrates existing local tools into a short English briefing for
 `/agents:start`. Does not read `.env`. Does not dump
 `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md`.
 
-Network: the boot runs ``git fetch --tags`` (host only; ``git submodule update
---init`` first when ``.agents`` has no ``.git``) and the ``gh`` calls of the
+Network: the boot runs ``git fetch --tags`` (host only) and the ``gh`` calls of the
 platform probe. The briefing, with or without ``--boot``, probes each template
 ``allowedDomains`` entry, queries the dependency advisories and, when the
 installed Claude Code version is neither the measured one nor a recorded one,
@@ -49,8 +48,8 @@ Exit codes:
         the `.claude` mirror too), or with an advisory for a host `claude`
         reinstall that failed or a host `cursor` install that was withheld
     2 — drift requires reconcile, claim refused, pin sync stop (exit 2 of
-        ``sync_agents_pin.py``: dirty tree, signature, checkout, submodule
-        init), non-permission install failure of a missing or diverged mirror,
+        ``sync_agents_pin.py``; its docstring lists the causes),
+        non-permission install failure of a missing or diverged mirror,
         bridge lock refresh failure (``git rev-parse HEAD`` fails in
         ``_refresh_bridge_lock``; a denied or refused write does not stop the
         boot), or the drift, claim or pin sync script is missing (RA-11)
@@ -69,7 +68,10 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+# Ahead of every other entry, so a `hooks` package or a module of the same name
+# on PYTHONPATH, the host's included, is not imported instead.
+sys.path[:0] = [str(Path(__file__).resolve().parent.parent),
+                str(Path(__file__).resolve().parent)]
 
 from _mode import is_nucleus
 from bridge_state import bridge_stale
@@ -83,7 +85,6 @@ from install import (
 )
 from upstream_intake import intake_lines
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
 from hooks import safe_write
 
 LOGGER = logging.getLogger("session_start")
@@ -900,7 +901,11 @@ def _install_failure_cause(code: int, output: str) -> str:
             "entries, remove them first"
         )
     if code == HOST_FILE_REFUSED:
-        return "a host file was not written; the `Not written:` line above names it"
+        return (
+            "the install can be incomplete: a path is a link, a hard link, not a regular "
+            "file or directory, or denied by permissions, and what a refused directory such "
+            "as `.claude` holds was not installed; the `Not written:` line above names it"
+        )
     lines = [line.strip() for line in output.splitlines() if line.strip()]
     last = lines[-1][:200] if lines else "no output"
     return f"exit {code}: {last}"
@@ -1034,8 +1039,10 @@ def _install_broken_mirror(root: Path, target: str) -> tuple[int, list[str]]:
         return 0, []
     if install_rc == HOST_FILE_REFUSED:
         return _advise(
-            f"⚠️  Bridge: `{target}` installed except a host file that is a link or not a "
-            "regular file; the `Not written:` line above names it and the remedy."
+            f"⚠️  Bridge: the `{target}` install can be incomplete: a path is a link, a hard "
+            "link, not a regular file or directory, or denied by permissions, and what a "
+            "refused directory such as `.claude` holds was not installed; the `Not written:` "
+            "line above names it and the remedy."
         )
     denied = install_rc == BRIDGE_WRITE_DENIED or _bridge_permission_denied(
         install_out, target
@@ -1059,7 +1066,8 @@ def _bridge_triage(root: Path, target: str | None) -> tuple[int, list[str]]:
     advisory and any other failure stops the boot. A host ``cursor`` install is
     withheld, with an advisory, when it would delete files under ``.cursor/``,
     because an install without a profile prunes the host profile's files, or
-    when ``.cursor`` or one of its mirror subdirectories is a link.
+    when ``.cursor`` or one of its mirror subdirectories is a link. A mirror
+    that permissions keep from being checked gets an advisory and no install.
 
     Mirror intact and lock behind ``HEAD``: a host ``claude`` bridge runs the
     installer, which writes the lock when it succeeds (failure is advisory); a
@@ -1077,7 +1085,16 @@ def _bridge_triage(root: Path, target: str | None) -> tuple[int, list[str]]:
         return 0, []
     nucleus = is_nucleus()
     host_dir = root if nucleus else root.parent
-    if bridge_stale(host_dir, target, nucleus=nucleus, framework_root=root):
+    try:
+        stale = bridge_stale(host_dir, target, nucleus=nucleus, framework_root=root)
+    except PermissionError as exc:
+        LOGGER.warning("%s bridge check failed: %s: %s", target, type(exc).__name__, exc)
+        return _advise(
+            f"⚠️  Bridge: `{target}` install not run: permission denied ({exc}). Give your "
+            f"user read and search permission on `.{target}` and on what it links to, then "
+            "start the session again."
+        )
+    if stale:
         guarded = target == "cursor" and not nucleus
         note = _cursor_withheld_note(root, host_dir) if guarded else None
         return _advise(note) if note else _install_broken_mirror(root, target)

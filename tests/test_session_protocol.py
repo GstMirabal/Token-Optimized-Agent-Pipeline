@@ -5,6 +5,7 @@ healthy tree proves nothing — the lesson PR #28 left behind.
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -1792,3 +1793,87 @@ def test_expired_ttl_reprobes(anchor, monkeypatch):
     }) + "\n")
     _mock_platform_interrogation(monkeypatch)
     assert spr.probe_platform(json.loads(anchor.read_text()), force=False) is not None
+
+
+@pytest.mark.parametrize("advise", ["reinstall", "broken-mirror"])
+def test_refused_path_advisory_says_the_install_can_be_incomplete(tmp_path, monkeypatch, advise):
+    """A refused directory leaves its contents out, so the advisory says so."""
+    import session_start as sst
+
+    refused = (sst.HOST_FILE_REFUSED, "")
+    monkeypatch.setattr(sst, "_run_bridge_install", lambda root, target: refused)
+
+    if advise == "reinstall":
+        code, notes = sst._reinstall_for_new_commit(tmp_path)
+    else:
+        code, notes = sst._install_broken_mirror(tmp_path, "claude")
+
+    assert code == 0
+    assert len(notes) == 1
+    for part in ("install can be incomplete", "a link, a hard link",
+                 "not a regular file or directory", "or denied by permissions", "`.claude`",
+                 "`Not written:` line"):
+        assert part in notes[0], part
+
+
+# Runs the boot script's imports, not the boot, and prints what `hooks` resolved to.
+_IMPORT_PROBE = """
+import runpy, sys
+runpy.run_path(sys.argv[1], run_name="probe")
+print(sys.modules["hooks.safe_write"].__file__)
+"""
+
+
+@pytest.mark.parametrize("regular", [True, False], ids=["regular", "namespace"])
+def test_session_start_imports_its_own_hooks_over_a_host_package(tmp_path, regular):
+    framework, host = tmp_path / "framework", tmp_path / "host"
+    for name in ("scripts", "hooks"):
+        shutil.copytree(SCRIPTS.parent / name, framework / name,
+                        ignore=shutil.ignore_patterns("__pycache__"))
+    (host / "hooks").mkdir(parents=True)
+    ran = tmp_path / "host_module_ran"
+    body = f"import pathlib\npathlib.Path({str(ran)!r}).touch()\n"
+    for name in (("__init__.py", "safe_write.py") if regular else ("safe_write.py",)):
+        (host / "hooks" / name).write_text(body)
+
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", _IMPORT_PROBE,
+         str(framework / "scripts" / "session_start.py")],
+        cwd=tmp_path, env={**os.environ, "PYTHONPATH": str(host)},
+        capture_output=True, text=True, check=False)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    loaded = Path(result.stdout.strip())
+    assert loaded == (framework / "hooks" / "safe_write.py").resolve()
+    assert not ran.exists()
+
+
+@pytest.mark.skipif(not hasattr(os, "geteuid") or os.geteuid() == 0,
+                    reason="permissions do not stop this user")
+@pytest.mark.parametrize("linked", [False, True], ids=["cursor", "linked-folder"])
+def test_triage_advises_when_cursor_has_no_permission(tmp_path, monkeypatch, linked):
+    import session_start
+
+    host = tmp_path / "host"
+    framework = host / ".agents"
+    framework.mkdir(parents=True)
+    closed = tmp_path / "shared" if linked else host / ".cursor"
+    closed.mkdir()
+    if linked:
+        (host / ".cursor").symlink_to(closed)
+    installs: list[str] = []
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: False)
+    monkeypatch.setattr(session_start, "_run_bridge_install",
+                        lambda root, target: (installs.append(target) or (0, "")))
+
+    closed.chmod(0o000)
+    try:
+        code, notes = session_start._bridge_triage(framework, "cursor")
+    finally:
+        closed.chmod(0o755)
+
+    assert code == 0
+    assert installs == []
+    assert len(notes) == 1
+    for part in ("`cursor` install not run", "permission denied", "`.cursor`"):
+        assert part in notes[0], part

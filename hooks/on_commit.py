@@ -1,10 +1,19 @@
-"""Secret and integrity gates for every commit path into the repository.
+"""Secret and integrity gates for commits, run as two hooks.
 
-The Claude Code ``PreToolUse`` hook only sees commits the agent makes through
-its Bash tool. A commit typed in a terminal, made from an IDE, or produced by
-any other tool bypasses that path — this native ``pre-commit`` hook covers them.
+The Claude Code ``PreToolUse`` hook judges commits the agent makes through its
+Bash tool. The native ``pre-commit`` hook judges a commit typed in a terminal or
+made from an IDE, where git runs it.
+
+Of the native ``pre-commit`` run, not of the ``PreToolUse`` run:
+This native git hook catches mistakes. It does not stop whoever writes the git
+command, its environment or the files of .git/: --no-verify skips it.
 
 invoked_by: .git/hooks/pre-commit, installed by scripts/install.py.
+
+Every git query of this module, those of the remediation chain check included,
+runs in the environment of `hooks/git_data.py`, so a program named by the
+repository configuration does not run (`KI-062-39`). The submodule purity check
+is a separate script that this module starts with its own environment.
 
 Usage:
     python3 hooks/on_commit.py
@@ -28,6 +37,7 @@ Time limit:
     ``PreToolUse`` gate. Importing this module starts no timer.
 """
 
+import bisect
 import codecs
 import itertools
 import json
@@ -43,13 +53,15 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-# Add parent directory to path so 'hooks' module can be found if run directly
-sys.path.append(str(Path(__file__).parent.parent))
-sys.path.append(str(Path(__file__).parent.parent / "scripts"))
+# The framework directories go first, so a `hooks` package or a module of the
+# same name on PYTHONPATH, the host's included, is not imported instead.
+FRAMEWORK_ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(FRAMEWORK_ROOT), str(FRAMEWORK_ROOT / "scripts")]
 from _mode import is_nucleus
 from _repro_grammar import is_source_path, is_test_path, parse_trailers
 
 from hooks import safe_write
+from hooks.git_data import GitDataError, isolated_environment
 from hooks.telemetry import log_error
 
 logger = logging.getLogger(__name__)
@@ -60,12 +72,58 @@ logger = logging.getLogger(__name__)
 # options, not environment variables: an inherited `git -c` overrides those.
 GIT_COMMAND = ("git", "--no-replace-objects", "-c", "core.precomposeUnicode=false")
 
-def get_staged_files(no_renames: bool = False) -> list[str]:
+# The environment of the open `isolated_git` block; empty outside one.
+_git_environment: list[dict[str, str]] = []
+
+
+@contextmanager
+def _shared(env: dict[str, str]) -> Iterator[None]:
+    """Makes one environment the one of the queries inside the block."""
+    _git_environment.append(env)
+    try:
+        yield
+    finally:
+        _git_environment.pop()
+
+
+@contextmanager
+def isolated_git() -> Iterator[dict[str, str]]:
+    """Yields the environment of every git query; nested blocks share it.
+
+    Also usable as a decorator. The outermost block takes one snapshot of the
+    index, the branch and the commit, and the queries inside it read that one.
+
+    Yields:
+        The environment for `subprocess.run`.
+
+    Raises:
+        SystemExit: With code 2 when the environment cannot be built, because
+            no query may then be answered (`RA-11`).
+    """
+    if _git_environment:
+        yield _git_environment[-1]
+        return
+    try:
+        with isolated_environment() as env, _shared(env):
+            yield env
+    except GitDataError as exc:
+        logger.exception("git isolation failed")
+        block(f"Cannot list the staged files, commit refused: {exc}")
+
+
+@isolated_git()
+def get_staged_files(no_renames: bool = False,
+                     skip_deletions: bool = False) -> list[str]:
     """Retrieves the list of files staged for the current commit.
+
+    A change of a gitlink is listed even when a `.gitmodules` or
+    `diff.ignoreSubmodules` says to ignore it.
 
     Args:
         no_renames: Disable rename detection, so a renamed file is listed
             under its old path as well as its new one.
+        skip_deletions: Leave out the changes with status `D`. With rename
+            detection, the new path of a rename is still listed.
 
     Returns:
         The staged paths, exactly as git stores them.
@@ -76,11 +134,16 @@ def get_staged_files(no_renames: bool = False) -> list[str]:
     """
     # `diff.relative` would list only the files under the current directory.
     command = [*GIT_COMMAND, "-c", "diff.relative=false",
-               "diff", "--cached", "--name-only", "-z"]
+               "diff", "--cached", "--name-only", "-z",
+               "--ignore-submodules=none"]
     if no_renames:
         command.append("--no-renames")
+    if skip_deletions:
+        command.append("--diff-filter=d")
     try:
-        result = subprocess.run(command, capture_output=True, check=True)
+        result = subprocess.run(
+            command, env=_git_environment[-1], capture_output=True, check=True
+        )
     except (subprocess.CalledProcessError, OSError) as exc:
         logger.exception("staged file list failed")
         block(f"Cannot list the staged files, commit refused: {exc}")
@@ -110,6 +173,7 @@ def _identify_modified_skills(staged_files: list[str]) -> set[Path]:
     return modified_skills
 
 
+@isolated_git()
 def _has_indexed_files(skill_path: Path) -> bool:
     """Tells whether the git index still holds a file under a skill root.
 
@@ -123,6 +187,7 @@ def _has_indexed_files(skill_path: Path) -> bool:
     try:
         result = subprocess.run(
             [*GIT_COMMAND, "ls-files", "--", f":(top,literal){skill_path.as_posix()}"],
+            env=_git_environment[-1],
             capture_output=True,
             text=True,
             check=True
@@ -137,6 +202,7 @@ SYMLINK_MODE = "120000"
 GITLINK_MODE = "160000"
 
 
+@isolated_git()
 def _index_modes(path: str) -> dict[str, str]:
     """Reads the git index entries at or under one path.
 
@@ -149,6 +215,7 @@ def _index_modes(path: str) -> dict[str, str]:
     result = subprocess.run(
         [*GIT_COMMAND, "ls-files", "-s", "-z", "--full-name", "--",
          f":(top,literal){path}"],
+        env=_git_environment[-1],
         capture_output=True,
         check=True
     )
@@ -160,15 +227,18 @@ def _index_modes(path: str) -> dict[str, str]:
     return modes
 
 
+@isolated_git()
 def _staged_blob(path: str) -> bytes:
     """Returns the staged content of one path; for a symlink, its target."""
     # The explicit stage 0 keeps a path such as `2:name` from being read as
     # stage 2 of `name`.
     return subprocess.run(
-        [*GIT_COMMAND, "show", f":0:{path}"], capture_output=True, check=True
+        [*GIT_COMMAND, "show", f":0:{path}"],
+        env=_git_environment[-1], capture_output=True, check=True
     ).stdout
 
 
+@isolated_git()
 def _has_staged_blob(path: str) -> bool:
     """Tells whether the index entry of one path holds content git must give.
 
@@ -186,6 +256,7 @@ def _has_staged_blob(path: str) -> bool:
     result = subprocess.run(
         [*GIT_COMMAND, "ls-files", "-s", "-z", "--full-name", "--",
          f":(top,literal){path}"],
+        env=_git_environment[-1],
         capture_output=True,
         check=True
     )
@@ -313,6 +384,7 @@ def _audit_skill_structure(skill_path: Path) -> list[str]:
         return [f"{root}: index query failed, skill not certified: {exc}"]
 
 
+@isolated_git()
 def audit_three_file_standard() -> bool:
     """Certifies the Three-File Skill Standard (agents.md §3 three_file_standard) for modified skills.
 
@@ -467,6 +539,55 @@ PRIVATE_KEY_BLOCK = re.compile(
     r"\s*(?P<value>[A-Za-z0-9+/=]{16,})"
 )
 
+# `KI-063-3`: the forms above ask for the name at the start of the line, so a
+# declaration keyword, a quoted key, a subscript, a named argument or an
+# attribute hid the literal. `QUOTED_SECRET` starts at any name instead, and so
+# needs a QUOTED literal: an unquoted value there is a lookup, such as
+# `password: process.env.DB_PASSWORD`.
+#
+# Both patterns must stay linear. A name is tried once, at its first character
+# (the lookbehind), and the lookahead looks for the secret word once. A form
+# `[chars]*(?:WORDS)[chars]*` is quadratic on a long name.
+HYPHENATED_SECRET_WORDS = SECRET_WORDS.replace("_?", "[_-]?")
+# `: str =`, `: Optional[str] =`, `: string | null =`. No comma outside the
+# brackets, so `password: str, user="..."` is not one assignment.
+TYPE_ANNOTATION = (
+    r"[A-Za-z_][\w.]*"
+    r"(?:\[[\w., |\[\]]{0,40}\]|<[\w., |<>\[\]]{0,40}>)?"
+    r"(?:[ \t]*\|[ \t]*[A-Za-z_][\w.]*){0,4}"
+)
+# A raw string (`r"..."`) is left alone: it holds a regular expression.
+# A backtick literal that holds a space is left alone: in a shell it is a
+# command substitution (`` API_KEY=`cat key` ``), not a literal.
+QUOTED_SECRET = re.compile(
+    rf"""(?<![A-Za-z0-9_-])
+        (?=[A-Za-z0-9_-]*?(?:{HYPHENATED_SECRET_WORDS}))
+        (?P<name>[A-Za-z0-9_-]+)
+        ["'`]?
+        (?:[ \t]*\])?
+        [ \t]*
+        (?: [?!]?:[ \t]*{TYPE_ANNOTATION}[ \t]*= | = | \??: )
+        [ \t]*
+        [bBuU]?
+        (?!`[^`\n]*[ \t])
+        (?P<q>["'`])(?P<value>(?:\\.|(?!(?P=q))[^\\\n])*)(?P=q)
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
+
+# The one unquoted shape of this group: a shell `export NAME=value`, with any
+# unquoted pairs before it. `export` must follow a space, `;`, `&`, `|`, `(`
+# or the start of a line, so one scan never restarts inside another.
+EXPORT_SECRET = re.compile(
+    rf"""(?<![^\s;&|(])export[ \t]+
+        (?:[A-Za-z_][A-Za-z0-9_]*=[^\s;&|<>()'"`]*[ \t]+)*?
+        (?=[A-Za-z0-9_]*?(?:{SECRET_WORDS}))
+        (?P<name>[A-Za-z0-9_]+)=
+        (?P<value>[^\s;&|<>()'"`]+)
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
+
 # A mapping form is only a mapping in a file that uses mappings. Applied to
 # every staged file regardless of type, YAML_SECRET reads JavaScript object
 # literals inside Markdown code blocks as leaks — measured against this
@@ -502,7 +623,7 @@ def _is_build_file(name: str) -> bool:
 
 
 def _is_dotenv_file(name: str) -> bool:
-    """Reports whether a lowercased filename is a live dotenv file.
+    """Reports whether a case-folded filename is a live dotenv file.
 
     A suffix test cannot see `.env`: `Path(".env").suffix` is `''`, and
     `.env.production` has suffix `.production`. Matched by name, the way
@@ -511,7 +632,8 @@ def _is_dotenv_file(name: str) -> bool:
     as a file.
 
     Args:
-        name: A filename, already lowercased. `.example` is still present.
+        name: A filename, already case-folded, so the `.example` exception
+            ignores case too. `.example` is still present.
 
     Returns:
         True for `.env`, `.env.local`, `.env.production`. False for
@@ -522,26 +644,50 @@ def _is_dotenv_file(name: str) -> bool:
     return name == ".env" or name.startswith(".env.")
 
 
+def _without_trailing_dots_and_blanks(name: str) -> str:
+    """Removes every dot and `str.isspace` character from the end of a name."""
+    end = len(name)
+    while end and (name[end - 1] == "." or name[end - 1].isspace()):
+        end -= 1
+    return name[:end]
+
+
 def is_forbidden_secret_file(path: Path) -> bool:
     """Reports whether staging this path is a hard secret-shielding violation.
+
+    The file name is compared without the dots and `str.isspace` characters at
+    its end. A character that `str.isspace` does not count, such as U+200B or
+    U+FEFF, is not removed, so `server.pem` followed by one is allowed.
 
     Args:
         path: Path of a staged file.
 
     Returns:
         True for dotenv files matched by name, for `.env`/`.pem`/`.key`
-        suffixes, and for `secrets.json` / `credentials.json`. The
+        suffixes, for the names `.pem` and `.key`, and for `secrets.json` /
+        `credentials.json`, all compared without case, because a
+        case-insensitive filesystem opens `X.KEY` as `x.key`. The
         `ALLOW_MARKER` does not unlock this boundary.
     """
+    name = _without_trailing_dots_and_blanks(path.name).casefold()
     return (
-        path.suffix in (".env", ".pem", ".key")
-        or path.name in ("secrets.json", "credentials.json")
-        or _is_dotenv_file(path.name.lower())
+        Path(name).suffix in (".env", ".pem", ".key")
+        or name in (".pem", ".key", "secrets.json", "credentials.json")
+        or _is_dotenv_file(name)
     )
 
 
 def secret_forms_for(path: Path | None) -> tuple[re.Pattern[str], ...]:
     """Selects the secret patterns that apply to one file.
+
+    `QUOTED_SECRET` and `EXPORT_SECRET` apply to every file but `.md`, where
+    documentation shows such lines as examples: a secret in one of those two
+    forms inside a `.md` file is NOT detected.
+
+    Neither form detects, for example: an unquoted value without `export`; a
+    value given by `==`, `:=`, `=>`, `+=` or as a positional argument; a
+    literal on another line than its name; a raw string; a name whose quotes
+    are escaped with a backslash.
 
     Args:
         path: Path of the file being scanned, or None when it is not known.
@@ -560,12 +706,14 @@ def secret_forms_for(path: Path | None) -> tuple[re.Pattern[str], ...]:
         PRIVATE_KEY_BLOCK,
     ]
     if path is None:
-        return tuple(forms)
+        return (*forms, QUOTED_SECRET, EXPORT_SECRET)
     # `config.yml.example` is a YAML file whose suffix says `.example`, and it
     # is the spelling agents.md §3 secret_sovereignty sanctions for a committed
     # template. Stripping the marker first is what makes this half agree with
     # the auditor half, which reaches the same file through `.example`.
     name = path.name.lower().removesuffix(".example")
+    if Path(name).suffix != ".md":
+        forms += [QUOTED_SECRET, EXPORT_SECRET]
     if Path(name).suffix in YAML_SUFFIXES:
         forms.append(YAML_SECRET)
     if _is_build_file(name):
@@ -692,6 +840,46 @@ def _is_test_artifact(path: Path) -> bool:
     )
 
 
+def _is_json_file(path: Path | None) -> bool:
+    """Tells whether a path is a `.json` or `.json.example` file, in any case."""
+    if path is None:
+        return False
+    return Path(path.name.lower().removesuffix(".example")).suffix == ".json"
+
+
+# The first words that announce a credential after them.
+CREDENTIAL_SCHEMES = ("bearer", "basic", "token")
+
+
+def _is_json_phrase(value: str) -> bool:
+    """Tells whether a quoted value in a `.json` file is a phrase, not flagged.
+
+    The four conditions, on the text as written in the file (an escape such as
+    `\\t` is two characters):
+
+    1. two or more words separated by exactly one U+0020, none at the start or
+       the end;
+    2. no other `str.isspace` character;
+    3. no `str.isdigit` character and no `=`;
+    4. the first word, compared without case and without a trailing `:`, is not
+       `bearer`, `basic` or `token`.
+
+    In a `.json` file every value that meets them passes, a secret or not.
+
+    Args:
+        value: The text between the quotes.
+
+    Returns:
+        True when the value meets the four conditions.
+    """
+    words = value.split(" ")
+    if len(words) < 2 or not all(words):
+        return False
+    if any(c.isspace() or c.isdigit() or c == "=" for word in words for c in word):
+        return False
+    return words[0].casefold().rstrip(":") not in CREDENTIAL_SCHEMES
+
+
 # A gate with no way to comply is a gate that gets disabled, and then it
 # catches nothing. Three value-side rules in three rounds of this unit each
 # narrowed the last and each was wrong in a new direction — exempting every
@@ -701,30 +889,32 @@ def _is_test_artifact(path: Path) -> bool:
 # on what reads it. Every production secret scanner ships an allowlist for
 # that reason; this one ships a marker.
 #
-# The reason is MANDATORY and the marker is printed at commit time. A silent
+# The reason is MANDATORY and every waiver is announced at commit time. A silent
 # bypass is how RA-09 gets defeated by the control meant to enforce it; a
-# declared one is an audit trail.
+# declared one is an audit trail. After `allow` come one or more U+0020 and then
+# a letter or a digit (`[^\W_]` is `str.isalnum`), so the quote or the `*/` that
+# closes an empty marker is not a reason. The reason stays in the file: nothing
+# separates it from a value that follows it on the line.
 ALLOW_MARKER = re.compile(
-    r"#[ \t]*secret-scan:[ \t]*allow[ \t]+(?P<reason>\S.*?)[ \t]*$",
-    re.IGNORECASE | re.MULTILINE,
+    r"#[ \t]*secret-scan:[ \t]*allow +[^\W_]",
+    re.IGNORECASE,
 )
 
 
-def _suppression_reason(content: str, offset: int) -> str | None:
-    """Returns the declared reason waiving a finding, if one is on its line.
+def _is_waived(content: str, offset: int) -> bool:
+    """Tells whether the line of a finding carries a marker with a reason.
 
     Args:
         content: Full text of the file being scanned.
         offset: Character offset where the candidate match begins.
 
     Returns:
-        The reason text, or None when the line carries no marker.
+        True when the line holds `ALLOW_MARKER`.
     """
     start = content.rfind("\n", 0, offset) + 1
     end = content.find("\n", offset)
     line = content[start:] if end == -1 else content[start:end]
-    marker = ALLOW_MARKER.search(line)
-    return marker.group("reason") if marker else None
+    return bool(ALLOW_MARKER.search(line))
 
 
 def _unquote(value: str) -> str:
@@ -744,6 +934,9 @@ def _unquote(value: str) -> str:
 def _credible_findings(content: str, path: Path | None):
     """Yields every match that survives the exclusions, with its waiver.
 
+    A value that two forms match is yielded once. In a `.json` file,
+    `QUOTED_SECRET` leaves out the values of `_is_json_phrase`.
+
     One filter chain shared by the detector and the waiver announcer, so the
     two can never disagree about what counts as a finding.
 
@@ -752,12 +945,17 @@ def _credible_findings(content: str, path: Path | None):
         path: Path of that file, used to select the format-specific patterns.
 
     Yields:
-        Tuples of the offending identifier and the reason waiving it, or None
-        when no waiver is declared on that line.
+        Tuples of the offending identifier, whether its line waives it, and the
+        offset where the match begins.
     """
     matches = itertools.chain.from_iterable(
         form.finditer(content) for form in secret_forms_for(path)
     )
+    reported: set[int] = set()
+    is_json = _is_json_file(path)
+    # Start, end and waiver of the last line read. Reading the line again for
+    # each of its matches is quadratic on one long line.
+    line: tuple[int, int, bool] = (0, -1, False)
     for match in matches:
         value = _unquote(match.group("value"))
 
@@ -779,6 +977,9 @@ def _credible_findings(content: str, path: Path | None):
             continue
         if any(marker in value.lower() for marker in PLACEHOLDER_MARKERS):
             continue
+        # The text between the quotes as written, before `_unquote`.
+        if is_json and match.re is QUOTED_SECRET and _is_json_phrase(match.group("value")):
+            continue
 
         # LAST, because it is the only filter that scans backwards through the
         # file. Ordered before the cheap tests it made the whole scan
@@ -786,7 +987,18 @@ def _credible_findings(content: str, path: Path | None):
         # long line, walks to position 0. Measured on a 200 KB single-line
         # JSON export whose values are env placeholders — 259 ms against
         # 0.83 ms, a 313x regression — and it doubled fourfold from there.
-        yield match.group("name"), _suppression_reason(content, match.start())
+        # Some forms capture the quotes, so count from the first character inside.
+        start = match.start("value") + (match.group("value") != value)
+        if start in reported:
+            continue
+        reported.add(start)
+        offset = match.start()
+        if not line[0] <= offset <= line[1]:
+            end = content.find("\n", offset)
+            line = (content.rfind("\n", 0, offset) + 1,
+                    len(content) if end == -1 else end,
+                    _is_waived(content, offset))
+        yield match.group("name"), line[2], offset
 
 
 def find_hardcoded_secret(content: str, path: Path | None = None) -> str | None:
@@ -799,14 +1011,17 @@ def find_hardcoded_secret(content: str, path: Path | None = None) -> str | None:
     Returns:
         The offending variable name, or None when nothing credible is found.
     """
-    for name, waiver in _credible_findings(content, path):
-        if waiver is None:
+    for name, waived, _ in _credible_findings(content, path):
+        if not waived:
             return name
     return None
 
 
 def announce_waivers(content: str, path: Path, file_path: str) -> None:
     """Prints every waiver that actually suppressed a finding.
+
+    Each line names the key, the file and the line number. No other text of the
+    waived line is printed, the reason included: it is read in the file.
 
     Announcing `ALLOW_MARKER` matches instead would report a waiver for any
     line that merely mentions the marker — the row of IMPLEMENTATION_PLAN.md
@@ -819,12 +1034,19 @@ def announce_waivers(content: str, path: Path, file_path: str) -> None:
         path: Path of that file, for format selection.
         file_path: Path as staged, used in the message.
     """
-    for name, waiver in _credible_findings(content, path):
-        if waiver:
-            print(
-                f"ℹ️  [ON_COMMIT] Secret scan waived for '{name}' "
-                f"in {file_path}: {waiver}"
-            )
+    waived_findings = [(name, offset)
+                       for name, waived, offset in _credible_findings(content, path)
+                       if waived]
+    if not waived_findings:
+        return
+    # One pass over the file: counting from the start for each finding is
+    # quadratic on many waived lines.
+    breaks = [match.start() for match in re.finditer("\n", content)]
+    for name, offset in waived_findings:
+        print(
+            f"ℹ️  [ON_COMMIT] Secret scan waived for '{name}' "
+            f"in {file_path}, line {bisect.bisect_left(breaks, offset) + 1}."
+        )
 
 
 def _blob_unless_absent(path: str) -> bytes | None:
@@ -890,6 +1112,15 @@ def _staged_text(file_path: str) -> str | None:
     return text.replace("\ufeff", "").replace("\r\n", "\n").replace("\r", "\n")
 
 
+JSON_WAIVER_REMEDY = (
+    'If this is a false positive, add , "//": "# secret-scan: allow <reason>" '
+    'right after that value, on the same line; if that object already has "//", '
+    'use another key, such as "//2"; in an array of strings, put the marker '
+    "inside the string. The reason is required and starts with a letter or a "
+    "digit. The waiver is printed on every commit."
+)
+
+
 def _scan_file_for_secrets(file_path: str) -> str | None:
     """Scans one staged file and returns its violation message, if any.
 
@@ -923,17 +1154,26 @@ def _scan_file_for_secrets(file_path: str) -> str | None:
     # to disable it gets disabled: the affordance existed one round before this
     # message did, and a host that cannot find it is in the same position as a
     # host without it.
-    return (
-        f"Hardcoded secret assigned to '{leak}' in {file_path}. "
+    found = f"Hardcoded secret assigned to '{leak}' in {file_path}. "
+    # A comment after the line would break a JSON file.
+    if _is_json_file(path):
+        return found + JSON_WAIVER_REMEDY
+    return found + (
         "If this is a false positive, append "
         "`# secret-scan: allow <reason>` to that line — the reason "
-        "is required and the waiver is printed on every commit."
+        "is required and the waiver is printed on every commit. "
+        "The reason starts with a letter or a digit."
     )
 
 
+@isolated_git()
 def audit_secret_shielding() -> bool:
-    """Certifies secret shielding (agents.md §3 secret_sovereignty / RA-09)."""
-    staged_files = get_staged_files()
+    """Certifies secret shielding (agents.md §3 secret_sovereignty / RA-09).
+
+    A change with status `D` is not judged: removing a forbidden file is how a
+    secret leaves the repository.
+    """
+    staged_files = get_staged_files(skip_deletions=True)
 
     violations = []
     for file_path in staged_files:
@@ -1307,6 +1547,7 @@ def _is_manifest(path: str) -> bool:
             and not any(v in path for v in VENDORED))
 
 
+@isolated_git()
 def _git_bytes(*args: str) -> bytes:
     """Returns the output of one git query about the staged manifests.
 
@@ -1314,7 +1555,9 @@ def _git_bytes(*args: str) -> bytes:
         SystemExit: With code 2 when git fails, because an empty answer would
             pass the audit (`RA-11`).
     """
-    result = subprocess.run([*GIT_COMMAND, *args], capture_output=True, check=False)
+    result = subprocess.run(
+        [*GIT_COMMAND, *args], env=_git_environment[-1], capture_output=True, check=False
+    )
     if result.returncode != 0:
         error = result.stderr.decode("utf-8", errors="replace").strip()
         block(f"Cannot diff the staged manifests, commit refused: {error}")
@@ -1400,6 +1643,7 @@ def _package_names(lines: Counter[str]) -> set[str]:
     return {match.group(1) for match in map(PACKAGE_NAME.match, lines) if match}
 
 
+@isolated_git()
 def newly_added_dependencies(manifests: list[str]) -> set[str]:
     """Package names the staged change introduces, ignoring bumps and removals.
 
@@ -1484,18 +1728,28 @@ SPRINT_DIR_RE = re.compile(r"^docs/sprints/(\d+)-[^/]+$")
 COMMIT_SPRINT_SUFFIX = re.compile(r"#(\d+)\s*$")
 
 
+@isolated_git()
 def _current_branch() -> str | None:
     """Returns the checked-out branch name, or None on a detached HEAD.
 
     Mirrors `scripts/branch_sovereignty.py:current_branch`. Kept as its own
     call rather than an import: `hooks/` has no jurisdiction to grow a
     dependency on `scripts/`, and the check is one `git` call either way.
+
+    Raises:
+        SystemExit: With code 2 when git fails, because None passes the
+            task_scope audit (`RA-11`). Exit 1 of this query is git's answer
+            for a detached HEAD, not a failure.
     """
     result = subprocess.run(
         [*GIT_COMMAND, "symbolic-ref", "--quiet", "--short", "HEAD"],
-        capture_output=True, text=True, check=False,
+        env=_git_environment[-1], capture_output=True, text=True, check=False,
     )
-    return result.stdout.strip() if result.returncode == 0 else None
+    if result.returncode == 1:
+        return None
+    if result.returncode != 0:
+        block(f"Cannot read the current branch, commit refused: {result.stderr.strip()}")
+    return result.stdout.strip()
 
 
 def _commit_sprint_suffix(message: str) -> str | None:
@@ -1651,8 +1905,10 @@ COMMIT_ID_RE = re.compile(r"[0-9a-f]{7,64}")
 def warn_remediation_chain(message: str) -> None:
     """Prints the A-1 fix-chain report to stderr when the commit is a `fix(`.
 
-    Warning only (`RA-11`): this never raises and never exits, whatever the
-    chain script reports, so it cannot cause an exit 2. Range base: the
+    Warning only (`RA-11`): whatever the chain script reports, a git failure
+    inside it included, this causes no exit 2. A failure to isolate the
+    repository before the script starts does refuse. The script runs in the
+    environment of `isolated_git`, which its git queries inherit. Range base: the
     `last_close_commit` stored in `docs/active_state.json` (the commit where
     the last sprint close sealed), as `<last_close_commit>..HEAD`. The hook
     runs before the new commit exists, so the range covers the sprint's
@@ -1666,6 +1922,9 @@ def warn_remediation_chain(message: str) -> None:
 
     Args:
         message: The commit message being made.
+
+    Raises:
+        SystemExit: With code 2 when the repository cannot be isolated.
     """
     if not FIX_SUBJECT_RE.match(message.lstrip()):
         return
@@ -1678,10 +1937,11 @@ def warn_remediation_chain(message: str) -> None:
         if not isinstance(base, str) or not COMMIT_ID_RE.fullmatch(base):
             raise ValueError("last_close_commit absent or not a commit id")
         script = Path(__file__).resolve().parent.parent / "scripts" / "check_remediation_chain.py"
-        proc = subprocess.run(
-            [sys.executable, str(script), "--range", f"{base}..HEAD"],
-            capture_output=True, text=True, check=False, timeout=60,
-        )
+        with isolated_git() as env:
+            proc = subprocess.run(
+                [sys.executable, str(script), "--range", f"{base}..HEAD"],
+                env=env, capture_output=True, text=True, check=False, timeout=60,
+            )
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         logger.warning("remediation chain check skipped: %s", exc)
         print(f"[DEVOPS AGENT] remediation chain check skipped: {exc}", file=sys.stderr)
@@ -1760,6 +2020,19 @@ def _run_gates() -> None:
         log_error("on_commit", "JURISDICTION_VIOLATION", reason[:80])
         block(reason)
 
+    _run_index_gates(command)
+
+
+@isolated_git()
+def _run_index_gates(command: str) -> None:
+    """Runs the gates that query the repository, on one snapshot of it.
+
+    Args:
+        command: The raw Bash command text, or empty for the native hook.
+
+    Raises:
+        SystemExit: With code 0 to allow and 2 to refuse.
+    """
     if command:
         _run_commit_message_guards(command)
 

@@ -40,7 +40,9 @@ AGENTS_DIR = SCRIPT_DIR.parent
 RULE_TRIGGERS_PATH = AGENTS_DIR / "config" / "rule_triggers.json"
 MCP_TEMPLATE = AGENTS_DIR / "claude" / "mcp.json"
 
-sys.path.append(str(AGENTS_DIR))
+# Ahead of every other entry, so a `hooks` package on PYTHONPATH, the host's
+# included, is not imported instead.
+sys.path.insert(0, str(AGENTS_DIR))
 from hooks import safe_write
 
 CONSTITUTION_RULE = "00-constitution.mdc"

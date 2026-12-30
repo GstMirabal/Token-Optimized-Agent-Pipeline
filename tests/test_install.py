@@ -5,12 +5,18 @@ Every case runs against a tmp_path root; the real home and checkout are never to
 
 from __future__ import annotations
 
+import errno
 import importlib
 import json
 import os
+import re
+import shlex
 import shutil
 import signal
+import subprocess
 import sys
+import traceback
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -239,14 +245,14 @@ def test_unremovable_link_is_reported_and_install_completes(
         bridge, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
     stuck = _host_link(tmp_path, "seo", "../../.agents/skills/seo")
     other = _host_link(tmp_path, "vite", "../../.agents/skills/vite")
-    real_unlink = Path.unlink
+    real_delete = bridge.safe_write.delete_file
 
-    def unlink(path: Path, *args, **kwargs) -> None:
-        if path == stuck:
+    def delete(relative: Path, root: Path) -> bool:
+        if Path(root) / relative == stuck:
             raise PermissionError("denied")
-        real_unlink(path, *args, **kwargs)
+        return real_delete(relative, root=root)
 
-    monkeypatch.setattr(Path, "unlink", unlink)
+    monkeypatch.setattr(bridge.safe_write, "delete_file", delete)
     assert bridge.install_host_claude_bridge(None) == 0
     assert stuck.is_symlink()
     assert not other.is_symlink()
@@ -372,8 +378,6 @@ def _plant(dest: Path, shape: str, victim: Path) -> None:
 def test_a_host_file_that_is_no_plain_file_is_not_written(
     install, tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str, shape: str
 ) -> None:
-    if shape in ("hardlink", "fifo") and name == "identity.config.json":
-        pytest.skip("an existing identity.config.json is never written")
     victim = tmp_path / "victim"
     if shape != "dangling":
         victim.write_text("original\n")
@@ -386,10 +390,7 @@ def test_a_host_file_that_is_no_plain_file_is_not_written(
     else:
         assert victim.read_text() == "original\n"
     refused = [ln for ln in capsys.readouterr().out.splitlines() if "Not written" in ln]
-    if name == "identity.config.json" and shape in ("link", "directory"):
-        assert refused == []  # an existing identity file is never written
-    else:
-        assert len(refused) == 1 and name in refused[0]
+    assert len(refused) == 1 and name in refused[0]
     others = [f for f in HOST_FILES if f != name]
     assert all((tmp_path / f).is_file() for f in others)
     if shape == "directory":
@@ -592,3 +593,812 @@ def test_the_gitignore_bytes_do_not_depend_on_the_import_fix(
     assert gitignore.read_bytes() == joint + GITIGNORE_HEADER + entries
     install.ensure_gitignore_entries()
     assert gitignore.read_bytes() == joint + GITIGNORE_HEADER + entries
+
+
+# --- date of the first graph-first hook registration (Sprint 066, I-06, D9) ---
+
+GUARD_DATE = Path(".agent_state") / "graph_guard_registered.json"
+
+
+def _registered_at(project: Path) -> datetime:
+    """Return the stored registration date; assert that the file exists."""
+    path = project / GUARD_DATE
+    assert path.is_file(), "no registration date file"
+    value = datetime.fromisoformat(json.loads(path.read_text())["registered_at"])
+    assert value.utcoffset() == timedelta(0)
+    return value
+
+
+def _nucleus_guard(tmp_path: Path) -> None:
+    """Install the graph-first guard copy that the nucleus fragment looks for."""
+    guard = tmp_path / "graph_home" / "graph_first_guard.py"
+    guard.parent.mkdir(exist_ok=True)
+    guard.write_text("")
+
+
+def _install_status(install, monkeypatch: pytest.MonkeyPatch) -> int:
+    """Run `main` of the installer for the Claude target."""
+    monkeypatch.setattr(install.sys, "argv", ["install.py"])
+    monkeypatch.setattr(install, "advise_user_sandbox", lambda: None)
+    return install.main()
+
+
+def test_the_guard_date_names_are_fixed(bridge) -> None:
+    assert getattr(bridge, "GRAPH_GUARD_DATE_PATH", None) == GUARD_DATE.as_posix()
+    assert getattr(bridge, "GRAPH_GUARD_DATE_KEY", None) == "registered_at"
+
+
+def test_first_registration_stores_the_date(bridge, tmp_path: Path) -> None:
+    start = datetime.now(timezone.utc)
+
+    assert bridge.install_host_claude_bridge(None) == 0
+
+    assert start <= _registered_at(tmp_path) <= datetime.now(timezone.utc)
+
+
+def test_the_host_date_file_is_not_an_untracked_change(bridge, tmp_path: Path) -> None:
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+
+    bridge.install_host_claude_bridge(None)
+
+    _registered_at(tmp_path)
+    found = subprocess.run(
+        ["git", "-C", str(tmp_path), "status", "--porcelain", "-uall", "--", ".agent_state"],
+        capture_output=True, text=True, check=True)
+    assert found.stdout == ""
+
+
+def test_reinstall_keeps_the_date_bytes(bridge, tmp_path: Path) -> None:
+    bridge.install_host_claude_bridge(None)
+    _registered_at(tmp_path)
+    first = (tmp_path / GUARD_DATE).read_bytes()
+
+    bridge.install_host_claude_bridge(None)
+
+    assert (tmp_path / GUARD_DATE).read_bytes() == first
+
+
+def test_removed_and_reinstalled_hook_keeps_the_first_date(bridge, tmp_path: Path) -> None:
+    bridge.install_host_claude_bridge(None)
+    _registered_at(tmp_path)
+    first = (tmp_path / GUARD_DATE).read_bytes()
+    (tmp_path / ".claude" / "settings.json").write_text("{}")
+
+    bridge.install_host_claude_bridge(None)
+
+    assert "graph_first_guard.py" in (tmp_path / ".claude" / "settings.json").read_text()
+    assert (tmp_path / GUARD_DATE).read_bytes() == first
+
+
+def test_a_hook_already_registered_gets_no_date(bridge, tmp_path: Path) -> None:
+    bridge.install_host_claude_bridge(None)
+    (tmp_path / GUARD_DATE).unlink(missing_ok=True)
+
+    bridge.install_host_claude_bridge(None)
+
+    assert not (tmp_path / GUARD_DATE).exists()
+
+
+def test_an_existing_date_file_is_not_touched(bridge, tmp_path: Path) -> None:
+    (tmp_path / ".agent_state").mkdir()
+    (tmp_path / GUARD_DATE).write_bytes(b"not json")
+
+    assert bridge.install_host_claude_bridge(None) == 0
+
+    assert (tmp_path / GUARD_DATE).read_bytes() == b"not json"
+
+
+def test_nucleus_with_the_guard_stores_the_date_once(install, tmp_path: Path) -> None:
+    _nucleus_guard(tmp_path)
+    assert install.install_nucleus_bridge() == 0
+    _registered_at(tmp_path)
+    first = (tmp_path / GUARD_DATE).read_bytes()
+
+    install.install_nucleus_bridge()
+
+    assert (tmp_path / GUARD_DATE).read_bytes() == first
+
+
+def test_nucleus_without_the_guard_stores_no_date(install, tmp_path: Path) -> None:
+    assert install.install_nucleus_bridge() == 0
+
+    assert not (tmp_path / GUARD_DATE).exists()
+
+
+@pytest.mark.parametrize("case", ["directory", "dangling-directory", "file", "dangling-file"])
+def test_a_linked_date_path_is_refused_and_the_rest_runs(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, case: str) -> None:
+    outside = tmp_path / "outside"
+    if not case.startswith("dangling"):
+        outside.mkdir()
+        (outside / "victim").write_bytes(b"victim")
+    link = tmp_path / (".agent_state" if case.endswith("directory") else GUARD_DATE)
+    link.parent.mkdir(exist_ok=True)
+    link.symlink_to(outside if case.endswith("directory") else outside / "victim")
+
+    assert _install_status(bridge, monkeypatch) == bridge.HOST_FILE_REFUSED
+
+    assert bridge.REFUSED_HOST_FILES == [link]
+    assert (tmp_path / "identity.config.json").is_file()
+    assert not (tmp_path / ".agents" / ".bridge_claude.lock").exists()
+    names = sorted(p.name for p in outside.iterdir()) if outside.exists() else []
+    assert names == ([] if case.startswith("dangling") else ["victim"])
+    assert case.startswith("dangling") or (outside / "victim").read_bytes() == b"victim"
+
+
+def test_a_refused_settings_file_stores_no_date(bridge, tmp_path: Path) -> None:
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude" / "settings.json").symlink_to(tmp_path / "elsewhere.json")
+
+    bridge.install_host_claude_bridge(None)
+
+    assert not (tmp_path / GUARD_DATE).exists()
+
+
+def test_a_denied_settings_write_stores_no_date(
+        bridge, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    real = bridge.safe_write.replace_bytes
+
+    def deny(relative: Path, data: bytes, root: Path) -> None:
+        if Path(relative).name == "settings.json":
+            raise PermissionError("denied")
+        real(relative, data, root=root)
+
+    monkeypatch.setattr(bridge.safe_write, "replace_bytes", deny)
+
+    with pytest.raises(SystemExit) as exc:
+        bridge.install_host_claude_bridge(None)
+
+    assert exc.value.code == bridge.BRIDGE_WRITE_DENIED
+    assert not (tmp_path / GUARD_DATE).exists()
+
+
+# Runs the installer's imports, not its install, and prints what `hooks` resolved to.
+IMPORT_PROBE = """
+import runpy, sys
+runpy.run_path(sys.argv[1], run_name="probe")
+print(sys.modules["hooks.safe_write"].__file__)
+"""
+
+
+@pytest.mark.parametrize("regular", [True, False], ids=["regular", "namespace"])
+def test_installer_imports_its_own_hooks_over_a_host_package(
+    tmp_path: Path, regular: bool
+) -> None:
+    framework, host = tmp_path / "framework", tmp_path / "host"
+    for name in ("scripts", "hooks"):
+        shutil.copytree(REPO / name, framework / name,
+                        ignore=shutil.ignore_patterns("__pycache__"))
+    (host / "hooks").mkdir(parents=True)
+    ran = tmp_path / "host_module_ran"
+    body = f"import pathlib\npathlib.Path({str(ran)!r}).touch()\n"
+    for name in (("__init__.py", "safe_write.py") if regular else ("safe_write.py",)):
+        (host / "hooks" / name).write_text(body)
+
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", IMPORT_PROBE, str(framework / "scripts" / "install.py")],
+        cwd=tmp_path, env={**os.environ, "PYTHONPATH": str(host)},
+        capture_output=True, text=True, check=False)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    loaded = Path(result.stdout.strip())
+    assert loaded == (framework / "hooks" / "safe_write.py").resolve()
+    assert not ran.exists()
+
+# --- the date cannot be stored: the hook waits for it (Sprint 066, QG3-1) ----
+
+HOST_HOOK = {"matcher": "Bash", "hooks": [{"type": "command", "command": "python3 mine.py"}]}
+
+needs_permissions = pytest.mark.skipif(
+    os.name == "nt" or os.geteuid() == 0, reason="permission bits do not deny here")
+
+
+def _block_date(project: Path, case: str):
+    """Make the date impossible to store; return the step that corrects it."""
+    state = project / ".agent_state"
+    if case == "denied-directory":
+        state.mkdir()
+        state.chmod(0o555)
+        return lambda: state.chmod(0o755)
+    outside = project / "outside"
+    outside.mkdir()
+    (outside / "victim").write_bytes(b"victim")
+    link = state if case == "linked-directory" else project / GUARD_DATE
+    link.parent.mkdir(exist_ok=True)
+    link.symlink_to(outside if case == "linked-directory" else outside / "victim")
+    return link.unlink
+
+
+@pytest.mark.parametrize("nucleus", [False, True], ids=["host", "nucleus"])
+@pytest.mark.parametrize("case", [
+    "linked-directory", "linked-file", pytest.param("denied-directory", marks=needs_permissions)])
+def test_the_hook_is_registered_only_once_its_date_is_stored(
+        request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+        case: str, nucleus: bool) -> None:
+    install = request.getfixturevalue("install" if nucleus else "bridge")
+    if nucleus:
+        (tmp_path / ".git").mkdir()
+        _nucleus_guard(tmp_path)
+    settings = tmp_path / ".claude" / "settings.json"
+    settings.parent.mkdir()
+    settings.write_text(json.dumps({"model": "mine", "hooks": {"PreToolUse": [HOST_HOOK]}}))
+    lock = install.AGENTS_DIR / ".bridge_claude.lock"
+    correct = _block_date(tmp_path, case)
+
+    try:
+        assert _install_status(install, monkeypatch) == install.HOST_FILE_REFUSED
+
+        written = json.loads(settings.read_text())
+        assert "graph_first_guard.py" not in settings.read_text()
+        assert written["model"] == "mine" and HOST_HOOK in written["hooks"]["PreToolUse"]
+        assert "sandbox" in written
+        assert len(install.REFUSED_HOST_FILES) == 1
+        assert not lock.exists()
+    finally:
+        correct()
+
+    assert _install_status(install, monkeypatch) == 0
+
+    assert "graph_first_guard.py" in settings.read_text()
+    assert HOST_HOOK in json.loads(settings.read_text())["hooks"]["PreToolUse"]
+    _registered_at(tmp_path)
+    assert lock.is_file()
+
+
+def test_a_denied_nucleus_settings_write_stores_no_date(
+        install, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _nucleus_guard(tmp_path)
+    real = install.safe_write.replace_bytes
+
+    def deny(relative: Path, data: bytes, root: Path) -> None:
+        if Path(relative).name == "settings.json":
+            raise PermissionError("denied")
+        real(relative, data, root=root)
+
+    monkeypatch.setattr(install.safe_write, "replace_bytes", deny)
+
+    with pytest.raises(SystemExit) as exc:
+        install.install_nucleus_bridge()
+
+    assert exc.value.code == install.BRIDGE_WRITE_DENIED
+    assert not (tmp_path / GUARD_DATE).exists()
+
+# --- the git hooks come before the steps that can fail (Sprint 066, QG3-2) ----
+
+GIT_HOOKS = ("commit-msg", "pre-commit", "pre-push")
+
+
+def _hooks_present(project: Path) -> bool:
+    return all((project / ".git" / "hooks" / name).is_file() for name in GIT_HOOKS)
+
+
+def _run_target(install, monkeypatch: pytest.MonkeyPatch, target: str, *extra: str) -> int:
+    """Run `main` of the installer for one target."""
+    monkeypatch.setattr(install.sys, "argv", ["install.py", "--target", target, *extra])
+    monkeypatch.setattr(install, "advise_user_sandbox", lambda: None)
+    return install.main()
+
+
+def _project_of(request: pytest.FixtureRequest, project: Path, nucleus: bool):
+    """Return the installer over a host or the nucleus, with a `.git` directory."""
+    install = request.getfixturevalue("install" if nucleus else "bridge")
+    (project / ".git").mkdir()
+    return install
+
+
+@needs_permissions
+def test_an_unreadable_identity_file_is_left_and_the_run_succeeds(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+        capsys: pytest.CaptureFixture[str]) -> None:
+    (tmp_path / ".git").mkdir()
+    identity = tmp_path / "identity.config.json"
+    identity.write_text("mine\n")
+    identity.chmod(0o000)
+
+    try:
+        assert _install_status(bridge, monkeypatch) == 0
+    finally:
+        identity.chmod(0o600)
+
+    assert identity.read_text() == "mine\n"
+    assert _hooks_present(tmp_path)
+    assert bridge.REFUSED_HOST_FILES == []
+    named = [ln for ln in capsys.readouterr().out.splitlines() if "identity.config.json" in ln]
+    assert len(named) == 1 and "left as it is" in named[0]
+
+
+@needs_permissions
+@pytest.mark.parametrize("nucleus", [False, True], ids=["host", "nucleus"])
+@pytest.mark.parametrize("target", ["claude", "both"])
+def test_a_denied_settings_write_leaves_the_git_hooks(
+        request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+        target: str, nucleus: bool) -> None:
+    install = _project_of(request, tmp_path, nucleus)
+    settings = tmp_path / ".claude" / "settings.json"
+    settings.parent.mkdir()
+    settings.write_text("{}")
+    settings.chmod(0o444)
+
+    try:
+        with pytest.raises(SystemExit) as exc:
+            _run_target(install, monkeypatch, target)
+    finally:
+        settings.chmod(0o644)
+
+    assert exc.value.code == install.BRIDGE_WRITE_DENIED
+    assert _hooks_present(tmp_path)
+
+
+@pytest.mark.parametrize("nucleus", [False, True], ids=["host", "nucleus"])
+def test_a_failing_cursor_mirror_leaves_the_git_hooks(
+        request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+        nucleus: bool) -> None:
+    install = _project_of(request, tmp_path, nucleus)
+
+    def fail(*args, **kwargs):
+        raise OSError("mirror failed")
+
+    monkeypatch.setattr(importlib.import_module("cursor_adapter"), "install_cursor_bridge", fail)
+
+    with pytest.raises(OSError, match="mirror failed"):
+        _run_target(install, monkeypatch, "cursor")
+
+    assert _hooks_present(tmp_path)
+
+
+@pytest.mark.parametrize("nucleus", [False, True], ids=["host", "nucleus"])
+@pytest.mark.parametrize("target", ["claude", "cursor", "both"])
+def test_each_git_hook_is_installed_once(
+        request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+        target: str, nucleus: bool) -> None:
+    install = _project_of(request, tmp_path, nucleus)
+    real = install._install_git_hook
+    seen: list[str] = []
+
+    def count(hooks_dir, name, *rest) -> None:
+        seen.append(name)
+        real(hooks_dir, name, *rest)
+
+    monkeypatch.setattr(install, "_install_git_hook", count)
+    monkeypatch.setattr(importlib.import_module("cursor_adapter"), "install_cursor_bridge",
+                        lambda *args, **kwargs: [])
+
+    assert _run_target(install, monkeypatch, target) == 0
+
+    assert sorted(seen) == sorted(GIT_HOOKS)
+
+
+def test_a_nucleus_profile_is_refused_with_no_git_hook(
+        install, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    (tmp_path / ".git").mkdir()
+
+    assert _run_target(install, monkeypatch, "both", "--profile", "any") == 1
+
+    assert not (tmp_path / ".git" / "hooks").exists()
+
+
+@needs_permissions
+@pytest.mark.parametrize("nucleus", [False, True], ids=["host", "nucleus"])
+def test_a_hooks_directory_that_denies_writes_does_not_stop_the_run(
+        request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+        nucleus: bool) -> None:
+    install = _project_of(request, tmp_path, nucleus)
+    hooks = tmp_path / ".git" / "hooks"
+    hooks.mkdir()
+    hooks.chmod(0o555)
+
+    try:
+        assert _install_status(install, monkeypatch) == install.HOST_FILE_REFUSED
+    finally:
+        hooks.chmod(0o755)
+
+    assert (tmp_path / ".claude" / "settings.json").is_file()
+    assert sorted(p.name for p in install.REFUSED_HOST_FILES) == sorted(GIT_HOOKS)
+
+
+@needs_permissions
+def test_an_unreadable_git_hook_is_left_alone(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    hook = tmp_path / ".git" / "hooks" / "pre-commit"
+    hook.parent.mkdir(parents=True)
+    hook.write_text("mine\n")
+    hook.chmod(0o000)
+
+    try:
+        assert _install_status(bridge, monkeypatch) == 0
+    finally:
+        hook.chmod(0o755)
+
+    assert hook.read_text() == "mine\n"
+    assert (tmp_path / ".claude" / "settings.json").is_file()
+
+# --- a denied bridge link names its path (Sprint 066, QG4-1) ------------------
+
+def _bridge_sources(framework: Path) -> None:
+    """Give the framework checkout one agent and one command beside skill `alpha`."""
+    (framework / "agents" / "one.md").write_text("agent")
+    (framework / "commands" / "go.md").write_text("command")
+
+
+def _run_as_process(install, monkeypatch: pytest.MonkeyPatch,
+                    capsys: pytest.CaptureFixture[str]) -> tuple[int, str]:
+    """Run the installer as the boot sees it, with no source line in a traceback.
+
+    Returns:
+        tuple[int, str]: Exit code, and stdout plus stderr; an uncaught OSError
+            is rendered as its last traceback line only, with exit 1.
+    """
+    crash = ""
+    try:
+        code = _install_status(install, monkeypatch)
+    except SystemExit as exc:
+        code = exc.code
+    except OSError as exc:
+        code, crash = 1, "".join(traceback.format_exception_only(exc))
+    printed = capsys.readouterr()
+    return code, printed.out + printed.err + crash
+
+
+def _boot_of(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, result: tuple[int, str]) -> int:
+    """Return the boot exit code for one installer result."""
+    boot = importlib.import_module("session_start")
+    monkeypatch.setattr(boot, "_run_bridge_install", lambda root, target: result)
+    return boot._install_broken_mirror(tmp_path, "claude")[0]
+
+
+def _refuse_links(*args, **kwargs) -> None:
+    """Stand for a platform that denies symlink creation without a privilege."""
+    raise OSError(errno.EINVAL, "symbolic link privilege not held")
+
+
+# Directory below the host that is denied, the mode it gets, and the first
+# bridge entry that the run then cannot write.
+DENIED_LINKS = {
+    "agents": (".claude/agents", 0o555, ".claude/agents/one.md"),
+    "commands": (".claude/commands/agents", 0o555, ".claude/commands/agents/go.md"),
+    "commands-closed": (".claude/commands/agents", 0o000, ".claude/commands/agents/go.md"),
+    "skills": (".claude/skills", 0o555, ".claude/skills/alpha"),
+    "no-subdirectory": (".claude", 0o555, ".claude/agents/one.md"),
+}
+
+
+@needs_permissions
+@pytest.mark.parametrize("links", [True, False], ids=["symlinks", "copy-only"])
+@pytest.mark.parametrize("case", list(DENIED_LINKS))
+def test_a_denied_bridge_link_names_its_path_and_the_boot_goes_on(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+        capsys: pytest.CaptureFixture[str], case: str, links: bool) -> None:
+    directory, mode, entry = DENIED_LINKS[case]
+    _bridge_sources(bridge.AGENTS_DIR)
+    denied = tmp_path / directory
+    denied.mkdir(parents=True)
+    if not links:
+        monkeypatch.setattr(bridge.safe_write, "make_link", _refuse_links)
+    denied.chmod(mode)
+
+    try:
+        code, output = _run_as_process(bridge, monkeypatch, capsys)
+    finally:
+        denied.chmod(0o755)
+
+    assert _boot_of(monkeypatch, tmp_path, (code, output)) == 0, output
+    assert code == bridge.BRIDGE_WRITE_DENIED
+    assert f"PermissionError: cannot write {entry} " in output
+    assert not (bridge.AGENTS_DIR / ".bridge_claude.lock").exists()
+
+
+def test_without_symlink_support_the_bridge_is_copied(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _bridge_sources(bridge.AGENTS_DIR)
+    monkeypatch.setattr(bridge.safe_write, "make_link", _refuse_links)
+
+    assert bridge.install_host_claude_bridge(None) == 0
+
+    assert (tmp_path / ".claude" / "commands" / "agents" / "go.md").read_text() == "command"
+    assert (tmp_path / ".claude" / "skills" / "alpha" / "SKILL.md").read_text() == "framework"
+
+
+def _skill_with_a_subdirectory(framework: Path) -> None:
+    """Add the sources of `_bridge_sources` and a subdirectory to skill `alpha`."""
+    _bridge_sources(framework)
+    nested = framework / "skills" / "alpha" / "scripts"
+    nested.mkdir()
+    (nested / "first.py").write_text("first")
+    (nested / "second.py").write_text("second")
+
+
+@needs_permissions
+@pytest.mark.parametrize(("source", "locked_mode", "entry"), [
+    ("agents/one.md", 0o000, "agents/one.md"),
+    ("skills/alpha/SKILL.md", 0o000, "skills/alpha"),
+    ("skills/alpha", 0o300, "skills/alpha"),  # SKILL.md is found, the directory is not listed
+    ("skills/alpha/scripts/second.py", 0o000, "skills/alpha"),
+    ("skills/alpha/scripts", 0o000, "skills/alpha"),
+])
+def test_an_unreadable_copy_source_is_named_and_the_destination_is_not_blamed(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+        capsys: pytest.CaptureFixture[str], source: str, locked_mode: int, entry: str) -> None:
+    """Nothing of the entry is left, so the run after the correction copies all of it."""
+    _skill_with_a_subdirectory(bridge.AGENTS_DIR)
+    monkeypatch.setattr(bridge.safe_write, "make_link", _refuse_links)
+    locked = bridge.AGENTS_DIR / source
+    mode = locked.stat().st_mode & 0o777
+    locked.chmod(locked_mode)
+    copy = tmp_path / ".claude" / entry
+    lock = bridge.AGENTS_DIR / ".bridge_claude.lock"
+
+    try:
+        code, output = _run_as_process(bridge, monkeypatch, capsys)
+    finally:
+        locked.chmod(mode)
+
+    assert code == bridge.HOST_FILE_REFUSED, output
+    assert f"its source {locked} cannot be read (permission denied)" in output
+    assert "Correct the permissions of the source and run the installer again." in output
+    assert "cannot write" not in output
+    assert (tmp_path / ".claude" / "settings.json").is_file()
+    assert not os.path.lexists(copy)
+    assert not lock.exists()
+
+    bridge.REFUSED_HOST_FILES.clear()  # the second run is a new process
+    code, output = _run_as_process(bridge, monkeypatch, capsys)
+
+    assert code == 0, output
+    assert lock.is_file()
+    original = bridge.AGENTS_DIR / entry
+    if original.is_dir():
+        assert _tree(copy) == _tree(original)
+    else:
+        assert copy.read_bytes() == original.read_bytes()
+
+
+def test_a_link_inside_a_copy_source_is_copied_as_its_target(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """`skills/django-expert-3rd/SKILL.md` of this repository is such a link to a file."""
+    skill = bridge.AGENTS_DIR / "skills" / "alpha"
+    (skill / "skills").mkdir()
+    (skill / "skills" / "SKILL.md").write_text("linked text")
+    (skill / "SKILL.md").unlink()
+    (skill / "SKILL.md").symlink_to("skills/SKILL.md")
+    (skill / "also").symlink_to("skills", target_is_directory=True)
+    monkeypatch.setattr(bridge.safe_write, "make_link", _refuse_links)
+
+    assert bridge.install_host_claude_bridge(None) == 0
+
+    copy = tmp_path / ".claude" / "skills" / "alpha"
+    for rel in ("SKILL.md", "also", "also/SKILL.md"):
+        assert not (copy / rel).is_symlink()
+    assert (copy / "SKILL.md").read_text() == "linked text"
+    assert (copy / "also" / "SKILL.md").read_text() == "linked text"
+
+
+def test_a_fifo_in_a_copy_source_is_not_opened_and_leaves_no_partial_copy(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, no_hang) -> None:
+    _skill_with_a_subdirectory(bridge.AGENTS_DIR)
+    os.mkfifo(bridge.AGENTS_DIR / "skills" / "alpha" / "scripts" / "third")
+    monkeypatch.setattr(bridge.safe_write, "make_link", _refuse_links)
+
+    with pytest.raises(OSError, match="not a regular file"):
+        bridge.install_host_claude_bridge(None)
+
+    assert not os.path.lexists(tmp_path / ".claude" / "skills" / "alpha")
+
+# --- behaviors the gate found with no test (Sprint 066, QG4-4) ----------------
+
+@pytest.mark.parametrize("kind", ["agents", "skills"])
+def test_a_profile_link_is_not_created_through_a_linked_claude_directory(
+        bridge, tmp_path: Path, kind: str) -> None:
+    profile = tmp_path / "profile"
+    if kind == "agents":
+        (profile / "agents").mkdir(parents=True)
+        (profile / "agents" / "extra.md").write_text("profile agent")
+    else:
+        (profile / "skills" / "extra").mkdir(parents=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (tmp_path / ".claude").symlink_to(outside)
+
+    bridge.install_profile_from_dir(profile)
+
+    assert list(outside.iterdir()) == []
+    assert bridge.REFUSED_HOST_FILES == [tmp_path / ".claude"]
+
+
+def test_the_host_git_hooks_are_installed_before_the_bridge_links(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    (tmp_path / ".git").mkdir()
+
+    def fail(*args, **kwargs) -> None:
+        raise OSError("link failed")
+
+    monkeypatch.setattr(bridge, "link_one", fail)
+
+    with pytest.raises(OSError, match="link failed"):
+        bridge.install_host_claude_bridge(None)
+
+    assert _hooks_present(tmp_path)
+
+
+def test_a_failed_settings_write_keeps_an_older_registration_date(
+        bridge, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    older = b'{"registered_at": "2026-01-01T00:00:00+00:00"}\n'
+    (tmp_path / ".agent_state").mkdir()
+    (tmp_path / GUARD_DATE).write_bytes(older)
+    real = bridge.safe_write.replace_bytes
+
+    def deny(relative: Path, data: bytes, root: Path) -> None:
+        if Path(relative).name == "settings.json":
+            raise PermissionError("denied")
+        real(relative, data, root=root)
+
+    monkeypatch.setattr(bridge.safe_write, "replace_bytes", deny)
+
+    with pytest.raises(SystemExit):
+        bridge.install_host_claude_bridge(None)
+
+    assert (tmp_path / GUARD_DATE).read_bytes() == older
+
+
+@needs_permissions
+def test_an_unreadable_date_file_is_recorded_and_the_run_goes_on(
+        bridge, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    date = tmp_path / GUARD_DATE
+    date.parent.mkdir()
+    date.write_text("{}")
+    date.chmod(0o000)
+
+    try:
+        assert _install_status(bridge, monkeypatch) == bridge.HOST_FILE_REFUSED
+    finally:
+        date.chmod(0o600)
+
+    assert bridge.REFUSED_HOST_FILES == [date]
+    settings = (tmp_path / ".claude" / "settings.json").read_text()
+    assert "graph_first_guard.py" not in settings
+    assert (tmp_path / "identity.config.json").is_file()
+    assert date.read_text() == "{}"
+
+
+# --- the exit 3 line repeats the options of the denied run (QG6-1, T3-2) -------
+
+PROPOSED = re.compile(r"Run `(.+)` outside the sandbox\.")
+AWKWARD_NAME = "team profile $HOME;(x) 'q'"
+
+
+def _throwaway_host(tmp_path: Path) -> Path:
+    """Build a host whose `.agents` is a copy of this framework with a `.git` file."""
+    host = tmp_path / "host"
+    framework = host / ".agents"
+    for name in ("scripts", "hooks", "claude", "commands", "agents", "rules", "config",
+                 "docs/standards/templates"):
+        shutil.copytree(REPO / name, framework / name,
+                        ignore=shutil.ignore_patterns("__pycache__", ".env*"))
+    (framework / "skills").mkdir()
+    subprocess.run(["git", "init", "-q", str(host)], check=True)
+    subprocess.run(["git", "init", "-q", "--separate-git-dir", str(tmp_path / "gitdir"),
+                    str(framework)], check=True)
+    assert (framework / ".git").is_file()
+    return host
+
+
+def _run_installer(host: Path, command: str) -> subprocess.CompletedProcess:
+    """Run one command line in a shell at the host root, with a throwaway home."""
+    home = host.parent / "home"
+    home.mkdir(exist_ok=True)
+    env = {**os.environ, "HOME": str(home), "AGENTS_GRAPH_HOME": str(home / "graph"),
+           "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ['PATH']}",
+           "PYTHONDONTWRITEBYTECODE": "1"}
+    return subprocess.run(command, shell=True, cwd=host, env=env, capture_output=True,
+                          text=True, check=False)
+
+
+@needs_permissions
+@pytest.mark.parametrize(("target", "option", "form"), [
+    ("claude", "--profile-path", "relative"),
+    ("claude", "--profile-path", "absolute"),
+    ("claude", "--profile", "name"),
+    ("both", "--profile-path", "relative"),
+    ("both", None, None),
+])
+def test_the_command_proposed_on_exit_3_repeats_the_denied_run(
+        tmp_path: Path, target: str, option: str | None, form: str | None) -> None:
+    host = _throwaway_host(tmp_path)
+    parent = {"relative": host, "absolute": tmp_path, "name": host / ".agents" / "profiles",
+              None: tmp_path}[form]
+    profile = parent / AWKWARD_NAME
+    (profile / "agents").mkdir(parents=True)
+    (profile / "agents" / "extra.md").write_text("---\nname: extra\ndescription: x\n---\nbody\n")
+    value = {"relative": AWKWARD_NAME, "absolute": str(profile), "name": AWKWARD_NAME,
+             None: None}[form]
+    options = ["--target", target, *([option, value] if option else [])]
+    settings = host / ".claude" / "settings.json"
+    settings.parent.mkdir()
+    settings.write_text("{}")
+    settings.chmod(0o444)
+
+    try:
+        first = _run_installer(
+            host, shlex.join(["python3", ".agents/scripts/install.py", *options]))
+    finally:
+        settings.chmod(0o644)
+
+    assert first.returncode == 3, first.stdout + first.stderr
+    proposed = PROPOSED.search(first.stderr).group(1)
+    assert not (host / ".claude" / "agents" / "extra.md").exists()
+
+    second = _run_installer(host, proposed)
+
+    assert second.returncode == 0, proposed + second.stdout + second.stderr
+    installed = host / ".claude" / "agents" / "extra.md"
+    assert installed.is_file() == (option is not None), proposed
+    assert (host / ".cursor").is_dir() == (target == "both"), proposed
+
+
+@needs_permissions
+@pytest.mark.parametrize("nucleus", [False, True], ids=["host", "nucleus"])
+@pytest.mark.parametrize("target", ["claude", "both"])
+def test_the_command_proposed_on_exit_3_names_the_target_of_the_run(
+        request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+        capsys: pytest.CaptureFixture[str], target: str, nucleus: bool) -> None:
+    install = _project_of(request, tmp_path, nucleus)
+    monkeypatch.setattr(install, "is_nucleus", lambda: nucleus)
+    settings = tmp_path / ".claude" / "settings.json"
+    settings.parent.mkdir()
+    settings.write_text("{}")
+    settings.chmod(0o444)
+
+    try:
+        with pytest.raises(SystemExit):
+            _run_target(install, monkeypatch, target)
+    finally:
+        settings.chmod(0o644)
+
+    prefix = "" if nucleus else ".agents/"
+    assert PROPOSED.search(capsys.readouterr().err).group(1) == (
+        f"python3 {prefix}scripts/install.py --target {target}")
+
+
+# --- the exit 2 refusal repeats the options of the refused run (QG6-3, KI-066-26)
+
+REFUSAL_PROPOSED = re.compile(r"then re-run `(.+)`\. Nothing was written\.")
+
+
+@pytest.mark.parametrize(("target", "option", "form"), [
+    ("claude", "--profile-path", "relative"),
+    ("claude", "--profile-path", "absolute"),
+    ("claude", "--profile", "name"),
+    ("both", "--profile-path", "relative"),
+    ("both", None, None),
+    ("claude", None, None),
+])
+def test_the_command_proposed_on_exit_2_repeats_the_refused_run(
+        tmp_path: Path, target: str, option: str | None, form: str | None) -> None:
+    host = _throwaway_host(tmp_path)
+    parent = {"relative": host, "absolute": tmp_path, "name": host / ".agents" / "profiles",
+              None: tmp_path}[form]
+    profile = parent / AWKWARD_NAME
+    (profile / "agents").mkdir(parents=True)
+    (profile / "agents" / "extra.md").write_text("---\nname: extra\ndescription: x\n---\nbody\n")
+    value = {"relative": AWKWARD_NAME, "absolute": str(profile), "name": AWKWARD_NAME,
+             None: None}[form]
+    options = ["--target", target, *([option, value] if option else [])]
+    local = host / ".claude" / "settings.local.json"
+    local.parent.mkdir()
+    local.write_text(json.dumps({"sandbox": {"excludedCommands": ["gh *"]}}))
+
+    first = _run_installer(
+        host, shlex.join(["python3", ".agents/scripts/install.py", *options]))
+
+    assert first.returncode == 2, first.stdout + first.stderr
+    proposed = REFUSAL_PROPOSED.search(first.stderr).group(1)
+    assert not (host / ".claude" / "agents").exists()
+    local.unlink()
+
+    second = _run_installer(host, proposed)
+
+    assert second.returncode == 0, proposed + second.stdout + second.stderr
+    installed = host / ".claude" / "agents" / "extra.md"
+    assert installed.is_file() == (option is not None), proposed
+    assert (host / ".cursor").is_dir() == (target == "both"), proposed
+    if option is None and target == "claude":
+        assert proposed == "python3 .agents/scripts/install.py --target claude"
