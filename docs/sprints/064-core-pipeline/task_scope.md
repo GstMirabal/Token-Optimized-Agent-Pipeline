@@ -27,10 +27,10 @@ T-02 to T-05; W-01 before T-04; W-06 before W-05.
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| R-01 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| R-02 | `CHANGELOG.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| R-03 | `scripts/check_changelog_tags.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
-| R-04 | `scripts/upstream_intake.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
+| R-01 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 7fbca3b7 |
+| R-02 | `CHANGELOG.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 9f14dd43 |
+| R-03 | `scripts/check_changelog_tags.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 235d0f1c |
+| R-04 | `scripts/upstream_intake.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ✅ 590a60e8 |
 
 ### Wave 2 — configuration the host receives
 
