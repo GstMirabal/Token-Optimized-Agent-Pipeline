@@ -30,9 +30,8 @@ status`` or the checkout report.
 Every git call of this script runs with the hooks path and fsmonitor off and
 with ``GIT_NO_LAZY_FETCH=1``, and may use only the transports of ``PROTOCOLS``,
 whatever the environment or a setting allows. A partial clone is not updated
-(``D27``, ``KI-066-44``): its settings are not accepted. The script prints their
-removal and the ``git fetch --refetch`` that downloads what the clone lacks. A
-git older than 2.45 may ignore the variable.
+(``D27``, ``KI-066-44``): its settings are not accepted. A git older than 2.45
+may ignore ``GIT_NO_LAZY_FETCH``.
 
 The result is compared to the signed commit (``D26``): each file it lists is
 read from disk, without git filters or index, and hashed as a git blob; its
@@ -146,7 +145,7 @@ ALLOWED_SETTINGS = tuple(
         (r"extensions\.refstorage", r"files|reftable"),
         # Turns on ``config.worktree``, whose keys are checked too.
         (r"extensions\.worktreeconfig", ANY),
-        # Written by clone, with --filter and --no-tags included.
+        # Written by clone, --no-tags included.
         (r"remote\..+\.(?:url|fetch)", ANY),
         (r"remote\..+\.tagopt", r"--tags|--no-tags"),
         (r"branch\..+\.(?:remote|merge)", ANY),
@@ -165,7 +164,7 @@ NO_PROGRAMS = ("-c", f"core.hooksPath={os.devnull}", "-c", "core.fsmonitor=false
 PRINTED_GIT = f"git -C .agents --no-pager {shlex.join(NO_PROGRAMS)}"
 # The settings that make git treat the repository as a partial clone.
 PARTIAL_CLONE = re.compile(
-    r"extensions\.partialclone|remote\.(.+)\.(?:promisor|partialclonefilter)"
+    r"extensions\.partialclone|remote\..+\.(?:promisor|partialclonefilter)"
 )
 # Lookup files that can answer for an object without it being read.
 NO_SHORTCUTS = ("-c", "core.commitGraph=false", "-c", "core.multiPackIndex=false")
@@ -635,25 +634,26 @@ def setting_allowed(key: str, value: str) -> bool:
 
 
 def setting_blocker(key: str, origin: str) -> Blocker:
-    """Describe a refused setting with the commands that show and remove it.
+    """Describe a refused setting with the commands a person gets for it.
 
     Args:
         key: Configuration key.
         origin: ``--show-origin`` field, ``file:<path>``.
 
     Returns:
-        Blocker: What blocks, the command to look, the command to remove.
+        Blocker: What blocks, the command to look, the command to remove; the
+        last is empty for a partial clone setting.
     """
     path = shlex.quote(origin.removeprefix("file:"))
     call = f"{PRINTED_GIT} config --file {path}"
     name = shlex.quote(key)
+    partial = PARTIAL_CLONE.fullmatch(key)
     return (
-        f"setting {key!r} in {origin.removeprefix('file:')}" + (
-            " (a partial clone is not updated; a full clone solves it)"
-            if PARTIAL_CLONE.fullmatch(key) else ""
-        ),
+        f"setting {key!r} in {origin.removeprefix('file:')}"
+        + (" (a partial clone is not updated; a full clone solves it)" if partial else ""),
         f"{call} --get-all {name}",
-        f"{call} --unset-all {name}",
+        # Without the setting the clone would still lack objects.
+        "" if partial else f"{call} --unset-all {name}",
     )
 
 
@@ -681,28 +681,6 @@ def config_entries(root: Path) -> list[tuple[str, str, str, str]] | None:
         if scope in ("local", "worktree"):
             entries.append((scope, origin, key, value if newline else "true"))
     return entries
-
-
-def download_blockers(settings: dict[str, str]) -> list[Blocker]:
-    """The download that completes a partial clone once its settings are gone.
-
-    Removing the settings alone leaves objects missing and ``git fsck`` failing.
-
-    Args:
-        settings: Value of each repository setting.
-
-    Returns:
-        list[Blocker]: One per partial clone remote that has a URL.
-    """
-    found = [match for match in map(PARTIAL_CLONE.fullmatch, settings) if match]
-    names = dict.fromkeys(match[1] or settings[match[0]] for match in found)
-    fetch = f"{PRINTED_GIT} fetch --refetch --tags --no-recurse-submodules --"
-    return [
-        ("objects a partial clone lacks; download them after the removals", "",
-         f"{fetch} {shlex.quote(name)}")
-        for name in names
-        if f"remote.{name}.url" in settings and not name.startswith("-")
-    ]
 
 
 def settings_blockers(root: Path) -> list[Blocker] | None:
@@ -734,7 +712,7 @@ def settings_blockers(root: Path) -> list[Blocker] | None:
             f"cat {path}",
             f"mv {path} {shlex.quote(attributes + '.disabled')}",
         ))
-    return blockers + download_blockers({key: value for *_, key, value in entries})
+    return blockers
 
 
 def moves_work_tree(root: Path, git_dir: str, key: str, value: str) -> bool:
@@ -830,12 +808,13 @@ def report_blockers(
     lines = [f"{outcome}. `.agents` could run a program or install other files:"]
     for what, look, remove in blockers:
         lines.append(f"  {what}")
-        if look:
-            lines.append(f"    look:   {look}")
+        lines.append(f"    look:   {look}")
         if remove:
             lines.append(f"    remove: {remove}")
     lines.append(
         "A person runs these from the host root and re-runs `/agents:start`."
+        if any(remove for *_, remove in blockers)
+        else "The commands above run from the host root."
     )
     for line in lines:
         print(f"[sync_agents_pin] {line}", file=stream)

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import ast
 import hashlib
 import importlib
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -1129,10 +1131,10 @@ def test_a_fresh_submodule_bumps_through_main(real_mod, tmp_path: Path, capsys) 
 
 @NEEDS_SIGNING
 @pytest.mark.parametrize("filtered", ["blob:none", "tree:0"])
-def test_a_partial_clone_keeps_the_pin_until_the_printed_commands_run(
+def test_a_partial_clone_keeps_the_pin_and_prints_no_command_that_changes_it(
     real_mod, tmp_path: Path, capsys, filtered: str
 ) -> None:
-    """D27: removing the settings alone leaves objects missing."""
+    """D28: no printed command removes a setting or downloads objects."""
     origin, agents = tmp_path / "origin", tmp_path / "host" / ".agents"
     keys = _signing_repo(tmp_path, origin)
     for body, tag in (("A\n", "v0.8.0"), ("B\n", "v0.9.0"), ("OLD\n", "v1.0.0")):
@@ -1152,18 +1154,21 @@ def test_a_partial_clone_keeps_the_pin_until_the_printed_commands_run(
     _git_run(agents, "checkout", "-q", "--detach", "v1.0.0")
     _publish(origin, keys["good"], "NEW SIGNED\n", "v1.1.0")
     missing = ("rev-list", "--objects", "--missing=print", "--all")
-    assert "\n?" in _git_run(agents, *missing)
+    lacked = _git_run(agents, *missing)
+    assert "\n?" in lacked
 
     assert real_mod.main() == 0
 
     out = capsys.readouterr().out
     assert "keeping current pin" in out
     assert "a partial clone is not updated; a full clone solves it" in out
+    assert "re-runs `/agents:start`" not in out
+    commands = [line for line in out.splitlines() if "git " in line]
+    assert all("    look:   " in line and " --get-all " in line for line in commands)
+    assert _run_printed(host, out, "remove:") == 0
+    assert _run_printed(host, out, "look:") == len(commands) == 2
+    assert _git_run(agents, *missing) == lacked
     assert (agents / "f").read_text() == "OLD\n"
-    assert _run_printed(host, out, "remove:") == 3
-    assert "\n?" not in _git_run(agents, *missing)
-    assert real_mod.main() == 0, capsys.readouterr()
-    assert (agents / "f").read_text() == "NEW SIGNED\n"
 
 
 def _hook(event: str):
@@ -1262,7 +1267,9 @@ def test_a_refused_setting_keeps_the_pin_and_does_not_fetch(
     assert code == 0
     out = capsys.readouterr().out
     assert named in out
-    assert "keeping current pin" in out and "look:" in out and "remove:" in out
+    assert "keeping current pin" in out and "look:" in out
+    # A partial clone setting gets no removal (D28).
+    assert ("remove:" in out) is (named != "remote.origin.partialclonefilter")
     gitdir = tmp_path / "host" / ".git" / "modules" / ".agents"
     assert (agents / "f").read_text() == "OLD\n"
     assert (gitdir / "HEAD").read_text().strip() == before
@@ -1421,9 +1428,14 @@ def test_a_partial_clone_does_not_pass_a_remote_name_as_an_option(
     assert not mark.exists()
     out = capsys.readouterr().out
     assert "keeping current pin" in out
-    fetches = [line for line in out.splitlines() if " fetch --refetch " in line]
-    # Only a remote with the settings is named, and never one like an option.
-    assert [line.split(" -- ")[1] for line in fetches] == ([] if planted else ["origin"])
+    printed = [
+        shlex.split(line.split(label, 1)[1])
+        for line in out.splitlines()
+        for label in ("    look:", "    remove:")
+        if label in line
+    ]
+    assert printed and not any("fetch" in command for command in printed)
+    assert not any(part.startswith("--upload-pack") for command in printed for part in command)
     assert (name in out) is planted
     assert not (agents / ".git" / "FETCH_HEAD").exists()
     assert _git_run(agents, "rev-parse", "HEAD") == head
@@ -2211,3 +2223,168 @@ def test_the_printed_forced_fetch_runs_no_hook(
     # Control: the same fetch without the options runs it.
     _git_run(agents, "tag", "-f", "v1.0.0", "HEAD")
     assert mark.exists()
+
+
+@NEEDS_SIGNING
+def test_no_printed_command_runs_the_program_of_an_ext_url(
+    real_mod, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys
+) -> None:
+    """R10-1: the user's configuration allows ``ext``; the URL names a program."""
+    host, agents, _ = _cloned(tmp_path, "blob:none")
+    mark = tmp_path / "ran"
+    program = _program(tmp_path / "planted.sh", mark, "exit 1")
+    config = tmp_path / "gitconfig"
+    config.write_text('[protocol "ext"]\n\tallow = always\n')
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    _git_run(agents, "config", "remote.origin.url", f"ext::{program}")
+
+    assert real_mod.main() == 0
+
+    out = capsys.readouterr().out
+    printed = [
+        line.split(label, 1)[1]
+        for line in out.splitlines()
+        for label in ("    look:", "    remove:")
+        if label in line
+    ]
+    assert printed
+    for command in printed:  # in the printed order; a failure does not stop
+        subprocess.run(shlex.split(command), cwd=host, capture_output=True, check=False)
+    assert not mark.exists()
+    # Control: a plain fetch of that remote runs the program.
+    subprocess.run(["git", "fetch", "origin"], cwd=agents, capture_output=True, check=False)
+    assert mark.exists()
+
+
+# Words that make ``git <word>`` a command when no option follows ``git``.
+SUBCOMMANDS = [
+    "add", "am", "apply", "bisect", "branch", "bundle", "cat-file", "checkout",
+    "cherry-pick", "clean", "clone", "commit", "config", "describe", "diff", "fetch",
+    "fsck", "gc", "init", "log", "ls-files", "ls-remote", "ls-tree", "maintenance",
+    "merge", "mv", "prune", "pull", "push", "read-tree", "rebase", "reflog", "remote",
+    "repack", "replace", "reset", "restore", "rev-list", "rev-parse", "revert", "rm",
+    "show", "show-ref", "sparse-checkout", "stash", "status", "submodule", "switch",
+    "symbolic-ref", "tag", "update-index", "update-ref", "verify-commit", "verify-tag",
+    "worktree",
+]
+# A printed command: from ``git`` to the end of its line or its closing backtick.
+COMMAND = re.compile(
+    r"(?:\{PRINTED_GIT\}|(?<![\w./-])git (?=-|\{|(?:"
+    + "|".join(SUBCOMMANDS)
+    + r")(?![\w-])))[^`\n]*"
+)
+# Sentences of the script that mention git without giving a command.
+PROSE = (
+    "a git checkout.",
+    "from `git status`)",
+    "`git fsck` of `.agents` failed",
+    "(git status failed)",
+    "no git remote",
+)
+
+
+def _rendered(node: ast.AST, names: dict[str, str]) -> str | None:
+    """The text of a string expression, interpolations as ``{source}``."""
+    if isinstance(node, ast.Constant):
+        return node.value if isinstance(node.value, str) else None
+    if isinstance(node, ast.JoinedStr):
+        return "".join(_rendered(part, names) or "" for part in node.values)
+    if isinstance(node, ast.FormattedValue):
+        source = ast.unparse(node.value)
+        conversion = "" if node.conversion < 0 else f"!{chr(node.conversion)}"
+        return names.get(source, f"{{{source}{conversion}}}")
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        sides = _rendered(node.left, names), _rendered(node.right, names)
+        return None if None in sides else "".join(sides)
+    return None
+
+
+def _texts(node: ast.AST, names: dict[str, str]):
+    """Every string expression under ``node``; bare strings (docstrings) apart."""
+    if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
+        return
+    text = _rendered(node, names)
+    if text is None:
+        for child in ast.iter_child_nodes(node):
+            yield from _texts(child, names)
+        return
+    yield text
+    for part in ast.walk(node):
+        if isinstance(part, ast.FormattedValue):
+            yield from _texts(part.value, names)
+
+
+def _command_names(scope: ast.AST) -> dict[str, str]:
+    """What replaces the names ``scope`` assigns: text, command or quoting."""
+    names: dict[str, str] = {}
+    for node in ast.walk(scope):
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+            text = _rendered(node.value, names)
+            literal = isinstance(node.value, ast.Constant)
+            wanted = text and (literal or COMMAND.search(text))
+            source = ast.unparse(node.value)
+            if wanted and node.targets[0].id != "PRINTED_GIT":
+                names[node.targets[0].id] = text
+            elif source.startswith("shlex.quote("):
+                names[node.targets[0].id] = f"{{{source}}}"
+    return names
+
+
+def _source_commands(source: str) -> list[str]:
+    found = []
+    for scope in ast.parse(source).body:
+        for text in _texts(scope, _command_names(scope)):
+            for phrase in PROSE:
+                text = text.replace(phrase, "")
+            found += [match.strip() for match in COMMAND.findall(text)]
+    return sorted(found)
+
+
+# Reviewed: each git command in the strings of the script. A new or changed one
+# fails the test below until a person reads it and copies it here.
+REVIEWED_COMMANDS = sorted([
+    "git -C .agents --no-pager {shlex.join(NO_PROGRAMS)}",  # PRINTED_GIT
+    "git {shlex.join(NO_PROGRAMS)} submodule update --init -- .agents",
+    "{PRINTED_GIT} checkout --force --detach {before}",  # files differ
+    "{PRINTED_GIT} checkout --force --detach {before}",  # HEAD not put back
+    # The start of the next two, then both.
+    "{PRINTED_GIT} config --file {shlex.quote(origin.removeprefix('file:'))}",
+    ("{PRINTED_GIT} config --file {shlex.quote(origin.removeprefix('file:'))}"
+     " --get-all {shlex.quote(key)}"),
+    ("{PRINTED_GIT} config --file {shlex.quote(origin.removeprefix('file:'))}"
+     " --unset-all {shlex.quote(key)}"),
+    (r"{PRINTED_GIT} config --show-origin --get-regexp "
+     r"'^(core\.(autocrlf|eol|filemode|attributesfile)|filter\.)'"),
+    (r"{PRINTED_GIT} config --show-origin --show-scope --get-regexp "
+     r"'^core\.(worktree|bare)$'"),
+    "{PRINTED_GIT} config --show-origin --show-scope --list",
+    "{PRINTED_GIT} fetch --tags --force --no-recurse-submodules {shlex.quote(remote)}",
+    "{PRINTED_GIT} fsck --full",
+    "{PRINTED_GIT} read-tree {held or before}",
+])
+
+
+def test_the_git_commands_printed_for_a_person_are_the_reviewed_ones(pin_mod) -> None:
+    """D28: equality with ``REVIEWED_COMMANDS``, and the value of ``PRINTED_GIT``.
+
+    Read from the source (AST): every string that is not a docstring or another
+    bare string. A command is ``{PRINTED_GIT}``, or ``git`` followed by an
+    option, an interpolation or a word of ``SUBCOMMANDS``. A name assigned a
+    literal, a command or a ``shlex.quote`` call in the same function is
+    replaced by it.
+
+    Not covered:
+
+    - what any other interpolation evaluates to; only the values of
+      ``PRINTED_GIT`` and ``NO_PROGRAMS`` are read;
+    - a command put together from a list of words, ``join``, ``format`` or ``%``;
+    - ``git`` followed by a word outside ``SUBCOMMANDS``, called by a path, or
+      separated by other than one space; a text before ``git`` on its line;
+    - the sentences of ``PROSE``;
+    - commands that are not git, and strings of other modules;
+    - whether, and when, a string is printed.
+    """
+    assert shlex.join(pin_mod.NO_PROGRAMS) == OFF
+    assert pin_mod.PRINTED_GIT == PRINTED
+    source = (SCRIPTS / "sync_agents_pin.py").read_text(encoding="utf-8")
+    assert _source_commands(source) == REVIEWED_COMMANDS
