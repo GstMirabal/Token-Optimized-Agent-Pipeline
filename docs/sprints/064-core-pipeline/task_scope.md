@@ -49,7 +49,7 @@ T-02 to T-05; W-01 before W-07 before T-04; W-06 before W-05.
 | G-01 | `scripts/_repro_grammar.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ cbbbf73d |
 | G-02 | `scripts/check_fix_reproduces.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ d6648054 |
 | G-03 | `scripts/check_fix_reproduces.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ ca16cc20 |
-| G-04 | `scripts/check_fix_reproduces.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ 1c96c796 |
+| G-04 | `scripts/check_fix_reproduces.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ 1c96c796, reverted in b07215e9 |
 | G-05 | `scripts/check_gate_log.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 7a2e98a0 |
 | G-06 | `scripts/check_gate_log.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 360a0ebc |
 | G-07 | `scripts/check_readme_counts.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ eb0dcbab |
@@ -363,6 +363,22 @@ R2-3 (S3) is not corrected: the print order predates the sprint. R2-2 is correct
 On 2026-12-30 the human added units W-07 (`KI-064-2`) and W-08 (`KI-064-4`) to Wave 4.
 
 **Human decision**: 2026-12-30; re-plan
+
+## Remediation — QA Gate 1 round 4 (Wave 3, verdict `REJECTED`, `charter`)
+
+**Decision on G-04**, 2026-12-30: the human chose to revert it, as abort criterion 1 orders. `S116-N2-R` stays open and unit W-04 adds it to the program queue.
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| QG4-1 | `scripts/check_fix_reproduces.py` | R4-1: revert of G-04 | main session | ✅ `b07215e9` |
+| QG4-2 | `rules/code_craft.md` | R4-1: `REPAIRED` removed; then the row on vitest says which testcases count and states the limit of `KI-064-8` | main session | ✅ `7b35a3b6` |
+| QG4-3 | `rules/qa_and_testing.md` | R4-1: `REPAIRED` removed; R4-2: a start sprint below 31 acts as 31 | main session | ✅ `b57e16f5` |
+| QG4-4 | `scripts/check_gate_log.py` | R4-5: a superscript digit in a Round or Exit cell is a finding; R4-2: the example of the docstring. Paired `tests/test_check_gate_log.py` | main session | ✅ `99f398c4` |
+| QG4-5 | `scripts/check_fix_reproduces.py` | R4-1: a vitest report counts only the testcases of the file and test that the id names. Paired `tests/test_check_fix_reproduces.py` | `implementer_agent` | ✅ `52e2a116` |
+| QG4-6 | `workflows/pipeline_workflow.md` | R4-4 (`KI-064-6`): Phase 7 states the gate scripts, the start sprint of a host and which token is a finding id | main session | ✅ `2e519de7` |
+| QG4-7 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | R4-4 (`KI-064-6`): the start sprint of the notes check can be changed by a host | main session | ✅ `25af30ba` |
+
+R4-3 needs no change: with the revert, `CONTRIBUTING.md:11` is true again.
 
 ## Rule audit — round 6
 

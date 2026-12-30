@@ -40,9 +40,10 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | S2: unit C-02 emptied `claude/mcp.json` and `make verify` failed at `tests/test_installer.sh:71`, which required the `graphify` server in the host `.mcp.json`. The audit of the plan did not name the file: `python3 scripts/graph_query.py dependents claude/mcp.json` does not list it, and the simulation of round 3 ran `pytest` only. | Corrected in the companion commit `test(install)` of C-02. Destination: unit W-07, added by the human on 2026-12-30. | KI-064-2 |
 | S3: `_write_mcp` of `scripts/cursor_adapter.py` writes `.cursor/mcp.json` whole, so `install.py --target cursor` also removes the servers of the host. Observed in a scratch host with an `own` server. It predates the sprint. | Destination: unit W-04, in the same appendix row as RV-64-16. | KI-064-3 |
 | S3: `workflows/start_workflow.md:26` offers MCP as a route to build or query the graph; decision D14 says the base route has no MCP server. No unit changes that file. | Destination: unit W-08, added by the human on 2026-12-30. | KI-064-4 |
-| S1: `scripts/check_fix_reproduces.py` gives `OK` to a `fix(` whose `Repro:` test fails on the parent and is skipped at the commit, because pytest exits 0. Reproduced by the implementer of G-04 in a throwaway repository. It predates the sprint; the `REPAIRED` path of G-04 rejects the case. | Destination: not decided; no unit changes the `OK` path. | KI-064-5 |
-| S2: four statements became false or incomplete with Wave 3 and no plan row covers them: `agents/qa_agent.md:20` and `workflows/pipeline_workflow.md:25` omit `REPAIRED`; the latter also gives sprint 62 as fixed and says that `check_sprint_refs.py` reads any `R<n>-<n>` token; `docs/standards/templates/SPRINT_LOG_TEMPLATE.md:95` gives sprint 58 as fixed. | Destination: not decided. | KI-064-6 |
+| S1: `scripts/check_fix_reproduces.py` gives `OK` to a `fix(` whose `Repro:` test fails on the parent and is skipped at the commit, because pytest exits 0. Reproduced by the implementer of G-04 in a throwaway repository. It predates the sprint. | Destination: the human decides at the end of Wave 3, with KI-064-8. | KI-064-5 |
+| S2: four statements became false or incomplete with Wave 3 and no plan row covers them: `agents/qa_agent.md:20` and `workflows/pipeline_workflow.md:25` omit `REPAIRED`; the latter also gives sprint 62 as fixed and says that `check_sprint_refs.py` reads any `R<n>-<n>` token; `docs/standards/templates/SPRINT_LOG_TEMPLATE.md:95` gives sprint 58 as fixed. | Corrected in QG4-6 and QG4-7. `agents/qa_agent.md:20` and the sentence on `REPAIRED` are true again with the revert of G-04. | KI-064-6 |
 | S3: the subject of `d6648054` (G-02) cites the finding of unit G-08; the finding of G-02 is `H-REPRO-1`. | Not amended (`RA-08`); this row is the correction. | KI-064-7 |
+| S1: the vitest route of `scripts/check_fix_reproduces.py` counts a test file that does not load on the parent as a reproduction. The junit reporter of vitest 4.1.12 writes it as a `<failure>`, never as an `<error>`, so the verdict is `OK` where pytest gives `WRONG_FAILURE`. Read in its source by the implementer of QG4-5; vitest was not run. It predates the sprint. | Destination: the human decides at the end of Wave 3, with KI-064-5. | KI-064-8 |
 
 ---
 
@@ -219,7 +220,7 @@ Result: non-empty; the observed outcome.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: open; Phase 5 approved on 2026-12-30
-**Next Phase**: Phase 6, Wave 3: units landed, QA Gate 1 round 4 `REJECTED`, abort criterion 1 met by G-04. Work on G-04 is stopped until the human decides; Tester Gate 2 round 3 has not run
+**Next Phase**: Phase 6, Wave 3: units landed, QA Gate 1 round 4 `REJECTED`, abort criterion 1 met by G-04. The human chose to revert G-04 (`b07215e9`); QG4-1 to QG4-7 landed. Next: QA Gate 1 round 5 and Tester Gate 2 round 3
 
 <!-- A superseded Next Phase stays, reduced to one line naming what superseded it. -->
 
