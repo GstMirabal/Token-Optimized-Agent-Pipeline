@@ -9,6 +9,22 @@ This project has a graphify knowledge graph at graphify-out/.
 **Invocation form — always the module, never the console-script.** Run
 `<checkout>/venv_skillopt/bin/python -m graphify <cmd>` (host: `.agents/venv_skillopt/bin/python -m graphify …`). The `venv_skillopt/bin/graphify` console-script carries an absolute shebang to the venv's build path and fails with `bad interpreter` whenever `.agents` sits at a path other than where the venv was created (submodule checkout, copied tree, renamed nucleus). `venv_skillopt/bin/python` is a symlink to the system interpreter and resolves under any path, so the `-m graphify` form works where the bare `graphify` command does not. `scripts/check_venv_relocatable.py` (run by `start_workflow.md` `pip_setup`) exits `2` when the venv itself is stale and must be rebuilt.
 
+## Which graph route
+
+The base route is `scripts/graph_query.py` (host: `.agents/scripts/graph_query.py`), with no MCP server.
+
+| Need | Route |
+| :--- | :--- |
+| Relations between symbols or files | `python3 scripts/graph_query.py <subcommand>`; subcommands and exit codes: the Structural-first protocol rule below. `[]` for a `.md` file is not proof that no file names it. |
+| File content | A partial read of the file (`offset`/`limit`). |
+| Literal text | `grep -n <pattern> <file>` on a named file. A recursive search comes after a graph query (Structural-first protocol rule below). |
+| An open question | Ask it as `graph_query.py` queries on named symbols or files. For broad architecture review, read `graphify-out/GRAPH_REPORT.md`. |
+| MCP servers | None is part of the base route. `claude/mcp.json` ships no server. `agents-graph` (`scripts/graph_mcp.py`) is not part of the base. |
+
+| Item | Fact |
+| :--- | :--- |
+| **Vendored MCP example** | The MCP example in `skills/graphify/SKILL.md` lacks `-I`. A registration MUST put `-I` as the first argument: without it, a `graphify/` package in the host root is imported in place of the installed one, outside the sandbox. That file is third-party and is not edited (`rules/skills_and_integrations.md` section 3). |
+
 ## Deep mode and the provider key (Sprint 055)
 
 The AST-only rebuild (`scripts/graph_update.py`, agent form in Rules below) needs no key. `graphify extract . --mode deep` calls an LLM provider and needs a key in the process environment. Sandbox behaviour for every command below is in the single table `rules/project_topology.md` section 4; this section does not restate it.
@@ -26,7 +42,7 @@ The AST-only rebuild (`scripts/graph_update.py`, agent form in Rules below) need
 
 Rules:
 - Structural-first protocol. For codebase or architecture questions, when `graphify-out/graph.json` exists, query the graph by symbol or file through `python3 scripts/graph_query.py` (host: `python3 .agents/scripts/graph_query.py`) before any recursive grep. Subcommands: `callers <file> <symbol>`, `callees <file> <symbol>`, `dependents <file>`, `impact <file>` and `path <file> <from_symbol> <to_symbol>`. Output is JSON on stdout and exit `2` means `graph.json` is missing, oversized or unparsable, the file or symbol is unknown to the graph, or the arguments are bad. Natural-language queries are not used. A symbol is a function name; methods are not queryable. `scripts/graph_first_guard.py` enforces this protocol as a `PreToolUse` hook (host template `claude/settings.hooks.json`; installed copy in the nucleus, `ADR-0034`) only when `graphify-out/graph.json` exists: it exits `2` on a `Grep` whose `path` is not an existing file, or on a `Bash` command that starts with a search token (`grep` or `egrep` with a recursive flag, `rg`, `git grep`) and does not end on an existing file, when the session transcript holds no earlier graph query. The class of a shell command is decided by its first token only (first-token limit): `cd scripts && grep -r foo .` is not denied. The first token also decides the query, so a query behind `cd ... &&`, a variable assignment or a pipe (`cd /x && python3 scripts/graph_query.py impact a.py`) does not count as a query, and the query runs as the first token. Its `classify()` defines recursive search and query; `scripts/check_graph_usage.py` measures it.
-- In Sprint 060 the graph MCP server registered by the template is the `graphify` entry of `claude/mcp.json`; its MCP tools are not a graph query route. The `agents-graph` server of `scripts/graph_mcp.py` is registered at user scope in Sprint 061.
+- The `graphify` MCP server was retired from the template `claude/mcp.json`; its MCP tools are not a graph query route. On a host `.mcp.json`, the install removes a `graphify` entry that, `description` aside, equals one the framework created. It keeps a changed entry and prints a notice, which also warns when that entry runs `graphify.serve` without `-I` as the first argument (`scripts/merge_json.py`). Someone who wants the server registers it under another name, with `-I` as the first argument.
 - If graphify-out/wiki/index.md exists, navigate it instead of reading raw files
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when `scripts/graph_query.py` does not surface enough context
 - After modifying code files in this session, run `venv_skillopt/bin/python -I scripts/graph_update.py` (host: `.agents/venv_skillopt/bin/python -I .agents/scripts/graph_update.py`; add `--force` for a full rebuild) to keep the graph current (AST-only, no API cost). If that script exits non-zero, report `⚠️ graph unavailable (sandbox/venv)` to the human and proceed without graph sovereignty for the session — do not silently fall back to recursive grep as though the graph were current.
