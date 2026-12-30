@@ -119,10 +119,12 @@ def _merge_host(install, tmp_path: Path, dest: Path) -> dict:
     return json.loads(dest.read_text())["permissions"]
 
 
+@pytest.mark.parametrize("disabled", ["disable", "enable", False, None],
+                         ids=["disable", "enable", "false", "null"])
 def test_merge_into_removes_auto_held_with_disable_auto_mode(
-    install, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    install, tmp_path: Path, capsys: pytest.CaptureFixture[str], disabled: object
 ) -> None:
-    dest = _host_settings(tmp_path, BOTH_KEYS)
+    dest = _host_settings(tmp_path, {**BOTH_KEYS, "disableAutoMode": disabled})
     permissions = _merge_host(install, tmp_path, dest)
     assert "defaultMode" not in permissions
     assert "disableAutoMode" not in permissions
@@ -144,6 +146,19 @@ def test_nucleus_install_removes_auto_and_says_so(
     install.install_nucleus_bridge()
     assert settings.read_text() == first
     assert AUTO_REMOVED not in capsys.readouterr().out
+
+
+def test_nucleus_install_keeps_auto_held_alone(
+    install, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    settings = tmp_path / ".claude" / "settings.json"
+    settings.parent.mkdir()
+    settings.write_text(json.dumps({"permissions": {"defaultMode": "auto"}}))
+    install.install_nucleus_bridge()
+    out = capsys.readouterr().out
+    assert "Merged the nucleus settings block" in out
+    assert json.loads(settings.read_text())["permissions"]["defaultMode"] == "auto"
+    assert AUTO_REMOVED not in out
 
 
 @pytest.mark.parametrize("permissions", [
