@@ -9,7 +9,7 @@
 | :--- | :--- |
 | **Active Layer** | core / pipeline |
 | **Strategic Goal** | host-findings-and-return-circuit: the end state in `IMPLEMENTATION_PLAN.md` `## Context` |
-| **Intelligence State** | Draft plan committed at `fa383e14`, then amended with D14 and D15. Intake verdicts are written in `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md`, uncommitted: the commit hook refuses paths outside the sprint directory until `task_scope.md` exists. Phase 5 approval is pending. |
+| **Intelligence State** | Plan approved by the human on 2026-12-30 at `4be76b69`, 31 units, after five audit rounds recorded in `task_scope.md`. Phase 6 in progress. |
 | **Start Time** | 2026-12-30 |
 
 Base: `main` at `8016fcb5`. Branch: `ai-sprint/064`.
@@ -23,11 +23,11 @@ One objective per wave of the plan's `## Work`. Unit status is in `task_scope.md
     - `[x]` Five deployment notes of Sprint 066 cherry-picked: `d2c88305`, `15c43461`, `950e97af`, `d4ae15ca`, `8be955a6`
     - `[x]` Draft plan committed at `fa383e14`, then amended with D14 and D15
     - `[x]` Phase 2 checks, 2026-12-30: `check_venv_relocatable.py`, `install_lock.py check` and `bridge_state.py` each exit 0; no Docker or database is touched
-    - `[ ]` Phase 5 approval (pending)
+    - `[x]` Phase 5 approval, 2026-12-30, plan at `4be76b69`
 - [ ] **Objective 1, Wave 1**: R-01 to R-04 (D1 to D4)
-- [ ] **Objective 2, Wave 2**: C-01 to C-04 (D5, D6, D14, D15)
-- [ ] **Objective 3, Wave 3**: G-01 to G-09 (D7 to D11)
-- [ ] **Objective 4, Wave 4**: W-01 to W-05 (D1, D13)
+- [ ] **Objective 2, Wave 2**: C-01 to C-05 (D5, D6, D14, D15)
+- [ ] **Objective 3, Wave 3**: G-01 to G-11 (D7 to D11)
+- [ ] **Objective 4, Wave 4**: W-01 to W-06, T-01 to T-05 (D1, D13, D16)
 
 ---
 
@@ -150,8 +150,8 @@ Result: non-empty; the observed outcome.
 ## ⚓ Documentation Entry Point Seal
 Closing the session state and certifying traceability.
 
-**Strategic Lock**: open; Phase 5 approval pending
-**Next Phase**: Phase 4 (`task_scope.md`), then Phase 5 (Approval Gate)
+**Strategic Lock**: open; Phase 5 approved on 2026-12-30
+**Next Phase**: Phase 6 (Execution), Wave 1
 
 <!-- A superseded Next Phase stays, reduced to one line naming what superseded it. -->
 

@@ -2,7 +2,7 @@
 
 **Canonical path**: `docs/sprints/064-core-pipeline/IMPLEMENTATION_PLAN.md`
 **Branch**: `ai-sprint/064` · **Base**: `main` at `8016fcb5`
-**Status**: `DRAFT`
+**Status**: `EXECUTING` (approved by the human on 2026-12-30)
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
 > Phase 3, and **committed before Phase 5 approves it**: `agents.md §2 triple_lock`
@@ -237,9 +237,9 @@ La sesión se suspende al menos al final de cada oleada.
 
 | Field | Value |
 | :--- | :--- |
-| **Approved by** | pending |
-| **Date** | pending |
-| **Plan commit at approval** | pending |
+| **Approved by** | the human |
+| **Date** | 2026-12-30 |
+| **Plan commit at approval** | `4be76b69` |
 | **Remaining locks** | Active Sprint · QA + Tester verdicts · Human OK at close |
 
 *Phase 5 is a single attended human authorization. It MUST NOT be wrapped inside an
