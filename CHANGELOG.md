@@ -4,6 +4,8 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 
 ## [Unreleased]
 
+## [4.47.0] - 2026-12-30
+
 ### Security
 - **Sprint 066 `core-pipeline`**: hosts must update, run `python3 .agents/scripts/install.py --target claude` outside the sandbox and restart the session. #066
   - **Commit hook** (`hooks/on_commit.py`): a program planted in the git directory of the project no longer runs at commit time; the hook queries git through the new `hooks/git_data.py`, without the configuration of the repository (`055d1d2e`, `6a80be88`; closes `KI-062-39`).
