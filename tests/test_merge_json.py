@@ -624,3 +624,150 @@ class TestRetiredHooksInEventsTheTemplateLacks:
         """In a template event: an empty matcher stays; a non-string command does not raise."""
         merged = merge({"hooks": {"Stop": [copy.deepcopy(entry)]}}, _real_settings_template())
         assert entry in merged["hooks"]["Stop"]
+
+
+GRAPHIFY_COMMAND = ".agents/venv_skillopt/bin/python"
+GRAPH_PATH = "graphify-out/graph.json"
+# The three `graphify` args the framework created (Sprint 064 D5).
+GRAPHIFY_CREATED_ARGS = {
+    "isolated": ["-I", "-m", "graphify.serve", GRAPH_PATH],
+    "not isolated": ["-m", "graphify.serve", GRAPH_PATH],
+    "appended -I": ["-m", "graphify.serve", GRAPH_PATH, "-I"],
+}
+# Templates that do not define `graphify`; the empty one is what C-02 ships.
+TEMPLATES_WITHOUT_GRAPHIFY = {
+    "empty": {"mcpServers": {}},
+    "other server": {"mcpServers": {"other": {"command": "x"}}},
+}
+NOT_ISOLATED = "it is not isolated"
+
+
+def _created_graphify(shape: str, **changes: object) -> dict:
+    """Return a framework-created `graphify` entry, with the given keys replaced.
+
+    Args:
+        shape: A key of GRAPHIFY_CREATED_ARGS.
+        changes: Keys to set on the entry.
+
+    Returns:
+        A new host entry.
+    """
+    return {
+        "command": GRAPHIFY_COMMAND,
+        "args": list(GRAPHIFY_CREATED_ARGS[shape]),
+        "description": "Graphify Knowledge Graph MCP Server",
+        **changes,
+    }
+
+
+def _merge_graphify(entry: object, template: str = "empty") -> dict:
+    """Merge a template without `graphify` into a host that holds that entry.
+
+    Args:
+        entry: The host `graphify` value.
+        template: A key of TEMPLATES_WITHOUT_GRAPHIFY.
+
+    Returns:
+        The merged `mcpServers` mapping.
+    """
+    dest = {"mcpServers": {"graphify": copy.deepcopy(entry)}}
+    return merge(dest, copy.deepcopy(TEMPLATES_WITHOUT_GRAPHIFY[template]))["mcpServers"]
+
+
+class TestRetiredGraphifyServer:
+    """`graphify` leaves hosts that did not change it (Sprint 064 C-01, H-MCP-1)."""
+
+    @pytest.mark.parametrize("template", sorted(TEMPLATES_WITHOUT_GRAPHIFY))
+    @pytest.mark.parametrize("shape", sorted(GRAPHIFY_CREATED_ARGS))
+    def test_created_shape_is_removed(self, shape: str, template: str) -> None:
+        assert "graphify" not in _merge_graphify(_created_graphify(shape), template)
+
+    @pytest.mark.parametrize("shape", sorted(GRAPHIFY_CREATED_ARGS))
+    def test_description_is_ignored(self, shape: str) -> None:
+        missing = _created_graphify(shape)
+        del missing["description"]
+        assert "graphify" not in _merge_graphify(missing)
+        assert "graphify" not in _merge_graphify(_created_graphify(shape, description="mine"))
+
+    @pytest.mark.parametrize("changes", [
+        {"env": {}},
+        {"env": {"K": "v"}},
+        {"cwd": "."},
+        {"type": "stdio"},
+        {"command": "python3"},
+        {"args": ["-I", "-m", "graphify.serve", "other/graph.json"]},
+        {"args": [*GRAPHIFY_CREATED_ARGS["isolated"], "--x"]},
+        {"args": ["-I", *GRAPHIFY_CREATED_ARGS["appended -I"]]},
+        {"args": ["-m", "-I", "graphify.serve", GRAPH_PATH]},
+    ])
+    def test_changed_entry_is_kept_and_reported(
+        self, changes: dict, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        entry = _created_graphify("isolated", **changes)
+        assert _merge_graphify(entry)["graphify"] == entry
+        assert "kept MCP server 'graphify'" in capsys.readouterr().err
+
+    def test_removal_notice_says_how_to_go_on(self, capsys: pytest.CaptureFixture[str]) -> None:
+        _merge_graphify(_created_graphify("isolated"))
+        notice = capsys.readouterr().err
+        for text in (
+            "removed retired MCP server 'graphify'",
+            "generated with `.agents/scripts/graph_update.py`",
+            "queried with `.agents/scripts/graph_query.py`",
+            "register it under another name with `-I` as the first argument",
+        ):
+            assert text in notice
+
+    def test_other_removal_notice_has_no_graph_advice(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        merge({"mcpServers": {"github": copy.deepcopy(SHIPPED_GITHUB)}}, {"mcpServers": {}})
+        notice = capsys.readouterr().err
+        assert "removed retired MCP server 'github'" in notice
+        assert "graph_query" not in notice
+
+    @pytest.mark.parametrize("entry", [
+        _created_graphify("not isolated", env={}),
+        _created_graphify("appended -I", env={}),
+        {"command": "python3", "args": ["-mgraphify.serve", "g.json"]},
+        {"command": "bash", "args": ["-c", "python3 -m graphify.serve g.json"]},
+        {"command": "python3", "args": [5, "-I", "graphify.serve"]},
+    ], ids=["no -I", "-I last", "joined -m", "shell string", "non-string first"])
+    def test_unisolated_kept_entry_is_flagged(
+        self, entry: dict, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert _merge_graphify(entry)["graphify"] == entry
+        assert NOT_ISOLATED in capsys.readouterr().err
+
+    @pytest.mark.parametrize("entry", [
+        _created_graphify("isolated", env={}),
+        {"command": "node", "args": ["server.js"]},
+        None,
+        "graphify.serve",
+        5,
+        [],
+        {},
+        {"args": None},
+        {"args": 5},
+        {"args": "-m graphify.serve"},
+        {"args": {"graphify.serve": 1}},
+        {"args": []},
+        {"args": [5, None, {}, ["graphify.serve"]]},
+    ])
+    def test_kept_entry_without_the_warning(
+        self, entry: object, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """Isolated, unrelated and malformed entries stay, unflagged, without raising."""
+        assert _merge_graphify(entry)["graphify"] == entry
+        notice = capsys.readouterr().err
+        assert "kept MCP server 'graphify'" in notice
+        assert NOT_ISOLATED not in notice
+
+    def test_warning_is_only_for_the_graphify_name(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        entry = {"command": "python3", "args": ["-m", "graphify.serve"]}
+        merge({"mcpServers": {"github": entry}}, {"mcpServers": {}})
+        notice = capsys.readouterr().err
+        assert "kept MCP server 'github'" in notice
+        assert NOT_ISOLATED not in notice
