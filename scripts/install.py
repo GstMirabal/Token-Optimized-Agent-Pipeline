@@ -690,17 +690,60 @@ def assert_marker_rendered(data: dict, dest: Path) -> None:
 RETIRED_KEYS: tuple[tuple[str, str], ...] = (("permissions", "disableAutoMode"),)
 
 
-def prune_retired_keys(dest: dict, template: dict) -> None:
+def _drop_unrestricted_auto(dest: dict, template: dict) -> bool:
+    """Remove `permissions.defaultMode: "auto"` held next to `disableAutoMode`.
+
+    Removing `disableAutoMode` alone would leave that mode without its
+    restriction (D6). Without `disableAutoMode`, or with a template that ships
+    either key, dest is left unchanged.
+
+    Args:
+        dest: Destination settings dict, mutated in place; it must still hold
+            `disableAutoMode`.
+        template: Template dict about to be merged.
+
+    Returns:
+        bool: True when `defaultMode` was removed.
+    """
+    held = dest.get("permissions")
+    shipped = template.get("permissions")
+    if not isinstance(held, dict) or "disableAutoMode" not in held:
+        return False
+    if isinstance(shipped, dict) and ("disableAutoMode" in shipped or "defaultMode" in shipped):
+        return False
+    if held.get("defaultMode") != "auto":
+        return False
+    del held["defaultMode"]
+    return True
+
+
+def _report_auto_removed(dest: Path) -> None:
+    """Print that the write of dest removed `permissions.defaultMode: "auto"`.
+
+    Args:
+        dest: Settings file that was written.
+    """
+    print(f'🧹 Removed permissions.defaultMode "auto" from {dest}: the retired key '
+          "permissions.disableAutoMode, removed with it, restricted that mode.")
+
+
+def prune_retired_keys(dest: dict, template: dict) -> bool:
     """Remove each retired key from dest when the template no longer carries it.
 
-    Only the key paths in `RETIRED_KEYS` are touched; a destination without the
-    key, or a parent that is not an object, is left unchanged.
+    Only the key paths in `RETIRED_KEYS` are touched, plus the `defaultMode`
+    that `_drop_unrestricted_auto` states; a destination without the key, or a
+    parent that is not an object, is left unchanged. Nothing is printed, so a
+    caller that only compares stays silent.
 
     Args:
         dest: Destination settings dict, mutated in place.
         template: Template dict about to be merged; a retired key it still
             ships is kept.
+
+    Returns:
+        bool: True when `defaultMode: "auto"` was removed too.
     """
+    removed_auto = _drop_unrestricted_auto(dest, template)
     for parent, key in RETIRED_KEYS:
         target = dest.get(parent)
         shipped = template.get(parent)
@@ -708,6 +751,7 @@ def prune_retired_keys(dest: dict, template: dict) -> None:
             continue
         if isinstance(target, dict):
             target.pop(key, None)
+    return removed_auto
 
 
 def _graph_guard_commands(settings: object) -> list[str]:
@@ -867,12 +911,14 @@ def merge_into(template: Path, dest: Path, project_root: Path | None = None) -> 
     if not readable:
         return
     before = json.loads(json.dumps(dest_data))
-    prune_retired_keys(dest_data, template_data)
+    removed_auto = prune_retired_keys(dest_data, template_data)
     merged = merge(dest_data, template_data)
     prune_stale_transcript_entries(merged, rendered)
     assert_marker_rendered(merged, dest)
     if _write_settings(root, dest, before, merged):
         print(f"✅ Merged {template} -> {dest}")
+        if removed_auto:
+            _report_auto_removed(dest)
 
 
 def prune_rendered_exclusions(host_dir: Path) -> None:
@@ -1333,12 +1379,14 @@ def _write_nucleus_settings(root: Path, dest: Path, data: object) -> None:
                          "Fix the file and re-run the installer.")
     before = json.loads(json.dumps(data))
     block = nucleus_settings_block(root)
-    prune_retired_keys(data, block)
+    removed_auto = prune_retired_keys(data, block)
     merged = merge(data, block)
     prune_stale_transcript_entries(merged, transcript_dir(root))
     assert_marker_rendered(merged, dest)
     if _write_settings(root, dest, before, merged, skip_unchanged=True):
         print(f"✅ Merged the nucleus settings block -> {dest}")
+        if removed_auto:
+            _report_auto_removed(dest)
 
 
 def merge_nucleus_sandbox(root: Path) -> None:
