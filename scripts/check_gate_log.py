@@ -1003,7 +1003,7 @@ def _sequence_findings(where: str, counts: Counter[int]) -> list[str]:
 def round_findings(text: str, gate: str | None = None) -> list[str]:
     """Findings for missing, repeated or commented-out Quality Gate rounds.
 
-    No sprint id is consulted here: a caller applies ``ROUNDS_FROM`` itself.
+    No sprint id is consulted here: a caller applies the ``rounds`` start of ``rule_starts`` itself.
 
     Args:
         text: The full SPRINT_LOG.md content.
