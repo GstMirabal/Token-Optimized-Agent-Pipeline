@@ -156,6 +156,8 @@ Exit: a non-negative integer, read with `$?` on that command alone, never throug
 | QA Gate 1 | 2 | `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` on the 8 paired files | 0 |
 | QA Gate 1 | 3 | `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider tests/test_merge_json.py` | 0 |
 | QA Gate 1 | 3 | `python3 scripts/check_remediation_chain.py --range 8016fcb5..HEAD` | 0 |
+| QA Gate 1 | 3 | `python3 scripts/check_fix_reproduces.py --range 8016fcb5..HEAD` | 0 |
+| QA Gate 1 | 3 | `python3 scripts/graph_battery.py` | 0 |
 | Tester Gate 2 | 2 | `FILTER_REPO_BIN="$PWD/venv_skillopt/bin/git-filter-repo" venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` | 0 |
 | Tester Gate 2 | 2 | `bash tests/test_installer.sh` | 0 |
 
