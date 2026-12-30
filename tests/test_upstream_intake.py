@@ -512,7 +512,7 @@ LISTED = f"- h1: H-7 | drafted | A | {ARTIFACT}"
 COUNTED = "- h1: 1 entry classified, not listed"
 
 
-@pytest.mark.parametrize("verdict", ["accept", "reject", "merge-into:`KI-1`"])
+@pytest.mark.parametrize("verdict", ["accept", "Accept", "reject", "merge-into:`KI-1`"])
 def test_classified_entry_is_counted_and_not_listed(tmp_path: Path, verdict: str) -> None:
     assert _queue(tmp_path, _table(("H-7", ARTIFACT, verdict))) == [COUNTED]
 
@@ -561,11 +561,49 @@ def test_last_row_in_file_order_wins(
         _table(("H-7", ARTIFACT, "")),
         f"| Item | Defect | Verdict |\n| - | - | - |\n| H-7 | {ARTIFACT} | accept |\n",
         f"| Id | Artifact | Defect | Verdict |\n| - | - | - | - |\n| H-7 | {ARTIFACT} | a | b | accept |\n",
+        f"| Id | Artifact | Defect | Verdict |\n| - | - | - | - |\n| H-7 | {ARTIFACT} | x | accept y | pending |\n",
+        _table(("H-7", ARTIFACT, "not accept")),
+        "| Id | Artifact | Defect | Verdict |\n| - | - | - | - |\n| H-7 |\n",
     ],
-    ids=["other-artifact", "other-id", "empty-verdict", "no-artifact-column", "unescaped-pipe"],
+    ids=[
+        "other-artifact",
+        "other-id",
+        "empty-verdict",
+        "no-artifact-column",
+        "unescaped-pipe",
+        "shifted-verdict-word",
+        "verdict-word-not-first",
+        "short-row",
+    ],
 )
 def test_entry_without_a_matching_verdict_is_listed(tmp_path: Path, register: str) -> None:
     assert _queue(tmp_path, register) == [LISTED]
+
+
+def test_each_table_is_read_with_its_own_header(tmp_path: Path) -> None:
+    earlier = "| Name | Note |\n| - | - |\n| a | b |\n"
+    register = earlier + "\n## Later\n\n" + _table(("H-7", ARTIFACT, "accept"))
+    assert _queue(tmp_path, register) == [COUNTED]
+
+
+@pytest.mark.parametrize(
+    ("changes", "expected"),
+    [
+        ({"genericized": False}, "- h1: 1 entry withheld (invalid or not genericized)"),
+        ({"id": "H" * 101}, "- h1: 1 entry withheld (non-token fields)"),
+        ({"status": "sent:a b"}, "- h1: H-7 withheld (non-token status or nucleus_artifact)"),
+    ],
+    ids=["invalid", "non-token-id", "non-token-status"],
+)
+def test_withheld_entry_is_never_counted_as_classified(
+    tmp_path: Path, changes: dict[str, Any], expected: str
+) -> None:
+    entry = _entry(**changes)
+    root = _nucleus(tmp_path, entry)
+    _register(root, _table((entry["id"], ARTIFACT, "accept")))
+    lines, healthy = upstream_intake.intake_lines(root)
+    assert healthy
+    assert lines[1:] == [expected]
 
 
 def test_columns_are_located_by_header(tmp_path: Path) -> None:
