@@ -528,3 +528,128 @@ def test_no_unjudged_line_when_every_fix_is_judged(repo, capsys):
     base = commit_fix(repo, {"calc.py": FIXED, "tests/test_calc.py": RED_TEST}, TRAILER)
     _, out = run(repo, base, capsys)
     assert "not judged" not in out
+
+
+# --- vitest runs in the package directory of each test file (G-03) ---
+
+
+def fake_packages(monkeypatch, calls, xml_for=None):
+    """Simulated runner that records ``(cwd in clone, file argument, linked node_modules)``."""
+    real = subprocess.run
+    monkeypatch.setattr(cfr.shutil, "which", lambda name: "/fake/pnpm")
+
+    def fake(cmd, *a, **kw):
+        if cmd[0] != "pnpm":
+            return real(cmd, *a, **kw)
+        cwd = Path(kw["cwd"])
+        root = next(d for d in (cwd, *cwd.parents) if (d / "calc.py").exists())
+        link = cwd / "node_modules"
+        where = cwd.relative_to(root).as_posix()
+        calls.append((where, cmd[4], str(link.readlink()) if link.is_symlink() else None))
+        on_parent = (root / "calc.py").read_text() == BROKEN
+        default = FAIL_XML if on_parent else PASS_XML
+        xml = (xml_for or {}).get((where, on_parent), default)
+        Path(next(c for c in cmd if c.startswith("--outputFile=")).split("=", 1)[1]).write_text(xml)
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(cfr.subprocess, "run", fake)
+
+
+def test_vitest_runs_in_the_package_directory_of_the_test(repo, capsys, monkeypatch):
+    (repo / "web" / "node_modules").mkdir(parents=True)
+    calls: list[tuple] = []
+    fake_packages(monkeypatch, calls)
+    files = {"calc.py": FIXED, "web/package.json": "{}\n", "web/src/a.test.ts": "// t\n"}
+    base = commit_fix(repo, files, "Repro: web/src/a.test.ts::adds — fails at {base}")
+    code, out = run(repo, base, capsys)
+    assert " OK " in out
+    assert code == 0
+    link = str(repo / "web" / "node_modules")
+    assert calls == [("web", "src/a.test.ts", link)] * 2
+
+
+def test_vitest_uses_the_nearest_package_json(repo, capsys, monkeypatch):
+    (repo / "node_modules").mkdir()
+    (repo / "web" / "ui" / "node_modules").mkdir(parents=True)
+    calls: list[tuple] = []
+    fake_packages(monkeypatch, calls)
+    files = {
+        "calc.py": FIXED, "package.json": "{}\n", "web/package.json": "{}\n",
+        "web/ui/package.json": "{}\n", "web/ui/a.test.ts": "// t\n",
+    }
+    base = commit_fix(repo, files, "Repro: web/ui/a.test.ts::adds — fails at {base}")
+    _, out = run(repo, base, capsys)
+    assert " OK " in out
+    assert [c[:2] for c in calls] == [("web/ui", "a.test.ts")] * 2
+
+
+def test_vitest_without_any_package_json_runs_at_the_root(js_repo, capsys, monkeypatch):
+    calls: list[tuple] = []
+    fake_packages(monkeypatch, calls)
+    base = commit_js(js_repo)
+    _, out = run(js_repo, base, capsys)
+    assert " OK " in out
+    assert calls == [(".", "tests/calc.test.ts", str(js_repo / "node_modules"))] * 2
+
+
+def test_package_json_is_looked_up_at_the_judged_commit(repo, capsys, monkeypatch):
+    (repo / "node_modules").mkdir()
+    calls: list[tuple] = []
+    fake_packages(monkeypatch, calls)
+    files = {"calc.py": FIXED, "web/a.test.ts": "// t\n"}
+    base = commit_fix(repo, files, "Repro: web/a.test.ts::adds — fails at {base}")
+    commit_fix(repo, {"web/package.json": "{}\n"}, None, subject="chore: later package")
+    _, out = run(repo, base, capsys)
+    assert " OK " in out
+    assert [c[:2] for c in calls] == [(".", "web/a.test.ts")] * 2
+
+
+def test_missing_node_modules_of_the_package_directory_is_named(js_repo, capsys, monkeypatch):
+    calls: list[tuple] = []
+    fake_packages(monkeypatch, calls)
+    files = {"calc.py": FIXED, "web/package.json": "{}\n", "web/a.test.ts": "// t\n"}
+    base = commit_fix(js_repo, files, "Repro: web/a.test.ts::adds — fails at {base}")
+    code, out = run(js_repo, base, capsys)
+    assert code == 2
+    assert f"UNREPLAYED cannot replay JS/TS ids with vitest: no node_modules in {js_repo / 'web'}\n" in out
+    assert calls == []
+
+
+def two_packages(repo: Path) -> str:
+    for name in ("a", "b"):
+        (repo / name / "node_modules").mkdir(parents=True)
+    files = {
+        "calc.py": FIXED, "a/package.json": "{}\n", "b/package.json": "{}\n",
+        "a/x.test.ts": "// t\n", "b/y.test.ts": "// t\n",
+    }
+    trailers = "Repro: a/x.test.ts::adds — fails at {base}\nRepro: b/y.test.ts::adds — fails at {base}"
+    return commit_fix(repo, files, trailers)
+
+
+def test_ids_of_two_packages_run_each_in_its_own_directory(repo, capsys, monkeypatch):
+    calls: list[tuple] = []
+    fake_packages(monkeypatch, calls)
+    base = two_packages(repo)
+    _, out = run(repo, base, capsys)
+    assert " OK 2 vitest id(s)" in out
+    assert [c[:2] for c in calls] == [("a", "x.test.ts")] * 2 + [("b", "y.test.ts")] * 2
+    assert [c[2] for c in calls] == [str(repo / "a" / "node_modules")] * 2 + [str(repo / "b" / "node_modules")] * 2
+
+
+def test_second_package_that_does_not_reproduce_decides(repo, capsys, monkeypatch):
+    fake_packages(monkeypatch, [], {("b", True): PASS_XML})
+    base = two_packages(repo)
+    code, out = run(repo, base, capsys)
+    assert code == 2
+    assert "PASSES_ON_PARENT" in out
+
+
+def test_parent_without_the_package_directory_yields_a_verdict(repo, capsys, monkeypatch):
+    (repo / "web" / "node_modules").mkdir(parents=True)
+    calls: list[tuple] = []
+    fake_packages(monkeypatch, calls, {("web", True): ERROR_XML})
+    files = {"calc.py": FIXED, "web/package.json": "{}\n", "web/a.test.ts": "// t\n"}
+    base = commit_fix(repo, files, "Repro: web/a.test.ts::adds — fails at {base}")
+    code, out = run(repo, base, capsys)
+    assert code == 2
+    assert "WRONG_FAILURE" in out

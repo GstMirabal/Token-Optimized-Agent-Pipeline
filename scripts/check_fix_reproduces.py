@@ -13,9 +13,14 @@ JS/TS test ids (``.js .jsx .ts .tsx .mjs .cjs``) are replayed the same way with
 ``pnpm exec vitest run <file> -t <name> --reporter=junit`` and a stdlib parse of
 the JUnit XML: a ``<failure>`` is a reproduction; an ``<error>``, a missing or
 unreadable report, or no executed testcase is a setup error (``WRONG_FAILURE``
-on the parent). The main checkout's ``node_modules`` is symlinked into the
-temporary clone; without it, or without ``pnpm`` on PATH, the verdict is
-``UNREPLAYED`` naming the missing piece. The nucleus ships no JS dependency.
+on the parent). vitest runs in the package directory of the test file: the
+nearest directory, walking up from the file to the repository root, that holds a
+``package.json`` at the judged ``fix(`` commit (the root when none does), and
+the file path is given relative to it. Ids of one commit are grouped by that
+directory and each group is replayed on its own. The ``node_modules`` of the
+same directory in the main checkout is symlinked into the temporary clone;
+without it, or without ``pnpm`` on PATH, the verdict is ``UNREPLAYED`` naming
+the missing piece. The nucleus ships no JS dependency.
 
 A ``fix(`` commit of the range that changes no source file
 (``_repro_grammar.is_source_path``) is not judged; one line before the summary
@@ -74,7 +79,7 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _repro_grammar import is_source_path
@@ -374,38 +379,69 @@ def _read_junit(report: Path) -> tuple[int, int]:
     return failures, errors if cases or errors else 1
 
 
-def vitest_problem(repo: Path) -> str | None:
+def package_dir(repo: Path, sha: str, rel: str) -> str:
+    """Find the directory vitest runs in for one test file.
+
+    Args:
+        repo: Repository directory.
+        sha: Commit whose tree is searched for ``package.json``.
+        rel: Repository-relative path of the test file.
+
+    Returns:
+        The nearest directory of ``rel`` holding a ``package.json`` at ``sha``,
+        repository-relative; ``"."`` for the root or when none holds one.
+    """
+    for parent in PurePosixPath(rel).parents:
+        if _git(repo, "cat-file", "-e", f"{sha}:{parent / 'package.json'}").returncode == 0:
+            return str(parent)
+    return "."
+
+
+def vitest_problem(repo: Path, directory: str = ".") -> str | None:
     """Explain why vitest cannot be replayed, or return None when it can.
 
     Args:
-        repo: Main checkout expected to hold ``node_modules``.
+        repo: Main checkout.
+        directory: Package directory expected to hold ``node_modules``.
 
     Returns:
         A reason naming the missing piece, or None.
     """
     if shutil.which("pnpm") is None:
         return "pnpm is not on PATH"
-    if not (repo / "node_modules").is_dir():
-        return f"no node_modules in {repo}"
+    if not (repo / directory / "node_modules").is_dir():
+        return f"no node_modules in {repo / directory}"
     return None
 
 
-def replay_vitest(repo: Path, commit: str, rev: str, test_ids: list[str]) -> tuple[int, int]:
+def replay_vitest(
+    repo: Path, commit: str, rev: str, test_ids: list[str], directory: str = "."
+) -> tuple[int, int]:
     """Run the commit's JS/TS tests inside a temporary clone at ``rev``.
 
     Args:
-        repo: Repository directory; its ``node_modules`` is symlinked in.
+        repo: Repository directory; the ``node_modules`` of ``directory`` is
+            symlinked into the same place of the clone.
         commit: Commit whose version of the test files is copied in.
         rev: Revision checked out in the temporary clone.
-        test_ids: JS/TS test ids from the trailers.
+        test_ids: JS/TS test ids from the trailers, repository-relative.
+        directory: Package directory vitest runs in; every id lies under it.
 
     Returns:
         The ``(failures, errors)`` pair from ``run_vitest``.
     """
     with temp_clone(repo, rev) as wt:
         _copy_tests(repo, commit, wt, test_ids)
-        (wt / "node_modules").symlink_to(repo / "node_modules", target_is_directory=True)
-        return run_vitest(wt, test_ids)
+        cwd = wt / directory
+        cwd.mkdir(parents=True, exist_ok=True)
+        (cwd / "node_modules").symlink_to(repo / directory / "node_modules", target_is_directory=True)
+        return run_vitest(cwd, [_relative_id(i, directory) for i in test_ids])
+
+
+def _relative_id(test_id: str, directory: str) -> str:
+    """Rewrite the file of a test id relative to its package directory."""
+    path, sep, name = test_id.partition("::")
+    return f"{PurePosixPath(path).relative_to(directory)}{sep}{name}"
 
 
 def judge_vitest(repo: Path, sha: str, ids: list[str]) -> tuple[str, str]:
@@ -417,18 +453,41 @@ def judge_vitest(repo: Path, sha: str, ids: list[str]) -> tuple[str, str]:
         ids: JS/TS test ids.
 
     Returns:
+        ``(verdict, detail)``; ``OK`` only if every package directory passes
+        ``_judge_package``, else the verdict of the first one that does not.
+    """
+    groups: dict[str, list[str]] = {}
+    for test_id in ids:
+        groups.setdefault(package_dir(repo, sha, test_id.split("::")[0]), []).append(test_id)
+    for directory, group in groups.items():
+        verdict, detail = _judge_package(repo, sha, group, directory)
+        if verdict != "OK":
+            return verdict, detail
+    return "OK", f"{len(ids)} vitest id(s) fail on the parent and pass at the commit"
+
+
+def _judge_package(repo: Path, sha: str, ids: list[str], directory: str) -> tuple[str, str]:
+    """Replay the ids of one package directory on the parent and at the commit.
+
+    Args:
+        repo: Repository directory.
+        sha: The ``fix(`` commit.
+        ids: JS/TS test ids lying under ``directory``.
+        directory: Package directory vitest runs in.
+
+    Returns:
         ``(verdict, detail)``; ``OK`` only if the parent shows a ``<failure>``
         and no error, and the commit shows neither.
     """
-    problem = vitest_problem(repo)
+    problem = vitest_problem(repo, directory)
     if problem:
         return "UNREPLAYED", f"cannot replay JS/TS ids with vitest: {problem}"
-    failures, errors = replay_vitest(repo, sha, f"{sha}^", ids)
+    failures, errors = replay_vitest(repo, sha, f"{sha}^", ids, directory)
     if errors:
         return "WRONG_FAILURE", f"vitest reported {errors} setup error(s) on the parent, not an assertion failure; {HINT}"
     if not failures:
         return "PASSES_ON_PARENT", "vitest tests pass on the parent, so they do not reproduce the defect"
-    failures, errors = replay_vitest(repo, sha, sha, ids)
+    failures, errors = replay_vitest(repo, sha, sha, ids, directory)
     if failures or errors:
         return "FAILS_AT_COMMIT", f"vitest reported {failures} failure(s), {errors} error(s) at the commit, expected none"
     return "OK", f"{len(ids)} vitest id(s) fail on the parent and pass at the commit"
