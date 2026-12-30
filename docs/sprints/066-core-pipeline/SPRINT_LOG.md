@@ -77,7 +77,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` QG5-1 `b6d0e31a`; closes R5-1. The main session repeated its reproduction with links disabled: exit 4 with nothing at the destination; after the remedy, exit 0 and the copy holds the entries of its source
     - `[x]` QG5-2 `4918f828`; closes R5-2
     - `[x]` Gates of wave 2: QA Gate 1 round 3 `REJECTED`; the human approved the corrections QG3-1 to QG3-3 on 2026-12-28 and accepted that the seventh chain grows with QG3-1 and QG3-2 and no other; QA Gate 1 round 4 `RECORD`; Tester Gate 2 round 2 `REJECTED`; the human approved the corrections QG4-1 to QG4-4 on 2026-12-29 and accepted that the seventh chain grows with QG4-1, an eighth of `bde352a5` and QG4-2, and no other; QA Gate 1 round 5 `REJECTED`; T2-1 and then R5-1 are `S2` in I-05 in consecutive rounds, so abort criterion 4 stops the installer until it is re-planned with the human; re-planned with the human on 2026-12-29 (plan D23); QA Gate 1 round 6 `RECORD`; Tester Gate 2 round 3 `RECORD`, so wave 3 starts as the human ordered on 2026-12-28; T3-1 and T3-2 (`S2`) are open and need a human decision before the close
-- [ ] **Wave 3**: gates and boot (B-01 to B-19 and B-21 to B-37)
+- [x] **Wave 3**: gates and boot (B-01 to B-19 and B-21 to B-37)
     - `[x]` B-01 `2d9952c5`, B-04 `09a1a062` and B-05 `853cb21b`; with I-07, close KI-063-12
     - `[x]` B-02 `06ae18c3`; closes KI-063-10 in the boot. `scripts/bridge_state.py` run by itself keeps the traceback: KI-066-24
     - `[x]` B-03 `39e2588b`; closes KI-063-11. As D11 orders, a stale nucleus `.claude/settings.json` takes the existing reinstall path, so a file that is not JSON now stops the boot with exit 2, because the installer fails on it; at `f5e1eabf` the triage of the same clone gave 0 with no line (measured by the main session, 2026-12-29)
@@ -113,7 +113,7 @@ Tracking of atomic goals achieved during the session.
     - `[x]` B-35 `735b167a`, B-36 `ce8a5db8` and B-37 `1d09a1aa`; close KI-066-45. For a partial clone the pin script prints only commands that read a setting. The new test of R10-1 fails at `8df8e14c` and passes at B-35. A second test compares the git commands in the strings of the script with a reviewed list; the implementer ran mutants of the printed commands against it and none survived, and its docstring says what it does not cover. B-36 also corrects the claim that HEAD is always put back. `chains: 10`; the tenth now also holds B-35, accepted by the human on 2026-12-30
     - `[x]` `negative_ki` of `workflows/remediation_workflow.md`: `governance_learner` finds the pattern covered by `agents.md` section 1 `fail_closed_claims` and by the test of B-35, so no rule changes. It proposes one test, KI-066-46. The audit of that routing by `rule_validator` is not done
     - `[x]` QG11-1 `3d3bac2a`, QG11-2 `aa0ab6d8`, QG11-3 `21dd8034`, QG11-4 `de329675` and QG11-5 `87ff30ef`, tests only; correct R11-1, R11-2, KI-066-46 and T4-1 by decision of the human on 2026-12-30, and T4-2 stays as recorded. The implementers ran each mutant that those findings name, and the new tests kill them all; `print("git " + name)` survives, as the docstring now says. No script changed
-    - `[ ]` Left in wave 3, in this order: Tester Gate 2 round 5 over the diff since `6dd2a9a8`. A remediation chain beyond the ten accepted, or a further commit in one of them, needs the human
+    - `[x]` Gates of wave 3: QA Gate 1 round 12 `RECORD` and Tester Gate 2 round 5 `RECORD`, both `S3`. R12-1, R12-2, T4-2 and T5-1 stay as recorded. A remediation chain beyond the ten accepted, or a further commit in one of them, needs the human
     - `[x]` H2, run by the human on 2026-12-29: the first run stopped at a denied command, the second ended `COMPLETE`. It confirms D10
 
 ---
@@ -195,6 +195,7 @@ Transcribed here by `orchestrator` from the gate agents' emissions at **Phase 7*
 | Tester Gate 2 | 2 | REJECTED | charter | S2 | Wave 2, first review of this gate, range `7756cc81..1928df33`. Suite 0, 4052 passed, 1 skipped; the other steps of `make verify` 0; `check_fix_reproduces.py` 0; `check_remediation_chain.py` 2, the seven of D22; `graph_battery.py` 0. 90 mutants, 68 killed; T2-2 names the 6 that change behavior. T1-1 closed. T2-1 S2, T2-2 S2. First `S2` in I-05: abort criterion 4 not met |
 | Tester Gate 2 | 3 | RECORD | testifying | S2 | Wave 2, diff `1928df33..41a26292`. T2-1 and T2-2 closed. `make verify` 0, 4074 passed, 1 skipped; `check_fix_reproduces.py` 0 (27 fix); `check_remediation_chain.py` 2, the eight of D22 and D23; `graph_battery.py` 0. 26 mutants, 22 killed. T3-1 S2: links in a copied source and the source remedy have no test. T3-2 S2: the exit 3 remedy drops the profile |
 | Tester Gate 2 | 4 | RECORD | testifying | S2 | Wave 3, first review of this gate, diff `41a26292..faa28737`. T3-1 and T3-2 closed. `make verify` steps 0, 4328 passed, 1 skipped; `check_fix_reproduces.py` 0 (51 fix); `check_remediation_chain.py` 2, `chains: 10`, as accepted; `graph_battery.py` 0. Wave 3 rows of the plan `Tests` run against the base. 137 mutants, 108 killed; T4-1 names the 12 that matter. T4-1 S2, T4-2 S3 |
+| Tester Gate 2 | 5 | RECORD | testifying | S3 | Diff `faa28737..ae890ac8`, tests only. T4-1 closed in its seven places. `make verify` steps 0, 4356 passed, 1 skipped; `check_fix_reproduces.py` 0 (51 fix); `check_remediation_chain.py` 2, `chains: 10`, as accepted; `graph_battery.py` 0. 30 mutants, 28 killed; the other two are R12-1 and R12-2. The new cases pass repeated, reversed and shuffled. T5-1 S3 |
 
 ### Gate findings
 
@@ -260,6 +261,7 @@ Transcribed here by `orchestrator` from the gate agents' emissions at **Phase 7*
 | 3 | T3-2 | S2 | `scripts/install.py:371` | When permissions deny a profile link, the exit 3 line gives the install command without `--profile-path`; that command exits 0 and the profile is not installed. The same text was already printed at `7756cc81` for a denied settings file; QG4-1 (`74675a6b`) extends it to links |
 | 4 | T4-1 | S2 | `scripts/bridge_state.py:213` | No paired test fails when one of these behaviors is lost; the code is correct today. (1) `bridge_state.py:213` and `:215`: a retired key, or a transcript grant of another project, makes the settings stale. (2) `sync_agents_pin.py:121`: `PROTOCOLS` holds https and ssh. (3) `check_gate_log.py:247`: two gate tables of which one holds `Unit`. (4) `check_sprint_refs.py:65` and `:68`: an id with a final letter, and ids of three digits. (5) `check_graph_usage.py:509`: `judged from:` printed at every exit. (6) `sync_agents_pin.py:145`, `:157` and `:158`: `extensions.refstorage` and the signing settings are accepted. (7) `check_gate_log.py`: a `Unit` column that only `Gate findings` holds is not read. From wave 3, except the final letter in (4) |
 | 4 | T4-2 | S3 | `scripts/sync_agents_pin.py:151` | With `branch.autoSetupRebase=always` in the user's configuration git writes `branch.<name>.rebase` when it creates the submodule; the list does not hold it, so the pin does not move, exit 0. The script prints the setting and its removal. From B-26 (`934193b2`) |
+| 5 | T5-1 | S3 | `tests/test_sync_agents_pin.py:478` | The docstring of `real_mod` says that it is cut off from the user's git configuration, but `GIT_CONFIG_COUNT` entries still reach git; one that rewrites every https URL makes the https transport case fail. The script is correct. The fixture predates this diff; the case is from QG11-1 (`3d3bac2a`) |
 
 ### Remediation notes
 
@@ -415,6 +417,6 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: UNLOCKED
-**Next Phase**: Phase 7, wave 3: Tester Gate 2 round 5
+**Next Phase**: Phase 8, `/agents:close`. `check_plan_closure.py` exits 2 until this log holds the `Plan results` rows and the `Abort criteria` rows; the audit by `rule_validator` of the routing of the round 10 lesson is not done
 
 *Certified under conventional commit standard: feat(scope): message #066*
