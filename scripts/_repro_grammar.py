@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from fnmatch import fnmatchcase
 from pathlib import PurePosixPath
 
 REPRO_TEST = re.compile(
@@ -31,6 +32,7 @@ REPRO_TEST = re.compile(
     re.MULTILINE,
 )
 NON_SOURCE_SUFFIXES = frozenset({".md", ".rst", ".txt", ".yml", ".yaml", ".toml"})
+SOURCE_MANIFEST_NAMES = ("requirements*.txt", "constraints*.txt")
 TEST_DIRS = frozenset({"tests", "test", "__tests__"})
 REPRO_MANUAL = re.compile(
     r"^Repro:[ \t]+manual[ \t]+(?:—|--)[ \t]+(?P<text>\S.*?)[ \t]*$", re.MULTILINE
@@ -116,16 +118,25 @@ def is_test_path(path: str) -> bool:
 def is_source_path(path: str) -> bool:
     """Tell whether a repository path is source a ``fix(`` must prove with a test.
 
-    Source is every path that is not a test and whose suffix is not in
-    ``NON_SOURCE_SUFFIXES``: documentation (``.md``, ``.rst``, ``.txt``) and
-    ``.yml``/``.yaml``/``.toml`` configuration. ``.json`` configuration, shell
-    and suffixless files such as ``Makefile`` count as source.
+    A test path is never source. A file whose name matches
+    ``SOURCE_MANIFEST_NAMES`` (``requirements*.txt``, ``constraints*.txt``), at
+    any directory depth, is source. Any other path is source unless its suffix
+    is in ``NON_SOURCE_SUFFIXES``: documentation (``.md``, ``.rst``, ``.txt``)
+    and ``.yml``/``.yaml``/``.toml`` configuration. ``.json`` configuration,
+    shell and suffixless files such as ``Makefile`` count as source.
+
+    The replay installs no packages, so use ``Repro: manual`` when the test
+    depends on an installed package.
 
     Args:
         path: Repository-relative path.
 
     Returns:
-        bool: True when ``path`` is not a test and its suffix is not in
-            ``NON_SOURCE_SUFFIXES``.
+        bool: True when ``path`` is source under the definition above.
     """
-    return not is_test_path(path) and PurePosixPath(path).suffix not in NON_SOURCE_SUFFIXES
+    if is_test_path(path):
+        return False
+    p = PurePosixPath(path)
+    if any(fnmatchcase(p.name, pattern) for pattern in SOURCE_MANIFEST_NAMES):
+        return True
+    return p.suffix not in NON_SOURCE_SUFFIXES
