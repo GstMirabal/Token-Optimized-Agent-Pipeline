@@ -43,9 +43,10 @@ at this base. `config/gate_commands.json` does not exist yet; G-05 creates it.
 | R-03 | OMNI; PY with `tests/test_check_changelog_tags.py` | N/A | P1: OMNI for reading only |
 | R-04 | OMNI; PY with `tests/test_upstream_intake.py` | N/A | P1: OMNI for reading only |
 | C-01 | OMNI; PY with `tests/test_merge_json.py` | N/A | P1: OMNI for reading only |
-| C-02 | none; PY with `tests/test_merge_json.py`; `grep -n "graphify.serve" claude/mcp.json` | N/A | P1: no packaging skill |
-| C-03 | OMNI; PY with `tests/test_merge_json.py` | N/A | P1: OMNI for reading only |
-| C-04 | none; DOC, `grep -n "graph_query.py" rules/graphify.md` | N/A | P1: no packaging skill |
+| C-02 | none; PY with `tests/test_mcp_template.py` and `tests/test_merge_json.py`; `grep -n "graphify.serve" claude/mcp.json` | N/A | P1: no packaging skill |
+| C-03 | OMNI; PY with `tests/test_install.py` | N/A | P1: OMNI for reading only |
+| C-04 | none; DOC, `grep -n "Which graph route" rules/graphify.md` | N/A | P1: no packaging skill |
+| C-05 | none; DOC | N/A | P1: no packaging skill |
 | G-01 | none; PY with `tests/test_repro_grammar.py` | N/A | P1: no packaging skill |
 | G-02 | OMNI; PY with `tests/test_check_fix_reproduces.py` | N/A | P1: OMNI for reading only |
 | G-03 | OMNI; PY with `tests/test_check_fix_reproduces.py` | N/A | P1: OMNI for reading only |
@@ -55,10 +56,17 @@ at this base. `config/gate_commands.json` does not exist yet; G-05 creates it.
 | G-07 | OMNI; PY with `tests/test_check_readme_counts.py` | N/A | P1: OMNI for reading only |
 | G-08 | none; DOC, `grep -n "per unit when" rules/qa_and_testing.md` | N/A | P1: no packaging skill |
 | G-09 | OMNI; PY with `tests/test_check_sprint_refs.py` | N/A | P1: OMNI for reading only |
+| G-10 | none; DOC | N/A | P1: no packaging skill |
+| G-11 | OMNI; PY with `tests/test_check_role_artifact.py` | N/A | P1: OMNI for reading only |
 | W-01 | none; DOC, `python3 scripts/map_workflows.py --check` | N/A | P1: no packaging skill |
 | W-02 | none; DOC, `python3 scripts/map_workflows.py --check` | N/A | P1: no packaging skill |
 | W-03 | none; DOC; runs only with the human measurement of D13 | N/A | P1: no packaging skill |
 | W-04 | none; DOC, `grep -n "Sprint 067" docs/roadmaps/core/pipeline/021-030-program-queue.md` | N/A | P1: no packaging skill |
+| T-01 | OMNI; PY with `tests/test_session_state.py` | N/A | P1: OMNI for reading only |
+| T-02 | OMNI; PY with `tests/test_session_start.py` | N/A | P1: OMNI for reading only |
+| T-03 | none; DOC | N/A | P1: no packaging skill |
+| T-04 | none; DOC, `python3 scripts/map_workflows.py --check` | N/A | P1: no packaging skill |
+| W-06 | none; DOC, `python3 scripts/check_changelog_tags.py` | N/A | P1: no packaging skill |
 | W-05 | none; DOC | N/A | P1: no packaging skill |
 
 ---
@@ -73,11 +81,11 @@ transcript files) reports the assignment totals `implementer_agent` 629,
 
 | Candidate | Units | Criterion (a/b) | Evidence | Decision | Reason |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Change a framework script with its paired test | R-03, R-04, C-01, C-03, G-01 to G-07, G-09 | a, b | `grep -cE '^\| [RCG]-0[0-9] \| `scripts/' PLAN` gives 12; `grep -on "rules/[A-Za-z_]*\.md" agents/implementer_agent.md` names `code_craft` and `qa_and_testing` only, not `project_topology`, which `config/rule_triggers.json` applies to `scripts/**` | none | No skill packages it; `ruff`, `quality_audit.py` and pytest are the gates |
-| Write or edit a record, rule, workflow or guide and run the reference checks | R-01, R-02, C-04, G-08, W-01 to W-05 | a | `grep -cE '^\| [RCGW]-0[0-9] \| `(docs\|rules\|workflows\|CHANGELOG)' PLAN` gives 9 | none | The DOC checks are one command each; no skill edits these documents |
-| Record the fixed state of a host finding and cite its id | R-01, R-02, W-05 | a | `grep -cE '^\| (R-01\|R-02\|W-05) ' PLAN` gives 3 | none | R-03 adds the control to `scripts/check_changelog_tags.py`; no skill packages the edit |
+| Change a framework script with its paired test | R-03, R-04, C-01, C-03, G-01 to G-07, G-09, G-11, T-01, T-02 | a, b | `grep -cE '^\| [RCGT]-[0-9]+ \| `scripts/' PLAN` gives 15; `grep -on "rules/[A-Za-z_]*\.md" agents/implementer_agent.md` names `code_craft` and `qa_and_testing` only, not `project_topology`, which `config/rule_triggers.json` applies to `scripts/**` | none | No skill packages it; `ruff`, `quality_audit.py` and pytest are the gates |
+| Write or edit a record, rule, workflow or guide and run the reference checks | R-01, R-02, C-04, C-05, G-08, G-10, W-01 to W-06, T-03, T-04 | a | `grep -cE '^\| [RCGTW]-[0-9]+ \| `(docs\|rules\|workflows\|commands\|CHANGELOG)' PLAN` gives 14 | none | The DOC checks are one command each; no skill edits these documents |
+| Record the fixed state of a host finding and cite its id | R-01, R-02, W-05, W-06 | a | `grep -cE '^\| (R-01\|R-02\|W-05\|W-06) ' PLAN` gives 4 | none | R-03 adds the control to `scripts/check_changelog_tags.py`; no skill packages the edit |
 | Reproduce a replay verdict in a throwaway repository | G-02, G-03, G-04 | a | `grep -cE '^\| G-0[234] ' PLAN` gives 3 | none | pytest in `tests/test_check_fix_reproduces.py` runs it; no manifest description names it |
-| Edit a workflow document under rules the profile does not cite | W-01, W-02 | b | `grep -on "rules/[A-Za-z_]*\.md" agents/doc_orchestrator.md` names `graphify` and `documentation_standard` only; `config/rule_triggers.json` applies `loop_governance` and `token_economy` to these files | none | The gap is a citation in a profile, not an operation a skill packages |
+| Edit a workflow document under rules the profile does not cite | W-01, W-02, T-03, T-04 | b | `grep -on "rules/[A-Za-z_]*\.md" agents/doc_orchestrator.md` names `graphify` and `documentation_standard` only; `config/rule_triggers.json` applies `loop_governance` and `token_economy` to these files | none | The gap is a citation in a profile, not an operation a skill packages |
 
 ---
 
@@ -103,5 +111,5 @@ transcript files) reports the assignment totals `implementer_agent` 629,
 
 | # | Units | Gap |
 | :--- | :--- | :--- |
-| 1 | W-01, W-02 | `agents/doc_orchestrator.md` cites neither `rules/loop_governance.md` nor `rules/token_economy.md`; the dispatch of these units should name both files |
-| 2 | R-03, R-04, C-01, C-03, G-01 to G-07, G-09 | `agents/implementer_agent.md` does not cite `rules/project_topology.md`; the dispatch of these units should name it |
+| 1 | W-01, W-02, T-03, T-04 | `agents/doc_orchestrator.md` cites neither `rules/loop_governance.md` nor `rules/token_economy.md`; the dispatch of these units should name both files |
+| 2 | R-03, R-04, C-01, C-03, G-01 to G-07, G-09, G-11, T-01, T-02 | `agents/implementer_agent.md` does not cite `rules/project_topology.md`; the dispatch of these units should name it |

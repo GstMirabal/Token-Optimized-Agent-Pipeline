@@ -1,0 +1,238 @@
+# Task Scope — Sprint 064 (host-findings-and-return-circuit)
+
+Phase 4.3 artifact of `workflows/pipeline_workflow.md`, written by `rule_validator`.
+Source: `docs/sprints/064-core-pipeline/IMPLEMENTATION_PLAN.md`, `agent_assignment.md`,
+`skill_assignment.md`. Branch `ai-sprint/064`, `HEAD` `4814174b`, base `main` `8016fcb5`.
+
+## Columns
+
+| Column | Source |
+| :--- | :--- |
+| `Model`, `Effort` | `config/model_tiers.json` tier `author`, `claude_code` column (`sonnet`, `medium`). `agents/implementer_agent.md` and `agents/doc_orchestrator.md` declare `tier: author`. No `token_economy_agent` verdict exists for this sprint, so no escalation is declared |
+| `Est. cost` | `config/unit_cost_estimates.json`: `modify/script/high` 66204, `modify/script/medium` 10101, `modify/script/low` 4717, `modify/rule/low` 4037, `modify/doc/low` 2798. `claude/mcp.json` counts as `script`; a workflow, `commands/start.md` and `CHANGELOG.md` count as `doc` |
+| `Suspend after` | `yes` on the last unit of each wave. The wave sums are 25798, 38377, 138934 and 31818; the largest is below 242448 (four times `baseline_context` 60612) |
+
+No `Depends on` column: Phase 6 dispatches in series, in table order. Reason: many
+units share a subject or a paired test (`scripts/check_fix_reproduces.py`,
+`scripts/check_gate_log.py`, `scripts/merge_json.py` tests, the register,
+`CHANGELOG.md`, `workflows/pipeline_workflow.md`), so parallel batches would save little.
+The table order holds every order constraint of `agent_assignment.md`: R-01 and R-02
+before R-03; C-02 before C-04 and C-05; G-01, G-03 and G-04 before G-10; G-04, G-05 and G-06
+before G-08; G-02 before G-03 before G-04; G-05 before G-06 before G-11; T-01 before
+T-02, T-03 and T-04; W-01 before T-04; W-06 before W-05.
+
+## Work
+
+### Wave 1 — return circuit
+
+| # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| R-01 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| R-02 | `CHANGELOG.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| R-03 | `scripts/check_changelog_tags.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| R-04 | `scripts/upstream_intake.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
+
+### Wave 2 — configuration the host receives
+
+| # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| C-01 | `scripts/merge_json.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| C-02 | `claude/mcp.json` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| C-03 | `scripts/install.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| C-04 | `rules/graphify.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | | ⏳ |
+| C-05 | `rules/project_topology.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | yes | ⏳ |
+
+### Wave 3 — gate controls
+
+| # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| G-01 | `scripts/_repro_grammar.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| G-02 | `scripts/check_fix_reproduces.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| G-03 | `scripts/check_fix_reproduces.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| G-04 | `scripts/check_fix_reproduces.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ⏳ |
+| G-05 | `scripts/check_gate_log.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| G-06 | `scripts/check_gate_log.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ⏳ |
+| G-07 | `scripts/check_readme_counts.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| G-08 | `rules/qa_and_testing.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | | ⏳ |
+| G-09 | `scripts/check_sprint_refs.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| G-10 | `rules/code_craft.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | | ⏳ |
+| G-11 | `scripts/check_role_artifact.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ⏳ |
+
+### Wave 4 — procedures, chat title and queue
+
+| # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| W-01 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| W-02 | `workflows/reconciliation_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| W-03 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| W-04 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| T-01 | `scripts/session_state.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| T-02 | `scripts/session_start.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| T-03 | `commands/start.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| T-04 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| W-06 | `CHANGELOG.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| W-05 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
+
+W-03 decision (D13): the unit waits for the measurement that only the human can make in a
+host. Without it W-03 does not run, its Status is set to `RECORD`, and appendix 065 row
+37 stays open.
+
+## Commit content per unit
+
+Each commit holds the subject and the files below. Dependents come from
+`python3 scripts/graph_query.py dependents <file>`, exit `0` for each script.
+
+| Units | Subject dependents | Paired test | Other files the rules force into the commit |
+| :--- | :--- | :--- | :--- |
+| R-03 | `tests/test_check_changelog_tags.py` | the same | none |
+| R-04 | `scripts/check_host_terms.py`, `scripts/session_start.py`, `tests/test_upstream_intake.py` | `tests/test_upstream_intake.py` | none |
+| C-01 | `scripts/bridge_state.py`, `scripts/install.py`, `tests/test_merge_json.py` | `tests/test_merge_json.py` | none |
+| C-02 | not a script; read by `scripts/install.py`, `scripts/cursor_adapter.py` | `tests/test_mcp_template.py`, `tests/test_merge_json.py` | none |
+| C-03 | `scripts/session_start.py`, `scripts/session_state.py` | `tests/test_install.py` | none |
+| G-01 | `hooks/on_commit.py`, `scripts/check_fix_reproduces.py`, `tests/test_repro_grammar.py` | `tests/test_repro_grammar.py` | full suite before the gate (`config/blast_radius.json`) |
+| G-02, G-03, G-04 | `tests/test_check_fix_reproduces.py` | the same | none |
+| G-05 | `scripts/audit_cursor_era.py`, `scripts/check_plan_closure.py`, `scripts/check_role_artifact.py`, `scripts/model_ledger.py` | `tests/test_check_gate_log.py` | `config/gate_commands.json` (new), `README.md` count written by `doc_orchestrator` |
+| G-06 | as G-05 | `tests/test_check_gate_log.py` | none |
+| G-07 | `tests/test_invocation_coverage.py` | `tests/test_check_readme_counts.py` | none |
+| G-09 | none | `tests/test_check_sprint_refs.py` | none |
+| G-11 | `scripts/audit_cursor_era.py` | `tests/test_check_role_artifact.py` | none |
+| T-01 | `scripts/session_probe.py`, `tests/test_session_protocol.py`, `tests/test_session_state.py` | `tests/test_session_state.py` | none |
+| T-02 | none | `tests/test_session_start.py` | none |
+| T-03 | not a script; rendered for Cursor by `scripts/cursor_adapter.py` | none | none (the rendered copy is git-ignored) |
+| W-01, W-02, T-04 | not scripts | none | `docs/guides/WORKFLOWS_STEP_MAP_GUIDE.md` when `python3 scripts/map_workflows.py --check` reports drift |
+| R-01, R-02, C-04, C-05, G-08, G-10, W-03 to W-06 | not scripts | none | none |
+
+The intake section `Sprint 064 intake` of the register is uncommitted: it is committed
+alone before R-01 (order text of the plan).
+
+## Rule audit — round 1
+
+Diff audited, measured with `git diff --stat 8be955a6..HEAD`: `IMPLEMENTATION_PLAN.md`
+229 lines, `SPRINT_LOG.md` 158, `agent_assignment.md` 117, `skill_assignment.md` 107
+(611 insertions). `git status --porcelain` also lists the register with uncommitted
+intake verdicts. No exclusions.
+
+| Id | Severity | Finding and proof | Plan change needed |
+| :--- | :--- | :--- | :--- |
+| RV-64-1 | S1 | C-02 empties `mcpServers`, and `tests/test_mcp_template.py` requires the `graphify` entry. Proof: in a scratch clone with that template, pytest reports `test_template_has_a_python_server` and `test_template_equals_reviewed_copy` as failed. No unit lists the file | Add `tests/test_mcp_template.py` to C-02: empty reviewed copy, and new mutation cases that need no `graphify` entry |
+| RV-64-2 | S1 | `instructing` (unsatisfiable row). D3 makes `check_changelog_tags.py` exit `2` for each `Fixed in` row without a citation; W-05 writes such rows, and its citations enter `[Unreleased]` only at close (`IMPLEMENTATION_PLAN.md` row W-05; `agent_assignment.md`: `CHANGELOG.md` is changed by R-02 only). `make verify` and the Verification row for that script stay red from W-05 through the Wave 4 gates | W-05 commits its `[Unreleased]` citations with the register change, or a unit does so before the Wave 4 gate |
+| RV-64-3 | S1 | D6 does not work in an install. `merge_into` (`scripts/install.py:870-871`) calls `prune_retired_keys` before `merge`, and `RETIRED_KEYS` (`install.py:690`) removes `permissions.disableAutoMode`. Measured: that function over `defaultMode: auto` plus `disableAutoMode: disable` returns `{'permissions': {'defaultMode': 'auto'}}`. `merge` never sees the pair, the host keeps `auto` without its restriction, and "Nunca quita `disableAutoMode`" is false | Add `scripts/install.py` as a unit (retired-key pruning, host and nucleus paths), with a test through `merge_into` |
+| RV-64-4 | S1 | `rules/code_craft.md:80` states that source is every path whose suffix is not `.txt` among others, and lines 83-88 state that vitest uses the `node_modules` of the main checkout root. D7, D8 and G-03 make both false. No unit changes the file | Add a unit on `rules/code_craft.md` section 6 (D7, D8, G-03) |
+| RV-64-5 | S1 | D10 lets a host set the first sprint of each rule, but `scripts/check_role_artifact.py:476` compares the sprint id with the `ROUNDS_FROM` constant it imports. A host value changes `check_gate_log.py` and not this gate | Add `scripts/check_role_artifact.py` to G-06, or as a unit, with a test |
+| RV-64-6 | S2 | The pin-update Verification row uses a "test tag". `scripts/sync_agents_pin.py` installs only a tag whose SSH signature passes `config/allowed_signers` of the installed commit (docstring lines 9-10). The agent has no release key, so the row prints no `Ships host findings:` line | State who signs (human), or the throwaway signer in a modified base commit and how the `v4.47.0` control keeps working |
+| RV-64-7 | S2 | D4 keys by `id` plus artifact, but `S117-quality-audit-tree-sitter-segfault` has two register rows with that key: `deferred by the human` (066 intake) and `reject` (064 intake). W-03 would create a second case. No precedence is stated | D4: the last row in file order wins, with a test; or R-01 changes the 066 row |
+| RV-64-8 | S2 | R-02 cites ids fixed "desde v4.45.0". `H-GRAPH-2` was fixed in `2e907e3e`, which `git tag --contains` places in `v4.45.0`, and `S116-M5` is a `merge-into` row. D3 requires both | R-02: every id of a row whose last cell starts with `Fixed in` (today `H-GRAPH-1` to `H-GRAPH-3`, `H-STATE-1`, `S116-M5`, plus the rows of R-01) |
+| RV-64-9 | S2 | C-01 reuses the retired-server table, whose stdio rule compares only command and args (`scripts/merge_json.py` `_is_as_shipped`), and it holds one launch per name. A `graphify` entry to which the host added `env` is removed, which is abort criterion 2. The template shipped two launches (`74cb2cab` without `-I`, `bb2c683d` with it) | C-01: several shipped launches per name and whole-entry comparison without `description`, with a test for an added `env` |
+| RV-64-10 | S2 | D9 does not say the threshold of the new rule in a host (D10 keeps "the current numbers", and this rule has none), how a note that uses `.agents/scripts/...` matches a command of `config/gate_commands.json`, or which commands the Tester gate requires | D9: state the three, with a host-form test |
+| RV-64-11 | S2 | The D14 check `grep -n "graph_query.py" rules/graphify.md` exits `0` at base (`grep -c` prints `2`), so it passes without C-04 | Check a string that only the new table holds |
+| RV-64-12 | S2 | W-04 renames appendix 064 to 067. `docs/decisions/ADR-0042-harness-distribution.md:54-56` and `ADR-0041-harness-policy.md:83` name "the Sprint 064 appendix", which then does not exist | W-04 keeps a one-line pointer under the old heading, or a unit amends the two ADR lines |
+| RV-64-13 | S3 | No unit commits the uncommitted intake section (check of D12); R-01 would include it in its commit | State the separate commit in the plan |
+| RV-64-14 | S3 | Tests row "Un trailer cuyo test reparado pasa en el padre sigue siendo violación" says it fails against the current tree; `judge` reads no such trailer, so the base already reports a violation | Mark the row **No**, protection |
+| RV-64-15 | S3 | G-03 states only the working directory. `vitest_problem` and `replay_vitest` also take `node_modules` from the repository root | G-03: name the `node_modules` lookup and link |
+| RV-64-16 | S3 | For a Cursor target, `_write_mcp` of `scripts/cursor_adapter.py` rewrites `.cursor/mcp.json` from the empty template: `graphify` leaves with no D15 notice (`KI-062-22`) | Record it in appendix 067 row 4 |
+
+Decision coverage: every Design row has a unit or a record. D1 W-04; D2 R-02; D3 R-03;
+D4 R-04; D5 C-01, C-02, C-04, W-04; D6 C-03 (RV-64-3); D7 G-01; D8 G-04, G-08; D9 G-05,
+G-08; D10 G-06, G-08; D11 G-08; D12 register record (RV-64-13); D13 W-03; D14 C-04; D15
+C-01.
+
+Checks run before this report (clause (e)): `python3 scripts/check_task_scope.py
+--current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit
+`0`.
+
+The `instructing` row RV-64-2 is an unsatisfiable plan row (`rules/qa_and_testing.md`
+section 4), so the plan returns to Phase 1 before Phase 5.
+
+**Round result**: opened RV-64-1 S1, RV-64-2 S1, RV-64-3 S1, RV-64-4 S1, RV-64-5 S1, RV-64-6 S2, RV-64-7 S2, RV-64-8 S2, RV-64-9 S2, RV-64-10 S2, RV-64-11 S2, RV-64-12 S2, RV-64-13 S3, RV-64-14 S3, RV-64-15 S3, RV-64-16 S3; highest S1; next round 2
+
+## Rule audit — round 2
+
+Diff audited (clause (a)), measured with `git diff 4814174b -- docs/sprints/064-core-pipeline`:
+the round 1 fixes in `IMPLEMENTATION_PLAN.md`, `agent_assignment.md` and
+`skill_assignment.md`, and the new rows G-10, G-11, T-01 to T-04, W-06 and D16. No
+exclusions. Line numbers and behavior are those of the tree at `4814174b` plus those edits.
+
+| Round 1 id | State | Proof |
+| :--- | :--- | :--- |
+| RV-64-1 | resolved | C-02 names `tests/test_mcp_template.py`, empty reviewed copy and mutations without `graphify` |
+| RV-64-2 | resolved | W-06 precedes W-05; `agent_assignment.md` states the same order |
+| RV-64-3 | resolved | C-03 subject is `scripts/install.py`. Premise measured: `merge_into` with `claude/settings.hooks.json` over `auto` plus `disable` leaves `defaultMode: auto` and no `disableAutoMode`. `prune_retired_keys` has three callers (`install.py:870`, `install.py:1336`, `bridge_state.py:213`), so nucleus and staleness follow. No existing test sets `auto` |
+| RV-64-4 | resolved | G-10 covers `rules/code_craft.md` section 6 |
+| RV-64-5 | resolved | G-11 covers `scripts/check_role_artifact.py`, which compares with `ROUNDS_FROM` in `gate_round_findings` |
+| RV-64-6 | resolved | The row calls `shipped_host_ids`. Run: `v4.46.0` to `HEAD` gives `[]` today, `v4.46.0` to `v4.47.0` gives `[]`. The row states that it does not prove the whole update |
+| RV-64-7 | resolved | D4 takes the last row in file order; `grep -n "^## "` on the register places the 066 section (line 2257) before the 064 one (line 2286), so `reject` wins |
+| RV-64-8 | resolved | R-02 cites every `Fixed in` row and runs after R-01 |
+| RV-64-9 | resolved for the case it named; see RV-64-17 | `git log -p -- claude/mcp.json` shows the two launches D5 names; comparison of the whole entry keeps an added `env` |
+| RV-64-10 | resolved | D9 names the three QA scripts and `pytest`, matches without path, and is opt-in for a host |
+| RV-64-11 | resolved | `grep -n "Which graph route" rules/graphify.md` exits `1` today |
+| RV-64-12 | resolved | W-04 keeps a line under the old heading |
+| RV-64-13 | resolved | The order text commits the intake section before R-01 |
+| RV-64-14 | resolved | The Tests row is marked **No**, protection |
+| RV-64-15 | resolved | G-03 names the `node_modules` lookup and link |
+| RV-64-16 | resolved | W-04 records it in row 4 of the appendix |
+
+| Id | Severity | Finding and proof | Plan change needed |
+| :--- | :--- | :--- | :--- |
+| RV-64-17 | S0 | `escape`: round 1 checked the two shipped launches and the added `env`, not the third framework-made shape. A host bridged before `bb2c683d` and re-merged holds `args: [-m, graphify.serve, graphify-out/graph.json, -I]` (`tests/test_merge_json.py` `_graphify_host_shapes`, "appended -I"). Measured: `merge` with the current template replaces it with the isolated entry; with an empty `mcpServers` it stays as it is, and D5 keeps it because it equals neither shipped launch. A probe in `$TMPDIR` with a local `graphify/serve.py`: `python3 -m graphify.serve graphify-out/graph.json -I` runs the local file. So a server launched outside the sandbox keeps importing a host-root package (E10), and C-01 plus C-02 end the H-008 repair. Window: a host with no install since `v4.39.1`, which holds that repair | D5 and C-01: retire the appended shape too, with its test; for a kept `graphify` entry whose first argument is not `-I`, the notice says so |
+| RV-64-18 | S2 | D16 does not work as written in Phase 3. The title is deduced from the branch, but the Phase 3 row of `workflows/pipeline_workflow.md` does not order `open-sprint` after the checkout of `ai-sprint/[ID]` (`scripts/extract_plan.py` needs `open-sprint` first), so on `main` it prints none and T-04 has nothing to apply. `open_sprint` returns at its idempotent path before any later print. D16 gives no source for `<nombre>` and no format when the anchor has no name (`--name` is optional and a new id drops the old one) or holds another sprint | D16 and T-01: state the order or take the id from the argument in `open-sprint`; print on the idempotent path; state the name source and the no-name form, with tests |
+| RV-64-19 | S2 | D6 changes nothing for a host already past `v4.43.0`, such as one that reports from `v4.46.0`: the installer has removed `disableAutoMode`, and the `auto` it keeps was shipped by the framework (`git log -p -S'defaultMode' -- claude/settings.hooks.json`: added in `aa4cdd18`, replaced in `19b9079f`). W-06 and W-05 would still publish `S117-merge-keeps-retired-key` as fixed to that host | W-05 and W-06 state the limit and the manual step (remove `defaultMode: auto` if the human did not choose it) |
+| RV-64-20 | S3 | D15 tells a host to register the server under another name and does not say to keep `-I`; `rules/project_topology.md` row `N3` still says the launcher vector is closed by the `-I` of the template server, which C-02 removes, and no unit changes that row | Add `-I` to the notice text; record the row for C-04 or a `RECORD` |
+
+The new units pass the other checks: `commands/start.md` text is rewritten for Cursor only
+at `--tool claude-code` and `@.agents/`, so T-03 does not disturb the render; the test
+files the new units name exist; `python3 skills/token-saver-auditor/scripts/audit_plan.py`
+on the plan exit `0`; `python3 scripts/map_workflows.py --check` exit `0`; `python3
+scripts/check_changelog_tags.py` exit `0`. Not measured: the full suite, and a signed
+pin update in a host.
+
+Checks run before this report (clause (e)): `python3 scripts/check_task_scope.py
+--current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit
+`0`.
+
+This is the second consecutive round that opens an `S0`-`S2`: a third one stops the loop
+(clause (c)).
+
+**Round result**: opened RV-64-17 S0, RV-64-18 S2, RV-64-19 S2, RV-64-20 S3; highest S0; next round 3
+
+## Rule audit — round 3
+
+Diff audited (clause (a)), measured with `git diff 4814174b -- docs/sprints/064-core-pipeline`:
+the round 2 fixes (D5, D6, D15, D16), the new unit C-05, the Tests rows on the chat title,
+the retirement notice, the trailing `-I` entry and the kept non-isolated entry, abort
+criterion 2, the Cost count, the documentary impact row of the rules, and the matching
+rows of `agent_assignment.md` and `skill_assignment.md`. The diff shows the round 1 and
+round 2 edits together because both are uncommitted. No exclusions.
+
+| Round 2 id | State | Proof |
+| :--- | :--- | :--- |
+| RV-64-17 | resolved | `git log --follow -p -- claude/mcp.json` shows two template launches (`74cb2cab`, `bb2c683d`), one command and one graph path, so D5 names all three framework-made shapes. Run: `merge` with the current template over the trailing `-I` entry rewrites it to the isolated entry, which is the repair D5 keeps by retiring that shape. C-01 and the Tests rows cover the retirement and the notice for a kept entry |
+| RV-64-18 | resolved | D16 states the source of number and name, the no-name form and the print on the idempotent path of `open_sprint`, and no longer reads the branch in `open-sprint`; T-01 has the test row. A defect of D16 against the Cursor rule is RV-64-21 |
+| RV-64-19 | resolved | D6 states the limit for a host past `v4.43.0` (`git tag --contains 99ad61a5` starts at `v4.43.0`) and assigns the manual step to W-06 and W-05 |
+| RV-64-20 | resolved | D15 names `-I` in the notice; C-05 changes row `N3` of `rules/project_topology.md` |
+
+| Id | Severity | Finding and proof | Plan change needed |
+| :--- | :--- | :--- | :--- |
+| RV-64-21 | S2 | D16 contradicts a rule the framework already installs in Cursor. `_write_chat_title_rule` (`scripts/cursor_adapter.py:412-432`) emits `01-chat-title.mdc` with `alwaysApply: true`: the tab title is the git branch (`ai-sprint/034`), renamed at session start and after each checkout. D16 sets `Sprint 064 · <name>` for the same action, and `commands/start.md` (T-03) is rendered for Cursor. No unit changes the adapter. Round 2 read the path rewrite of T-03 and not this rule | Add a unit on `scripts/cursor_adapter.py` that makes the emitted rule use the printed title, with its test in `tests/test_cursor_adapter.py`; or D16 states that Cursor keeps the branch title, T-02 prints no title under `--tool cursor`, and the change goes to Sprint 067 |
+| RV-64-22 | S3 | The Tests row "La entrada con `-I` al final se retira" says **No**. At base the entry is not retired: `merge` with `claude/mcp.json` leaves a `graphify` entry present (replaced). The property that holds at base is that the host ends isolated | Mark the row **Yes**, or word the check as "no host is left with that entry unisolated" |
+| RV-64-23 | S3 | D16 says the boot uses "la rama" and does not name the checkout. In a host, `.agents` has its own `HEAD`; the host branch is read from `_anchor_cwd` (`scripts/session_start.py:747`) | D16 names the branch of the anchor root |
+| RV-64-24 | S3 | Outside the audited diff. `skills/graphify/SKILL.md:671-679` shows a `graphify` MCP entry without `-I` for another client (Claude Desktop, absolute graph path). C-05 and D15 tell a host to keep `-I`. The file is not changed by any unit | Record it for Sprint 067, or add `-I` in C-05's wave as its own unit |
+
+Measurements of the changed text:
+
+- C-02 simulated in a clone under `$TMPDIR` with `mcpServers` empty: `pytest` over
+  `tests/test_merge_json.py`, `tests/test_mcp_template.py`, `tests/test_cursor_adapter.py`
+  and `tests/test_bridge_state.py` gives 7 failed, 140 passed, 1 skipped, and each failure
+  is in one of the two paired files of C-02; `tests/test_install.py` and
+  `tests/test_session_start.py` give 244 passed; `verify_references.py` exit `0` there.
+- The two `grep -cE` counts of `skill_assignment.md` on the plan give 15 and 14, as stated.
+- `python3 skills/token-saver-auditor/scripts/audit_plan.py` on the plan: exit `0`.
+- Not measured: the full suite, a signed pin update in a host, and a Cursor session.
+
+Checks run before this report (clause (e)): `python3 scripts/check_task_scope.py
+--current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit
+`0`.
+
+This is the third consecutive round that opens an `S0`-`S2`: clause (c) stops the loop, and
+`principal_agent` re-plans with the human before another round runs.
+
+**Round result**: opened RV-64-21 S2, RV-64-22 S3, RV-64-23 S3, RV-64-24 S3; highest S2; next re-plan with human
