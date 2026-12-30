@@ -333,3 +333,5 @@ T1-3 is the second occurrence of the family of R1-3, so its fix includes a deter
 | QG1-4 | `tests/test_check_changelog_tags.py` | T1-1, tests only: the three surviving mutants fail | `implementer_agent` | ✅ `6daf9478` |
 | QG1-5 | `tests/test_upstream_intake.py` | T1-2, tests only: the six surviving mutants fail | `implementer_agent` | ✅ `3c433648` |
 | QG1-6 | `scripts/session_start.py` | T1-3: the two reads that do not catch `UnicodeDecodeError` catch it, and a test fails on any `read_text` of this script whose handler lets that error through. Paired `tests/test_session_start.py` | `implementer_agent` | ✅ `261219f6` |
+
+Human decision, 2026-12-30, after abort criterion 3 was met by R-04 (R1-1, T1-2): R-04 stays as it is, with QG1-1 and QG1-5, and the sprint goes on with Wave 2 in a new session. The gates of Wave 2 also review QG1-1 to QG1-6, the diff `36d9c662..HEAD` included.

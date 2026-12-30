@@ -150,7 +150,7 @@ Observation: what the command showed. A criterion closes only on the observation
 | :--- | :--- | :--- | :--- |
 | 1 | `git log --oneline 8016fcb5..HEAD -- scripts/check_fix_reproduces.py` | 0 | End of Wave 1: no output, G-04 has not run |
 | 2 | `git log --oneline 8016fcb5..HEAD -- scripts/merge_json.py claude/mcp.json` | 0 | End of Wave 1: no output, C-01 and C-02 have not run |
-| 3 | `python3 scripts/check_gate_log.py --current-sprint` | 0 | Met by R-04 on 2026-12-30, with the reading of Sprint 066 (rounds of both gates count): QA Gate 1 round 1 (R1-1) and Tester Gate 2 round 1 (T1-2) open an `S2`. Neither shows wrong behavior; QG1-1 and QG1-5 corrected them. Wave 2 waits for the re-plan with the human |
+| 3 | `python3 scripts/check_gate_log.py --current-sprint` | 0 | Met by R-04 on 2026-12-30, with the reading of Sprint 066 (rounds of both gates count): QA Gate 1 round 1 (R1-1) and Tester Gate 2 round 1 (T1-2) open an `S2`. Neither shows wrong behavior; QG1-1 and QG1-5 corrected them. Re-planned with the human the same day: R-04 stays as it is and Wave 2 goes on |
 
 ---
 
@@ -176,7 +176,7 @@ Result: non-empty; the observed outcome.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: open; Phase 5 approved on 2026-12-30
-**Next Phase**: human decision on abort criterion 3 (R-04), then suspend (R-04 holds `Suspend after: yes`) and Wave 2 in a new session
+**Next Phase**: Phase 6, Wave 2 (C-01 to C-05), in a new session; its gates are round 2 and also review QG1-1 to QG1-6
 
 <!-- A superseded Next Phase stays, reduced to one line naming what superseded it. -->
 
