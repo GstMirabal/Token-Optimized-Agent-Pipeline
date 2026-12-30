@@ -166,6 +166,15 @@ Exit: a non-negative integer, read with `$?` on that command alone, never throug
 | QA Gate 1 | 3 | `python3 scripts/check_remediation_chain.py --range 8016fcb5..HEAD` | 0 |
 | QA Gate 1 | 3 | `python3 scripts/check_fix_reproduces.py --range 8016fcb5..HEAD` | 0 |
 | QA Gate 1 | 3 | `python3 scripts/graph_battery.py` | 0 |
+| QA Gate 1 | 4 | `python3 scripts/check_fix_reproduces.py --range 8016fcb5..HEAD` | 0 |
+| QA Gate 1 | 4 | `python3 scripts/check_remediation_chain.py --range 8016fcb5..HEAD` | 0 |
+| QA Gate 1 | 4 | `python3 scripts/graph_battery.py` | 0 |
+| QA Gate 1 | 4 | `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider <each of the 108 files of tests/>` | 0 |
+| QA Gate 1 | 4 | `bash tests/test_installer.sh` | 0 |
+| QA Gate 1 | 4 | `venv_skillopt/bin/ruff check --no-cache .` | 0 |
+| QA Gate 1 | 4 | `python3 scripts/quality_audit.py .` | 0 |
+| QA Gate 1 | 4 | `python3 scripts/verify_references.py` | 0 |
+| QA Gate 1 | 4 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 | Tester Gate 2 | 2 | `FILTER_REPO_BIN="$PWD/venv_skillopt/bin/git-filter-repo" venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` | 0 |
 | Tester Gate 2 | 2 | `bash tests/test_installer.sh` | 0 |
 
