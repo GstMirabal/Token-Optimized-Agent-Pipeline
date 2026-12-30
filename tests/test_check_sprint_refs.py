@@ -209,18 +209,20 @@ def test_a_missing_ki_input_skips_the_ki_check_and_exits_0(tmp_path: Path, missi
 
 # --- unit ids of one or more digits, bounded mirrors (Sprint 066, B-17, D14) --
 
-@pytest.mark.parametrize("unit", ["A-1", "A-100"])
+@pytest.mark.parametrize("unit", ["A-1", "A-100", "A-01b"])
 @pytest.mark.parametrize(("file_key", "name"), [("task_scope_md", "task_scope.md"),
                                                 ("agent_assignment_md", "agent_assignment.md")])
 def test_a_unit_id_of_any_length_missing_from_a_mirror_exits_2(
         tmp_path: Path, unit: str, file_key: str, name: str) -> None:
-    """Repro RV-66-32: a one- or three-digit unit of the plan was not read."""
+    """Repro RV-66-32: a one- or three-digit unit of the plan was not read; T4-1 (4) adds the letter."""
     row = f"| {unit} | `b.py` | modify | low | `implementer_agent` |\n"
     texts = {
         "IMPLEMENTATION_PLAN_md": PLAN.replace("\n## Dependencies", row + "\n## Dependencies"),
         "task_scope_md": SCOPE.replace("| A-01 |", f"| {unit} | `b.py` |\n| A-01 |"),
         "agent_assignment_md": ASSIGN.replace("| A-01 |", f"| {unit} | `b.py` |\n| A-01 |"),
     }
+    full = _sprint(tmp_path, "060-core-full", **texts)
+    assert _run("--sprint-dir", str(full)).returncode == 0
     texts[file_key] = SCOPE if file_key == "task_scope_md" else ASSIGN
     result = _run("--sprint-dir", str(_sprint(tmp_path, **texts)))
     assert result.returncode == 2
@@ -239,13 +241,16 @@ def test_a_row_of_a_later_section_is_not_a_unit(tmp_path: Path, file_key: str, b
     assert result.returncode == 0, result.stderr
 
 
-def test_a_ki_row_naming_a_done_one_digit_unit_needs_its_sha(tmp_path: Path) -> None:
-    scope = SCOPE_DONE.replace("A-01", "A-1")
-    plan = PLAN.replace("| A-01 |", "| A-1 |")
-    assign = ASSIGN.replace("| A-01 |", "| A-1 |")
-    log = LOG.replace("| x | y | KI-060-1 |", "| x | fixed by A-1 | KI-060-1 |")
+@pytest.mark.parametrize("unit", ["A-1", "A-100", "A-01b"])
+def test_a_ki_row_naming_a_done_unit_of_any_form_needs_its_sha(tmp_path: Path, unit: str) -> None:
+    scope = SCOPE_DONE.replace("| A-01b | `b.py` | ⏳ |\n", "").replace("| A-01 |", f"| {unit} |")
+    plan = PLAN.replace("| A-01 |", f"| {unit} |")
+    assign = ASSIGN.replace("| A-01 |", f"| {unit} |")
+    log = LOG.replace("| x | y | KI-060-1 |", f"| x | fixed by {unit} | KI-060-1 |")
     sprint = _sprint(tmp_path, IMPLEMENTATION_PLAN_md=plan, task_scope_md=scope,
                      agent_assignment_md=assign, SPRINT_LOG_md=log)
     result = _run("--sprint-dir", str(sprint))
     assert result.returncode == 2
-    assert "KI-060-1 names unit A-1" in result.stderr
+    assert f"KI-060-1 names unit {unit}" in result.stderr
+    (sprint / "SPRINT_LOG.md").write_text(log.replace(unit + " |", unit + " at `0e0973b` |"), encoding="utf-8")
+    assert _run("--sprint-dir", str(sprint)).returncode == 0
