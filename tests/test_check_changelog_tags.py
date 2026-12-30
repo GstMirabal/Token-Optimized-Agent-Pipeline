@@ -241,7 +241,8 @@ def test_unreadable_citation_in_unreleased_exits_2(
     assert "line 2 [Unreleased]" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("fine", ["host:H-X-1", "host:H-X-1.", "localhost: up", "Host: text"])
+@pytest.mark.parametrize("fine", ["host:H-X-1", "host:H-X-1.", "localhost: up", "Host: text", "x-host: y"]
+)
 def test_readable_or_unrelated_text_passes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, empty_register: Path, fine: str
 ) -> None:
@@ -295,6 +296,15 @@ def test_other_last_cells_need_no_citation(
 )
 def test_fixed_rows_any_column_count(table: str) -> None:
     assert cct.fixed_rows(f"intro\n{table}\n") == [(2, "A-1")]
+
+
+def test_fixed_in_outside_the_last_cell_is_not_a_fixed_row() -> None:
+    assert cct.fixed_rows("| A-1 | Fixed in x | Deferred |") == []
+
+
+def test_escaped_pipe_in_the_last_cell_does_not_split_it() -> None:
+    table = r"| A-1 | Fixed in `x` (a \| b) |"
+    assert cct.fixed_rows(table) == [(1, "A-1")]
 
 
 @pytest.mark.parametrize("first", ["", "`A-1` / `B-2`", "**A-1**"])
