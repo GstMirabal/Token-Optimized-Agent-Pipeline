@@ -1165,3 +1165,24 @@ def test_the_file_of_the_sprint_dir_repository_is_read(
     assert result.returncode == code, result.stderr
     assert needle in result.stdout + result.stderr
     assert "Traceback" not in result.stderr
+
+
+@pytest.mark.parametrize("where", ["gate", "note-round", "note-exit"])
+def test_a_superscript_digit_is_a_finding_and_not_a_traceback(check_mod, where: str) -> None:
+    """R4-5: `isdigit` accepts a superscript two, which `int` refuses."""
+    odd = "\u00b2"
+    gate_round = odd if where == "gate" else "2"
+    note_round = odd if where == "note-round" else "1"
+    note_exit = odd if where == "note-exit" else "0"
+    text = _gate_table(
+        "| QA Gate 1 | 1 | RECORD | testifying | a |",
+        f"| QA Gate 1 | {gate_round} | RECORD | testifying | b |",
+    ) + (
+        "\n### Remediation notes\n\n| Gate | Round | Command | Exit |\n"
+        "| :--- | :--- | :--- | :--- |\n"
+        f"| QA Gate 1 | {note_round} | `make verify` | {note_exit} |\n"
+    )
+    findings = check_mod.remediation_findings(text)
+    assert findings
+    assert odd in " ".join(findings) or "integer" in " ".join(findings)
+    check_mod.script_findings(text)

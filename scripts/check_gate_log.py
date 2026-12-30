@@ -54,7 +54,7 @@ below applies from a sprint id:
 |            |                               | never in a host             |
 
 A host changes them in `.agents-gate-log.json` at its root, one JSON object
-such as ``{"notes": 3, "scripts": 12}``. A key left out keeps its default; a
+such as ``{"notes": 40, "scripts": 70}``. A key left out keeps its default; a
 key starting with ``_`` is a comment; a value is an integer of 1 or more. A
 file that is present and cannot be used (not a regular file, unreadable, not
 JSON, not an object, unknown or repeated key, other value) is a finding, and no
@@ -66,7 +66,7 @@ The host root is the nearest ancestor of the judged sprint directory that holds
 the repository that holds them, whatever the working directory; a direct
 ``collect_findings`` call with no root starts from the working directory.
 
-Limits: a start below `SKIP_BEFORE` (31) has no effect, since earlier sprint
+Limits: a start below `SKIP_BEFORE` (31) acts as 31, since earlier sprint
 logs are not examined at all. The file is not read without a `SPRINT_LOG.md` or
 a sprint id. Where `notes` does not apply yet, `rounds` itself reports a
 non-integer Round, and `scripts` reports a round that has no notes row.
@@ -547,7 +547,7 @@ def _note_row(
     round_text = _plain(row.get("Round", ""))
     command = row.get("Command", "")
     exit_text = _plain(row.get("Exit", ""))
-    if not round_text.isdigit() or not re.search(r"`[^`]+`", command) or not exit_text.isdigit():
+    if not round_text.isdecimal() or not re.search(r"`[^`]+`", command) or not exit_text.isdecimal():
         findings.append(f"malformed Remediation notes row for gate {gate!r}: {cells}")
         return
     unit = _plain(row.get("Unit", "")) if units else ""
@@ -575,7 +575,7 @@ def _round_finding(
         return None
     gate = _plain(_col(header, row, "Gate"))
     round_text = _plain(_col(header, row, "Round"))
-    if not round_text.isdigit():
+    if not round_text.isdecimal():
         return f"gate {gate!r}: Round {round_text!r} is not an integer"
     previous = int(round_text) - 1
     unit = _plain(_col(header, row, "Unit")) if units else ""
@@ -713,7 +713,7 @@ def _script_finding(
     gate = _plain(_col(header, row, "Gate"))
     round_text = _plain(_col(header, row, "Round"))
     prefix = _gate_of(gate)
-    if not _plain(_col(header, row, "Verdict")) or prefix is None or not round_text.isdigit():
+    if not _plain(_col(header, row, "Verdict")) or prefix is None or not round_text.isdecimal():
         return None
     previous = int(round_text) - 1
     unit = _plain(_col(header, row, "Unit")) if units else ""
