@@ -59,7 +59,7 @@ The console script is not used (`rules/graphify.md`). `-I` stops a `graphify/` f
 | `graphify <cmd>` | `"$PY" -I -m graphify <cmd>` |
 | `python3 -m graphify <cmd>` | `"$PY" -I -m graphify <cmd>` |
 | `python3 -m graphify.<module>` | `"$PY" -I -m graphify.<module>` |
-| `"command": "python3"` in the MCP configuration example | The absolute path of the interpreter above |
+| `"command": "python3"` in the MCP configuration example | The absolute path of the interpreter above. Add `-I` as the first element of `args`, and use a server name other than `graphify`, because the installer retired that name. |
 | `$(cat graphify-out/.graphify_python)` | `"$PY" -I` |
 
 Keep the quotes around `"$PY"`. A project path with a space then stays one word.
