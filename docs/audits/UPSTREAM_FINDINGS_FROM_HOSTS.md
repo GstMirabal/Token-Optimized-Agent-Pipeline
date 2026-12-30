@@ -21,8 +21,8 @@ business logic. Where a measurement is quoted it is a count, not an identity.
 | *Found by Sprint 055 QA Gate 1 round 4* | `F-055-N1`, measured on a host fixture by the nucleus's own gate | Measured by that gate; open |
 | *Reported by host H1 — 2026-10-22 triage* | One verdict per item of a host report against `v4.38.0`, the first triage of the Sprint 058 upstream channel | Verdicts human-confirmed 2026-10-22; items CONFIRMED in code at `v4.39.0` are named in the section, the rest are each reproduced at the start of the unit that takes them |
 | *Reported by a host — 2026-11-01* | `F-116-N1` and `F-116-N2`, from one free-form message outside the outbox schema, accepted directly by the human | Both reproduced in the nucleus; both closed by Sprint 059 (2026-11-09) |
-| *Reported by a host — Sprint 063 intake* | Four findings from the channel A outbox, one verdict row each | Measured against `v4.45.0` (`6889f52f`) in a throwaway host; `H-GRAPH-2` no longer reproduced; the three `accept` fixes are on `ai-sprint/063`, not released |
-| *Reported by a host — Sprint 066 intake* | Twenty findings from the channel A outbox of a second host, one verdict row each | Measured on `ai-sprint/066` over `v4.46.0` (`d8feaa60`), except the rows that say otherwise; two rows have no verdict yet |
+| *Reported by a host — Sprint 063 intake* | Four findings from the channel A outbox, one verdict row each | Measured against `v4.45.0` (`6889f52f`) in a throwaway host; `H-GRAPH-2` no longer reproduced; the three `accept` fixes shipped in `v4.46.0` |
+| *Reported by a host — Sprint 066 intake* | Twenty-two findings from the channel A outbox of a second host, one verdict row each | Measured on `ai-sprint/066` over `v4.46.0` (`d8feaa60`), except the rows that say otherwise; two rows were deferred by the human, and the Sprint 064 intake later rejects one of them (`S117-quality-audit-tree-sitter-segfault`); the `Fixed in` commits shipped in `v4.47.0`, except `5ff477b0`, which shipped in `v4.46.0` |
 | *Reported by a host — Sprint 064 intake* | Three new findings from the channel A outbox and one that Sprint 066 deferred, one verdict row each | Measured on `ai-sprint/064` at `8be955a6`; two `accept`, two `reject` |
 
 A finding carried forward on the strength of an old record is exactly the defect
@@ -2245,7 +2245,7 @@ assigned by the nucleus. Genericized per `RA-15`: no host name, paths or session
 
 ## Reported by a host — Sprint 063 intake (channel A, measured against `v4.45.0`)
 
-These entries arrived through the channel A outbox; the ids are the host's and the text is genericized per `RA-15`. The nucleus main session measured them on 2026-12-26 at `6889f52f` (release `v4.45.0`) in a throwaway host, a new repository with the nucleus as its `.agents` submodule; `backend/a.py` is a file of that throwaway host, not of the reporting host. The Sprint 063 fixes are on branch `ai-sprint/063` and are not released yet.
+These entries arrived through the channel A outbox; the ids are the host's and the text is genericized per `RA-15`. The nucleus main session measured them on 2026-12-26 at `6889f52f` (release `v4.45.0`) in a throwaway host, a new repository with the nucleus as its `.agents` submodule; `backend/a.py` is a file of that throwaway host, not of the reporting host. The Sprint 063 fixes shipped in `v4.46.0`.
 
 | Id | Artifact | Defect, in brief | Command and exit code at base | Verdict | Where it stands |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -2256,7 +2256,7 @@ These entries arrived through the channel A outbox; the ids are the host's and t
 
 ## Reported by a host — Sprint 066 intake (channel A, measured against `v4.46.0`)
 
-These entries arrived on 2026-12-27 through the channel A outbox of a host that the nucleus had not registered in `.upstream_hosts.json` until that day; the ids are the host's and the text is genericized per `RA-15`. The nucleus main session measured them that day by calling the named functions or running the named commands on throwaway repositories. A measurement that names a function has no exit code: n/a (function call). The human decided on 2026-12-27 to defer the two rows without a measurement to Sprint 065, which measures them before their verdict. The two `S118` rows arrived later and were measured on 2026-12-28.
+These entries arrived on 2026-12-27 through the channel A outbox of a host that the nucleus had not registered in `.upstream_hosts.json` until that day; the ids are the host's and the text is genericized per `RA-15`. The nucleus main session measured them that day by calling the named functions or running the named commands on throwaway repositories. A measurement that names a function has no exit code: n/a (function call). The human decided on 2026-12-27 to defer the two rows without a measurement to Sprint 065, which measures them before their verdict. Sprint 064 later measured one of them, `S117-quality-audit-tree-sitter-segfault`, and rejected it. The two `S118` rows arrived later and were measured on 2026-12-28.
 
 | Id | Artifact | Defect, in brief | Measurement | Verdict | Where it stands |
 | :--- | :--- | :--- | :--- | :--- | :--- |
