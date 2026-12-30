@@ -366,7 +366,7 @@ On 2026-12-30 the human added units W-07 (`KI-064-2`) and W-08 (`KI-064-4`) to W
 
 ## Remediation — QA Gate 1 round 4 (Wave 3, verdict `REJECTED`, `charter`)
 
-**Decision on G-04**, 2026-12-30: the human chose to revert it, as abort criterion 1 orders. `S116-N2-R` stays open and unit W-04 adds it to the program queue.
+**Decision on G-04**, 2026-12-30: the human chose to revert it, as abort criterion 1 orders. `S116-N2-R` stays open in row 30 of appendix 065 of the program queue; unit W-04 updates its status.
 
 | ID | Subject | Change | Committer | Status |
 | :--- | :--- | :--- | :--- | :--- |
@@ -379,6 +379,16 @@ On 2026-12-30 the human added units W-07 (`KI-064-2`) and W-08 (`KI-064-4`) to W
 | QG4-7 | `docs/standards/templates/SPRINT_LOG_TEMPLATE.md` | R4-4 (`KI-064-6`): the start sprint of the notes check can be changed by a host | main session | ✅ `25af30ba` |
 
 R4-3 needs no change: with the revert, `CONTRIBUTING.md:11` is true again.
+
+## Remediation — QA Gate 1 round 5 (Wave 3, verdict `REJECTED`, `charter`)
+
+R5-1, R5-2, R5-3 and R5-5 have no row: abort criterion 3 stops the replay of `scripts/check_fix_reproduces.py` until it is re-planned with the human.
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| QG5-1 | `workflows/pipeline_workflow.md` | R5-4: the check of the gate scripts applies in a host only when it sets the `scripts` key | main session | ✅ `fdf71d73` |
+| QG5-2 | `docs/sprints/064-core-pipeline/task_scope.md` | R5-6: the sentence on `S116-N2-R` | main session | ✅ in the commit of this table |
+| QG5-3 | `scripts/check_sprint_refs.py` | R5-7: `isdecimal()`; the same in `scripts/check_plan_closure.py`, in its own commit | `implementer_agent` | ⏳ |
 
 ## Rule audit — round 6
 

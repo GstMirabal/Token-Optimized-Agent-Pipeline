@@ -40,10 +40,10 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | S2: unit C-02 emptied `claude/mcp.json` and `make verify` failed at `tests/test_installer.sh:71`, which required the `graphify` server in the host `.mcp.json`. The audit of the plan did not name the file: `python3 scripts/graph_query.py dependents claude/mcp.json` does not list it, and the simulation of round 3 ran `pytest` only. | Corrected in the companion commit `test(install)` of C-02. Destination: unit W-07, added by the human on 2026-12-30. | KI-064-2 |
 | S3: `_write_mcp` of `scripts/cursor_adapter.py` writes `.cursor/mcp.json` whole, so `install.py --target cursor` also removes the servers of the host. Observed in a scratch host with an `own` server. It predates the sprint. | Destination: unit W-04, in the same appendix row as RV-64-16. | KI-064-3 |
 | S3: `workflows/start_workflow.md:26` offers MCP as a route to build or query the graph; decision D14 says the base route has no MCP server. No unit changes that file. | Destination: unit W-08, added by the human on 2026-12-30. | KI-064-4 |
-| S1: `scripts/check_fix_reproduces.py` gives `OK` to a `fix(` whose `Repro:` test fails on the parent and is skipped at the commit, because pytest exits 0. Reproduced by the implementer of G-04 in a throwaway repository. It predates the sprint. | Destination: the human decides at the end of Wave 3, with KI-064-8. | KI-064-5 |
+| S1: `scripts/check_fix_reproduces.py` gives `OK` to a `fix(` whose `Repro:` test fails on the parent and is skipped at the commit, because pytest exits 0. Reproduced by the implementer of G-04 in a throwaway repository. It predates the sprint. The vitest route does the same for an id that is only a file. | Destination: the re-plan of G-03 with the human (abort criterion 3). | KI-064-5 |
 | S2: four statements became false or incomplete with Wave 3 and no plan row covers them: `agents/qa_agent.md:20` and `workflows/pipeline_workflow.md:25` omit `REPAIRED`; the latter also gives sprint 62 as fixed and says that `check_sprint_refs.py` reads any `R<n>-<n>` token; `docs/standards/templates/SPRINT_LOG_TEMPLATE.md:95` gives sprint 58 as fixed. | Corrected in QG4-6 and QG4-7. `agents/qa_agent.md:20` and the sentence on `REPAIRED` are true again with the revert of G-04. | KI-064-6 |
 | S3: the subject of `d6648054` (G-02) cites the finding of unit G-08; the finding of G-02 is `H-REPRO-1`. | Not amended (`RA-08`); this row is the correction. | KI-064-7 |
-| S1: the vitest route of `scripts/check_fix_reproduces.py` counts a test file that does not load on the parent as a reproduction. The junit reporter of vitest 4.1.12 writes it as a `<failure>`, never as an `<error>`, so the verdict is `OK` where pytest gives `WRONG_FAILURE`. Read in its source by the implementer of QG4-5; vitest was not run. It predates the sprint. | Destination: the human decides at the end of Wave 3, with KI-064-5. | KI-064-8 |
+| S1: the vitest route of `scripts/check_fix_reproduces.py` counts a test file that does not load on the parent as a reproduction. The junit reporter of vitest 4.1.12 writes it as a `<failure>`, never as an `<error>`, so the verdict is `OK` where pytest gives `WRONG_FAILURE`. Read in its source by the implementer of QG4-5; vitest was not run. A failed hook of a describe is written the same way (R5-2). It predates the sprint. | Destination: the re-plan of G-03 with the human (abort criterion 3). | KI-064-8 |
 
 ---
 
@@ -79,6 +79,7 @@ escape token: write the literal lowercase word `escape` in the Notes cell of a
 | QA Gate 1 | 3 | RECORD | testifying | S2 | `14c2727f..2a6b6df1` and the fix of R2-1: `check_fix_reproduces.py` 0, 7 OK; `check_remediation_chain.py` 0, 1 chain (C-01, C-02); `graph_battery.py`, `verify_references.py`, `check_gate_log.py`, `check_readme_counts.py`, `check_host_terms.py`, `verify_commands.py` 0. R2-1 and R2-4 fixed. R3-1 (S2) |
 | Tester Gate 2 | 2 | RECORD | testifying | S2 | `36d9c662..a8ffdc75`: full suite in 5 parts over 108 files, each exit 0, 4477 passed, 1 skipped; `test_installer.sh`, `check_changelog_tags.py`, `verify_references.py`, `upstream_intake.py` 0; 68 mutants, 64 killed, 4 survived, 2 equivalent; scratch installs run twice, abort criterion 2 not met. T2-1 (S2), T2-2 (S3), both C-03 |
 | QA Gate 1 | 4 | REJECTED | charter | S1 | Wave 3, QG3-1, QG2-4. `2a6b6df1..7c88ffc3`; first three checks from `8016fcb5`: `check_fix_reproduces.py` 0, 12 OK; `check_remediation_chain.py` 0, 1 chain; `graph_battery.py` 0; paired tests 0, 1513 passed; ruff, `quality_audit.py`, `verify_references.py`, `check_sprint_refs.py` 0; 14 mutants killed. Abort criterion 1 met with a vitest stand-in. R4-1 (S1); R4-2, R4-3, R4-4 (S2); R4-5, R4-6 (S3) |
+| QA Gate 1 | 5 | REJECTED | charter | S1 | `7c88ffc3..5cefe514`; first three checks from `8016fcb5`: `check_fix_reproduces.py` 0, 14 OK; `check_remediation_chain.py` 0, 1 chain; `graph_battery.py` 0; paired tests 0, 302 passed; ruff, `quality_audit.py`, `verify_references.py`, `check_sprint_refs.py` 0; 11 mutants, 10 killed, 1 equivalent. escape; remediation-regression. R5-1, R5-2 (S1); R5-3, R5-4 (S2); R5-5, R5-6, R5-7 (S3) |
 
 The Notes cell holds at most 400 characters: commands and exits, finding ids,
 counts. Each S0-S2 finding gets one row below, whose `Check` is the command that
@@ -119,6 +120,13 @@ one gate round. An empty `Unit` cell, or a missing column, exits 2.
 | 4 | R4-4 | S2 | `docs/sprints/064-core-pipeline/SPRINT_LOG.md:50` | `grep -n "not decided" docs/sprints/064-core-pipeline/SPRINT_LOG.md`: `KI-064-5` and `KI-064-6` had no destination, and their severities were too low |
 | 4 | R4-5 | S3 | `scripts/check_gate_log.py` | A gate row with Round `²`: a traceback, exit 1; `isdigit()` accepts it and `int()` refuses it. The defect predates the range |
 | 4 | R4-6 | S3 | `docs/sprints/064-core-pipeline/SPRINT_LOG.md` | The `**Next Phase**` line said that Wave 3 came next after its units had landed |
+| 5 | R5-1 | S1 | `scripts/check_fix_reproduces.py:379` | A `fix(` with two trailers, one id that fails on the parent and one that passes there: `OK 2 vitest id(s) fail on the parent`, exit 0; two `.py` ids give the same. Predates the sprint |
+| 5 | R5-2 | S1 | `scripts/check_fix_reproduces.py:447` | Report on the parent with `math > adds` passing and an entry `math` that holds a `<failure>` (vitest 4.1.12 writes it when a hook of the describe fails), id `a.test.ts::adds`: `OK`, exit 0. Predates the sprint |
+| 5 | R5-3 | S2 | `scripts/check_fix_reproduces.py:388` | Id `src/a.test.ts::adds` and a vitest config with `root: 'src'`: `WRONG_FAILURE`, exit 2; at `7c88ffc3`, `OK`. Introduced by QG4-5 (`52e2a116`) |
+| 5 | R5-4 | S2 | `workflows/pipeline_workflow.md:25` | A host without `.agents-gate-log.json`, sprint 070, a round 1 note that runs only `true`: `check_gate_log.py --sprint-dir` exits 0, and the line said 2. Introduced by QG4-6 (`2e519de7`) |
+| 5 | R5-5 | S3 | `scripts/check_fix_reproduces.py:436` | Id `a.test.ts::adds`, `adds` passes on the parent and `adds > two` fails: `OK`, exit 0 |
+| 5 | R5-6 | S3 | `docs/sprints/064-core-pipeline/task_scope.md:369` | `grep -n "S116-N2-R" docs/roadmaps/core/pipeline/021-030-program-queue.md` prints row 30: W-04 updates it and does not add it |
+| 5 | R5-7 | S3 | `scripts/check_sprint_refs.py:209` | A gate row of Round `²`: `ValueError`; the same at `scripts/check_plan_closure.py:251`. Predates the range |
 
 ### Remediation notes
 
@@ -204,6 +212,8 @@ Observation: what the command showed. A criterion closes only on the observation
 | 2 | `bash tests/test_installer.sh` | 0 | End of Wave 2: not met. The install removes the retired entry and keeps the server of the host. QA round 2 and Tester round 2 installed over the three shapes of D5 and over changed entries, and found none wrongly removed or left |
 | 3 | `python3 scripts/check_gate_log.py --current-sprint` | 0 | End of Wave 2: not met by a unit of the wave. Order of the rounds: QA 2 opened an `S2` in C-04 (R2-1), QA 3 in C-01 (R3-1), Tester 2 in C-03 (T2-1); no unit has one in two rounds in a row. R3-1 raises R2-2, which QA 2 opened in C-01 as `S3` |
 | 1 | `python3 scripts/check_fix_reproduces.py --range <base>..HEAD` in a throwaway repository, with a `pnpm` stand-in | 0 | Wave 3, QA round 4: **met** on the vitest route (R4-1). A `fix(` whose named test passes on the parent got `REPAIRED`. No breach on the pytest route. Real vitest was not run |
+| 2 | `bash tests/test_installer.sh` | 0 | Wave 3: not met; no unit of the wave changes the merge |
+| 3 | `python3 scripts/check_gate_log.py --current-sprint` | 0 | Wave 3, QA rounds 4 and 5: **met** by G-03, the vitest route of `check_fix_reproduces.py`: R4-1, then R5-1 to R5-3. Work on that route stops; it is re-planned with the human |
 
 ---
 
@@ -229,7 +239,7 @@ Result: non-empty; the observed outcome.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: open; Phase 5 approved on 2026-12-30
-**Next Phase**: Phase 6, Wave 3: units landed, QA Gate 1 round 4 `REJECTED`, abort criterion 1 met by G-04. The human chose to revert G-04 (`b07215e9`); QG4-1 to QG4-7 landed. Next: QA Gate 1 round 5 and Tester Gate 2 round 3
+**Next Phase**: Phase 6, Wave 3: units landed, QA Gate 1 round 4 `REJECTED`, abort criterion 1 met by G-04. The human chose to revert G-04 (`b07215e9`); QG4-1 to QG4-7 landed. QA Gate 1 round 5 `REJECTED`; abort criterion 3 met by G-03. Next: re-plan the replay of `check_fix_reproduces.py` with the human (R5-1, R5-2, R5-3, R5-5, KI-064-5, KI-064-8), then QG5-3, QA round 6 and Tester round 3, which has not run
 
 <!-- A superseded Next Phase stays, reduced to one line naming what superseded it. -->
 
