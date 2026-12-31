@@ -82,6 +82,7 @@ escape token: write the literal lowercase word `escape` in the Notes cell of a
 | Tester Gate 2 | 2 | RECORD | testifying | S2 | `36d9c662..a8ffdc75`: full suite in 5 parts over 108 files, each exit 0, 4477 passed, 1 skipped; `test_installer.sh`, `check_changelog_tags.py`, `verify_references.py`, `upstream_intake.py` 0; 68 mutants, 64 killed, 4 survived, 2 equivalent; scratch installs run twice, abort criterion 2 not met. T2-1 (S2), T2-2 (S3), both C-03 |
 | QA Gate 1 | 4 | REJECTED | charter | S1 | Wave 3, QG3-1, QG2-4. `2a6b6df1..7c88ffc3`; first three checks from `8016fcb5`: `check_fix_reproduces.py` 0, 12 OK; `check_remediation_chain.py` 0, 1 chain; `graph_battery.py` 0; paired tests 0, 1513 passed; ruff, `quality_audit.py`, `verify_references.py`, `check_sprint_refs.py` 0; 14 mutants killed. Abort criterion 1 met with a vitest stand-in. R4-1 (S1); R4-2, R4-3, R4-4 (S2); R4-5, R4-6 (S3) |
 | QA Gate 1 | 5 | REJECTED | charter | S1 | `7c88ffc3..5cefe514`; first three checks from `8016fcb5`: `check_fix_reproduces.py` 0, 14 OK; `check_remediation_chain.py` 0, 1 chain; `graph_battery.py` 0; paired tests 0, 302 passed; ruff, `quality_audit.py`, `verify_references.py`, `check_sprint_refs.py` 0; 11 mutants, 10 killed, 1 equivalent. escape; remediation-regression. R5-1, R5-2 (S1); R5-3, R5-4 (S2); R5-5, R5-6, R5-7 (S3) |
+| QA Gate 1 | 6 | REJECTED | charter | S1 | `5cefe514..f3af1031`; first three checks from `8016fcb5`: `check_fix_reproduces.py` 0, 17 OK; `check_remediation_chain.py` 2, 2 chains, decision of chain 2 recorded; `graph_battery.py` 0; 5 test files 0, 492 passed; ruff, `quality_audit.py`, `verify_references.py` 0; 25 mutants, 19 killed. remediation-regression. R6-1 (S1); R6-2 (S2); R6-3, R6-4, R6-5, R6-6 (S3) |
 
 The Notes cell holds at most 400 characters: commands and exits, finding ids,
 counts. Each S0-S2 finding gets one row below, whose `Check` is the command that
@@ -129,6 +130,12 @@ one gate round. An empty `Unit` cell, or a missing column, exits 2.
 | 5 | R5-5 | S3 | `scripts/check_fix_reproduces.py:436` | Id `a.test.ts::adds`, `adds` passes on the parent and `adds > two` fails: `OK`, exit 0 |
 | 5 | R5-6 | S3 | `docs/sprints/064-core-pipeline/task_scope.md:369` | `grep -n "S116-N2-R" docs/roadmaps/core/pipeline/021-030-program-queue.md` prints row 30: W-04 updates it and does not add it |
 | 5 | R5-7 | S3 | `scripts/check_sprint_refs.py:209` | A gate row of Round `²`: `ValueError`; the same at `scripts/check_plan_closure.py:251`. Predates the range |
+| 6 | R6-1 | S1 | `scripts/check_fix_reproduces.py:539` | pnpm workspace, `packages/app` depends on `packages/lib` (`workspace:*`). The linked `node_modules/lib` points to the main checkout, so both clones load its `lib`. (a) A `fix(` renames an export of `lib` and adapts `app`; the test passes on the true parent: `OK`, exit 0. (b) A `fix(` corrects `lib`, with a red-to-green test in `app`: `PASSES_ON_PARENT`, exit 2. At `5cefe514`: (a) `PASSES_ON_PARENT`, (b) `OK`. Introduced by QG5-4 (`b6cb9603`) |
+| 6 | R6-2 | S2 | `tests/test_check_fix_reproduces.py` | Six mutants survive its 132 tests. Three of them give a false `OK`: only the first failed pytest test is checked at the commit; a setup error is ignored when another test fails; two entries of one title, one passed and one failed on the parent, are not checked at the commit. One gives a false `WRONG_FAILURE`: no `re.escape` on `-t` |
+| 6 | R6-3 | S3 | `rules/code_craft.md:105` | `RV-64-42`, carried as `RECORD`: id `a.test.ts::adds` with a failing `a.test.tsx` beside it gives `FAILS_AT_COMMIT`. Neither the rule nor the docstring states this limit |
+| 6 | R6-4 | S3 | `scripts/check_fix_reproduces.py:291` | A `fix(` that also adds `tests/pytest.ini` changes the pytest rootdir and the `classname`: `FAILS_AT_COMMIT`; at `5cefe514`, `OK`. Two docstring limits (shared clone, name that differs between runs) are not in `rules/code_craft.md` section 6 |
+| 6 | R6-5 | S3 | `scripts/check_fix_reproduces.py:354` | A `Repro:` file that does not exist at the commit ends the whole range with `ERROR: RuntimeError`, exit 2, with no verdict for that commit or the later ones. Same at `5cefe514` |
+| 6 | R6-6 | S3 | `scripts/_current_sprint.py:95` | By reading: `isdigit()` then `int()`, so a sprint id `²` raises `ValueError` instead of `CurrentSprintError`. Also `scripts/session_probe.py:231` and `scripts/docs_freshness_check.py:383`. Predates the range |
 
 ### Remediation notes
 
@@ -224,7 +231,7 @@ Observation: what the command showed. A criterion closes only on the observation
 | 3 | `python3 scripts/check_gate_log.py --current-sprint` | 0 | End of Wave 2: not met by a unit of the wave. Order of the rounds: QA 2 opened an `S2` in C-04 (R2-1), QA 3 in C-01 (R3-1), Tester 2 in C-03 (T2-1); no unit has one in two rounds in a row. R3-1 raises R2-2, which QA 2 opened in C-01 as `S3` |
 | 1 | `python3 scripts/check_fix_reproduces.py --range <base>..HEAD` in a throwaway repository, with a `pnpm` stand-in | 0 | Wave 3, QA round 4: **met** on the vitest route (R4-1). A `fix(` whose named test passes on the parent got `REPAIRED`. No breach on the pytest route. Real vitest was not run |
 | 2 | `bash tests/test_installer.sh` | 0 | Wave 3: not met; no unit of the wave changes the merge |
-| 3 | `python3 scripts/check_gate_log.py --current-sprint` | 0 | Wave 3, QA rounds 4 and 5: **met** by G-03, the vitest route of `check_fix_reproduces.py`: R4-1, then R5-1 to R5-3. Work on that route stops; it is re-planned with the human |
+| 3 | `python3 scripts/check_gate_log.py --current-sprint` | 0 | Wave 3, QA rounds 4 and 5: **met** by G-03, the vitest route of `check_fix_reproduces.py`: R4-1, then R5-1 to R5-3. It was re-planned with the human as QG5-4, and round 6 opened R6-1 and R6-2 in it: **met** again. Work on that route stops; it is re-planned with the human |
 
 ---
 
@@ -250,7 +257,7 @@ Result: non-empty; the observed outcome.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: open; Phase 5 approved on 2026-12-30
-**Next Phase**: Phase 6, Wave 3: units landed, QA Gate 1 round 4 `REJECTED`, abort criterion 1 met by G-04. The human chose to revert G-04 (`b07215e9`); QG4-1 to QG4-7 landed. QA Gate 1 round 5 `REJECTED`; abort criterion 3 met by G-03. The replay was re-planned with the human on 2026-12-31 and QG5-3 to QG5-7 landed; `check_remediation_chain.py` exits 2 from `b6cb9603` on, with the A-1 decision recorded in `task_scope.md`. Next: QA round 6 and Tester round 3, which has not run
+**Next Phase**: Phase 6, Wave 3: units landed, QA Gate 1 round 4 `REJECTED`, abort criterion 1 met by G-04. The human chose to revert G-04 (`b07215e9`); QG4-1 to QG4-7 landed. QA Gate 1 round 5 `REJECTED`; abort criterion 3 met by G-03. The replay was re-planned with the human on 2026-12-31 and QG5-3 to QG5-7 landed; `check_remediation_chain.py` exits 2 from `b6cb9603` on, with the A-1 decision recorded in `task_scope.md`. QA Gate 1 round 6 `REJECTED` (R6-1, S1) with the second `remediation-regression` label of the sprint: work on the replay stops. Next: re-plan it with the human, then QA round 7 and Tester round 3, which has not run
 
 <!-- A superseded Next Phase stays, reduced to one line naming what superseded it. -->
 
