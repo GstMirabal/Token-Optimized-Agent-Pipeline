@@ -633,3 +633,134 @@ In a disposable clone with QG5-4 committed as a `fix(`, `python3 scripts/check_r
 
 1. QG5-4 is committed as a `fix(`. The re-plan that A-1 orders is the section "Re-plan of the replay (QG5-4)". That script exits 2 for the range of this sprint from that commit on.
 2. The vitest command takes `--config.verify-deps-before-run=false` and `--coverage.enabled=false`. Condition (3) states both. They had no rule audit round.
+
+## Remediation — QA Gate 1 round 6 (Wave 3, verdict `REJECTED`, `charter`)
+
+R6-1 and R6-2 stopped the replay of `scripts/check_fix_reproduces.py` (abort criterion 3, second `remediation-regression` label). The rows QG6-1 and QG6-2 are its re-plan, which the human approved on 2026-12-31 after rejecting the alternative of refusing workspaces as `UNREPLAYED`.
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| QG6-1 | `scripts/check_fix_reproduces.py` | R6-1, R6-2, R6-4, R6-5: the conditions (6) to (10) of the re-plan below. Paired `tests/test_check_fix_reproduces.py`, with one test per surviving mutant of R6-2, listed under the re-plan | main session | ⏳ |
+| QG6-2 | `rules/code_craft.md` | Section 6: the runner table, the vitest table, the limits and the requirements state the conditions (6) to (10); R6-3 and the two docstring limits of R6-4 enter the limits. After QG6-1 | main session | ⏳ |
+| QG6-3 | `scripts/_current_sprint.py` | R6-6: `isdecimal()` in place of `isdigit()` before `int()`. Paired `tests/test_current_sprint.py` | main session | ⏳ |
+| QG6-4 | `scripts/session_probe.py` | R6-6: the same change in the read of the branch suffix. Paired `tests/test_session_probe.py` | main session | ⏳ |
+| QG6-5 | `scripts/docs_freshness_check.py` | R6-6: the same change in the read of the sprint number of a directory. Paired `tests/test_docs_freshness_check.py` | main session | ⏳ |
+| QG6-6 | `CONTRIBUTING.md` | The sentence that says that JS/TS ids run with `pnpm exec vitest run` names the vitest installed in the package instead. After QG6-1 | main session | ⏳ |
+
+### Re-plan of the replay (QG6-1)
+
+Conditions (1), (2), (4) and (5) of "Re-plan of the replay (QG5-4)" stay. In (3), the reading of the report and `--coverage.enabled=false` stay; the command is replaced by (7). The verdict list does not change.
+
+6. The clones hold a copy of the installed packages, not a symlink to them. The directories copied are the `node_modules` of the repository root and of each directory that holds a `package.json` at the `fix(` commit, when the main checkout has them; the content of each goes to a real directory in the same place of the clone, also when the `node_modules` of the main checkout is itself a symlink. Symlinks inside are copied as symlinks, so a relative link of a workspace points to the package of the clone. The copy uses copy-on-write where the file system has it. One copy serves the two clones of a commit: it is moved to the clone that runs next. Nothing is written to the `node_modules` of the main checkout.
+7. vitest runs as `node <vitest> run`, in the package directory of the test file. `<vitest>` is the file that `bin.vitest` names in the `package.json` of the nearest `node_modules/vitest`, searched from the package directory up to the root of the clone. pnpm does not take part, so neither its version pinned in `packageManager` nor its dependency check can stop the run.
+8. The verdict is `UNREPLAYED`, with the reason, when `node` is absent from the `PATH`, when (7) finds no vitest, when the copy fails, or when the copy would give the tests source that is not of the revision. That is the case when a symlink of the copy resolves inside the main checkout; when it resolves outside the clone to a path with no `node_modules` component (a shared store of installed packages has one); when a `pnpm-lock.yaml` of the main checkout, in the repository root or in a directory whose `node_modules` is copied, holds `type: directory` or `tarball: file:`, which pnpm writes for a `file:` dependency and for an injected workspace package, whose installed copy is not of the revision; or when none of those directories holds a `pnpm-lock.yaml`, because then nothing tells whether such a copy exists. The reason names the link, the line of the lockfile or the missing lockfile.
+9. An id whose file does not exist at the `fix(` commit is `UNREPLAYED`, and the detail names the file. The other commits of the range are judged.
+10. pytest runs with `--rootdir=<resolved path of the clone>`, so a `pytest.ini` that the commit adds below the root does not change the `classname` between the two runs.
+
+Limits, which the docstring and QG6-2 state beside those of QG5-4:
+
+- The absolute path of `a.test.ts` also runs `a.test.tsx`, because vitest reads it as a substring; a failure there at the commit gives `FAILS_AT_COMMIT` (R6-3).
+- The packages are those installed in the main checkout now, for both revisions; the replay installs none (D7).
+- The refusal by lockfile holds for the whole workspace, also when the test does not load the `file:` dependency. A host that installs with npm or yarn has no `pnpm-lock.yaml`, so its JS/TS ids are `UNREPLAYED`; `agents.md` section 8 prohibits both.
+- The lockfile is taken as the description of what is installed: a `node_modules` installed from another version of it is not detected.
+- A package that is used compiled, with the compiled files outside git, is absent from the clone.
+- `node_modules/.bin` is not on the `PATH` of the tests, as it is under `pnpm exec`.
+- The two runs of a commit share the copy, so a file that a test writes in `node_modules` is visible to the next run.
+- The ids of one commit share the clone of a revision, and a test whose name differs between the two runs counts as absent (both already in the docstring; R6-4).
+
+Surviving mutants of R6-2, each of which one test of QG6-1 kills:
+
+1. pytest: only the first test that failed on the parent is checked at the commit.
+2. pytest: a setup error on the parent is ignored when another test fails.
+3. vitest: a test that failed on the parent and whose entries at the commit are one `passed` and one `failed` is accepted.
+4. vitest: the name goes to `-t` without `re.escape`.
+5. pytest: exit 2 on the parent is accepted beside exit 1.
+6. vitest: the failed tests of the parent are taken from the whole file, not from the tests that the id selects.
+
+Measured on 2026-12-31 with a prototype outside the repository:
+
+| Case | Script of `b6cb9603` | Prototype of (6) and (7) |
+| :--- | :--- | :--- |
+| The 18 `fix(` commits of a host with a JS/TS `Repro:` id | 0 `OK`, 18 `WRONG_FAILURE`: no readable report on the parent | 18 `OK` |
+| R6-1 (a), false on the parent | `OK` | `PASSES_ON_PARENT` |
+| R6-1 (b), red to green | `PASSES_ON_PARENT` | `OK` |
+| 10 cases with vitest 4.1.12, 7 of them defective | 10 as expected | 10 as expected |
+
+Two causes of the 18, both measured on commit `240c6737` of that host: pnpm tried to switch to the version of `packageManager` and failed before vitest started; and vitest writes in `node_modules/.vite-temp`, which through the symlink is the main checkout, where the sandbox refuses it. Links that pnpm 11.23.0 writes for `workspace:*` are relative. Cost: 20 to 40 s per commit with four at a time and 737 MB of `node_modules`; one copy takes 9 s. Not measured: Linux.
+
+The copy with `cp -Rc` is the one of macOS; on other systems it is `cp -R --reflink=auto`, and `cp -R` when that option is refused.
+
+A-1: QG6-1 is committed as a `fix(`, which extends chain 2 (`ca16cc20`, `52e2a116`, `b6cb9603`) of `check_remediation_chain.py`. The human approved it on 2026-12-31 with this re-plan.
+
+**Human decision**: 2026-12-31; re-plan
+
+## Rule audit — round 12
+
+First round of the loop that the re-plan of the replay starts (clause (d); `**Human decision**: 2026-12-31; re-plan`). Diff audited (clause (a)), measured with `git diff HEAD -- docs/sprints/064-core-pipeline` (one file, `task_scope.md`): the section "Remediation — QA Gate 1 round 6", rows QG6-1 to QG6-6, "Re-plan of the replay (QG6-1)" with conditions (6) to (10), its limits, measurements, A-1 paragraph and the human decision line. No exclusions.
+
+| R6 id | Closed by | Proof |
+| :--- | :--- | :--- |
+| R6-1 | in part, (6) and (8) | For `workspace:*` it is closed: pnpm 11.23.0 writes `lib -> ../../lib`, and in a copy made with `cp -R` it resolved to the clone's source. It stays open for a `file:` dependency (RV-64-44) and for a `node_modules` that is a symlink (RV-64-45) |
+| R6-2 | in part, the paired tests of QG6-1 | The finding counts six surviving mutants and describes four (RV-64-47) |
+| R6-3 | yes, the first limit and QG6-2 | The limit states the substring case and its verdict |
+| R6-4 | yes, (10), the last limit and QG6-2 | With `tests/pytest.ini` and `--rootdir`, `classname` no longer depends on that file (measured with pytest 9.1.1; see RV-64-46 for the path form). The two docstring limits are listed |
+| R6-5 | yes, (9) | A missing file gets a verdict, and (1) still picks the first id that is not `OK` in trailer order |
+| R6-6 | yes, QG6-3 to QG6-5 | `git grep -n "isdigit()" -- scripts hooks skills`: the three named sites convert the value with `int()`. `scripts/docs_freshness_check.py:502` compares text only, so it needs no change to meet the finding |
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-44 | S1 | (6) and (8) accept a `file:` dependency on a directory of the repository, and the clone then loads the main checkout's code. Measured with pnpm 11.23.0: for `"f": "file:../f"`, pnpm hard-links the files into `node_modules/.pnpm/f@file+packages+f/` (same inode as `packages/f/i.js`, link count 2). In a clone whose `packages/f/i.js` held another value, with `node_modules` copied as (6) says, `require("f")` returned the main checkout's value. No symlink of that copy resolves into the main checkout (count 0), so (8) lets it run. This is R6-1 (a) and (b) again, a false `OK` included. The limit "The packages are those installed in the main checkout now" speaks of installed packages, not of source of the revision under test. Injected workspace packages are the same mechanism by pnpm's design, not measured: `injectWorkspacePackages: true` left my `lib` as a symlink | (8) adds: `UNREPLAYED` when the `node_modules/.pnpm` of a copied directory holds an entry whose name contains `@file+`, with the entry named in the reason. It also refuses a `file:` tarball, which the limits then state. QG6-1 takes one test for it. npm and yarn layouts were not measured |
+| RV-64-45 | S2 | (6) does not say what happens when a `node_modules` to copy is itself a symlink, for example one shared between checkouts. Measured on macOS: `cp -R` and `cp -Rc` copy that top link as a link. The clone then holds no copy: writes go to the directory the main checkout uses, against "Nothing is written to the `node_modules` of the main checkout", and the relative workspace links inside it resolve from its real location. When that location is outside the main checkout, (8) does not fire, and the packages can come from another checkout | (8) adds: `UNREPLAYED` when a `node_modules` to be copied is a symlink |
+| RV-64-46 | S3 | (10) does not say that `<clone>` is the resolved path. `temp_clone` uses `tempfile.mkdtemp`, whose result here lies under a symlink (`/tmp` to `/private/tmp`; the macOS default is under `/var`, also a link). Measured with pytest 9.1.1: `--rootdir` with the unresolved path gives `classname=""` for a module function and `".TestK"` for a method; the resolved path gives `tests.test_a` and `tests.test_a.TestK`. Both runs lose the same text and ids run one file at a time, so I found no changed verdict (fixtures of nested `conftest.py` files also passed). The key still no longer names the module, and a test that expects the `classname` would depend on `TMPDIR` | (10): `--rootdir=<resolved path of the clone>` |
+| RV-64-47 | S3 | QG6-1 requires "one test per surviving mutant of R6-2", and R6-2 counts six but describes four: three with a false `OK` and the `re.escape` one (`SPRINT_LOG.md:134`). `grep -n -i mutant SPRINT_LOG.md` finds no description of the other two, so the next gate cannot check this part of the row | QG6-1 names the four mutants, or the sprint log gains the other two |
+
+Checked with no finding: (6) to (10) do not contradict each other. They agree with (1), (2), (4), (5) and with the parts of (3) that stay; (7) replaces the command whose two options the earlier A-1 decision named, and the newer human decision approves that. They agree with D7: nothing is installed. No verdict is added, so the lists in `agents/qa_agent.md`, `rules/qa_and_testing.md` and `workflows/pipeline_workflow.md` stay true. `git grep` for `vitest` and `check_fix_reproduces` outside `docs/sprints` and `tests` found no other live text made false beyond what QG6-1, QG6-2 and QG6-6 cover. The line citations of the script in `rules/project_topology.md:11` (251 and 620) already do not match the present file, before this re-plan. Dependents from `graph_query.py`: `check_fix_reproduces.py` has only its paired test; each of the three scripts of QG6-3 to QG6-5 has its paired test among its dependents. Each row has one structural subject, the order "After QG6-1" holds, and the main session is a valid committer. `git log 8016fcb5..HEAD` shows no commit on the files of QG6-3 to QG6-5 or their tests, so they extend no remediation chain; the A-1 paragraph names the chain that QG6-1 extends.
+
+Not measured by this role: vitest (so the rows of the measurement table, the `bin.vitest` route of (7) and the `.vite-temp` cause); the 18 host commits; the cost figures; Linux and `cp --reflink`; npm, yarn and injected layouts; `check_remediation_chain.py` on a tree with QG6-1 committed; the test suite.
+
+Checks run before this report (clause (e)): `python3 scripts/check_task_scope.py --current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit `0`.
+
+**Round result**: opened RV-64-44 S1, RV-64-45 S2, RV-64-46 S3, RV-64-47 S3; highest S1; next round 13
+
+## Rule audit — round 13
+
+Diff audited (clause (a)): the fix of round 12, measured with `git diff HEAD -- docs/sprints/064-core-pipeline` (one file, `task_scope.md`, HEAD `c61143af`): row QG6-1, conditions (6), (8) and (10), the limit on `file:` tarballs and npm/yarn copies, and the list "Surviving mutants of R6-2". The diff also shows the section "Remediation — QA Gate 1 round 6" and the record of round 12. No exclusions.
+
+| Round 12 id | State | Proof |
+| :--- | :--- | :--- |
+| RV-64-44 | resolved for the default pnpm layout; open for other layouts as RV-64-48 | pnpm 11.23.0: a `file:` directory, a `file:` tarball and an injected workspace package with `dedupeInjectedDeps: false` each leave one `@file+` entry in `node_modules/.pnpm`, and each copied clone loaded the value installed from the main checkout, so the refusal of (8) is needed and fires |
+| RV-64-45 | resolved | (6) requires the content in a real directory also when the source `node_modules` is a symlink, so the clone no longer holds a link to the directory the main checkout uses. The fix differs from the one proposed and meets the finding. A link inside that resolves outside the clone to a path with no `node_modules` component is refused by (8). The symlinked case itself was not run |
+| RV-64-46 | resolved | (10) reads `--rootdir=<resolved path of the clone>` |
+| RV-64-47 | resolved | The re-plan lists six mutants. 1 to 4 match the four described in the R6-2 row of `SPRINT_LOG.md`. 5 (`if code not in (1, 2)`) and 6 (`failed` taken from all of `cases`) were applied to copies of the script under `$TMPDIR`, and `tests/test_check_fix_reproduces.py` gave `132 passed` for each, so both survive |
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-48 | S1 | (8) detects a copied `file:` or injected package only by the name `@file+` under `node_modules/.pnpm`, and three pnpm layouts give no such entry. The clone then runs and loads the copy installed from the main checkout, which can give a false `OK` (the R6-1 class), and no limit states it. Measured with pnpm 11.23.0, `packages/app` depending on `file:../f`, `node_modules` copied as (6) says and the clone's `packages/f/i.js` changed to `CLONE`: in all three `require("f")` returned `MAIN`. (a) `nodeLinker: hoisted`: `f` is a real directory `node_modules/f`, with no symlink and no `.pnpm` entry. (b) `enableGlobalVirtualStore: true`: the link resolves to `<store>/v11/links/@/f/directory/<hash>/node_modules/f`; the path has a `node_modules` component, so the second case of (8) does not fire, and `.pnpm` holds no `@file+` entry. (c) `virtualStoreDir: node_modules/.store`: the entry is `node_modules/.store/f@file+packages+f` and the links stay inside the clone. The new limit speaks only of the copies of npm or yarn. The claim that a tarball "is refused like one on a directory" holds in the default layout (measured), not where the entry is absent | Read the declaration instead of the layout: (8) gives `UNREPLAYED` when the `pnpm-lock.yaml` of a copied directory holds `type: directory` or `tarball: file:`, with the line in the reason. It replaces the `@file+` test. Measured: the lockfile holds one of the two in the default, hoisted, global-store, custom-`virtualStoreDir`, tarball and both injected cases run with `dedupeInjectedDeps: false`, and neither in a plain `workspace:*` install. The limits then state that only the `pnpm-lock.yaml` of the main checkout is read, so npm and yarn copies are not detected. QG6-1 takes one test with a fixture that has no `.pnpm` entry |
+
+Checked with no finding: (6) does not contradict (7) to (10) or the limit on the shared copy. In the default layout the links of the copied tree all resolved inside the clone. Plain `workspace:*` loaded `CLONE` in the default and in the injected-with-default-dedupe layouts (one of them `nodeLinker: hoisted`), so R6-1 stays closed there. Row QG6-1 and the mutant list agree. No verdict is added by the changes. `graph_query.py dependents scripts/check_fix_reproduces.py` returns only `tests/test_check_fix_reproduces.py`.
+
+Not measured by this role: vitest and the measurement table (the prototype of (6) predates the change to (6)); the 18 host commits and cost figures; mutants 1 to 4; a `node_modules` that is itself a symlink; Linux and `cp --reflink`; npm and yarn layouts; `node_modules/.pnpm/lock.yaml` as an alternative source for the fix; the whole test suite. The `file:` cases were judged by applying the conditions of (8) by hand to real installs, since the re-planned script does not exist yet.
+
+Checks run before this report (clause (e)): `python3 scripts/check_task_scope.py --current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit `0`.
+
+**Round result**: opened RV-64-48 S1; highest S1; next round 14
+
+## Rule audit — round 14
+
+Diff audited (clause (a)): the fix of round 13, measured with `git diff HEAD -- docs/sprints/064-core-pipeline` (one file, `task_scope.md`, HEAD `c61143af`): in "Re-plan of the replay (QG6-1)", the two cases of (8) that read `pnpm-lock.yaml`, which replace the `@file+` case, and the two limits that replace the limit on tarballs and npm/yarn copies. The diff also shows the rest of the re-plan and the records of rounds 12 and 13. No exclusions.
+
+| Round 13 id | State | Proof |
+| :--- | :--- | :--- |
+| RV-64-48 | resolved; one residual quoting case as RV-64-49 | pnpm 11.23.0, `packages/app` depending on `file:../f`: the root `pnpm-lock.yaml` holds `type: directory` in the default, `nodeLinker: hoisted`, `enableGlobalVirtualStore: true` and `virtualStoreDir: node_modules/.store` layouts. With `sharedWorkspaceLockfile: false` the line is in `packages/app/pnpm-lock.yaml`, and that directory has a `node_modules`, so (8) reads it. A `file:` override and an injected package with `dedupeInjectedDeps: false` also give the line; a plain `workspace:*` install does not. A directory path of more than 600 characters is not wrapped. A tarball with a plain path or a space in it gives `tarball: file:` |
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-49 | S3 | (8) looks for the text `tarball: file:`, and pnpm quotes the value when the path needs it in a YAML flow mapping. Measured with pnpm 11.23.0: for `file:../../vendor/a,b/f.tgz` the lockfile line ends `tarball: 'file:vendor/a,b/f.tgz'}`, and for `vendor/[id]/f.tgz` it ends `tarball: 'file:vendor/[id]/f.tgz'}`. Neither holds `tarball: file:` or `type: directory`, and no symlink rule of (8) concerns an installed tarball copy, so the clone runs with the copy installed from the main checkout. No limit states this case. It needs such a character in the path of a tarball dependency, so it is unlikely | (8) reads `tarball: file:` with or without a quote before `file:`. QG6-1 covers the quoted form in the test of the refusal |
+
+Checked with no finding: the two new cases do not contradict (6), (7), (9), (10), the other limits or `rules/code_craft.md` section 6, which QG6-2 updates. A repository with no `pnpm-lock.yaml` in the listed directories is refused, which agrees with the limit on npm and yarn hosts and with `agents.md` section 8. A stale lockfile is stated as a limit. No verdict is added. `graph_query.py dependents scripts/check_fix_reproduces.py` returns only `tests/test_check_fix_reproduces.py`.
+
+Not measured by this role: vitest and the measurement table; whether the 18 host commits still give `OK` under (8), since the table measured a prototype of (6) and (7) only and the lockfile of that host was not read; the cost figures; a clone run for each layout (the lockfile text was measured, and round 13 measured the wrong load); generated files written into `node_modules`; a `node_modules` that is itself a symlink; `gitBranchLockfile`; npm and yarn layouts; Linux and `cp --reflink`; the test suite.
+
+Checks run before this report (clause (e)): `python3 scripts/check_task_scope.py --current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit `0`.
+
+**Round result**: opened RV-64-49 S3; highest S3; next human approval

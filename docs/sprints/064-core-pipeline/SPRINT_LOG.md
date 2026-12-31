@@ -257,7 +257,7 @@ Result: non-empty; the observed outcome.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: open; Phase 5 approved on 2026-12-30
-**Next Phase**: Phase 6, Wave 3: units landed, QA Gate 1 round 4 `REJECTED`, abort criterion 1 met by G-04. The human chose to revert G-04 (`b07215e9`); QG4-1 to QG4-7 landed. QA Gate 1 round 5 `REJECTED`; abort criterion 3 met by G-03. The replay was re-planned with the human on 2026-12-31 and QG5-3 to QG5-7 landed; `check_remediation_chain.py` exits 2 from `b6cb9603` on, with the A-1 decision recorded in `task_scope.md`. QA Gate 1 round 6 `REJECTED` (R6-1, S1) with the second `remediation-regression` label of the sprint: work on the replay stops. Next: re-plan it with the human, then QA round 7 and Tester round 3, which has not run
+**Next Phase**: Phase 6, Wave 3: units landed, QA Gate 1 round 4 `REJECTED`, abort criterion 1 met by G-04. The human chose to revert G-04 (`b07215e9`); QG4-1 to QG4-7 landed. QA Gate 1 round 5 `REJECTED`; abort criterion 3 met by G-03. The replay was re-planned with the human on 2026-12-31 and QG5-3 to QG5-7 landed; `check_remediation_chain.py` exits 2 from `b6cb9603` on, with the A-1 decision recorded in `task_scope.md`. QA Gate 1 round 6 `REJECTED` (R6-1, S1) with the second `remediation-regression` label of the sprint: work on the replay stopped. The human approved its redesign on 2026-12-31 (QG6-1 to QG6-6 in `task_scope.md`) and rule audit rounds 12 to 14 closed with RV-64-49 (S3) open. Next: the human approves the audited text, then QG6-1 to QG6-6, QA round 7 and Tester round 3, which has not run
 
 <!-- A superseded Next Phase stays, reduced to one line naming what superseded it. -->
 
