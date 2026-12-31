@@ -92,7 +92,7 @@ def sprint_number(raw: object) -> int:
     if isinstance(raw, bool) or not isinstance(raw, (int, str)):
         raise CurrentSprintError(f"current_sprint.id is not a sprint number: {raw!r}")
     text = str(raw).strip()
-    if not text.isdigit():
+    if not text.isdecimal():
         raise CurrentSprintError(f"current_sprint.id is not a sprint number: {raw!r}")
     return int(text)
 

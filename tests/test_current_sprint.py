@@ -50,6 +50,7 @@ def test_absent_anchor_or_sprint_block_skips(tmp_path: Path, anchor: str | None)
         json.dumps({"current_sprint": {}}),
         json.dumps({"current_sprint": {"id": True}}),
         json.dumps({"current_sprint": {"id": "not-a-sprint"}}),
+        json.dumps({"current_sprint": {"id": "\u00b2"}}),  # R6-6: isdigit() accepts it, int() does not
     ],
 )
 def test_unusable_anchor_raises(tmp_path: Path, anchor: str) -> None:
