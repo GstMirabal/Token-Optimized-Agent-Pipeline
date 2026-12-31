@@ -620,3 +620,7 @@ This round opens no `S0`-`S2`, so it closes the loop (clause (b)). The open `S3`
 **Round result**: opened RV-64-42 S3; highest S3; next human approval
 
 Measured by the main session after this round with vitest 4.1.12: the absolute path of `b.test.ts` also runs `b.test.tsx`, as RV-64-42 says. A configuration that enables coverage, with the coverage package absent, makes vitest exit 1 before any test; with `--coverage.enabled=false` the same run exits 0. The approval request asks for two additions: the limit of RV-64-42, and that option in the vitest command of condition (3).
+
+On 2026-12-31 the human ordered QG5-4 to go on once the audit ended. The order names neither addition, so the text of `463a4d79` is implemented as it is: RV-64-42 goes to Phase 7 as `RECORD`, and the option `--coverage.enabled=false` is not applied.
+
+**Human decision**: 2026-12-31; approval
