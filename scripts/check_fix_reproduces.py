@@ -11,12 +11,15 @@ tests fails on the parent, the run at the commit exits 0, and every test that
 failed on the parent is reported there as passed. At the commit anything else is
 ``FAILS_AT_COMMIT``, an absent or unreadable report included.
 
-``.py`` ids run with pytest and are read from its junit report, a test being its
-``classname`` and ``name``. pytest takes the clone as its rootdir, so a
-configuration file that the commit adds does not change ``classname``. On the
-parent the exit code must be EXACTLY 1: a setup error, another exit code
-(collection and usage errors are 2 to 5), or an exit 1 whose report is unreadable
-or holds no ``failure`` is ``WRONG_FAILURE`` (plan D14 of Sprint 066).
+``.py`` ids run with pytest and are read from its junit report. A test is its
+``<file>::<name>``: the path relative to the clone, and the text of its node id
+after the file. The replay loads a plugin (``-p fix_replay_id``) that writes it in
+the report, because ``classname`` depends on the rootdir. Only a ``failure`` of a test
+that the id names reproduces: the tests of its file and, when it has a name, the
+test of that name, those below it and its parameters. On the parent the exit code
+must be EXACTLY 1: a setup error, another exit code (collection and usage errors
+are 2 to 5), or an exit 1 whose report is unreadable or holds no such failure is
+``WRONG_FAILURE`` (plan D14 of Sprint 066).
 
 JS/TS ids (``.js .jsx .ts .tsx .mjs .cjs``) run with ``node <vitest> run <file>
 [-t <name>] --coverage.enabled=false --reporter=json``. ``<vitest>`` is the file
@@ -41,8 +44,9 @@ the installed packages: the ``node_modules`` of the root and of every directory
 with a ``package.json`` at that commit, copied from the main checkout with their
 symlinks kept, so that a link of a workspace leads to the package of the clone.
 One copy serves both clones and is moved to the one that runs next. The verdict is
-``UNREPLAYED``, with the reason, when ``node`` or vitest is missing, when the copy
-fails, or when the tests could load source that is not of the revision: a link of
+``UNREPLAYED``, with the reason, when ``node`` or vitest is missing, when the place
+of a ``node_modules``, or a link that the revision tracks in one, leads outside the
+clone, when the copy fails, or when the tests could load source that is not of the revision: a link of
 the copy leads into the main checkout, or outside the clone to a path with no
 ``node_modules`` in it; a ``pnpm-lock.yaml`` declares a copied local package
 (``type: directory`` or ``tarball: file:``); or there is no ``pnpm-lock.yaml`` to
@@ -71,6 +75,18 @@ Limits:
     - The ids of one commit share the clone of a revision, so a file that one run
       writes there is visible to the next; one written in ``node_modules`` is
       visible to the other revision too.
+    - Only the test files that the ids name are copied to the parent. A test that
+      needs another file changed by the commit, a snapshot for example, runs there
+      with the version of the parent.
+    - When the commit tracks files in a ``node_modules`` that is copied, a JS/TS id
+      whose test fails on the parent is ``UNREPLAYED``.
+    - pytest tests see the plugin: one more entry in ``PYTHONPATH`` and in the
+      ``user_properties`` of each test. A ``conftest.py`` that replaces the latter
+      gives ``WRONG_FAILURE``. One that renames the tests with a hook that runs
+      before the plugin (``tryfirst``, a wrapper) changes what the ids are compared with.
+    - pytest must be 7 or later; an older one gives ``WRONG_FAILURE``.
+    - A test that ``addopts`` adds to the run and that fails at the commit gives
+      ``FAILS_AT_COMMIT``.
     - A test whose name differs between the two runs, for example one that holds
       a path of the clone, counts as absent at the commit.
 
@@ -150,6 +166,21 @@ SOURCE_PATTERNS = ("readFileSync(", "?raw", ".read_text(", ".read_bytes(", "open
 _LOCAL_COPY = re.compile(r"type: directory|tarball: ['\"]?file:")
 # Copy-on-write first; the plain form serves a ``cp`` that refuses the option.
 COPY_COMMANDS = (["cp", "-Rc"] if sys.platform == "darwin" else ["cp", "-R", "--reflink=auto"], ["cp", "-R"])
+# A pytest plugin: it writes ``<file>::<name>`` of each test in the junit report, the
+# file relative to the clone. The path of the node id is not used, because it depends on
+# the rootdir. ``tryfirst`` reads the name before a plain hook of a ``conftest.py`` changes it.
+ID_PROPERTY = "fix_replay_id"
+ID_PLUGIN = """import os
+
+import pytest
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_itemcollected(item):
+    path = os.path.relpath(str(item.path), {clone!r})
+    name = item.nodeid.partition("::")[2]
+    item.user_properties.append(({name!r}, path + "::" + name))
+"""
 HINT = (
     "make the test fail by assertion on the parent (for example import the new "
     "name inside the test function), not by a collection error"
@@ -291,14 +322,20 @@ def run_pytest(cwd: Path, test_id: str) -> tuple[int, Cases | None]:
     Returns:
         ``(exit_code, cases)``: the exit code of pytest, run with the module-level
         ``RUNNER_PYTHON``, and the testcases of the ``--junitxml`` report keyed by
-        ``classname`` and ``name``; ``None`` when the report cannot be read.
+        the ``<file>::<name>`` of ``ID_PLUGIN``; ``None`` when the report cannot be
+        read. A testcase without it has its bare name as key, which no id names.
     """
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / "report.xml"
-        cmd = [RUNNER_PYTHON, "-m", "pytest", "-q", "-p", "no:cacheprovider",
-               f"--rootdir={cwd.resolve()}", f"--junitxml={report}", test_id]
+        plugin = ID_PLUGIN.format(name=ID_PROPERTY, clone=os.path.realpath(cwd))
+        (Path(tmp) / f"{ID_PROPERTY}.py").write_text(plugin, encoding="utf-8")
+        env = _env()
+        # First, so a replay that runs inside another one loads its own plugin.
+        env["PYTHONPATH"] = os.pathsep.join(filter(None, (tmp, env.get("PYTHONPATH"))))
+        cmd = [RUNNER_PYTHON, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", ID_PROPERTY,
+               f"--junitxml={report}", test_id]
         code = subprocess.run(
-            cmd, cwd=cwd, env=_env(), capture_output=True, text=True, check=False, timeout=900
+            cmd, cwd=cwd, env=env, capture_output=True, text=True, check=False, timeout=900
         ).returncode
         try:
             root = ET.parse(report).getroot()
@@ -307,10 +344,28 @@ def run_pytest(cwd: Path, test_id: str) -> tuple[int, Cases | None]:
             return code, None
     cases: Cases = {}
     for case in root.iter("testcase"):
-        key = ((case.get("classname", ""),), case.get("name", ""))
-        found = {c.tag for c in case if c.tag in ("error", "failure", "skipped")}
-        cases.setdefault(key, set()).update(found or {"passed"})
+        found = {c.tag for c in case if c.tag in ("error", "failure", "skipped")} or {"passed"}
+        ids = [p.get("value", "") for p in case.iter("property") if p.get("name") == ID_PROPERTY]
+        cases.setdefault(((), ids[0] if ids else case.get("name", "")), set()).update(found)
     return code, cases
+
+
+def _is_named(test_id: str, reported: str) -> bool:
+    """Tell whether a pytest id names a test of the report.
+
+    Args:
+        test_id: Pytest id of the trailer.
+        reported: ``<file>::<name>`` that ``ID_PLUGIN`` wrote.
+
+    Returns:
+        True when the file is the same and the id has no name, or its name is that of
+        the test, of a class that holds it, or of the function of a parametrized test.
+    """
+    path, _, name = test_id.partition("::")
+    wanted = f"{os.path.normpath(path)}::{name}"
+    if not name:
+        return reported.startswith(wanted)
+    return reported == wanted or reported.startswith((f"{wanted}::", f"{wanted}["))
 
 
 def resolve_python(repo: Path, override: str | None) -> str:
@@ -356,7 +411,7 @@ def runner_problem(interpreter: str) -> str | None:
 
 
 def _copy_tests(repo: Path, commit: str, wt: Path, test_ids: list[str]) -> None:
-    """Copy the commit's version of each named test file into a temporary clone.
+    """Check out the commit's version of each named test file in a temporary clone.
 
     A file that does not exist at ``commit`` is left out; ``_judge_one`` refuses its id.
 
@@ -365,14 +420,17 @@ def _copy_tests(repo: Path, commit: str, wt: Path, test_ids: list[str]) -> None:
         commit: Commit supplying the file contents.
         wt: Destination temporary clone.
         test_ids: Test ids from the trailers.
+
+    Raises:
+        RuntimeError: If git refuses to check out a file that exists at ``commit``.
     """
     for rel in sorted({t.split("::")[0] for t in test_ids}):
-        shown = _git(repo, "show", f"{commit}:{rel}")
-        if shown.returncode != 0:
+        if _git(repo, "cat-file", "-e", f"{commit}:{rel}").returncode != 0:
             continue
-        target = wt / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(shown.stdout, encoding="utf-8")
+        # git replaces a symlink in the way; a plain write would follow it out of the clone.
+        done = _git(wt, "--literal-pathspecs", "checkout", "--quiet", commit, "--", rel)
+        if done.returncode != 0:
+            raise RuntimeError(f"{rel} not copied to the clone: {done.stderr.strip()}")
 
 
 class PackagesError(RuntimeError):
@@ -411,6 +469,22 @@ def _symlinks(directory: Path) -> Iterator[str]:
     """
     for parent, folders, files in os.walk(directory):
         yield from filter(os.path.islink, (os.path.join(parent, n) for n in (*folders, *files)))
+
+
+def _check_place(place: Path, clone: Path) -> None:
+    """Refuse to write a ``node_modules`` through a symlink of the revision.
+
+    Args:
+        place: Where the ``node_modules`` goes; the revision can track files in it.
+        clone: The clone that receives it.
+
+    Raises:
+        PackagesError: If the place, or a symlink in it, leads outside the clone.
+    """
+    inside = os.path.realpath(clone)
+    for path in (place, *_symlinks(place)):
+        if not Path(os.path.realpath(path)).is_relative_to(inside):
+            raise PackagesError(f"{os.path.relpath(path, clone)} leads outside the clone")
 
 
 def _check_links(packages: Path, clone: Path, repo: Path) -> None:
@@ -473,10 +547,11 @@ class ReplayTrees:
             wt: Clone that receives it.
 
         Raises:
-            PackagesError: If the copy or its check fails.
+            PackagesError: If the place, or a symlink in it, leads outside the clone,
+                or the copy or its check fails.
             OSError: If the move fails.
         """
-        (wt / name).parent.mkdir(parents=True, exist_ok=True)
+        _check_place(wt / name, wt)
         if source is not None:
             (source / name).rename(wt / name)
             return
@@ -830,7 +905,7 @@ def judge_pytest(trees: ReplayTrees, test_id: str) -> tuple[str, str]:
     code, cases = run_pytest(trees.at(f"{trees.sha}^"), test_id)
     cases = cases or {}
     errors = sum("error" in found for found in cases.values())
-    failed = [key for key, found in cases.items() if "failure" in found]
+    failed = [key for key, found in cases.items() if "failure" in found and _is_named(test_id, key[1])]
     if errors:
         return "WRONG_FAILURE", f"{errors} test(s) hit a setup error on the parent, not an assertion failure; {HINT}"
     if code == 0:
@@ -838,7 +913,7 @@ def judge_pytest(trees: ReplayTrees, test_id: str) -> tuple[str, str]:
     if code != 1:
         return "WRONG_FAILURE", f"pytest exited {code} on the parent, expected 1; {HINT}"
     if not failed:
-        return "WRONG_FAILURE", f"pytest exited 1 on the parent with no failed test in a readable junit report; {HINT}"
+        return "WRONG_FAILURE", f"pytest exited 1 on the parent with no failed test of the id in a readable junit report; {HINT}"
     code, after = run_pytest(trees.at(trees.sha), test_id)
     return _judge_commit("pytest", code, after, failed)
 

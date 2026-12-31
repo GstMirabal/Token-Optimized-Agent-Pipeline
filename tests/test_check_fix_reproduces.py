@@ -1277,3 +1277,214 @@ def test_pytest_file_id_reads_every_result(repo, capsys, case):
 def test_vitest_checks_the_tests_the_id_selects(js_repo, capsys, monkeypatch, test_id, parent, commit, verdict):
     fake_vitest(monkeypatch, {"a.test.ts": parent}, {"a.test.ts": commit})
     assert judge_id(js_repo, capsys, test_id) == verdict
+
+
+# --- a pytest test is the one the id names, in any layout (R7-1, RV-64-50 to RV-64-59) ---
+
+CLASS_TEST = "class TestK:\n    def test_add(self):\n        from calc import add\n        assert add(2, 3) == 5\n"
+READS_ROOT = (
+    "def test_add(pytestconfig):\n    from calc import add\n"
+    "    numbers = (pytestconfig.rootpath / 'data.txt').read_text().split()\n"
+    "    assert add(*map(int, numbers)) == 5\n"
+)
+SKIPS_BY_ROOT = (
+    "import pytest\n\n\ndef pytest_collection_modifyitems(config, items):\n    for item in items:\n"
+    "        if config.rootpath / 'tests' not in item.path.parents:\n"
+    "            item.add_marker(pytest.mark.skip(reason='not a unit test'))\n"
+)
+PASSING = "def test_x():\n    pass\n"
+FAILING = "import calc\n\n\ndef test_{}():\n    assert calc.add(2, 3) == 5\n"
+SKIPPED_ON_PARENT = (
+    "import calc\nimport pytest\n\n\ndef test_x():\n    if calc.add(2, 3) != 5:\n        pytest.skip('x')\n"
+)
+GONE_AT_COMMIT = (
+    "import calc\n\nif calc.add(2, 3) != 5:\n    def test_x():\n        assert False\n"
+    "else:\n    def test_z():\n        pass\n"
+)
+CASES_TEST = (
+    "import calc\nimport pytest\n\n\n@pytest.mark.parametrize('x', ['a::b', 'c'])\n"
+    "def test_x(x):\n    assert calc.add(2, 3) == 5\n"
+)
+SAME_NAMES = (
+    "import pytest\nfrom calc import add\n\n\ndef test_x():\n    pass\n\n\nclass test_a:\n    def test_x(self):\n"
+    "        if add(2, 3) == 5:\n            pytest.skip('x')\n        assert False\n"
+)
+RENAMES = "def pytest_itemcollected(item):\n    item._nodeid = {}\n"
+RENAMES_ITEM = "def pytest_itemcollected(item):\n    item.name = 'a title'\n"
+INI = "[pytest]\npythonpath = {}\n"
+ROOT = {"pytest.ini": INI.format(".")}
+ADDS = {"pytest.ini": INI.format(".") + "addopts = tests\n"}
+
+# name: (files of the parent, files the fix writes, id, verdict)
+LAYOUTS = {
+    "no-config": ({"conftest.py": ""}, {"tests/test_a.py": CLASS_TEST}, "tests/test_a.py::TestK::test_add", "OK"),
+    "root-config": (ROOT, {"tests/test_a.py": CLASS_TEST}, "tests/test_a.py::TestK::test_add", "OK"),
+    "package-config-read-by-the-test": (
+        {"b/pytest.ini": INI.format(".."), "b/data.txt": "2 3"}, {"b/tests/test_a.py": READS_ROOT},
+        "b/tests/test_a.py::test_add", "OK"),
+    "package-config-read-by-conftest": (
+        {"b/pytest.ini": INI.format(".."), "b/tests/conftest.py": SKIPS_BY_ROOT}, {"b/tests/test_a.py": CLASS_TEST},
+        "b/tests/test_a.py::TestK::test_add", "OK"),
+    "package-config-passes-on-parent": (
+        {"b/pytest.ini": INI.format("..")}, {"b/tests/test_a.py": PASSING}, "b/tests/test_a.py::test_x",
+        "PASSES_ON_PARENT"),
+    "folder-named-like-the-module": (
+        {"conftest.py": ""}, {"test_a/test_a.py": CLASS_TEST, "test_a/pytest.ini": INI.format("..")},
+        "test_a/test_a.py::TestK::test_add", "OK"),
+    "junit-prefix-added": (
+        {"conftest.py": ""},
+        {"tests/test_a.py": CLASS_TEST, "tests/pytest.ini": INI.format("..") + "addopts = --junit-prefix=p\n"},
+        "tests/test_a.py::TestK::test_add", "OK"),
+    "folder-file-and-class-of-one-name": (
+        {"test_a/pytest.ini": INI.format("..") + "python_classes = test_a\n"},
+        {"test_a/test_a.py": SAME_NAMES, "test_a/pytest.ini": None,
+         "pytest.ini": INI.format(".") + "python_classes = test_a\n"},
+        "test_a/test_a.py", "FAILS_AT_COMMIT"),
+    "test-gone-and-same-name-in-an-added-file": (
+        {**ADDS, "tests/test_b.py": PASSING}, {"tests/test_a.py": GONE_AT_COMMIT}, "tests/test_a.py",
+        "FAILS_AT_COMMIT"),
+    "another-file-fails": (
+        {**ADDS, "tests/test_b.py": FAILING.format("y")}, {"tests/test_a.py": PASSING}, "tests/test_a.py::test_x",
+        "WRONG_FAILURE"),
+    "another-file-fails-and-the-id-has-no-name": (
+        {**ADDS, "tests/test_b.py": FAILING.format("y")}, {"tests/test_a.py": PASSING}, "tests/test_a.py",
+        "WRONG_FAILURE"),
+    "another-file-fails-and-the-test-is-skipped": (
+        {**ADDS, "tests/test_b.py": FAILING.format("y")}, {"tests/test_a.py": SKIPPED_ON_PARENT},
+        "tests/test_a.py::test_x", "WRONG_FAILURE"),
+    "a-longer-name-of-the-file-fails": (
+        ADDS, {"tests/test_a.py": PASSING + "\n\n" + FAILING.format("xy")}, "tests/test_a.py::test_x",
+        "WRONG_FAILURE"),
+    "class-id": (ROOT, {"tests/test_a.py": CLASS_TEST}, "tests/test_a.py::TestK", "OK"),
+    "parametrized-id": (ROOT, {"tests/test_a.py": CASES_TEST}, "tests/test_a.py::test_x", "OK"),
+    "one-case-id": (ROOT, {"tests/test_a.py": CASES_TEST}, "tests/test_a.py::test_x[a::b]", "OK"),
+    "conftest-replaces-the-node-id": (
+        {**ROOT, "conftest.py": RENAMES.format("'a title'")}, {"tests/test_a.py": CLASS_TEST},
+        "tests/test_a.py::TestK::test_add", "OK"),
+    "conftest-replaces-the-node-id-and-test-gone": (
+        {**ROOT, "conftest.py": RENAMES.format("'a title'")}, {"tests/test_a.py": GONE_AT_COMMIT},
+        "tests/test_a.py", "FAILS_AT_COMMIT"),
+    "conftest-renames-the-tests": (
+        {**ROOT, "conftest.py": RENAMES_ITEM}, {"tests/test_a.py": CLASS_TEST},
+        "tests/test_a.py::TestK::test_add", "OK"),
+    "conftest-renames-the-tests-and-test-gone": (
+        {**ROOT, "conftest.py": RENAMES_ITEM}, {"tests/test_a.py": GONE_AT_COMMIT}, "tests/test_a.py",
+        "FAILS_AT_COMMIT"),
+    "id-with-a-leading-dot": (ROOT, {"tests/test_a.py": CLASS_TEST}, "./tests/test_a.py::TestK::test_add", "OK"),
+    "conftest-drops-the-properties": (
+        {**ROOT, "conftest.py": "def pytest_runtest_setup(item):\n    item.user_properties = []\n"},
+        {"tests/test_a.py": CLASS_TEST}, "tests/test_a.py::TestK::test_add", "WRONG_FAILURE"),
+}
+
+
+@pytest.mark.parametrize("case", list(LAYOUTS))
+def test_pytest_layout_gives_the_verdict_of_the_named_test(repo, capsys, case):
+    before, after, test_id, verdict = LAYOUTS[case]
+    commit_fix(repo, before, None, subject="chore: layout")
+    for name in [n for n, text in after.items() if text is None]:
+        (repo / name).unlink()
+    files = {"calc.py": FIXED, **{n: text for n, text in after.items() if text is not None}}
+    base = commit_fix(repo, files, f"Repro: {test_id} — fails at {{base}}")
+    _, out = run(repo, base, capsys)
+    assert out.split()[1] == verdict, out
+
+
+def test_pytest_keeps_the_pythonpath_of_the_host(repo, capsys, monkeypatch, tmp_path_factory):
+    """RV-64-63: the plugin adds its directory, before one that holds the plugin of an outer replay."""
+    library = tmp_path_factory.mktemp("library")
+    (library / "expected.py").write_text("SUM = 5\n")
+    (library / f"{cfr.ID_PROPERTY}.py").write_text(cfr.ID_PLUGIN.format(name=cfr.ID_PROPERTY, clone="/outer"))
+    monkeypatch.setenv("PYTHONPATH", str(library))
+    test = "def test_add():\n    from calc import add\n    from expected import SUM\n    assert add(2, 3) == SUM\n"
+    base = commit_fix(repo, {"calc.py": FIXED, "tests/test_calc.py": test}, TRAILER)
+    code, out = run(repo, base, capsys)
+    assert code == 0, out
+
+
+@pytest.mark.parametrize(
+    "linked,refused",
+    [
+        ("lib", "lib/b/node_modules"),
+        ("lib/b", "lib/b/node_modules"),
+        ("lib/b/node_modules", "lib/b/node_modules"),
+        ("lib/b/node_modules/origin", "lib/b/node_modules/origin"),
+    ],
+)
+def test_packages_are_not_placed_through_a_symlink_of_the_parent(
+    js_repo, capsys, monkeypatch, tmp_path_factory, linked, refused
+):
+    """RV-64-62, 65, 66, 74: the parent tracks a link out of the clone where the packages go."""
+    away = tmp_path_factory.mktemp("away")
+    (js_repo / linked).parent.mkdir(parents=True, exist_ok=True)
+    (js_repo / linked).symlink_to(away / "absent" if linked.endswith("origin") else away)
+    git(js_repo, "add", "-f", linked)
+    git(js_repo, "commit", "-qm", "chore: link")
+    git(js_repo, "rm", "-q", linked)
+    install(js_repo, "lib/b")
+    fake_vitest(monkeypatch, FAIL)
+    files = {"calc.py": FIXED, "lib/b/package.json": "{}\n", "a.test.ts": "// t\n"}
+    base = commit_fix(js_repo, files, "Repro: a.test.ts::adds — fails at {base}")
+    _, out = run(js_repo, base, capsys)
+    assert list(away.iterdir()) == []
+    assert "UNREPLAYED" in out and f"vitest: {refused} leads outside the clone" in out
+
+
+def test_link_that_reaches_the_main_checkout_in_two_steps_is_refused(
+    js_repo, capsys, monkeypatch, tmp_path_factory
+):
+    """R7-2: the shape of a globally linked package."""
+    away = tmp_path_factory.mktemp("global") / "node_modules"
+    away.mkdir()
+    (away / "lib").symlink_to(js_repo / "lib", target_is_directory=True)
+    (js_repo / "node_modules/lib").symlink_to(away / "lib", target_is_directory=True)
+    fake_vitest(monkeypatch, FAIL)
+    assert judge_id(js_repo, capsys, "a.test.ts::adds") == "UNREPLAYED"
+
+
+@pytest.mark.parametrize("linked", ["tests", "tests/test_calc.py"])
+def test_copy_of_a_test_does_not_follow_a_symlink_of_the_parent(repo, capsys, tmp_path_factory, linked):
+    """KI-064-12: the parent holds a symlink where the commit holds a test."""
+    away = tmp_path_factory.mktemp("away")
+    victim = away / "test_calc.py"
+    victim.write_text("mine\n")
+    (repo / linked).parent.mkdir(exist_ok=True)
+    (repo / linked).symlink_to(away if linked == "tests" else victim)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "chore: link")
+    (repo / linked).unlink()
+    base = commit_fix(repo, {"calc.py": FIXED, "tests/test_calc.py": RED_TEST}, TRAILER)
+    code, out = run(repo, base, capsys)
+    assert victim.read_text() == "mine\n"
+    assert code == 0, out
+
+
+def test_id_whose_file_is_absent_after_a_good_id_is_unreplayed(repo, capsys):
+    trailers = f"{TRAILER}\nRepro: tests/test_gone.py — fails at {{base}}"
+    base = commit_fix(repo, {"calc.py": FIXED, "tests/test_calc.py": RED_TEST}, trailers)
+    _, out = run(repo, base, capsys)
+    assert "UNREPLAYED tests/test_gone.py: tests/test_gone.py does not exist" in out
+
+
+def test_only_the_named_test_file_is_copied(repo, tmp_path_factory):
+    """A name with brackets is not a pattern; RV-64-68: a checkout that fails is not ignored."""
+    old = {"a.test.ts": "// old\n", "[ab].test.ts": "// old\n"}
+    commit_fix(repo, old, None, subject="chore: tests")
+    new = {name: "// new\n" for name in old}
+    commit_fix(repo, new, None)
+    clone = tmp_path_factory.mktemp("copy") / "clone"
+    git(repo, "worktree", "add", "-q", "--detach", str(clone), "HEAD^")
+    sha = git(repo, "rev-parse", "HEAD").strip()
+    cfr._copy_tests(repo, sha, clone, ["[ab].test.ts::adds"])
+    assert (clone / "[ab].test.ts").read_text() == "// new\n"
+    assert (clone / "a.test.ts").read_text() == "// old\n"
+    with pytest.raises(RuntimeError, match="not copied to the clone"):
+        cfr._copy_tests(repo, sha, tmp_path_factory.mktemp("empty"), ["a.test.ts"])
+
+
+def test_test_file_that_is_a_symlink_is_replayed(repo, capsys):
+    commit_fix(repo, {"shared.py": RED_TEST}, None, subject="chore: shared")
+    (repo / "tests").mkdir()
+    (repo / "tests/test_calc.py").symlink_to("../shared.py")
+    base = commit_fix(repo, {"calc.py": FIXED}, TRAILER)
+    code, out = run(repo, base, capsys)
+    assert code == 0, out
