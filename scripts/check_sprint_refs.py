@@ -206,7 +206,7 @@ def _notes_findings(log: str, sprint: int) -> list[str]:
     return [
         f"{gate} round {round_cell}: Notes holds {len(notes)} characters (limit {NOTES_LIMIT})"
         for gate, round_cell, notes in _gate_rows(log)
-        if round_cell.isdigit() and int(round_cell) >= rounds.get(gate.lower(), 1) and len(notes) > NOTES_LIMIT
+        if round_cell.isdecimal() and int(round_cell) >= rounds.get(gate.lower(), 1) and len(notes) > NOTES_LIMIT
     ]
 
 

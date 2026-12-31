@@ -303,3 +303,11 @@ def test_the_finding_id_grammar_is_the_one_of_check_gate_log() -> None:
         sys.path.pop(0)
     exemption = r"(?!\s*\(S3\))"
     assert check_gate_log._FINDING_ID.pattern == check_sprint_refs.WHOLE_ID.pattern + exemption
+
+
+def test_a_superscript_digit_round_is_not_a_traceback(tmp_path: Path) -> None:
+    """R5-7: `isdigit` accepts a superscript two, which `int` refuses."""
+    log = LOG.replace("| QA Agent (Gate 1) | 1 |", "| QA Agent (Gate 1) | \u00b2 |")
+    result = _run("--sprint-dir", str(_sprint(tmp_path, SPRINT_LOG_md=log)))
+    assert "Traceback" not in result.stderr
+    assert result.returncode == 0, result.stderr
