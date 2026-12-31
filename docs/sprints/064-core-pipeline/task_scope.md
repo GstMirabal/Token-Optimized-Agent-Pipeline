@@ -392,6 +392,7 @@ R5-1, R5-2, R5-3 and R5-5 stopped the replay of `scripts/check_fix_reproduces.py
 | QG5-4 | `scripts/check_fix_reproduces.py` | R5-1, R5-2, R5-3, R5-5, `KI-064-5`, `KI-064-8`: the conditions (1) to (5) of the re-plan below. Paired `tests/test_check_fix_reproduces.py` | `implementer_agent` | ✅ `b6cb9603` |
 | QG5-5 | `rules/code_craft.md` | Section 6: the runner table states the conditions (1) to (5) and the limits of the re-plan; the limit of `KI-064-8` leaves. After QG5-4 | `doc_orchestrator` | ✅ `8aea684a` |
 | QG5-6 | `workflows/pipeline_workflow.md` | Phase 7, Gate 1 first check: exit exactly `1` on the parent is the condition of pytest only; the replay does not read that exit code for vitest | main session | ✅ `612bff87` |
+| QG5-7 | `agents/qa_agent.md` | `KI-064-10`: row `fix_replay_first`, exit exactly `1` on the parent is the condition of pytest only. Ordered by the human on 2026-12-31 | main session | ✅ `3ec51b42` |
 
 ### Re-plan of the replay (QG5-4)
 

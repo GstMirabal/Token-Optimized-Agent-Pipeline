@@ -45,7 +45,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | S3: the subject of `d6648054` (G-02) cites the finding of unit G-08; the finding of G-02 is `H-REPRO-1`. | Not amended (`RA-08`); this row is the correction. | KI-064-7 |
 | S1: the vitest route of `scripts/check_fix_reproduces.py` counts a test file that does not load on the parent as a reproduction. The junit reporter of vitest 4.1.12 writes it as a `<failure>`, never as an `<error>`, so the verdict is `OK` where pytest gives `WRONG_FAILURE`. Read in its source by the implementer of QG4-5; vitest was not run. A failed hook of a describe is written the same way (R5-2). It predates the sprint. | Corrected in QG5-4 (`b6cb9603`), the re-plan that the human approved on 2026-12-31. | KI-064-8 |
 | S2: the vitest route of `scripts/check_fix_reproduces.py` runs `pnpm exec` in a clone whose `node_modules` is a symlink to the one of the main checkout. When the `package.json` of the clone does not match what is installed, pnpm 11.23.0 runs `pnpm install` first, tries to remove that directory through the symlink, refuses (`ERR_PNPM_UNSAFE_MODULES_DIR`) and exits 1, so vitest does not start and the id is not `OK`. Measured on 2026-12-31 on disposable copies: the linked directory stayed intact, a clone with the same manifest works, and `pnpm --config.verify-deps-before-run=false exec` works in both. Other versions of pnpm were not measured. It predates the sprint. | Corrected in QG5-4 (`b6cb9603`), as the human decided on 2026-12-31. | KI-064-9 |
-| S3: `agents/qa_agent.md:20` says that a `Repro:` test fails on the parent with exit exactly `1`. That is the condition of pytest only: the replay does not read the exit code of vitest on the parent. The session of 2026-12-31 could not correct it, because its sandbox denies writes to that file. | Destination: the human, who edits the file or allows the write. The text is `(for pytest, exit exactly 1)`, as in QG5-6. | KI-064-10 |
+| S3: `agents/qa_agent.md:20` says that a `Repro:` test fails on the parent with exit exactly `1`. That is the condition of pytest only: the replay does not read the exit code of vitest on the parent. The session of 2026-12-31 could not correct it, because its sandbox denies writes to that file. | Corrected in QG5-7, ordered by the human on 2026-12-31. | KI-064-10 |
 
 ---
 
@@ -250,7 +250,7 @@ Result: non-empty; the observed outcome.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: open; Phase 5 approved on 2026-12-30
-**Next Phase**: Phase 6, Wave 3: units landed, QA Gate 1 round 4 `REJECTED`, abort criterion 1 met by G-04. The human chose to revert G-04 (`b07215e9`); QG4-1 to QG4-7 landed. QA Gate 1 round 5 `REJECTED`; abort criterion 3 met by G-03. The replay was re-planned with the human on 2026-12-31 and QG5-3 to QG5-6 landed; `check_remediation_chain.py` exits 2 from `b6cb9603` on, with the A-1 decision recorded in `task_scope.md`. Next: QA round 6 and Tester round 3, which has not run
+**Next Phase**: Phase 6, Wave 3: units landed, QA Gate 1 round 4 `REJECTED`, abort criterion 1 met by G-04. The human chose to revert G-04 (`b07215e9`); QG4-1 to QG4-7 landed. QA Gate 1 round 5 `REJECTED`; abort criterion 3 met by G-03. The replay was re-planned with the human on 2026-12-31 and QG5-3 to QG5-7 landed; `check_remediation_chain.py` exits 2 from `b6cb9603` on, with the A-1 decision recorded in `task_scope.md`. Next: QA round 6 and Tester round 3, which has not run
 
 <!-- A superseded Next Phase stays, reduced to one line naming what superseded it. -->
 
