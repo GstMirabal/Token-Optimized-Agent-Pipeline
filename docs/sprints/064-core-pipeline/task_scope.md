@@ -640,12 +640,13 @@ R6-1 and R6-2 stopped the replay of `scripts/check_fix_reproduces.py` (abort cri
 
 | ID | Subject | Change | Committer | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| QG6-1 | `scripts/check_fix_reproduces.py` | R6-1, R6-2, R6-4, R6-5: the conditions (6) to (10) of the re-plan below. Paired `tests/test_check_fix_reproduces.py`, with one test per surviving mutant of R6-2, listed under the re-plan | main session | ⏳ |
-| QG6-2 | `rules/code_craft.md` | Section 6: the runner table, the vitest table, the limits and the requirements state the conditions (6) to (10); R6-3 and the two docstring limits of R6-4 enter the limits. After QG6-1 | main session | ⏳ |
-| QG6-3 | `scripts/_current_sprint.py` | R6-6: `isdecimal()` in place of `isdigit()` before `int()`. Paired `tests/test_current_sprint.py` | main session | ⏳ |
-| QG6-4 | `scripts/session_probe.py` | R6-6: the same change in the read of the branch suffix. Paired `tests/test_session_probe.py` | main session | ⏳ |
-| QG6-5 | `scripts/docs_freshness_check.py` | R6-6: the same change in the read of the sprint number of a directory. Paired `tests/test_docs_freshness_check.py` | main session | ⏳ |
-| QG6-6 | `CONTRIBUTING.md` | The sentence that says that JS/TS ids run with `pnpm exec vitest run` names the vitest installed in the package instead. After QG6-1 | main session | ⏳ |
+| QG6-1 | `scripts/check_fix_reproduces.py` | R6-1, R6-2, R6-4, R6-5: the conditions (6) to (10) of the re-plan below. Paired `tests/test_check_fix_reproduces.py`, with one test per surviving mutant of R6-2, listed under the re-plan | main session | ✅ `e6155990` |
+| QG6-2 | `rules/code_craft.md` | Section 6: the runner table, the vitest table, the limits and the requirements state the conditions (6) to (10); R6-3 and the two docstring limits of R6-4 enter the limits. After QG6-1 | main session | ✅ `db6def0b` |
+| QG6-3 | `scripts/_current_sprint.py` | R6-6: `isdecimal()` in place of `isdigit()` before `int()`. Paired `tests/test_current_sprint.py` | main session | ✅ `10982315` |
+| QG6-4 | `scripts/session_probe.py` | R6-6: the same change in the read of the branch suffix. Paired `tests/test_session_probe.py` | main session | ✅ `d4d3b49a` |
+| QG6-5 | `scripts/docs_freshness_check.py` | R6-6: the same change in the read of the sprint number of a directory. Paired `tests/test_docs_freshness_check.py` | main session | ✅ `7a95b356` |
+| QG6-6 | `CONTRIBUTING.md` | The sentence that says that JS/TS ids run with `pnpm exec vitest run` names the vitest installed in the package instead. After QG6-1 | main session | ✅ `8683062c` |
+| QG6-7 | `rules/project_topology.md` | `KI-064-11`: two line citations of `scripts/check_fix_reproduces.py` that no longer match name the function and the message. Added by the main session after the approval | main session | ✅ `5bd3f0c3` |
 
 ### Re-plan of the replay (QG6-1)
 
@@ -672,7 +673,7 @@ Surviving mutants of R6-2, each of which one test of QG6-1 kills:
 
 1. pytest: only the first test that failed on the parent is checked at the commit.
 2. pytest: a setup error on the parent is ignored when another test fails.
-3. vitest: a test that failed on the parent and whose entries at the commit are one `passed` and one `failed` is accepted.
+3. vitest: a test whose entries on the parent are one `passed` and one `failed` is not checked at the commit.
 4. vitest: the name goes to `-t` without `re.escape`.
 5. pytest: exit 2 on the parent is accepted beside exit 1.
 6. vitest: the failed tests of the parent are taken from the whole file, not from the tests that the id selects.
@@ -768,3 +769,5 @@ Checks run before this report (clause (e)): `python3 scripts/check_task_scope.py
 After this round the main session applied RV-64-49 to condition (8), as the approval request stated. The human approved the audited text with that correction.
 
 **Human decision**: 2026-12-31; approval
+
+Measured with the script of `e6155990` on 2026-12-31: the 18 `fix(` commits of the host give 18 `OK`, its `git status` and its `node_modules` are unchanged, the 10 cases with vitest 4.1.12 and R6-1 (a) and (b) end as expected. Each of the six mutants of R6-2, and 16 more on the conditions (6) to (10), is killed by `tests/test_check_fix_reproduces.py`.
