@@ -396,7 +396,7 @@ R5-1, R5-2, R5-3 and R5-5 stopped the replay of `scripts/check_fix_reproduces.py
 
 1. Each `Repro:` id is run and judged by itself, for pytest and for vitest. The commit is `OK` only when every id is `OK`; otherwise the first id that is not `OK` gives the verdict, and the detail names that id.
 2. An id is `OK` only when at least one of its tests fails on the parent and every test that failed there passes at the commit. The run at the commit must also exit 0, for pytest and for vitest. At the commit, every other result is `FAILS_AT_COMMIT`: a test that failed on the parent is skipped or absent, the file holds no test, or the report is absent or unreadable.
-3. vitest is read from `--reporter=json`. A test fails only when its own `status` is `failed`. On the parent, `WRONG_FAILURE` is the verdict when the report is absent or unreadable, when it holds no test of the file, or when no selected test ran. When at least one selected test ran on the parent and none failed, the verdict is `PASSES_ON_PARENT`.
+3. vitest runs with `pnpm --config.verify-deps-before-run=false exec vitest run`, so that pnpm does not start `pnpm install` in the clone (`KI-064-9`), and with `--coverage.enabled=false`. It is read from `--reporter=json`. A test fails only when its own `status` is `failed`. On the parent, `WRONG_FAILURE` is the verdict when the report is absent or unreadable, when it holds no test of the file, or when no selected test ran. When at least one selected test ran on the parent and none failed, the verdict is `PASSES_ON_PARENT`.
 4. The file is given to vitest as a resolved absolute path and is recognised by the resolved absolute path in `testResults[].name`.
 5. A vitest test is identified by its `ancestorTitles` and `title`. Entries of the report with the same two values are one test: it failed when one entry is `failed`, and it passed when every entry is `passed`. The name of an id selects the tests whose `title` equals it; when no title does, the tests whose `ancestorTitles` and `title`, joined by a space, contain it. When it selects more than one test on the parent, the verdict is `WRONG_FAILURE`, decided before the other verdicts, with a detail that says that the name selects more than one test and lists them. An id with no name selects every test of the file.
 
@@ -624,3 +624,10 @@ Measured by the main session after this round with vitest 4.1.12: the absolute p
 On 2026-12-31 the human ordered QG5-4 to go on once the audit ended. The order names neither addition, so the text of `463a4d79` is implemented as it is: RV-64-42 goes to Phase 7 as `RECORD`, and the option `--coverage.enabled=false` is not applied.
 
 **Human decision**: 2026-12-31; approval
+
+### Decision on the A-1 stop and the two options (QG5-4)
+
+In a disposable clone with QG5-4 committed as a `fix(`, `python3 scripts/check_remediation_chain.py --range 8016fcb5..HEAD` exits 2: `ca16cc20`, `52e2a116` and that commit form chain 2. On 2026-12-31 the human saw this result and decided that:
+
+1. QG5-4 is committed as a `fix(`. The re-plan that A-1 orders is the section "Re-plan of the replay (QG5-4)". That script exits 2 for the range of this sprint from that commit on.
+2. The vitest command takes `--config.verify-deps-before-run=false` and `--coverage.enabled=false`. Condition (3) states both. They had no rule audit round.
