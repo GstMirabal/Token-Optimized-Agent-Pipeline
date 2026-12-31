@@ -389,8 +389,9 @@ R5-1, R5-2, R5-3 and R5-5 stopped the replay of `scripts/check_fix_reproduces.py
 | QG5-1 | `workflows/pipeline_workflow.md` | R5-4: the check of the gate scripts applies in a host only when it sets the `scripts` key | main session | ✅ `fdf71d73` |
 | QG5-2 | `docs/sprints/064-core-pipeline/task_scope.md` | R5-6: the sentence on `S116-N2-R` | main session | ✅ in the commit of this table |
 | QG5-3 | `scripts/check_sprint_refs.py` | R5-7: `isdecimal()`; the same in `scripts/check_plan_closure.py`, in its own commit | `implementer_agent` | ✅ `943ce47d`, `069fc56e` |
-| QG5-4 | `scripts/check_fix_reproduces.py` | R5-1, R5-2, R5-3, R5-5, `KI-064-5`, `KI-064-8`: the conditions (1) to (5) of the re-plan below. Paired `tests/test_check_fix_reproduces.py` | `implementer_agent` | ⏳ |
-| QG5-5 | `rules/code_craft.md` | Section 6: the runner table states the conditions (1) to (5) and the limits of the re-plan; the limit of `KI-064-8` leaves. After QG5-4 | `doc_orchestrator` | ⏳ |
+| QG5-4 | `scripts/check_fix_reproduces.py` | R5-1, R5-2, R5-3, R5-5, `KI-064-5`, `KI-064-8`: the conditions (1) to (5) of the re-plan below. Paired `tests/test_check_fix_reproduces.py` | `implementer_agent` | ✅ `b6cb9603` |
+| QG5-5 | `rules/code_craft.md` | Section 6: the runner table states the conditions (1) to (5) and the limits of the re-plan; the limit of `KI-064-8` leaves. After QG5-4 | `doc_orchestrator` | ✅ `8aea684a` |
+| QG5-6 | `workflows/pipeline_workflow.md` | Phase 7, Gate 1 first check: exit exactly `1` on the parent is the condition of pytest only; the replay does not read that exit code for vitest | main session | ✅ `612bff87` |
 
 ### Re-plan of the replay (QG5-4)
 
