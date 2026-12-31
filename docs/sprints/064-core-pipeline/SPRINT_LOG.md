@@ -185,6 +185,15 @@ Exit: a non-negative integer, read with `$?` on that command alone, never throug
 | QA Gate 1 | 4 | `python3 scripts/quality_audit.py .` | 0 |
 | QA Gate 1 | 4 | `python3 scripts/verify_references.py` | 0 |
 | QA Gate 1 | 4 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
+| QA Gate 1 | 5 | `python3 scripts/check_fix_reproduces.py --range 8016fcb5..HEAD` | 0 |
+| QA Gate 1 | 5 | `python3 scripts/check_remediation_chain.py --range 8016fcb5..HEAD`; chain 2 is `ca16cc20`, `52e2a116`, `b6cb9603`, with the A-1 decision of the human in `task_scope.md` | 2 |
+| QA Gate 1 | 5 | `python3 scripts/graph_battery.py` | 0 |
+| QA Gate 1 | 5 | `venv_skillopt/bin/python -m pytest -q -p no:cacheprovider <each of the 108 files of tests/>` | 0 |
+| QA Gate 1 | 5 | `bash tests/test_installer.sh` | 0 |
+| QA Gate 1 | 5 | `venv_skillopt/bin/python3 -m ruff check --no-cache .` | 0 |
+| QA Gate 1 | 5 | `python3 scripts/quality_audit.py .` | 0 |
+| QA Gate 1 | 5 | `python3 scripts/verify_references.py` | 0 |
+| QA Gate 1 | 5 | `python3 scripts/check_sprint_refs.py --current-sprint` | 0 |
 | Tester Gate 2 | 2 | `FILTER_REPO_BIN="$PWD/venv_skillopt/bin/git-filter-repo" venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` | 0 |
 | Tester Gate 2 | 2 | `bash tests/test_installer.sh` | 0 |
 
