@@ -12,19 +12,20 @@ failed on the parent is reported there as passed. At the commit anything else is
 ``FAILS_AT_COMMIT``, an absent or unreadable report included.
 
 ``.py`` ids run with pytest and are read from its junit report, a test being its
-``classname`` and ``name``. On the parent the exit code must be EXACTLY 1: a
-setup error, another exit code (collection and usage errors are 2 to 5), or an
-exit 1 whose report is unreadable or holds no ``failure`` is ``WRONG_FAILURE``
-(plan D14 of Sprint 066).
+``classname`` and ``name``. pytest takes the clone as its rootdir, so a
+configuration file that the commit adds does not change ``classname``. On the
+parent the exit code must be EXACTLY 1: a setup error, another exit code
+(collection and usage errors are 2 to 5), or an exit 1 whose report is unreadable
+or holds no ``failure`` is ``WRONG_FAILURE`` (plan D14 of Sprint 066).
 
-JS/TS ids (``.js .jsx .ts .tsx .mjs .cjs``) run with ``pnpm
---config.verify-deps-before-run=false exec vitest run <file> [-t <name>]
---coverage.enabled=false --reporter=json``. The first option keeps pnpm from
-running ``pnpm install`` on the linked ``node_modules`` when the ``package.json`` of
-the clone differs from what is installed (``KI-064-9``); the second keeps a
-coverage setting of the host out of the exit code. ``<file>`` is the resolved absolute path in
-the clone, and the report entries read are those whose ``testResults[].name``
-resolves to it. A test is its ``ancestorTitles`` plus ``title``; entries with the
+JS/TS ids (``.js .jsx .ts .tsx .mjs .cjs``) run with ``node <vitest> run <file>
+[-t <name>] --coverage.enabled=false --reporter=json``. ``<vitest>`` is the file
+that ``bin.vitest`` names in the ``package.json`` of the nearest
+``node_modules/vitest``; pnpm takes no part, so neither the version pinned in
+``packageManager`` nor its dependency check can stop the run (``KI-064-9``). The
+option keeps a coverage setting of the host out of the exit code. ``<file>`` is
+the resolved absolute path in the clone, and the report entries read are those
+whose ``testResults[].name`` resolves to it. A test is its ``ancestorTitles`` plus ``title``; entries with the
 same two values are one test, failed when one entry is ``failed`` and passed when
 every entry is ``passed``. The name of an id selects the tests whose ``title``
 equals it, or else those whose titles joined by spaces contain it; an id with no
@@ -35,23 +36,41 @@ fail are ``PASSES_ON_PARENT``.
 
 vitest runs in the package directory of the test file: the nearest directory,
 walking up from the file to the repository root, that holds a ``package.json`` at
-the judged ``fix(`` commit (the root when none does). The ``node_modules`` of the
-same directory in the main checkout is symlinked into the temporary clone;
-without it, or without ``pnpm`` on PATH, the verdict is ``UNREPLAYED`` naming
-the missing piece. The nucleus ships no JS dependency. The report layout is the
-one of vitest 4.1.12; the tests of this script simulate it.
+the judged ``fix(`` commit (the root when none does). The clones hold a copy of
+the installed packages: the ``node_modules`` of the root and of every directory
+with a ``package.json`` at that commit, copied from the main checkout with their
+symlinks kept, so that a link of a workspace leads to the package of the clone.
+One copy serves both clones and is moved to the one that runs next. The verdict is
+``UNREPLAYED``, with the reason, when ``node`` or vitest is missing, when the copy
+fails, or when the tests could load source that is not of the revision: a link of
+the copy leads into the main checkout, or outside the clone to a path with no
+``node_modules`` in it; a ``pnpm-lock.yaml`` declares a copied local package
+(``type: directory`` or ``tarball: file:``); or there is no ``pnpm-lock.yaml`` to
+tell. The nucleus ships no JS dependency. The report layout is the one of vitest
+4.1.12; the tests of this script simulate it.
+
+An id whose file does not exist at the commit is ``UNREPLAYED``.
 
 Limits:
     - A failed ``beforeEach`` gives its test the status ``failed``, so it counts
       as a failure.
     - ``-t`` also runs other tests whose name contains the name of the id, and
       their failure at the commit gives ``FAILS_AT_COMMIT``.
+    - vitest reads ``<file>`` as a substring, so ``a.test.ts`` also runs
+      ``a.test.tsx``, with the same effect.
+    - The packages are those installed now, for both revisions, and the lockfile
+      is taken as their description. A package used compiled, with the compiled
+      files outside git, is absent from the clone.
+    - ``node_modules/.bin`` is not on the ``PATH`` of the tests.
+    - A lockfile that declares a copied local package refuses every JS/TS id of
+      the repository, also of tests that do not load it.
     - The trailer grammar admits no space in a name. A title with spaces is named
       by a part of it that no other test of the file contains. The name of a
       ``describe`` with two or more tests, and a title that two ``describe``
       blocks share, are refused; an id with no name is the way out.
     - The ids of one commit share the clone of a revision, so a file that one run
-      writes there is visible to the next.
+      writes there is visible to the next; one written in ``node_modules`` is
+      visible to the other revision too.
     - A test whose name differs between the two runs, for example one that holds
       a path of the clone, counts as absent at the commit.
 
@@ -103,6 +122,7 @@ from __future__ import annotations
 import argparse
 import ast
 import contextlib
+import functools
 import itertools
 import json
 import logging
@@ -126,8 +146,10 @@ STRIPPED_ENV = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "DJANGO_SETTINGS_M
 _FIX_SUBJECT = re.compile(r"^fix(\([^)]*\))?!?:|^fix\(", re.IGNORECASE)
 JS_SUFFIXES = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")
 SOURCE_PATTERNS = ("readFileSync(", "?raw", ".read_text(", ".read_bytes(", "open(")
-# Without it pnpm may run ``pnpm install`` first, on the linked ``node_modules``.
-NO_DEPS_CHECK = "--config.verify-deps-before-run=false"
+# What pnpm writes in its lockfile for a local package that it installs as a copy.
+_LOCAL_COPY = re.compile(r"type: directory|tarball: ['\"]?file:")
+# Copy-on-write first; the plain form serves a ``cp`` that refuses the option.
+COPY_COMMANDS = (["cp", "-Rc"] if sys.platform == "darwin" else ["cp", "-R", "--reflink=auto"], ["cp", "-R"])
 HINT = (
     "make the test fail by assertion on the parent (for example import the new "
     "name inside the test function), not by a collection error"
@@ -269,14 +291,12 @@ def run_pytest(cwd: Path, test_id: str) -> tuple[int, Cases | None]:
     Returns:
         ``(exit_code, cases)``: the exit code of pytest, run with the module-level
         ``RUNNER_PYTHON``, and the testcases of the ``--junitxml`` report keyed by
-        ``classname`` and ``name``; ``None`` when the report cannot be read. The
-        directory of the clone, present in ``classname`` when pytest takes a
-        rootdir above it, is removed from the key.
+        ``classname`` and ``name``; ``None`` when the report cannot be read.
     """
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / "report.xml"
         cmd = [RUNNER_PYTHON, "-m", "pytest", "-q", "-p", "no:cacheprovider",
-               f"--junitxml={report}", test_id]
+               f"--rootdir={cwd.resolve()}", f"--junitxml={report}", test_id]
         code = subprocess.run(
             cmd, cwd=cwd, env=_env(), capture_output=True, text=True, check=False, timeout=900
         ).returncode
@@ -286,9 +306,8 @@ def run_pytest(cwd: Path, test_id: str) -> tuple[int, Cases | None]:
             LOG.warning("junit report not read: %s", exc)
             return code, None
     cases: Cases = {}
-    clone = f"{cwd.parent.name}.{cwd.name}."
     for case in root.iter("testcase"):
-        key = ((case.get("classname", "").split(clone)[-1],), case.get("name", ""))
+        key = ((case.get("classname", ""),), case.get("name", ""))
         found = {c.tag for c in case if c.tag in ("error", "failure", "skipped")}
         cases.setdefault(key, set()).update(found or {"passed"})
     return code, cases
@@ -339,22 +358,80 @@ def runner_problem(interpreter: str) -> str | None:
 def _copy_tests(repo: Path, commit: str, wt: Path, test_ids: list[str]) -> None:
     """Copy the commit's version of each named test file into a temporary clone.
 
+    A file that does not exist at ``commit`` is left out; ``_judge_one`` refuses its id.
+
     Args:
         repo: Repository directory.
         commit: Commit supplying the file contents.
         wt: Destination temporary clone.
         test_ids: Test ids from the trailers.
-
-    Raises:
-        RuntimeError: If a named file does not exist at ``commit``.
     """
     for rel in sorted({t.split("::")[0] for t in test_ids}):
         shown = _git(repo, "show", f"{commit}:{rel}")
         if shown.returncode != 0:
-            raise RuntimeError(f"{rel} does not exist at {commit[:7]}")
+            continue
         target = wt / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(shown.stdout, encoding="utf-8")
+
+
+class PackagesError(RuntimeError):
+    """The installed packages cannot serve a replay; carries the reason."""
+
+
+def _copy_packages(source: Path, target: Path) -> None:
+    """Copy the content of one ``node_modules``, keeping its symlinks.
+
+    Args:
+        source: Directory of the main checkout, or a symlink to one.
+        target: Directory of the clone, created when absent.
+
+    Raises:
+        PackagesError: If no form of ``cp`` completes the copy.
+    """
+    target.mkdir(parents=True, exist_ok=True)
+    for command in COPY_COMMANDS:
+        done = subprocess.run(
+            [*command, f"{source}/.", str(target)], capture_output=True, text=True, check=False
+        )
+        if done.returncode == 0:
+            return
+    lines = done.stderr.strip().splitlines()
+    raise PackagesError(f"{source} not copied: {lines[0] if lines else f'exit {done.returncode}'}")
+
+
+def _symlinks(directory: Path) -> Iterator[str]:
+    """Yield the path of every symlink below a directory, following none.
+
+    Args:
+        directory: Directory to walk.
+
+    Yields:
+        Paths starting with ``directory``.
+    """
+    for parent, folders, files in os.walk(directory):
+        yield from filter(os.path.islink, (os.path.join(parent, n) for n in (*folders, *files)))
+
+
+def _check_links(packages: Path, clone: Path, repo: Path) -> None:
+    """Refuse a copy with a symlink to source that is not of the revision.
+
+    Args:
+        packages: One copied ``node_modules``.
+        clone: The clone that holds it.
+        repo: Main checkout.
+
+    Raises:
+        PackagesError: If a link leads into ``repo``, or outside ``clone`` to a path
+            with no ``node_modules`` component.
+    """
+    inside, main_root = Path(os.path.realpath(clone)), Path(os.path.realpath(repo))
+    for link in _symlinks(packages):
+        target = Path(os.path.realpath(link))
+        if target.is_relative_to(inside):
+            continue
+        if target.is_relative_to(main_root) or "node_modules" not in target.parts:
+            raise PackagesError(f"{os.path.relpath(link, clone)} leads outside the clone, to {target}")
 
 
 class ReplayTrees:
@@ -374,6 +451,57 @@ class ReplayTrees:
         self.repo, self.sha = repo, sha
         self._ids, self._stack = test_ids, stack
         self._trees: dict[str, Path] = {}
+        self._holder: Path | None = None
+
+    @functools.cached_property
+    def package_dirs(self) -> list[str]:
+        """Directories whose ``node_modules`` the clones need, repository-relative.
+
+        The root and each directory with a ``package.json`` at the ``fix(`` commit,
+        when the main checkout has a ``node_modules`` there.
+        """
+        listed = _git(self.repo, "ls-tree", "-r", "-z", "--name-only", self.sha).stdout.split("\0")
+        manifests = {str(PurePosixPath(f).parent) for f in listed if PurePosixPath(f).name == "package.json"}
+        return [d for d in sorted({".", *manifests}) if (self.repo / d / "node_modules").is_dir()]
+
+    def _place(self, name: Path, source: Path | None, wt: Path) -> None:
+        """Put one ``node_modules`` into a clone.
+
+        Args:
+            name: Its repository-relative path.
+            source: Clone that holds it, or None to copy it from the main checkout.
+            wt: Clone that receives it.
+
+        Raises:
+            PackagesError: If the copy or its check fails.
+            OSError: If the move fails.
+        """
+        (wt / name).parent.mkdir(parents=True, exist_ok=True)
+        if source is not None:
+            (source / name).rename(wt / name)
+            return
+        _copy_packages(self.repo / name, wt / name)
+        _check_links(wt / name, wt, self.repo)
+
+    def install(self, rev: str) -> None:
+        """Put the copy of the installed packages into the clone at ``rev``.
+
+        The first call copies them from the main checkout; a later one moves them
+        from the clone that holds them.
+
+        Args:
+            rev: Revision about to run.
+
+        Raises:
+            PackagesError: If the copy or its check fails.
+            OSError: If the move fails.
+        """
+        wt, source = self.at(rev), self._holder
+        if source == wt:
+            return
+        self._holder = wt
+        for directory in self.package_dirs:
+            self._place(Path(directory, "node_modules"), source, wt)
 
     def at(self, rev: str) -> Path:
         """Return the clone at ``rev``, holding the test files of the commit.
@@ -458,11 +586,12 @@ def _read_vitest(report: Path, test_file: str) -> tuple[Cases | None, list[str]]
         return None, []
 
 
-def run_vitest(cwd: Path, test_file: str, name: str) -> tuple[int, Cases | None, list[str]]:
+def run_vitest(cwd: Path, vitest: Path, test_file: str, name: str) -> tuple[int, Cases | None, list[str]]:
     """Run vitest on one id and read its JSON report.
 
     Args:
-        cwd: Package directory of the clone, with ``node_modules`` linked.
+        cwd: Package directory of the clone.
+        vitest: File that ``vitest_entry`` found in the clone.
         test_file: Resolved absolute path of the test file.
         name: Name part of the id, possibly empty.
 
@@ -471,7 +600,7 @@ def run_vitest(cwd: Path, test_file: str, name: str) -> tuple[int, Cases | None,
     """
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / "report.json"
-        cmd = ["pnpm", NO_DEPS_CHECK, "exec", "vitest", "run", test_file]
+        cmd = ["node", str(vitest), "run", test_file]
         cmd += ["-t", re.escape(name)] if name else []
         cmd += ["--coverage.enabled=false", "--reporter=json", f"--outputFile={report}"]
         code = subprocess.run(
@@ -498,21 +627,69 @@ def package_dir(repo: Path, sha: str, rel: str) -> str:
     return "."
 
 
-def vitest_problem(repo: Path, directory: str = ".") -> str | None:
-    """Explain why vitest cannot be replayed, or return None when it can.
+def vitest_entry(root: Path, directory: str) -> Path:
+    """Find the file that starts vitest for a package directory.
+
+    Args:
+        root: Main checkout, or a clone that holds the packages.
+        directory: Package directory, relative to ``root``.
+
+    Returns:
+        The file that ``bin.vitest`` names in the ``package.json`` of the nearest
+        ``node_modules/vitest``, from ``directory`` up to ``root``.
+
+    Raises:
+        PackagesError: If there is none, or its ``package.json`` has no ``bin.vitest``.
+    """
+    for parent in (PurePosixPath(directory) / "node_modules").parents:
+        package = root / parent / "node_modules" / "vitest"
+        if not package.is_dir():
+            continue
+        try:
+            return package / json.loads((package / "package.json").read_text(encoding="utf-8"))["bin"]["vitest"]
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise PackagesError(f"no bin.vitest in {package / 'package.json'}: {exc!r}") from exc
+    raise PackagesError(f"no vitest in the node_modules of {root / directory} or of a directory above it")
+
+
+def check_lockfiles(repo: Path, directories: list[str]) -> None:
+    """Refuse packages whose lockfile declares a copy of a local package.
+
+    pnpm installs a ``file:`` dependency and an injected workspace package as a
+    copy, so the clone would load the source of the last install.
 
     Args:
         repo: Main checkout.
-        directory: Package directory expected to hold ``node_modules``.
+        directories: Directories whose ``node_modules`` is copied.
 
-    Returns:
-        A reason naming the missing piece, or None.
+    Raises:
+        PackagesError: If a lockfile declares one, or no directory has a lockfile.
     """
-    if shutil.which("pnpm") is None:
-        return "pnpm is not on PATH"
-    if not (repo / directory / "node_modules").is_dir():
-        return f"no node_modules in {repo / directory}"
-    return None
+    locks = [repo / d / "pnpm-lock.yaml" for d in sorted({".", *directories})]
+    found = [lock for lock in locks if lock.is_file()]
+    if not found:
+        raise PackagesError(f"no pnpm-lock.yaml in {repo} or beside a copied node_modules")
+    for lock in found:
+        lines = lock.read_text(encoding="utf-8").splitlines()
+        line = next((ln.strip() for ln in lines if _LOCAL_COPY.search(ln)), None)
+        if line:
+            raise PackagesError(f"{lock} declares a local package installed as a copy: {line}")
+
+
+def check_packages(trees: ReplayTrees, directory: str) -> None:
+    """Refuse, before any clone, packages that cannot serve a replay.
+
+    Args:
+        trees: Clones of the judged commit.
+        directory: Package directory vitest runs in.
+
+    Raises:
+        PackagesError: If ``node`` or vitest is missing, or ``check_lockfiles`` refuses.
+    """
+    if shutil.which("node") is None:
+        raise PackagesError("node is not on PATH")
+    vitest_entry(trees.repo, directory)
+    check_lockfiles(trees.repo, trees.package_dirs)
 
 
 def replay_vitest(
@@ -521,23 +698,26 @@ def replay_vitest(
     """Run one JS/TS id inside the clone at ``rev``.
 
     Args:
-        trees: Clones of the judged commit; the ``node_modules`` of ``directory``
-            of the repository is symlinked into the same place of the clone.
+        trees: Clones of the judged commit.
         rev: Revision to run at.
         test_id: ``path[::name]``, repository-relative.
         directory: Package directory vitest runs in.
 
     Returns:
         The triple of ``run_vitest``.
+
+    Raises:
+        PackagesError: If the packages cannot be placed in the clone.
     """
     wt = trees.at(rev)
+    try:
+        trees.install(rev)
+    except OSError as exc:
+        raise PackagesError(f"packages not placed in the clone: {exc}") from exc
     path, _, name = test_id.partition("::")
     cwd = wt / directory
     cwd.mkdir(parents=True, exist_ok=True)
-    link = cwd / "node_modules"
-    if not link.is_symlink():
-        link.symlink_to(trees.repo / directory / "node_modules", target_is_directory=True)
-    return run_vitest(cwd, os.path.realpath(wt / path), name)
+    return run_vitest(cwd, vitest_entry(wt, directory), os.path.realpath(wt / path), name)
 
 
 def _select_tests(cases: Cases, name: str) -> list[tuple[tuple[str, ...], str]]:
@@ -613,12 +793,13 @@ def judge_vitest(trees: ReplayTrees, test_id: str) -> tuple[str, str]:
 
     Returns:
         ``(verdict, detail)``.
+
+    Raises:
+        PackagesError: If the installed packages cannot serve the replay.
     """
     path, _, name = test_id.partition("::")
     directory = package_dir(trees.repo, trees.sha, path)
-    problem = vitest_problem(trees.repo, directory)
-    if problem:
-        return "UNREPLAYED", f"cannot replay JS/TS ids with vitest: {problem}"
+    check_packages(trees, directory)
     _, cases, files = replay_vitest(trees, f"{trees.sha}^", test_id, directory)
     if cases is None:
         return "WRONG_FAILURE", f"vitest wrote no readable report on the parent; {HINT}"
@@ -673,10 +854,15 @@ def _judge_one(trees: ReplayTrees, test_id: str) -> tuple[str, str]:
         ``(verdict, detail)``.
     """
     path = test_id.split("::")[0]
+    if _git(trees.repo, "cat-file", "-e", f"{trees.sha}:{path}").returncode != 0:
+        return "UNREPLAYED", f"{path} does not exist at {trees.sha[:7]}"
     if path.endswith(".py"):
         return judge_pytest(trees, test_id)
     if path.endswith(JS_SUFFIXES):
-        return judge_vitest(trees, test_id)
+        try:
+            return judge_vitest(trees, test_id)
+        except PackagesError as exc:
+            return "UNREPLAYED", f"cannot replay JS/TS ids with vitest: {exc}"
     return "UNREPLAYED", (
         f"no runner for {path} (replayable: .py via pytest; {', '.join(JS_SUFFIXES)} via vitest)"
     )

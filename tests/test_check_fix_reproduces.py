@@ -34,6 +34,7 @@ def repo(tmp_path: Path) -> Path:
     git(tmp_path, "config", "user.email", "t@example.com")
     git(tmp_path, "config", "user.name", "Tester")
     git(tmp_path, "config", "commit.gpgsign", "false")
+    (tmp_path / ".git" / "info" / "exclude").write_text("node_modules\n")
     (tmp_path / "calc.py").write_text(BROKEN)
     git(tmp_path, "add", "-A")
     git(tmp_path, "commit", "-qm", "chore: base")
@@ -338,35 +339,53 @@ def _green(suites: dict) -> dict:
     }
 
 
+def install(repo: Path, *directories: str) -> None:
+    """Imitate ``pnpm install``: a lockfile, and in each directory a ``node_modules`` with vitest."""
+    (repo / "pnpm-lock.yaml").write_text("lockfileVersion: '9.0'\n")
+    for directory in directories:
+        package = repo / directory / "node_modules" / "vitest"
+        package.mkdir(parents=True)
+        (package / "package.json").write_text('{"bin": {"vitest": "./cli/start.mjs"}}')
+        (package.parent / "origin").write_text(directory)
+
+
+def _origin(cwd: Path) -> str | None:
+    """The directory whose ``install`` made the ``node_modules`` of ``cwd``; None when absent or a link."""
+    packages = cwd / "node_modules"
+    origin = packages / "origin"
+    return origin.read_text() if origin.is_file() and not packages.is_symlink() else None
+
+
 def fake_vitest(
     monkeypatch, parent, commit=None, *, calls=None, commit_exit=None, label_root="",
-    spell=lambda path: path,
+    spell=lambda path: path, on_run=None,
 ):
-    """Simulated runner: writes a report instead of running pnpm.
+    """Simulated runner: writes a report instead of running ``node``. ``cp`` is real.
 
     ``parent`` and ``commit`` map a file to ``[(joined name, outcome)]``, or are
     the raw report text (``""`` writes no report). ``commit`` defaults to the
     green form of ``parent``. The report follows the ``--reporter`` asked for, so
     a test added with the JSON route also fails, for its own defect, on the JUnit
     route it replaced. ``label_root`` imitates a config ``root`` below the package
-    in the JUnit labels; ``spell`` rewrites the path of the JSON report.
+    in the JUnit labels; ``spell`` rewrites the path of the JSON report;
+    ``on_run`` is called with the working directory of each run.
     """
     real = subprocess.run
-    monkeypatch.setattr(cfr.shutil, "which", lambda name: "/fake/pnpm")
+    monkeypatch.setattr(cfr.shutil, "which", lambda name: f"/fake/{name}")
     if commit is None:
         commit = PASS if isinstance(parent, str) else _green(parent)
 
     def fake(cmd, *a, **kw):
-        if cmd[0] != "pnpm":
+        if cmd[0] != "node":
             return real(cmd, *a, **kw)
         cwd = Path(kw["cwd"])
         root = next(d for d in (cwd, *cwd.parents) if (d / "calc.py").exists())
         arg = cmd[cmd.index("run") + 1]
         rel = os.path.relpath(arg, cwd.resolve()) if os.path.isabs(arg) else arg
-        link = cwd / "node_modules"
         if calls is not None:
-            where = cwd.relative_to(root).as_posix()
-            calls.append((where, rel, str(link.readlink()) if link.is_symlink() else None, cmd))
+            calls.append((cwd.relative_to(root).as_posix(), rel, _origin(cwd), cmd))
+        if on_run is not None:
+            on_run(cwd)
         on_parent = (root / "calc.py").read_text() == BROKEN
         spec, code = (parent, None) if on_parent else (commit, commit_exit)
         out = Path(next(c for c in cmd if c.startswith("--outputFile=")).split("=", 1)[1])
@@ -386,7 +405,7 @@ def fake_vitest(
 
 @pytest.fixture
 def js_repo(repo: Path) -> Path:
-    (repo / "node_modules").mkdir()
+    install(repo, ".")
     return repo
 
 
@@ -401,22 +420,21 @@ def test_vitest_failure_then_pass_is_ok(js_repo, capsys, monkeypatch):
     assert code == 0
     assert " OK " in out
     cmd = calls[0][3]
-    at = cmd.index("exec")
-    assert cmd[0] == "pnpm" and cmd[at:at + 3] == ["exec", "vitest", "run"]
-    assert os.path.isabs(cmd[at + 3]) and cmd[at + 3].endswith("/tests/calc.test.ts")
+    assert cmd[0] == "node" and cmd[2] == "run"
+    assert os.path.isabs(cmd[3]) and cmd[3].endswith("/tests/calc.test.ts")
     assert "-t" in cmd and "--reporter=json" in cmd
 
 
-def test_vitest_runs_without_the_dependency_check_and_coverage(js_repo, capsys, monkeypatch):
-    """KI-064-9: ``pnpm exec`` must not start ``pnpm install`` on the linked ``node_modules``."""
+def test_vitest_runs_from_the_clone_without_pnpm_and_coverage(js_repo, capsys, monkeypatch):
+    """KI-064-9: pnpm can stop the run, by its pinned version or by its dependency check."""
     calls: list[tuple] = []
     fake_vitest(monkeypatch, FAIL, PASS, calls=calls)
     run(js_repo, commit_js(js_repo), capsys)
     assert len(calls) == 2
     for *_, cmd in calls:
-        # An option of pnpm goes before ``exec`` and one of vitest after ``run``.
-        assert "--config.verify-deps-before-run=false" in cmd[:cmd.index("exec")]
-        assert "--coverage.enabled=false" in cmd[cmd.index("run"):]
+        assert cmd[1].endswith("/wt/node_modules/vitest/cli/start.mjs")
+        assert not cmd[1].startswith(str(js_repo))
+        assert "--coverage.enabled=false" in cmd
 
 
 def test_vitest_hook_error_on_parent_is_wrong_failure(js_repo, capsys, monkeypatch):
@@ -472,7 +490,7 @@ def _fake_broken(monkeypatch, case: str, on_parent: bool) -> None:
 
     def fake(cmd, *a, **kw):
         result = inner(cmd, *a, **kw)
-        if cmd[0] != "pnpm" or ((Path(kw["cwd"]) / "calc.py").read_text() == BROKEN) != on_parent:
+        if cmd[0] != "node" or ((Path(kw["cwd"]) / "calc.py").read_text() == BROKEN) != on_parent:
             return result
         out = Path(next(c for c in cmd if c.startswith("--outputFile=")).split("=", 1)[1])
         out.unlink()
@@ -500,16 +518,16 @@ def test_missing_node_modules_is_explicit_unreplayed(repo, capsys, monkeypatch):
     code, out = run(repo, commit_js(repo), capsys)
     assert code == 2
     assert "UNREPLAYED" in out
-    assert "no node_modules" in out
+    assert "no vitest in the node_modules" in out
 
 
-def test_missing_pnpm_is_explicit_unreplayed(js_repo, capsys, monkeypatch):
+def test_missing_node_is_explicit_unreplayed(js_repo, capsys, monkeypatch):
     fake_vitest(monkeypatch, FAIL, PASS)
     monkeypatch.setattr(cfr.shutil, "which", lambda name: None)
     code, out = run(js_repo, commit_js(js_repo), capsys)
     assert code == 2
     assert "UNREPLAYED" in out
-    assert "pnpm is not on PATH" in out
+    assert "node is not on PATH" in out
 
 
 # --- SOURCE_TEXT warning (R-8): denylist of five literal substrings, no coverage claim ---
@@ -690,7 +708,7 @@ def test_no_unjudged_line_when_every_fix_is_judged(repo, capsys):
 
 
 def test_vitest_runs_in_the_package_directory_of_the_test(repo, capsys, monkeypatch):
-    (repo / "web" / "node_modules").mkdir(parents=True)
+    install(repo, "web")
     calls: list[tuple] = []
     fake_vitest(monkeypatch, FAIL, PASS, calls=calls)
     files = {"calc.py": FIXED, "web/package.json": "{}\n", "web/src/a.test.ts": "// t\n"}
@@ -698,13 +716,11 @@ def test_vitest_runs_in_the_package_directory_of_the_test(repo, capsys, monkeypa
     code, out = run(repo, base, capsys)
     assert " OK " in out
     assert code == 0
-    link = str(repo / "web" / "node_modules")
-    assert [c[:3] for c in calls] == [("web", "src/a.test.ts", link)] * 2
+    assert [c[:3] for c in calls] == [("web", "src/a.test.ts", "web")] * 2
 
 
 def test_vitest_uses_the_nearest_package_json(repo, capsys, monkeypatch):
-    (repo / "node_modules").mkdir()
-    (repo / "web" / "ui" / "node_modules").mkdir(parents=True)
+    install(repo, ".", "web/ui")
     calls: list[tuple] = []
     fake_vitest(monkeypatch, FAIL, PASS, calls=calls)
     files = {
@@ -714,7 +730,7 @@ def test_vitest_uses_the_nearest_package_json(repo, capsys, monkeypatch):
     base = commit_fix(repo, files, "Repro: web/ui/a.test.ts::adds — fails at {base}")
     _, out = run(repo, base, capsys)
     assert " OK " in out
-    assert [c[:2] for c in calls] == [("web/ui", "a.test.ts")] * 2
+    assert [c[:3] for c in calls] == [("web/ui", "a.test.ts", "web/ui")] * 2
 
 
 def test_vitest_without_any_package_json_runs_at_the_root(js_repo, capsys, monkeypatch):
@@ -723,12 +739,11 @@ def test_vitest_without_any_package_json_runs_at_the_root(js_repo, capsys, monke
     base = commit_js(js_repo)
     _, out = run(js_repo, base, capsys)
     assert " OK " in out
-    link = str(js_repo / "node_modules")
-    assert [c[:3] for c in calls] == [(".", "tests/calc.test.ts", link)] * 2
+    assert [c[:3] for c in calls] == [(".", "tests/calc.test.ts", ".")] * 2
 
 
 def test_package_json_is_looked_up_at_the_judged_commit(repo, capsys, monkeypatch):
-    (repo / "node_modules").mkdir()
+    install(repo, ".")
     calls: list[tuple] = []
     fake_vitest(monkeypatch, FAIL, PASS, calls=calls)
     files = {"calc.py": FIXED, "web/a.test.ts": "// t\n"}
@@ -739,23 +754,33 @@ def test_package_json_is_looked_up_at_the_judged_commit(repo, capsys, monkeypatc
     assert [c[:2] for c in calls] == [(".", "web/a.test.ts")] * 2
 
 
-def test_missing_node_modules_of_the_package_directory_is_named(js_repo, capsys, monkeypatch):
+def web_id(repo, capsys) -> str:
+    """Commit a fix whose id is in the package ``web`` and return the output."""
+    files = {"calc.py": FIXED, "web/package.json": "{}\n", "web/a.test.ts": "// t\n"}
+    base = commit_fix(repo, files, "Repro: web/a.test.ts::adds — fails at {base}")
+    return run(repo, base, capsys)[1]
+
+
+def test_vitest_of_a_directory_above_the_package_serves_it(js_repo, capsys, monkeypatch):
     calls: list[tuple] = []
     fake_vitest(monkeypatch, FAIL, PASS, calls=calls)
-    files = {"calc.py": FIXED, "web/package.json": "{}\n", "web/a.test.ts": "// t\n"}
-    base = commit_fix(js_repo, files, "Repro: web/a.test.ts::adds — fails at {base}")
-    code, out = run(js_repo, base, capsys)
-    assert code == 2
-    assert (
-        "UNREPLAYED web/a.test.ts::adds: cannot replay JS/TS ids with vitest: "
-        f"no node_modules in {js_repo / 'web'}\n"
-    ) in out
+    assert " OK " in web_id(js_repo, capsys)
+    assert [c[0] for c in calls] == ["web"] * 2
+    assert calls[0][3][1].endswith("/wt/node_modules/vitest/cli/start.mjs")
+
+
+def test_nearest_vitest_without_a_bin_is_named(js_repo, capsys, monkeypatch):
+    calls: list[tuple] = []
+    fake_vitest(monkeypatch, FAIL, PASS, calls=calls)
+    install(js_repo, "web")
+    (js_repo / "web/node_modules/vitest/package.json").write_text("{}")
+    out = web_id(js_repo, capsys)
+    assert "UNREPLAYED web/a.test.ts::adds: cannot replay JS/TS ids with vitest: no bin.vitest in " in out
     assert calls == []
 
 
 def two_packages(repo: Path) -> str:
-    for name in ("a", "b"):
-        (repo / name / "node_modules").mkdir(parents=True)
+    install(repo, "a", "b")
     files = {
         "calc.py": FIXED, "a/package.json": "{}\n", "b/package.json": "{}\n",
         "a/x.test.ts": "// t\n", "b/y.test.ts": "// t\n",
@@ -771,7 +796,7 @@ def test_ids_of_two_packages_run_each_in_its_own_directory(repo, capsys, monkeyp
     _, out = run(repo, base, capsys)
     assert " OK 2 vitest id(s)" in out
     assert [c[:2] for c in calls] == [("a", "x.test.ts")] * 2 + [("b", "y.test.ts")] * 2
-    assert [c[2] for c in calls] == [str(repo / "a" / "node_modules")] * 2 + [str(repo / "b" / "node_modules")] * 2
+    assert [c[2] for c in calls] == ["a"] * 2 + ["b"] * 2
 
 
 def test_second_package_that_does_not_reproduce_decides(repo, capsys, monkeypatch):
@@ -783,7 +808,7 @@ def test_second_package_that_does_not_reproduce_decides(repo, capsys, monkeypatc
 
 
 def test_parent_without_the_package_directory_yields_a_verdict(repo, capsys, monkeypatch):
-    (repo / "web" / "node_modules").mkdir(parents=True)
+    install(repo, "web")
     fake_vitest(monkeypatch, HOOK, PASS)
     files = {"calc.py": FIXED, "web/package.json": "{}\n", "web/a.test.ts": "// t\n"}
     base = commit_fix(repo, files, "Repro: web/a.test.ts::adds — fails at {base}")
@@ -1077,3 +1102,178 @@ def test_pytest_rootdir_above_the_clone_does_not_hide_the_passed_test(
     code, out = run(repo, base, capsys)
     assert code == 0, out
     assert " OK " in out
+
+
+# --- the clones hold a copy of the installed packages (R6-1) ---
+
+
+@pytest.fixture
+def workspace(repo: Path) -> Path:
+    """``web`` depends on ``lib`` as pnpm links a ``workspace:*`` package."""
+    install(repo, ".", "web")
+    (repo / "web/node_modules/lib").symlink_to("../../lib", target_is_directory=True)
+    commit_fix(repo, {"lib/i.js": "old\n", "lib/package.json": "{}\n"}, None, subject="chore: lib")
+    return repo
+
+
+def test_workspace_package_is_the_one_of_each_revision(workspace, capsys, monkeypatch):
+    seen: list[str] = []
+    fake_vitest(monkeypatch, FAIL, on_run=lambda cwd: seen.append((cwd / "node_modules/lib/i.js").read_text()))
+    (workspace / "lib/i.js").write_text("new\n")
+    assert " OK " in web_id(workspace, capsys)
+    assert seen == ["old\n", "new\n"]
+
+
+def test_a_write_in_node_modules_does_not_reach_the_main_checkout(js_repo, capsys, monkeypatch):
+    fake_vitest(monkeypatch, FAIL, on_run=lambda cwd: (cwd / "node_modules/origin").write_text("changed"))
+    code, out = run(js_repo, commit_js(js_repo), capsys)
+    assert code == 0, out
+    assert (js_repo / "node_modules/origin").read_text() == "."
+
+
+def test_one_copy_serves_both_clones(js_repo, capsys, monkeypatch):
+    fake_vitest(monkeypatch, FAIL)
+    copied: list[Path] = []
+    real = cfr._copy_packages
+    monkeypatch.setattr(cfr, "_copy_packages", lambda src, dst: (copied.append(src), real(src, dst)))
+    assert judge_id(js_repo, capsys, "x.test.ts::adds", "y.test.ts::adds") == "OK"
+    assert copied == [js_repo / "node_modules"]
+
+
+def test_node_modules_that_is_a_symlink_is_copied_as_a_directory(js_repo, capsys, monkeypatch, tmp_path_factory):
+    shared = tmp_path_factory.mktemp("shared") / "node_modules"
+    (js_repo / "node_modules").rename(shared)
+    (js_repo / "node_modules").symlink_to(shared, target_is_directory=True)
+    calls: list[tuple] = []
+    fake_vitest(monkeypatch, FAIL, calls=calls)
+    assert judge_id(js_repo, capsys, "a.test.ts::adds") == "OK"
+    assert [c[2] for c in calls] == [".", "."]
+
+
+@pytest.mark.parametrize(
+    "target,verdict",
+    [("main/lib", "UNREPLAYED"), ("main/node_modules/vitest", "UNREPLAYED"), ("away/lib", "UNREPLAYED"),
+     ("away/node_modules/lib", "OK"), ("inside", "OK")],
+)
+def test_link_to_source_of_no_revision_is_refused(
+    js_repo, capsys, monkeypatch, tmp_path_factory, target, verdict
+):
+    place, _, rest = target.partition("/")
+    base = {"main": js_repo, "away": tmp_path_factory.mktemp("away"), "inside": Path("vitest")}[place]
+    (js_repo / "node_modules/@s").mkdir()
+    link = base / rest if rest else Path("../vitest")
+    (js_repo / "node_modules/@s/lib").symlink_to(link, target_is_directory=True)
+    calls: list[tuple] = []
+    fake_vitest(monkeypatch, FAIL, calls=calls)
+    assert judge_id(js_repo, capsys, "a.test.ts::adds") == verdict
+    assert len(calls) == (2 if verdict == "OK" else 0)
+
+
+@pytest.mark.parametrize(
+    "line,verdict",
+    [
+        ("    resolution: {directory: f, type: directory}", "UNREPLAYED"),
+        ("    resolution: {integrity: x, tarball: file:v/f.tgz}", "UNREPLAYED"),
+        ("    resolution: {integrity: x, tarball: 'file:v/a,b/f.tgz'}", "UNREPLAYED"),
+        ("    resolution: {integrity: x, tarball: https://example.com/f.tgz}", "OK"),
+        ("        version: link:../f", "OK"),
+    ],
+)
+@pytest.mark.parametrize("where", [".", "web"])
+def test_lockfile_that_declares_a_copied_local_package_is_refused(
+    repo, capsys, monkeypatch, where, line, verdict
+):
+    install(repo, "web")
+    (repo / where / "pnpm-lock.yaml").write_text(f"packages:\n  f:\n{line}\n")
+    calls: list[tuple] = []
+    fake_vitest(monkeypatch, FAIL, calls=calls)
+    out = web_id(repo, capsys)
+    assert out.split()[1] == verdict
+    if verdict != "OK":
+        assert out.splitlines()[0].endswith(f"pnpm-lock.yaml declares a local package installed as a copy: {line.strip()}")
+        assert calls == []
+
+
+def test_no_lockfile_is_refused(js_repo, capsys, monkeypatch):
+    (js_repo / "pnpm-lock.yaml").unlink()
+    fake_vitest(monkeypatch, FAIL)
+    code, out = run(js_repo, commit_js(js_repo), capsys)
+    assert code == 2
+    assert "UNREPLAYED" in out and "no pnpm-lock.yaml in " in out
+
+
+@pytest.mark.parametrize("commands,verdict", [((["false"], ["cp", "-R"]), "OK"), ((["false"],), "UNREPLAYED")])
+def test_copy_falls_back_and_its_failure_is_a_verdict(js_repo, capsys, monkeypatch, commands, verdict):
+    monkeypatch.setattr(cfr, "COPY_COMMANDS", commands)
+    fake_vitest(monkeypatch, FAIL)
+    assert judge_id(js_repo, capsys, "a.test.ts::adds") == verdict
+
+
+def test_packages_that_cannot_move_are_a_verdict(js_repo, capsys, monkeypatch):
+    """The revision itself holds a ``node_modules``, so the copy has no free place."""
+    fake_vitest(monkeypatch, FAIL)
+    git(js_repo, "add", "-f", "node_modules/origin")
+    git(js_repo, "commit", "-qm", "chore: tracked")
+    code, out = run(js_repo, commit_js(js_repo), capsys)
+    assert code == 2
+    assert "UNREPLAYED" in out and "packages not placed in the clone" in out
+
+
+# --- a missing file, a new pytest.ini, and the mutants of R6-2 ---
+
+
+def test_id_whose_file_does_not_exist_leaves_the_other_commits_judged(repo, capsys):
+    """R6-5."""
+    base = commit_fix(repo, {"calc.py": FIXED}, "Repro: tests/test_gone.py::test_x — fails at {base}")
+    commit_fix(repo, {"calc.py": BROKEN}, None, subject="chore: back")
+    commit_fix(repo, {"calc.py": FIXED, "tests/test_calc.py": RED_TEST}, TRAILER)
+    code, out = run(repo, base, capsys)
+    assert code == 2
+    assert "UNREPLAYED tests/test_gone.py::test_x: tests/test_gone.py does not exist at " in out
+    assert " OK 1 test id(s)" in out
+    assert "2 fix( commits in range, 1 violation(s)" in out
+
+
+def test_pytest_ini_added_by_the_fix_does_not_rename_the_test(repo, capsys):
+    """R6-4: pytest would take ``tests`` as its rootdir at the commit only."""
+    files = {"calc.py": FIXED, "tests/test_calc.py": RED_TEST, "tests/pytest.ini": "[pytest]\npythonpath = ..\n",
+             "tests/conftest.py": ""}
+    base = commit_fix(repo, files, TRAILER)
+    code, out = run(repo, base, capsys)
+    assert code == 0, out
+
+
+WHOLE_FILE = "Repro: tests/test_calc.py — fails at {base}"
+HEAD = "import pytest\nfrom calc import add\n\nGOOD = add(2, 3) == 5\n\n\ndef test_a():\n    assert GOOD\n\n\n"
+PY_MUTANTS = {
+    "second failed test skipped at the commit": (
+        "def test_b():\n    if GOOD:\n        pytest.skip('x')\n    assert GOOD\n", "FAILS_AT_COMMIT"),
+    "setup error beside a failure": (
+        "@pytest.fixture\ndef f():\n    assert GOOD\n\n\ndef test_b(f):\n    pass\n", "WRONG_FAILURE"),
+    "exit 2 beside a failure": (
+        "def test_b():\n    if not GOOD:\n        raise KeyboardInterrupt\n", "WRONG_FAILURE"),
+}
+
+
+@pytest.mark.parametrize("case", list(PY_MUTANTS))
+def test_pytest_file_id_reads_every_result(repo, capsys, case):
+    body, verdict = PY_MUTANTS[case]
+    base = commit_fix(repo, {"calc.py": FIXED, "tests/test_calc.py": HEAD + body}, WHOLE_FILE)
+    code, out = run(repo, base, capsys)
+    assert code == 2, out
+    assert f" {verdict} " in out
+
+
+@pytest.mark.parametrize(
+    "test_id,parent,commit,verdict",
+    [
+        ("a.test.ts::adds", [("adds", "pass"), ("adds", "fail")], [("adds", "skip")], "FAILS_AT_COMMIT"),
+        ("a.test.ts::adds(1)", [("adds(1)", "fail")], [("adds(1)", "pass")], "OK"),
+        ("a.test.ts::adds", [("adds", "fail"), ("adds two", "fail")],
+         [("adds", "pass"), ("adds two", "skip")], "OK"),
+    ],
+    ids=["mixed entries on the parent", "name with regex characters", "failed test the id does not name"],
+)
+def test_vitest_checks_the_tests_the_id_selects(js_repo, capsys, monkeypatch, test_id, parent, commit, verdict):
+    fake_vitest(monkeypatch, {"a.test.ts": parent}, {"a.test.ts": commit})
+    assert judge_id(js_repo, capsys, test_id) == verdict
