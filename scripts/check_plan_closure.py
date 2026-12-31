@@ -229,7 +229,7 @@ def abort_findings(criteria: list[int], rows: list[dict[str, str]]) -> list[str]
     closed: set[int] = set()
     for row in rows:
         number, command, code = _plain(row.get("Criterion", "")), row.get("Command", ""), _plain(row.get("Exit", ""))
-        if not number.isdigit() or not _BACKTICKED.search(command) or not code.isdigit():
+        if not number.isdecimal() or not _BACKTICKED.search(command) or not code.isdecimal():
             findings.append(f"Abort criteria: malformed row (need integer Criterion, backticked Command, integer Exit): {row}")
             continue
         closed.add(int(number))
@@ -248,7 +248,7 @@ def _result_key(row: dict[str, str]) -> tuple[str, int] | None:
         the section is not in ``SECTIONS`` or the row is not an integer.
     """
     section, index = _plain(row.get("Section", "")), _plain(row.get("Row", ""))
-    if section not in SECTIONS or not index.isdigit():
+    if section not in SECTIONS or not index.isdecimal():
         return None
     return section, int(index)
 

@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "check_plan_closure.py"
 
 PLAN = """# Plan
@@ -114,3 +116,20 @@ def test_escaped_pipe_in_cell_parsed(tmp_path: Path) -> None:
         "`test -f a`", "`rg 'a\\|b'`"
     )
     assert run(tmp_path, log).returncode == 0
+
+
+@pytest.mark.parametrize(
+    ("log", "message"),
+    [
+        (ABORT.replace("| 1 | `rg", "| \u00b2 | `rg") + RESULTS, "malformed row"),
+        (ABORT.replace("| 1 | none |", "| \u00b2 | none |") + RESULTS, "malformed row"),
+        (ABORT + RESULTS.replace("| Tests | 2 |", "| Tests | \u00b2 |"), "names no plan row"),
+    ],
+    ids=["criterion", "exit", "row"],
+)
+def test_a_superscript_digit_is_a_finding_and_not_a_traceback(tmp_path: Path, log: str, message: str) -> None:
+    """R5-7: `isdigit` accepts a superscript two, which `int` refuses."""
+    result = run(tmp_path, log)
+    assert "Traceback" not in result.stderr
+    assert result.returncode == 2
+    assert message in result.stderr
