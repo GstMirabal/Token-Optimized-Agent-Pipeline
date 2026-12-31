@@ -782,39 +782,55 @@ Origin (`error_mining`): in `scripts/check_fix_reproduces.py`, QG6-1 made the tw
 
 | ID | Subject | Change | Committer | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| QG7-1 | `scripts/check_fix_reproduces.py` | R7-1 and R7-5: condition (11) below replaces (10). R7-3, R7-4: the docstring states the identity of a pytest test under (11) in place of the clone as rootdir, and the four limits below. Paired `tests/test_check_fix_reproduces.py`: one test per layout of the table below, and one for a chained link (R7-2) | main session | ⏳ |
-| QG7-2 | `rules/code_craft.md` | Section 6: the commit of the present replay, the pytest command without `--rootdir`, the identity of a pytest test and the tests of an id under (11), and the four limits below. After QG7-1 | main session | ⏳ |
+| QG7-1 | `scripts/check_fix_reproduces.py` | R7-1 and R7-5: condition (11) below replaces (10). `KI-064-12`: condition (12). R7-3, R7-4: the docstring states both bullets of (11) in place of the clone as rootdir, the refusal of (12), and the four limits below. Paired `tests/test_check_fix_reproduces.py`: one test per layout of the table below, one for a chained link (R7-2), one for `PYTHONPATH` (RV-64-63), one for each write of (12), one for an id whose file is absent after a good id and one for the copy of the named file only (RV-64-68) | main session | ⏳ |
+| QG7-2 | `rules/code_craft.md` | Section 6: the commit of the present replay, the pytest command without `--rootdir`, both bullets of (11), the refusal of (12), and the four limits below. After QG7-1 | main session | ⏳ |
 
 ### Correction of the re-plan (QG7-1)
 
+Text of the second re-plan, after round 17. It describes code that exists outside the repository with its tests.
+
 11. pytest runs without `--rootdir`, so each run takes the rootdir that the configuration of the revision gives.
-    - **Identity**: a pytest test is identified by `<file>::<name>`. `<file>` is its real path relative to the clone and `<name>` is the text of its node id after the first `::`, for example `tests/test_a.py::TestK::test_add[1]`. A plugin of the replay (`-p fix_replay_id`, from a temporary directory appended to `PYTHONPATH`) adds that text to the `user_properties` of each collected test, and pytest writes it in the junit report as a `property` of the `testcase`. `classname` is not read.
-    - **Tests of an id**: only the tests that the id names can reproduce. They are those of its file and, when it has a name, the test of that name, those below it (`TestK::...`) and its parameters (`test_add[...]`). A run can hold other tests, because `addopts` can add paths.
-    - **No identity**: a `testcase` that carries no such property and is not only skipped counts as a setup error, so it can neither reproduce nor pass.
+    - **Identity**: a pytest test is identified by `<file>::<name>`. `<file>` is its path relative to the clone. `<name>` is the text of its node id after the first `::`, for example `tests/test_a.py::TestK::test_add[1]`. A plugin of the replay (`-p fix_replay_id`, from a temporary directory appended to `PYTHONPATH`) adds that text to the `user_properties` of each collected test, and pytest writes it in the junit report as a `property` of the `testcase`. Neither `classname` nor the path of the node id is read, because both depend on the rootdir. The hook of the plugin is `tryfirst`, so it reads the name before a plain hook of a `conftest.py` changes it.
+    - **Tests of an id**: only a `failure` of a test that the id names reproduces. The id names the tests of its file and, when it has a name, the test of that name, those below it (`TestK::...`) and its parameters (`test_add[...]`). A `testcase` without identity is named by no id.
+12. Two writes of the replay into a clone do not leave it through a symlink that the revision holds (`KI-064-12`). What the tests write is not covered.
+    - **Test files**: the files that the ids name are put there with `git checkout <fix commit> -- <file>`, run in the clone. git replaces a symlink that is in the way instead of writing through it. A test file that is itself a symlink stays one.
+    - **Packages**: when the place of a `node_modules`, or a symlink that the revision tracks in one, resolves outside the clone, nothing is written there and the verdict is `UNREPLAYED` with that reason.
 
 Limits, which the docstring and QG7-2 state:
 
 - When the `fix(` commit tracks files in a `node_modules` that the replay copies, a JS/TS id whose test fails on the parent is `UNREPLAYED`: the second placement finds the directory occupied (R7-3).
-- The tests see the plugin: one more entry in `PYTHONPATH` and one more item in `user_properties`. A `conftest.py` that replaces `user_properties` removes the identity, and the verdict is `WRONG_FAILURE`.
+- The tests see the plugin: one more entry in `PYTHONPATH` and one more item in `user_properties`. A `conftest.py` that replaces `user_properties` removes the identity, and the verdict is `WRONG_FAILURE`. A hook that renames the tests before the plugin runs (`tryfirst`, a wrapper, or an earlier collection hook) changes what the ids are compared with. pytest must be 7 or later; an older one gives `WRONG_FAILURE`.
 - A test that `addopts` adds to the run and that fails there makes pytest exit non-zero: at the commit the verdict is `FAILS_AT_COMMIT`.
 - Only the test files that the ids name are copied to the parent. A test that needs another file changed by the `fix(`, a snapshot for example, runs there with the version of the parent (R7-4).
 
-Measured on 2026-12-31 with a prototype outside the repository, on a test method of a class unless the row says otherwise; the 164 paired tests of `e6155990` pass with it:
+Measured on 2026-12-31 with a prototype outside the repository, one test of the paired file per row:
 
-| Layout | Expected | Script of `e6155990` | Prototype of (11) |
-| :--- | :--- | :--- | :--- |
-| No configuration file | `OK` | `OK` | `OK` |
-| `pytest.ini` in the root | `OK` | `OK` | `OK` |
-| `tests/pytest.ini` added by the `fix(` (R6-4) | `OK` | `OK` | `OK` |
-| Configuration in a package, the test reads `rootpath` | `OK` | `FAILS_AT_COMMIT` | `OK` |
-| Configuration in a package, a `conftest.py` skips by `rootpath` | `OK` | `PASSES_ON_PARENT` | `OK` |
-| Folder with the name of the module, `pytest.ini` added in it | `OK` | `OK` | `OK` |
-| Configuration file above the clone (RV-64-51) | `OK` | `OK` | `OK` |
-| `--junit-prefix` in the `pytest.ini` that the `fix(` adds | `OK` | `FAILS_AT_COMMIT` | `OK` |
-| Folder, file and class of one name, the `fix(` moves the configuration to the root, a method fails on the parent and is skipped at the commit beside a function of its name that passes (RV-64-50) | `FAILS_AT_COMMIT` | `FAILS_AT_COMMIT` | `FAILS_AT_COMMIT` |
-| `addopts` adds a file or a folder; the test of the id fails on the parent and does not exist at the commit, where a test of its name in another file passes (RV-64-55) | `FAILS_AT_COMMIT` | `FAILS_AT_COMMIT` | `FAILS_AT_COMMIT` |
-| `addopts` adds a file or a folder; the test of the id passes on the parent, where another test fails | `WRONG_FAILURE` | `OK` | `WRONG_FAILURE` |
-| Configuration in a package, the test passes on the parent | `PASSES_ON_PARENT` | `PASSES_ON_PARENT` | `PASSES_ON_PARENT` |
+| Layout | Expected and prototype | Script of `e6155990` |
+| :--- | :--- | :--- |
+| No configuration file | `OK` | `OK` |
+| Configuration in the root | `OK` | `OK` |
+| Configuration in a package, the test reads `rootpath` | `OK` | `FAILS_AT_COMMIT` |
+| Configuration in a package, a `conftest.py` skips by `rootpath` | `OK` | `PASSES_ON_PARENT` |
+| Configuration in a package, the test passes on the parent | `PASSES_ON_PARENT` | `PASSES_ON_PARENT` |
+| Folder with the name of the module, `pytest.ini` added in it | `OK` | `OK` |
+| `tests/pytest.ini` added by the `fix(`, with `--junit-prefix` | `OK` | `FAILS_AT_COMMIT` |
+| Folder, file and class of one name, the `fix(` moves the configuration to the root, a method fails on the parent and is skipped at the commit beside a function of its name that passes (RV-64-50) | `FAILS_AT_COMMIT` | `FAILS_AT_COMMIT` |
+| `addopts` adds a folder; the test of the id fails on the parent and does not exist at the commit, where a test of its name in another file passes (RV-64-55) | `FAILS_AT_COMMIT` | `FAILS_AT_COMMIT` |
+| `addopts` adds a folder; the test of the id passes on the parent, where a test of another file fails | `WRONG_FAILURE` | `OK` |
+| The same, and the id is the file with no name (RV-64-69) | `WRONG_FAILURE` | `OK` |
+| `addopts` adds a folder; the test of the id is skipped on the parent, where a test of another file fails (RV-64-73) | `WRONG_FAILURE` | `OK` |
+| `addopts` adds a folder; the test of the id passes on the parent, where a test of the same file with a longer name fails (RV-64-59) | `WRONG_FAILURE` | `OK` |
+| Id of a class (RV-64-59) | `OK` | `OK` |
+| Id of a parametrized function (RV-64-59) | `OK` | `OK` |
+| Id of one parameter case that holds `::` | `OK` | `OK` |
+| A `conftest.py` replaces the node ids by one text (RV-64-58) | `OK` | `OK` |
+| The same, and the test of the id does not exist at the commit (RV-64-58) | `FAILS_AT_COMMIT` | `OK` |
+| A `conftest.py` replaces the names of the tests by one text (RV-64-61) | `OK` | `OK` |
+| The same, and the test of the id does not exist at the commit (RV-64-61) | `FAILS_AT_COMMIT` | `FAILS_AT_COMMIT` |
+| Id that begins with `./` (RV-64-64) | `OK` | `OK` |
+| A `conftest.py` replaces `user_properties` (RV-64-57) | `WRONG_FAILURE` | `OK` |
+
+`R6-4` and the configuration file above the clone (RV-64-51) keep their tests of the paired file. The paired file of the prototype has 197 tests, 33 of them new, and all pass; 17 of the 33 fail with the script of `e6155990`. Mutants measured and killed: file only, no delimiter, exact name only, whole node id as identity, no file in the identity, `--rootdir` back, one hop in a link, no filter by id, a file id that names every test, plain write, no `tryfirst`, no `normpath`, `PYTHONPATH` replaced, no check of the place of the packages, a check of its parent only, no check of the links in it. A generator of mutants (inverted comparison, removed operand, argument or statement) over `run_pytest`, `_is_named`, `_copy_tests`, `_symlinks`, `_check_place`, `_place` and `judge_pytest` gives 190; the paired file kills 172. The other 18 change an annotation, the encoding of a write, the `timeout`, an option of `subprocess` or git whose default is the same or that only sets output, a log line, a default for a value that the report always holds, or the order of the copies. The 10 cases with vitest 4.1.12 end as expected. The prototype gives `OK` to the 18 JS/TS `fix(` commits of a host, whose `git status` does not change, and to the 21 `fix(` commits of this sprint.
 
 A-1: QG7-1 is committed as a `fix(`, which extends chain 2 of `check_remediation_chain.py`. The human was told so before the order of 2026-12-31.
 
@@ -917,3 +933,221 @@ Third round of the loop that the re-plan of round 7's remediation starts. Diff a
 **Round result**: opened RV-64-58 S1, RV-64-59 S2, RV-64-60 S3; highest S1; next re-plan with human
 
 The loop stops here (clause (c)): the third consecutive round with an `S0`-`S2`. No round 18 runs before the human decides a re-plan.
+
+On 2026-12-31 the human approved the second re-plan of QG7-1: conditions (11) and (12), the correction of `KI-064-12` included, the extension of chain 2, and to apply it when the audit opens no `S0`-`S2`.
+
+**Human decision**: 2026-12-31; re-plan
+
+## Rule audit — round 18
+
+First round of a new loop, after the human decision of 2026-12-31 on the second re-plan of QG7-1. Diff audited (clause (a)), measured with `git diff HEAD -- docs/sprints/064-core-pipeline` (one file): in `task_scope.md` the section "Remediation — QA Gate 1 round 7" (rows QG7-1 and QG7-2, conditions (11) and (12), the four limits, the layout table, the human decision line). Audited with it: the script and paired test of the prototype `proto_r7`, compared with the repository's. No exclusions.
+
+| Id | State | Proof |
+| :--- | :--- | :--- |
+| R7-1 | Closed | The two package-configuration layouts pass with the prototype and fail with the present script. The mutant "`--rootdir` back" fails both |
+| R7-2 | Closed | The mutant "one hop in a link" fails `test_link_that_reaches_the_main_checkout_in_two_steps_is_refused` |
+| R7-3 | Closed in the docstring; `rules/code_craft.md` waits for QG7-2 | The limit is in the docstring; judged against `_place` by reading |
+| R7-4 | Closed in the docstring; `rules/code_craft.md` waits for QG7-2 | `_copy_tests` checks out only the files that the ids name |
+| R7-5 | Closed | The prototype passes no `--rootdir` |
+| KI-064-12 | Closed for the test files | A symlink at the directory, at the file, one level higher (`a/b`) and spelled `Tests` on this file system: the outside file kept its text. The mutant "plain write" fails 3 tests. The same class stays open in the package copy (RV-64-62) |
+| RV-64-58 | Closed for the node id; the same defect returns through `name` (RV-64-61) | The two node-id rows pass; the mutant "node id for name" fails both |
+| RV-64-59 | Closed | The mutants "file only", "no delimiter" and "exact only" are killed; the no-identity conversion no longer exists |
+| RV-64-60 | Closed | The QG7-1 and QG7-2 rows read "both bullets of (11)"; the docstring states them |
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-61 | S1 | (11) builds `<name>` from `node.name`, and a `conftest.py` can assign `item.name` in `pytest_itemcollected`, as it can the node id (RV-64-58). (a) False `OK`: with `item.name = 'a title'` and a file id, the parent's `test_x` fails, the commit has no `test_x`, and `test_z` passes. Prototype: `OK`. Present script: `FAILS_AT_COMMIT` (`tests.test_a > test_x`). (b) Wrong refusal that no limit states: a correct `fix(` with a name id gives `WRONG_FAILURE` ("no failed test of the id") with `item.name` set to `'a title'`, to `item.name + ' [doc]'` or to the docstring. Present script: `OK` in all three. Both are regressions of the prototype, and break condition (2). The sentence "Neither `classname` nor the node id is read" holds, but the name that replaces them is as rewritable. Script: `$TMPDIR/r18/probe/a.py` | Decorate the plugin hook with `@pytest.hookimpl(tryfirst=True)`, so it reads the names before a `conftest.py` hook without `tryfirst` rewrites them. Measured on a copy (`$TMPDIR/r18/fixp`): (a) `FAILS_AT_COMMIT`, (b) `OK` three times. Add the two layouts to the table and the paired file. State as a limit what stays: a hook that renames earlier (another `tryfirst`, or a collector renamed before its items) |
+| RV-64-62 | S1 | (12) says "nothing outside the clone is written (`KI-064-12`)", and the script still writes and deletes outside it through a symlink of the parent. Layout: the parent tracks `lib` as an absolute symlink to an outside folder that holds `node_modules`; the `fix(` replaces it with a directory that has `lib/package.json`; the main checkout has `lib/node_modules`. `_place` copies the main checkout's packages through the link into the outside `node_modules`, and the second placement renames that directory into the commit clone, which is then removed. Measured with a simulated vitest: verdict `OK`, and the outside folder holds no file afterwards (before: `node_modules/dep/index.js`, `node_modules/only-outside`). The present script does the same, so this predates the sprint. S1 by data loss, the grade that round 17 gave `KI-064-12`; it needs a committed absolute symlink. Script: `$TMPDIR/r18/probe/b.py` | In `_place`, before the `mkdir`: raise `PackagesError` when `realpath(wt / name)` is not below `realpath(wt)`. Measured on a copy (`$TMPDIR/r18/fix2`): `UNREPLAYED`, "lib/node_modules leads outside the clone", both outside files kept. Add the test, and widen (12) to say which writes it covers |
+| RV-64-63 | S2 | (11) says the plugin's directory is "appended to `PYTHONPATH`", and no test holds it. The mutant `env["PYTHONPATH"] = tmp` passes the 23 layout, link and copy tests, and the paired file never names `PYTHONPATH`. With that mutant a host that needs its own `PYTHONPATH` would lose it and get a wrong refusal. This is the family of R7-2 | One test: set `PYTHONPATH` with `monkeypatch` to a folder that the replayed test imports from; verdict `OK` |
+| RV-64-64 | S3 | No pytest id spelled `./tests/...` is tested (line 859 of the paired file is a vitest id). The mutant without `os.path.normpath` in `_is_named` passes the same 23 tests, and would refuse such an id | One layout with a `./` id |
+
+**Checked with no finding**
+- The paired file of the prototype: `185 passed`. With the present script, 10 of the 21 new tests fail, as stated.
+- The layout table has 17 rows, one per entry of `LAYOUTS`; the failures of the present script match its column.
+- The nine mutants that the text lists are killed (`mut3.py`). Its entry "RV-59 (4) no identity ok" is stale (`NOTFOUND`) and is not in the text.
+- Also killed: the identity built from `config.rootpath` (10 failures), the unresolved clone path (17), and a fallback that accepts a key without `::` (1).
+- These give `OK` under both scripts for a correct `fix(`: pytest `subtests`, `unittest` `subTest`, `--doctest-modules`, a `./` id, `--keep-duplicates` with `addopts`.
+- With RV-64-61 and RV-64-62 fixed together on `$TMPDIR/r18/fixp`, the 34 selected layout, link and copy tests pass. The whole paired file was not run on it.
+- I found no contradiction of (11) or (12) with another condition or rule, other than (2) through RV-64-61.
+
+**Not measured**
+- Real vitest, so the "10 cases with vitest 4.1.12", and R7-3 and R7-4 in a run.
+- pytest below 7: its `Instance` node is named `()`, and I did not check what the name chain gives for a class method there.
+- `pytest-xdist`, `pytest-rerunfailures`, custom collectors with no `pytest.File` in the chain, Linux.
+- `check_remediation_chain.py` with QG7-1 committed; the whole test suite of the repository.
+
+**Checks run**: `python3 scripts/check_task_scope.py --current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit `0`. `round_findings` of `check_task_scope.py`, applied in memory to `task_scope.md` plus the result line below, returns no finding. No repository file was edited by this role (`git status --porcelain` shows the audited file only). Experiments are in `$TMPDIR/r18`.
+
+**Round result**: opened RV-64-61 S1, RV-64-62 S1, RV-64-63 S2, RV-64-64 S3; highest S1; next round 19
+
+## Rule audit — round 19
+
+Second round of the loop opened after the human decision of 2026-12-31. Diff audited (clause (a)), measured with `git diff HEAD -- docs/sprints/064-core-pipeline` (one file, `task_scope.md`): in "Remediation — QA Gate 1 round 7", rows QG7-1 and QG7-2, conditions (11) and (12), the limits and the layout table as changed after round 18, and the record of round 18. Audited with it: the script and paired test of `proto_r7`, compared with the repository's. No exclusions.
+
+| Id | State | Proof |
+| :--- | :--- | :--- |
+| RV-64-61 | Closed | The name is read from the node id, so `item.name` is no longer read. The layouts `conftest-renames-the-tests` (`OK`) and `...-and-test-gone` (`FAILS_AT_COMMIT`) pass. The mutant "no tryfirst" fails both node-id layouts |
+| RV-64-62 | Closed for a link in the path of `node_modules`; residuals are RV-64-65 and RV-64-66 | `test_packages_are_not_placed_through_a_symlink_of_the_parent` passes; the mutant "no place guard" fails it |
+| RV-64-63 | Closed | `test_pytest_keeps_the_pythonpath_of_the_host` fails under the mutant "PYTHONPATH replaced" |
+| RV-64-64 | Closed | The layout `id-with-a-leading-dot` fails under the mutant "no normpath" |
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-65 | S2 | (12) refuses when "the place of a `node_modules` resolves outside the clone", and no test holds the case where the place is itself the link. The mutant `realpath((wt / name).parent)` passes the 27 layout, link and copy tests. With that mutant, and a parent that tracks `lib/node_modules` as a symlink to an outside folder, the verdict is `OK` and the outside folder gains `origin` and `vitest`. The prototype refuses it (`UNREPLAYED`, folder unchanged), so this is a test gap only | One test with that layout: the parent tracks `lib/node_modules` as a symlink to a folder outside; expected `UNREPLAYED` and the folder unchanged |
+| RV-64-66 | S2 | (12) says that two writes of the replay "do not follow a symlink that the revision holds". The package copy follows one inside `node_modules`. Input: the parent tracks `node_modules/zz/file` as a symlink to an absent outside path, and the installed packages hold `zz/file`. Output: `cp` creates the file outside the clone, then `_check_links` gives `UNREPLAYED`. Measured through the prototype and with plain `cp -Rc`. On macOS an existing outside file kept its text (`Permission denied`), and a link to a directory gave `Not a directory`, so no overwrite was seen. The repository's script copies the same way | Narrow (12): it covers the test files and the place of each `node_modules`, not the links that the revision tracks inside one. Add that sentence to the limits. No code change |
+| RV-64-67 | S3 | (11) says the `tryfirst` hook "reads the name before a hook of a `conftest.py` changes it". A `conftest.py` hook with `wrapper=True` runs before it. With `item._nodeid = 'a title'` in such a hook, a file id whose `test_x` fails on the parent and is absent at the commit gives `OK`. The limit "A hook that renames the tests before the plugin runs" covers the case, but its parenthesis "(another `tryfirst`)" and the docstring's "(``tryfirst``)" name one form only | In (11): "before a plain hook of a `conftest.py`". In the limit: "(`tryfirst`, a wrapper, or an earlier collection hook)". The wrapper form is the one measured |
+| RV-64-68 | S3 | The new `RuntimeError` of `_copy_tests` is held by no test: the mutant that ignores the checkout's exit code passes the 27 tests. I found no input that makes the checkout fail after `cat-file -e` succeeds. It is not part of (11) or (12) | Record only |
+
+**Checked with no finding**
+- Paired file of the prototype: 190 tests, all pass (my run held 3 temporary tests more, 193 passed). With the repository's script, 11 fail and 179 pass, as the text states. The 26 new tests match the diff of the two paired files.
+- `git diff e6155990 HEAD` is empty for the script and the paired test, so the column "Script of `e6155990`" is the repository's script.
+- The layout table has 20 rows, one per entry of `LAYOUTS`.
+- The 13 mutants that the text lists are killed. I re-ran `mut3.py` on the current prototype, because its script is one minute newer than `mut3.txt`.
+- Dropping `::` or `[` from `_is_named` each fails one test.
+- Source side of the second package placement: a refused id stops the ids of its commit (`_first_refused`), so the move does not go through a parent symlink. Two JS ids with the `lib` link left the outside folder unchanged.
+- A failed checkout ends in the fault boundary of `main` (exit `2`), by reading.
+- `ruff check` passes on both prototype files; no function of either exceeds 50 lines by a line count that skips blanks, comments and docstrings.
+- I found no contradiction of (11) or (12) with another condition or rule, beyond the findings above.
+
+**Not measured**
+- Real vitest, so the "10 cases with vitest 4.1.12", and R7-3 and R7-4 in a run.
+- pytest below 7, `pytest-xdist` (not installed in `venv_skillopt`), `pytest-rerunfailures`.
+- Linux, and GNU `cp` through a tracked symlink inside `node_modules`.
+- `make quality-audit`, `check_remediation_chain.py` with QG7-1 committed, and the whole test suite of the repository.
+
+**Checks run**: `python3 scripts/check_task_scope.py --current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit `0`. `round_findings` of `check_task_scope.py`, applied in memory to `task_scope.md` plus a round 19 section with the result line below, returns no finding. No repository file was edited by this role (`git status --porcelain` shows the audited file only). Experiments are in `$TMPDIR/r19` and `$TMPDIR/mut3`.
+
+**Round result**: opened RV-64-65 S2, RV-64-66 S2, RV-64-67 S3, RV-64-68 S3; highest S2; next round 20
+
+RV-64-66 was closed by code, not by a narrower (12): the replay refuses such a link before it copies.
+
+## Rule audit — round 20
+
+Third round of the loop opened after the human decision of 2026-12-31. Diff audited (clause (a)), measured with `git diff HEAD -- docs/sprints/064-core-pipeline` (one file, `task_scope.md`): in "Remediation — QA Gate 1 round 7", conditions (11) and (12), the limits, the layout table, the measurements and rows QG7-1 and QG7-2 as changed after round 19, the record of round 19 and the sentence that follows it. Audited with it: the script and paired test of `proto_r7`, compared with the repository's. No exclusions.
+
+| Id | State | Proof |
+| :--- | :--- | :--- |
+| RV-64-65 | Closed | The mutant `(place.parent, *_symlinks(place))` fails the `[lib]` and `[lib/node_modules]` cases of `test_packages_are_not_placed_through_a_symlink_of_the_parent`. `no place guard` fails all 3 cases (`mut3.txt`) |
+| RV-64-66 | Closed by code | The `[lib/node_modules/origin]` case passes; the mutant "no inner links" fails it (`mut3.txt`) |
+| RV-64-67 | Closed | (11) says "a plain hook of a `conftest.py`" and the limit names the three forms. The docstring says "a hook that runs before the plugin (``tryfirst``, a wrapper)", which covers the third form by its general words |
+| RV-64-68 | Recorded only, unchanged | The mutant that ignores the checkout's exit code passes 27 selected tests (layout, symlink and packages) |
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-69 | S2 | (11) says "The id names the tests of its file", and no test holds it for an id with no name. Mutant: in `_is_named`, `return reported.startswith(wanted)` under `if not name` replaced by `return True`. The whole paired file passes with it (`192 passed`). With the mutant, this input gives `OK`: `addopts` adds a folder, the id is `tests/test_a.py`, `test_a` passes on the parent and `tests/test_b.py` fails there. Expected `WRONG_FAILURE`; that is a false OK. The row "addopts adds a folder; the test of the id passes on the parent, where a test of another file fails" uses a name id (`tests/test_a.py::test_x`), and so does the longer-name row. The code is right; this is a test gap (same family as R7-2, RV-64-63, RV-64-65). The text was present in round 19, which did not try this mutant | One `LAYOUTS` entry: `({**ADDS, "tests/test_b.py": FAILING.format("y")}, {"tests/test_a.py": PASSING}, "tests/test_a.py", "WRONG_FAILURE")`, with its table row. Measured: passes on the prototype, fails under the mutant, and the repository's script gives `OK`. The counts become 193 tests, 29 new, 14 failing with the script of `e6155990` |
+| RV-64-70 | S3 | The refusal of (12) for packages is in neither document that the sprint delivers. The QG7-1 row asks the docstring for "both bullets of (11)" and the four limits; QG7-2 asks `rules/code_craft.md` section 6 for the same; neither names (12). The finished docstring lists the causes of `UNREPLAYED` ("a link of the copy leads into the main checkout, or outside the clone to a path with no ``node_modules`` in it") and not this one. Input: a tracked `node_modules/zz` that links to an outside `.../node_modules/zz`. That sentence reads as accepting it; the prototype answers `UNREPLAYED`, "node_modules/zz leads outside the clone". S3 and not S2: the reason is printed, and the repository's script also answers `UNREPLAYED` for this input (`Directory not empty` at the second placement), so I traced no lost `OK` to it. Same grade as RV-64-60 | One clause in the docstring ("the place of a `node_modules`, or a link that the revision tracks in one, leads outside the clone"), and "(12)" in the QG7-1 and QG7-2 rows |
+| RV-64-71 | S3 | The first sentence of (12) says that the two writes "do not follow a symlink that the revision holds". The package copy follows one that stays inside the clone. Measured with the commands of `COPY_COMMANDS`: `cp -Rc` onto a dangling link `dst/f -> calc` creates `dst/calc` with the installed text, and `cp -R` also writes through a link to an existing file. The second bullet is exact (outside the clone); only the lead sentence is too wide | "Two writes of the replay into a clone do not leave it through a symlink that the revision holds" |
+| RV-64-72 | S3 | (12) covers "a symlink that the revision tracks in one"; the only tracked link tested inside a `node_modules` points to an absent file. The mutant that skips links to directories in `_check_place` passes the 32 selected tests. I saw no write outside the clone from it: `cp` replaced a directory link when the source entry was a link | Record only |
+
+**Checked with no finding**
+- `_check_place` against a correct fix: it refuses a tracked link that leads outside the clone, as (12) states. Where the revision tracks an entry in a `node_modules`, the repository's script already gave `UNREPLAYED` in the case I ran (RV-64-70). I did not run the case where the `fix(` removes such a link from tracking.
+- The check on the move to the second clone is held by no test (the mutant that checks only before a copy passes the 32 tests). By reading, I found no input where it prevents an outside write: a tracked entry at the place makes the rename fail first. No finding.
+- Paired file of the prototype: `192 passed`. With the repository's script: `13 failed, 179 passed`. Both as the text states, and 192 minus 164 is 28.
+- `git log` over `8016fcb5..HEAD` gives 21 `fix(` commits; I replayed all 21 with the prototype: exit `0` each, all `OK`.
+- `host_p.txt` holds 18 `OK` lines and is newer than the prototype script.
+- The layout table has 20 rows, one per entry of `LAYOUTS`.
+- Mutants "check on the root `node_modules` only" (3 failures) is killed. "`error` also reproduces" survives but is equivalent: a setup error returns before that line is used. "Plugin directory first in `PYTHONPATH`" survives and matters only for a host module named `fix_replay_id`.
+- `addopts = --rootdir=other` with a name id and a file id gives `OK` with both scripts.
+- `ruff check --config ruff.toml` passes on both prototype files.
+- The record of round 19 and the sentence after it match the code.
+- I found no contradiction of (11) or (12) with another condition or rule, beyond the findings above.
+
+**Not measured**
+- Real vitest, so the "10 cases with vitest 4.1.12", and R7-3 and R7-4 in a run.
+- That the host's `git status` does not change: `host_p.py` does not record it. I did not replay the host's commits again.
+- pytest below 7, `pytest-xdist`, `pytest-rerunfailures`, Linux and GNU `cp`.
+- `make quality-audit`, `check_remediation_chain.py` with QG7-1 committed, and the whole test suite of the repository.
+
+**Checks run**: `python3 scripts/check_task_scope.py --current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit `0`. `round_findings` of `check_task_scope.py`, applied in memory to `task_scope.md` plus a round 20 section with the result line below, returns no finding. No repository file was edited by this role (`git status --porcelain` shows the audited file only). Experiments are in `$TMPDIR/r20`.
+
+**Round result**: opened RV-64-69 S2, RV-64-70 S3, RV-64-71 S3, RV-64-72 S3; highest S2; next re-plan with human
+
+The loop stops here (clause (c)): the third consecutive round with an `S0`-`S2`. No round 21 runs before the human decides a re-plan.
+
+On 2026-12-31 the human approved the third re-plan of QG7-1, after seeing the corrections of RV-64-69 to RV-64-71: one more round, and to apply the correction when it opens no `S0`-`S2`. RV-64-68 and RV-64-72 stay as records.
+
+**Human decision**: 2026-12-31; re-plan
+
+## Rule audit — round 21
+
+First round of the loop opened after the human decision of 2026-12-31 (third re-plan). Diff audited (clause (a)), measured with `git diff HEAD -- docs/sprints/064-core-pipeline` (one file, `task_scope.md`): in "Remediation — QA Gate 1 round 7", rows QG7-1 and QG7-2, conditions (11) and (12), the limits, the layout table and the measurements, the record of round 20 and the human decision line. Audited with it: the script and paired test of `proto_r7`, compared with the repository's. No exclusions.
+
+| Id | State | Proof |
+| :--- | :--- | :--- |
+| RV-64-69 | Closed | The layout `another-file-fails-and-the-id-has-no-name` fails under the mutant "file id names all" (`mut3.txt`) and under a narrower one of this round, the prefix cut to the folder of the file (1 failed, 29 passed of the selected tests). It fails with the repository's script (`OK` instead of `WRONG_FAILURE`). The table has its row |
+| RV-64-70 | Closed | The docstring reads "when the place of a ``node_modules``, or a link that the revision tracks in one, leads outside the clone"; the QG7-1 and QG7-2 rows read "the refusal of (12)" |
+| RV-64-71 | Closed | The lead sentence of (12) reads "do not leave it through a symlink that the revision holds" |
+
+RV-64-68 and RV-64-72 stay as records, unchanged.
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-73 | S2 | (11) says "only a `failure` of a test that the id names reproduces", and no test holds "only a failure" for a named test that is skipped on the parent. Mutant: `"failure" in found` replaced by `("failure" in found or "skipped" in found)`. The whole paired file passes with it (`193 passed`); the mutant `found != {"passed"}` also passes (`193 passed`). Input: `addopts = tests`, `tests/test_b.py` fails on the parent, the id `tests/test_a.py::test_x` calls `pytest.skip` on the parent and passes at the commit. Prototype: `WRONG_FAILURE`. Skip mutant: `OK`, a false OK. Repository script: `OK`. The code is right; this is a test gap, same family as RV-64-65 and RV-64-69 | One `LAYOUTS` entry: `({**ADDS, "tests/test_b.py": FAILING.format("y")}, {"tests/test_a.py": SKIP}, "tests/test_a.py::test_x", "WRONG_FAILURE")`, where `SKIP` skips when `calc.add(2, 3) != 5`, with its table row. The verdicts above are measured with `demo.py`; the entry was not added to the paired file. Expected counts: 194 tests, 30 new, 15 failing with the script of `e6155990` |
+| RV-64-74 | S2 | (12) says "nothing is written there", and no test holds that `_check_place` runs before the `mkdir` when the link is higher than the parent of `node_modules`. Mutant: swap the two lines of `_place`. The whole paired file passes (`193 passed`), because in the `[lib]` case the parent is the link itself and `mkdir` does nothing. Input: clone with `a -> <outside>`, place `a/b/node_modules`. Prototype: refused, outside folder empty. Mutant: refused, and `<outside>/b` was created. The code is right; this is a test gap. The effect is one or more empty directories, and the layout is contrived; S2 by the table ("edge case without a test"), since unlike RV-64-72 a write outside the clone is observed | One more case of `test_packages_are_not_placed_through_a_symlink_of_the_parent` with the link two levels above the place (parent tracks `a` as a link, the `fix(` has `a/b/package.json`), asserting the outside folder is unchanged. Measured by a direct call of `_place` (`mk.py`), not as a paired test. The human may prefer to record it, as RV-64-72; the round result is S2 either way because of RV-64-73 |
+
+**Checked with no finding**
+- The logic of the script equals the prototype copy of round 20: same AST with docstrings removed (`ast_cmp.py`).
+- Paired file of the prototype: `193 passed`. With the repository's script: `14 failed, 179 passed`. 193 minus 164 is 29. All as the text states.
+- The layout table has 21 rows and `LAYOUTS` has 21 entries. The 8 rows where the two columns differ show the stated verdict with the repository's script.
+- The mutants that the text lists are killed in `mut3.txt`.
+- Also killed in this round: the path of the node id as `<file>` (10 failed), the last `::` segment as `<name>` (10), `trylast` in place of `tryfirst` (2), a place check that looks only at links (1).
+- `cp -Rc` and `cp -R` refuse to copy a directory over a tracked link to a directory (`x -> ../other`, with `other/f` linking outside): "Not a directory", nothing written outside. So the two-step shape gives no outside write on macOS.
+- `git log 8016fcb5..HEAD` holds 21 `fix(` commits.
+- `ruff check --config ruff.toml` passes on both prototype files.
+- I found no false OK in the code, and no wrong refusal that no limit states, in the inputs above.
+- I found no contradiction of (11) or (12) with another condition or rule.
+
+**Not measured**
+- Real vitest, so the "10 cases with vitest 4.1.12", and R7-3 and R7-4 in a run.
+- The replay of the host's 18 commits and of this sprint's 21: not run again. `host_p.txt` holds 18 `OK` lines, and the script logic has not changed since round 20. That the host's `git status` does not change rests on the main session's comparison.
+- pytest below 7, `pytest-xdist`, `pytest-rerunfailures`, Linux and GNU `cp`.
+- `make quality-audit`, `check_remediation_chain.py` with QG7-1 committed, and the whole test suite of the repository.
+
+**Checks run**: `python3 scripts/check_task_scope.py --current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit `0` (both run with `venv_skillopt/bin/python`). `round_findings` of `check_task_scope.py`, applied in memory to `task_scope.md` plus a round 21 section with the result line below, returns no finding. No repository file was edited by this role (`git status --porcelain` shows the audited file only). Experiments are in `$TMPDIR/r21`.
+
+**Round result**: opened RV-64-73 S2, RV-64-74 S2; highest S2; next round 22
+
+After this round the main session ran the generator of mutants that the measurements describe. From its survivors it added two tests, which also close RV-64-68, made one assertion exact and removed a `mkdir` of `_place` that no layout needs: the parent of each `node_modules` holds a `package.json` at the `fix(` commit, and the first placement creates it at the parent.
+
+## Rule audit — round 22
+
+Second round of the loop opened after the human decision of 2026-12-31 (third re-plan). Diff audited (clause (a)), measured with `git diff HEAD -- docs/sprints/064-core-pipeline` (one file, `task_scope.md`): in "Remediation — QA Gate 1 round 7", conditions (11) and (12), the limits, the layout table, the measurements and rows QG7-1 and QG7-2 as changed after round 21, the record of round 21 and the paragraph after it. Audited with it: the script and paired test of `proto_r7`, compared with the repository's. No exclusions.
+
+| Id | State | Proof |
+| :--- | :--- | :--- |
+| RV-64-73 | Closed | The layout `another-file-fails-and-the-test-is-skipped` fails under `("failure" in found or "skipped" in found)` and under `found != {"passed"}` (1 failed, 31 passed of the selected tests, each). It fails with the repository's script. The table has its row |
+| RV-64-74 | Closed | `_place` has no `mkdir`, and the case `[lib-lib/b/node_modules]` puts the link two levels above the place. With the `mkdir` put back before `_check_place`, that case fails. With the check moved after the copy, the 4 cases fail |
+| RV-64-68 | Closed | `test_only_the_named_test_file_is_copied` fails when the exit code of the checkout is ignored, and when `--literal-pathspecs` is removed |
+
+The removal of the `mkdir` is safe in the orders that the code allows. The only caller of `install` is `replay_vitest`, and `judge_vitest` runs the parent first, so the first placement goes into the parent clone, where `_copy_packages` creates the missing directories (`target.mkdir(parents=True)`). They stay after the move to the commit clone, which has them from git. Measured with the simulated vitest: a package that the `fix(` adds (`pkg` and `deep/er/pkg`), two ids, with and without a pytest id first, and a parent that tracks the package's parent as a symlink inside the clone: 5 of 5 `OK`.
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-75 | S3 | The measurements class the 18 survivors, and two do not fit the words "an option of `subprocess` or git whose default is the same or that only sets output". One is `-q` of pytest, not of `subprocess` or git. One is `--` of `git checkout`: without it, `git checkout --quiet HEAD -x.py` exits 129, "unknown switch", and with it exits 0. An id whose path begins with `-` would also be read as an option by the test runner, so I traced no verdict that changes | Record only |
+| RV-64-76 | S3 | The paragraph after round 21 says "the parent of each `node_modules` holds a `package.json` at the `fix(` commit". `package_dirs` always includes the root (`{".", *manifests}`), with or without a `package.json`. The conclusion holds, because the parent of the root `node_modules` is the clone itself | Record only |
+
+**Checked with no finding**
+- Paired file of the prototype: 197 tests collected, all pass. With the repository's script, 17 fail and 180 pass. 197 minus 164 is 33. All as the text states.
+- `LAYOUTS` has 22 entries and the table has 22 rows.
+- The 10 cases with real vitest 4.1.12, run again on the present script (copy of `e2e_p.py` and `vt` under `$TMPDIR/r22e`): 10 of 10 `PASS`.
+- `sprint_p.txt`: 21 commits, exit `0`, all `OK`. `host_p.txt`: 18 `OK` lines. Both are newer than the prototype script.
+- The generator of `auto.py` gives 190 mutants, and `auto2.txt` holds 18 survivors, so 172 killed. I regenerated the 18 and read each one; apart from RV-64-75 they fit the classes of the text.
+- The mutant that checks the place only before a copy still survives the 32 selected tests, as noted in round 20; no finding.
+- The script logic that changed since round 21 is the removed `mkdir`. I found no false OK and no unstated wrong refusal from it.
+- `ruff check --config ruff.toml` passes on both prototype files.
+- I found no contradiction of (11) or (12) with another condition or rule. RV-64-68 was to stay as a record; closing it with a test contradicts nothing.
+
+**Not measured**
+- The full generator run: not repeated, and no sample of its killed mutants was run again.
+- R7-3 and R7-4 in a run with real vitest.
+- The replay of the 18 host commits and of the 21 sprint commits: not run again. That the host's `git status` does not change rests on the main session.
+- pytest below 7, `pytest-xdist`, `pytest-rerunfailures`, Linux and GNU `cp`.
+- `make quality-audit`, `check_remediation_chain.py` with QG7-1 committed, and the whole test suite of the repository.
+
+**Checks run**: `python3 scripts/check_task_scope.py --current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit `0` (both with `venv_skillopt/bin/python`). `round_findings` of `check_task_scope.py`, applied in memory to `task_scope.md` plus a round 22 section with the result line below, returns no finding. No repository file was edited by this role (`git status --porcelain` shows the audited file only). Experiments are in `$TMPDIR/r22a`, `$TMPDIR/r22e` and `$TMPDIR/r22g`.
+
+**Round result**: opened RV-64-75 S3, RV-64-76 S3; highest S3; next human approval
+
+The human approved on 2026-12-31, before this round, to apply the correction when it opens no `S0`-`S2`. RV-64-75 and RV-64-76 are carried to Phase 7 as `RECORD`, as the round proposes; the human is told so.
+
+**Human decision**: 2026-12-31; approval
