@@ -1,42 +1,59 @@
 """Replay every ``fix(`` commit of a range: its tests must fail on the parent, pass at the commit.
 
 The ``Repro:`` trailer on a ``fix(`` commit is only a claim (``hooks/on_commit.py``).
-This script observes it: for each ``fix(`` commit that touches a source file it
-creates a temporary clone at the parent and at the commit, copies the
-commit's version of the named test files into each, runs pytest, and requires
-exit code EXACTLY 1 on the parent and 0 at the commit. A collection or usage
-error on the parent (pytest exit 2/3/4/5) is not a reproduction, and neither is
-an exit 1 whose junit report is unreadable or holds no testcase with a
-``failure`` (``WRONG_FAILURE``; plan D14 of Sprint 066).
+This script observes it for each ``fix(`` commit that touches a source file. It
+uses at most one temporary clone at the parent and one at the commit, copies the
+commit's version of every replayable test file into each, and runs each
+``Repro:`` id by itself, in its own runner process. The commit is ``OK`` only when
+every id is ``OK``; otherwise the first id that is not, in trailer order, gives
+the verdict and the detail names it. An id is ``OK`` only when at least one of its
+tests fails on the parent, the run at the commit exits 0, and every test that
+failed on the parent is reported there as passed. At the commit anything else is
+``FAILS_AT_COMMIT``, an absent or unreadable report included.
 
-JS/TS test ids (``.js .jsx .ts .tsx .mjs .cjs``) are replayed the same way with
-``pnpm exec vitest run <file> -t <name> --reporter=junit`` and a stdlib parse of
-the JUnit XML: a ``<failure>`` is a reproduction; an ``<error>``, a missing or
-unreadable report, or no executed testcase is a setup error (``WRONG_FAILURE``
-on the parent). vitest runs in the package directory of the test file: the
-nearest directory, walking up from the file to the repository root, that holds a
-``package.json`` at the judged ``fix(`` commit (the root when none does), and
-the file path is given relative to it. Ids of one commit are grouped by that
-directory and each group is replayed on its own. The ``node_modules`` of the
+``.py`` ids run with pytest and are read from its junit report, a test being its
+``classname`` and ``name``. On the parent the exit code must be EXACTLY 1: a
+setup error, another exit code (collection and usage errors are 2 to 5), or an
+exit 1 whose report is unreadable or holds no ``failure`` is ``WRONG_FAILURE``
+(plan D14 of Sprint 066).
+
+JS/TS ids (``.js .jsx .ts .tsx .mjs .cjs``) run with ``pnpm
+--config.verify-deps-before-run=false exec vitest run <file> [-t <name>]
+--coverage.enabled=false --reporter=json``. The first option keeps pnpm from
+running ``pnpm install`` on the linked ``node_modules`` when the ``package.json`` of
+the clone differs from what is installed (``KI-064-9``); the second keeps a
+coverage setting of the host out of the exit code. ``<file>`` is the resolved absolute path in
+the clone, and the report entries read are those whose ``testResults[].name``
+resolves to it. A test is its ``ancestorTitles`` plus ``title``; entries with the
+same two values are one test, failed when one entry is ``failed`` and passed when
+every entry is ``passed``. The name of an id selects the tests whose ``title``
+equals it, or else those whose titles joined by spaces contain it; an id with no
+name selects every test of the file. On the parent, selecting more than one test
+with a name is ``WRONG_FAILURE``, as are an absent or unreadable report, no test
+of the file and no selected test that ran. Selected tests that ran and did not
+fail are ``PASSES_ON_PARENT``.
+
+vitest runs in the package directory of the test file: the nearest directory,
+walking up from the file to the repository root, that holds a ``package.json`` at
+the judged ``fix(`` commit (the root when none does). The ``node_modules`` of the
 same directory in the main checkout is symlinked into the temporary clone;
 without it, or without ``pnpm`` on PATH, the verdict is ``UNREPLAYED`` naming
-the missing piece. The nucleus ships no JS dependency.
+the missing piece. The nucleus ships no JS dependency. The report layout is the
+one of vitest 4.1.12; the tests of this script simulate it.
 
-Only the testcases of the file named by the id are read, because vitest takes
-the file argument as a substring filter and ``-t`` as an unanchored regex. A
-testcase belongs to that file when its ``classname``, or the ``name`` of its
-``<testsuite>``, equals the path given to vitest once both are normalised. An
-``<error>`` directly under the root or under such a suite counts too. A report
-with no testcase of the file is a setup error, and a log line lists the suite
-names seen. When the id has a name that equals the whole testcase name, or one
-whole `` > `` segment of it, of at least one testcase of the file, only those
-testcases count, plus each failed entry named after the file or after a segment
-that precedes the last one in a matched name (vitest reports a failed suite or
-file load as a testcase). If none of those ran, that is a setup error. Limit:
-otherwise every testcase vitest selected in the file counts, so a name given in
-part (an id holds no spaces) is credited with the failure of any test it
-matches. The report layout is the one read in the source of vitest 4.1.12; it
-was not observed from a run.
+Limits:
+    - A failed ``beforeEach`` gives its test the status ``failed``, so it counts
+      as a failure.
+    - ``-t`` also runs other tests whose name contains the name of the id, and
+      their failure at the commit gives ``FAILS_AT_COMMIT``.
+    - The trailer grammar admits no space in a name. A title with spaces is named
+      by a part of it that no other test of the file contains. The name of a
+      ``describe`` with two or more tests, and a title that two ``describe``
+      blocks share, are refused; an id with no name is the way out.
+    - The ids of one commit share the clone of a revision, so a file that one run
+      writes there is visible to the next.
+    - A test whose name differs between the two runs, for example one that holds
+      a path of the clone, counts as absent at the commit.
 
 A ``fix(`` commit of the range that changes no source file
 (``_repro_grammar.is_source_path``) is not judged; one line before the summary
@@ -86,9 +103,10 @@ from __future__ import annotations
 import argparse
 import ast
 import contextlib
+import itertools
+import json
 import logging
 import os
-import posixpath
 import re
 import shutil
 import subprocess
@@ -108,10 +126,14 @@ STRIPPED_ENV = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "DJANGO_SETTINGS_M
 _FIX_SUBJECT = re.compile(r"^fix(\([^)]*\))?!?:|^fix\(", re.IGNORECASE)
 JS_SUFFIXES = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")
 SOURCE_PATTERNS = ("readFileSync(", "?raw", ".read_text(", ".read_bytes(", "open(")
+# Without it pnpm may run ``pnpm install`` first, on the linked ``node_modules``.
+NO_DEPS_CHECK = "--config.verify-deps-before-run=false"
 HINT = (
     "make the test fail by assertion on the parent (for example import the new "
     "name inside the test function), not by a collection error"
 )
+# One entry per test of a report: (enclosing names, name) -> the statuses reported.
+Cases = dict[tuple[tuple[str, ...], str], set[str]]
 
 
 def _env() -> dict[str, str]:
@@ -237,24 +259,24 @@ def temp_clone(repo: Path, rev: str) -> Iterator[Path]:
             LOG.warning("temporary directory %s not removed", base)
 
 
-def run_pytest(cwd: Path, test_ids: list[str]) -> tuple[int, int, int]:
-    """Run pytest on the given ids and return its exit code, errors and failures.
+def run_pytest(cwd: Path, test_id: str) -> tuple[int, Cases | None]:
+    """Run pytest on one id and read its junit report.
 
     Args:
         cwd: Temporary clone used as working directory.
-        test_ids: Pytest node ids or file paths.
+        test_id: Pytest node id or file path.
 
     Returns:
-        ``(exit_code, errors, failures)``: the pytest process exit code, run with
-        the module-level ``RUNNER_PYTHON``, and the number of ``<error>`` results
-        (setup or teardown errors, which also exit 1) and of ``<failure>`` results
-        of testcases in a ``--junitxml`` report. An unreadable report counts as 0
-        of each.
+        ``(exit_code, cases)``: the exit code of pytest, run with the module-level
+        ``RUNNER_PYTHON``, and the testcases of the ``--junitxml`` report keyed by
+        ``classname`` and ``name``; ``None`` when the report cannot be read. The
+        directory of the clone, present in ``classname`` when pytest takes a
+        rootdir above it, is removed from the key.
     """
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / "report.xml"
         cmd = [RUNNER_PYTHON, "-m", "pytest", "-q", "-p", "no:cacheprovider",
-               f"--junitxml={report}", *test_ids]
+               f"--junitxml={report}", test_id]
         code = subprocess.run(
             cmd, cwd=cwd, env=_env(), capture_output=True, text=True, check=False, timeout=900
         ).returncode
@@ -262,9 +284,14 @@ def run_pytest(cwd: Path, test_ids: list[str]) -> tuple[int, int, int]:
             root = ET.parse(report).getroot()
         except (OSError, ET.ParseError) as exc:
             LOG.warning("junit report not read: %s", exc)
-            return code, 0, 0
-    errors = len(root.findall(".//testcase/error"))
-    return code, errors, len(root.findall(".//testcase/failure"))
+            return code, None
+    cases: Cases = {}
+    clone = f"{cwd.parent.name}.{cwd.name}."
+    for case in root.iter("testcase"):
+        key = ((case.get("classname", "").split(clone)[-1],), case.get("name", ""))
+        found = {c.tag for c in case if c.tag in ("error", "failure", "skipped")}
+        cases.setdefault(key, set()).update(found or {"passed"})
+    return code, cases
 
 
 def resolve_python(repo: Path, override: str | None) -> str:
@@ -330,133 +357,127 @@ def _copy_tests(repo: Path, commit: str, wt: Path, test_ids: list[str]) -> None:
         target.write_text(shown.stdout, encoding="utf-8")
 
 
-def replay(repo: Path, commit: str, rev: str, test_ids: list[str]) -> tuple[int, int, int]:
-    """Run the commit's tests inside a temporary clone at ``rev``.
+class ReplayTrees:
+    """The temporary clones of one ``fix(`` commit, at most one per revision."""
+
+    def __init__(
+        self, repo: Path, sha: str, test_ids: list[str], stack: contextlib.ExitStack
+    ) -> None:
+        """Remember what to clone and copy; nothing is created yet.
+
+        Args:
+            repo: Repository directory.
+            sha: The ``fix(`` commit.
+            test_ids: Ids whose test files are copied into every clone.
+            stack: Context stack that removes the clones.
+        """
+        self.repo, self.sha = repo, sha
+        self._ids, self._stack = test_ids, stack
+        self._trees: dict[str, Path] = {}
+
+    def at(self, rev: str) -> Path:
+        """Return the clone at ``rev``, holding the test files of the commit.
+
+        Args:
+            rev: Revision checked out in the clone.
+
+        Returns:
+            The clone directory, created on the first request.
+        """
+        if rev not in self._trees:
+            wt = self._stack.enter_context(temp_clone(self.repo, rev))
+            _copy_tests(self.repo, self.sha, wt, self._ids)
+            self._trees[rev] = wt
+        return self._trees[rev]
+
+
+def _vitest_case(entry: object) -> tuple[tuple[tuple[str, ...], str], str]:
+    """Read one ``assertionResults`` entry of a vitest JSON report.
 
     Args:
-        repo: Repository directory.
-        commit: Commit whose version of the test files is copied in.
-        rev: Revision checked out in the temporary clone.
-        test_ids: Test ids from the trailers.
+        entry: The decoded JSON value.
 
     Returns:
-        The ``(exit_code, errors, failures)`` triple from ``run_pytest``.
+        ``((ancestorTitles, title), status)``.
+
+    Raises:
+        TypeError: If the entry does not have that shape.
     """
-    with temp_clone(repo, rev) as wt:
-        _copy_tests(repo, commit, wt, test_ids)
-        return run_pytest(wt, test_ids)
+    if not isinstance(entry, dict) or not isinstance(entry.get("ancestorTitles"), list):
+        raise TypeError("assertion result of unreadable shape")
+    ancestors = entry["ancestorTitles"]
+    title, status = entry.get("title"), entry.get("status")
+    if not all(isinstance(v, str) for v in (*ancestors, title, status)):
+        raise TypeError("assertion result with a value that is not text")
+    return (tuple(ancestors), title), status
 
 
-def run_vitest(cwd: Path, test_ids: list[str]) -> tuple[int, int]:
-    """Run vitest once per id and count failing and erroring testcases.
+def _file_tests(data: object, test_file: str) -> tuple[Cases, list[str]]:
+    """Collect the tests of one file from a decoded vitest JSON report.
 
     Args:
-        cwd: Temporary clone (with ``node_modules`` linked) used as working directory.
-        test_ids: ``path[::name]`` ids of JS/TS tests.
+        data: The decoded report.
+        test_file: Resolved absolute path of the test file.
 
     Returns:
-        ``(failures, errors)`` summed over the ids, read from a JUnit report. A
-        ``<failure>`` is an assertion failure; an ``<error>``, an unreadable
-        report, or a report with no executed testcase counts as one error.
+        ``(cases, files)``: the tests of ``test_file`` and the file names the
+        report holds.
+
+    Raises:
+        KeyError: If a member the reader needs is absent.
+        TypeError: If a member does not have the expected type.
     """
-    failures = errors = 0
-    for test_id in test_ids:
-        path, _, name = test_id.partition("::")
-        with tempfile.TemporaryDirectory() as tmp:
-            report = Path(tmp) / "report.xml"
-            cmd = ["pnpm", "exec", "vitest", "run", path]
-            cmd += ["-t", re.escape(name)] if name else []
-            cmd += ["--reporter=junit", f"--outputFile={report}"]
-            subprocess.run(
-                cmd, cwd=cwd, env=_env(), capture_output=True, text=True, check=False, timeout=900
-            )
-            f, e = _read_junit(report, path, name)
-        failures, errors = failures + f, errors + e
-    return failures, errors
+    results = data["testResults"]
+    if not isinstance(results, list):
+        raise TypeError("testResults is not a list")
+    files = [result["name"] for result in results]
+    own = [r["assertionResults"] for r in results if os.path.realpath(r["name"]) == test_file]
+    if not all(isinstance(entries, list) for entries in own):
+        raise TypeError("assertionResults is not a list")
+    cases: Cases = {}
+    for key, status in map(_vitest_case, itertools.chain.from_iterable(own)):
+        cases.setdefault(key, set()).add(status)
+    return cases, files
 
 
-def _same_file(label: str | None, path: str) -> bool:
-    """Tell whether a JUnit ``name`` or ``classname`` value names the file ``path``."""
-    if not label:
-        return False
-    return posixpath.normpath(label.replace("\\", "/")) == posixpath.normpath(path)
-
-
-def _file_cases(root: ET.Element, path: str) -> tuple[list[ET.Element], int]:
-    """Collect what a JUnit report holds about one test file.
+def _read_vitest(report: Path, test_file: str) -> tuple[Cases | None, list[str]]:
+    """Read the tests of one file from a vitest JSON report.
 
     Args:
-        root: Root element of the report.
-        path: File path given to vitest.
+        report: Path given to ``--outputFile``.
+        test_file: Resolved absolute path of the test file.
 
     Returns:
-        ``(testcases, errors)``: the testcases of the file, and the number of
-        ``<error>`` elements directly under the root or under one of its suites.
-    """
-    cases: list[ET.Element] = []
-    errors = len(root.findall("./error"))
-    for suite in root.iter("testsuite"):
-        own = _same_file(suite.get("name"), path)
-        errors += len(suite.findall("./error")) if own else 0
-        cases += [
-            c for c in suite.findall("./testcase") if own or _same_file(c.get("classname"), path)
-        ]
-    return cases, errors
-
-
-def _select_cases(cases: list[ET.Element], path: str, name: str) -> list[ET.Element]:
-    """Narrow the testcases of a file to the ones an id names.
-
-    Args:
-        cases: Testcases of the file.
-        path: File path given to vitest.
-        name: Name part of the id, possibly empty.
-
-    Returns:
-        The testcases whose name equals ``name`` whole or by one `` > `` segment,
-        plus the failed suite or file entries around them; every testcase when
-        there is no such match.
-    """
-    split = [(c, c.get("name", "").split(" > ")) for c in cases]
-    matched = [(c, parts) for c, parts in split if name in parts or name == " > ".join(parts)]
-    if not name or not matched:
-        return cases
-    around = {part for _, parts in matched for part in parts[:-1]}
-    exact = [c for c, _ in matched]
-    return exact + [
-        c for c in cases
-        if c not in exact
-        and (c.find("failure") is not None or c.find("error") is not None)
-        and (c.get("name") in around or _same_file(c.get("name"), path))
-    ]
-
-
-def _read_junit(report: Path, path: str, name: str) -> tuple[int, int]:
-    """Count failures and errors in a vitest JUnit report.
-
-    Args:
-        report: Path of the XML written by ``--outputFile``.
-        path: File path given to vitest; other files of the report are ignored.
-        name: Name part of the id, possibly empty.
-
-    Returns:
-        ``(failures, errors)``. Unreadable XML or no executed (non-skipped)
-        testcase yields ``(0, 1)``, a setup error, never a pass.
+        The pair of ``_file_tests``, or ``(None, [])`` when the report is absent or
+        unreadable.
     """
     try:
-        root = ET.parse(report).getroot()
-    except (OSError, ET.ParseError) as exc:
-        LOG.warning("vitest junit report not read: %s", exc)
-        return 0, 1
-    found, errors = _file_cases(root, path)
-    if not found:
-        seen = [s.get("name") for s in root.iter("testsuite")]
-        LOG.warning("vitest junit report holds no testcase of %s (testsuite names: %s)", path, seen)
-    selected = _select_cases(found, path, name)
-    cases = [c for c in selected if c.find("skipped") is None]
-    failures = sum(c.find("failure") is not None for c in cases)
-    errors += sum(len(c.findall("error")) for c in selected)
-    return failures, errors if cases or errors else 1
+        return _file_tests(json.loads(report.read_text(encoding="utf-8")), test_file)
+    except (OSError, ValueError, KeyError, TypeError, RecursionError) as exc:
+        LOG.warning("vitest json report not read: %s: %s", type(exc).__name__, exc)
+        return None, []
+
+
+def run_vitest(cwd: Path, test_file: str, name: str) -> tuple[int, Cases | None, list[str]]:
+    """Run vitest on one id and read its JSON report.
+
+    Args:
+        cwd: Package directory of the clone, with ``node_modules`` linked.
+        test_file: Resolved absolute path of the test file.
+        name: Name part of the id, possibly empty.
+
+    Returns:
+        ``(exit_code, cases, files)``; the last two are those of ``_read_vitest``.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        report = Path(tmp) / "report.json"
+        cmd = ["pnpm", NO_DEPS_CHECK, "exec", "vitest", "run", test_file]
+        cmd += ["-t", re.escape(name)] if name else []
+        cmd += ["--coverage.enabled=false", "--reporter=json", f"--outputFile={report}"]
+        code = subprocess.run(
+            cmd, cwd=cwd, env=_env(), capture_output=True, text=True, check=False, timeout=900
+        ).returncode
+        return (code, *_read_vitest(report, test_file))
 
 
 def package_dir(repo: Path, sha: str, rel: str) -> str:
@@ -495,108 +516,209 @@ def vitest_problem(repo: Path, directory: str = ".") -> str | None:
 
 
 def replay_vitest(
-    repo: Path, commit: str, rev: str, test_ids: list[str], directory: str = "."
-) -> tuple[int, int]:
-    """Run the commit's JS/TS tests inside a temporary clone at ``rev``.
+    trees: ReplayTrees, rev: str, test_id: str, directory: str
+) -> tuple[int, Cases | None, list[str]]:
+    """Run one JS/TS id inside the clone at ``rev``.
 
     Args:
-        repo: Repository directory; the ``node_modules`` of ``directory`` is
-            symlinked into the same place of the clone.
-        commit: Commit whose version of the test files is copied in.
-        rev: Revision checked out in the temporary clone.
-        test_ids: JS/TS test ids from the trailers, repository-relative.
-        directory: Package directory vitest runs in; every id lies under it.
-
-    Returns:
-        The ``(failures, errors)`` pair from ``run_vitest``.
-    """
-    with temp_clone(repo, rev) as wt:
-        _copy_tests(repo, commit, wt, test_ids)
-        cwd = wt / directory
-        cwd.mkdir(parents=True, exist_ok=True)
-        (cwd / "node_modules").symlink_to(repo / directory / "node_modules", target_is_directory=True)
-        return run_vitest(cwd, [_relative_id(i, directory) for i in test_ids])
-
-
-def _relative_id(test_id: str, directory: str) -> str:
-    """Rewrite the file of a test id relative to its package directory."""
-    path, sep, name = test_id.partition("::")
-    return f"{PurePosixPath(path).relative_to(directory)}{sep}{name}"
-
-
-def judge_vitest(repo: Path, sha: str, ids: list[str]) -> tuple[str, str]:
-    """Replay JS/TS test ids on the parent and at the commit.
-
-    Args:
-        repo: Repository directory.
-        sha: The ``fix(`` commit.
-        ids: JS/TS test ids.
-
-    Returns:
-        ``(verdict, detail)``; ``OK`` only if every package directory passes
-        ``_judge_package``, else the verdict of the first one that does not.
-    """
-    groups: dict[str, list[str]] = {}
-    for test_id in ids:
-        groups.setdefault(package_dir(repo, sha, test_id.split("::")[0]), []).append(test_id)
-    for directory, group in groups.items():
-        verdict, detail = _judge_package(repo, sha, group, directory)
-        if verdict != "OK":
-            return verdict, detail
-    return "OK", f"{len(ids)} vitest id(s) fail on the parent and pass at the commit"
-
-
-def _judge_package(repo: Path, sha: str, ids: list[str], directory: str) -> tuple[str, str]:
-    """Replay the ids of one package directory on the parent and at the commit.
-
-    Args:
-        repo: Repository directory.
-        sha: The ``fix(`` commit.
-        ids: JS/TS test ids lying under ``directory``.
+        trees: Clones of the judged commit; the ``node_modules`` of ``directory``
+            of the repository is symlinked into the same place of the clone.
+        rev: Revision to run at.
+        test_id: ``path[::name]``, repository-relative.
         directory: Package directory vitest runs in.
 
     Returns:
-        ``(verdict, detail)``; ``OK`` only if the parent shows a ``<failure>``
-        and no error, and the commit shows neither.
+        The triple of ``run_vitest``.
     """
-    problem = vitest_problem(repo, directory)
-    if problem:
-        return "UNREPLAYED", f"cannot replay JS/TS ids with vitest: {problem}"
-    failures, errors = replay_vitest(repo, sha, f"{sha}^", ids, directory)
-    if errors:
-        return "WRONG_FAILURE", f"vitest reported {errors} setup error(s) on the parent, not an assertion failure; {HINT}"
-    if not failures:
-        return "PASSES_ON_PARENT", "vitest tests pass on the parent, so they do not reproduce the defect"
-    failures, errors = replay_vitest(repo, sha, sha, ids, directory)
-    if failures or errors:
-        return "FAILS_AT_COMMIT", f"vitest reported {failures} failure(s), {errors} error(s) at the commit, expected none"
-    return "OK", f"{len(ids)} vitest id(s) fail on the parent and pass at the commit"
+    wt = trees.at(rev)
+    path, _, name = test_id.partition("::")
+    cwd = wt / directory
+    cwd.mkdir(parents=True, exist_ok=True)
+    link = cwd / "node_modules"
+    if not link.is_symlink():
+        link.symlink_to(trees.repo / directory / "node_modules", target_is_directory=True)
+    return run_vitest(cwd, os.path.realpath(wt / path), name)
 
 
-def judge_pytest(repo: Path, sha: str, ids: list[str]) -> tuple[str, str]:
-    """Replay ``.py`` test ids on the parent and at the commit.
+def _select_tests(cases: Cases, name: str) -> list[tuple[tuple[str, ...], str]]:
+    """Pick the tests an id names.
 
     Args:
-        repo: Repository directory.
-        sha: The ``fix(`` commit.
-        ids: Pytest ids.
+        cases: Tests of the file.
+        name: Name part of the id, possibly empty.
+
+    Returns:
+        Every test when ``name`` is empty; else those whose title equals it, or,
+        when none does, those whose titles joined by spaces contain it.
+    """
+    if not name:
+        return list(cases)
+    exact = [key for key in cases if key[1] == name]
+    return exact or [key for key in cases if name in " ".join((*key[0], key[1]))]
+
+
+def _parent_problem(cases: Cases, selected: list, name: str) -> tuple[str, str] | None:
+    """Explain why the parent run of a vitest id is not a reproduction.
+
+    Args:
+        cases: Tests of the file in the parent report.
+        selected: Keys ``_select_tests`` picked.
+        name: Name part of the id, possibly empty.
+
+    Returns:
+        ``(verdict, detail)``, or ``None`` when a selected test failed.
+    """
+    if name and len(selected) > 1:
+        listed = "; ".join(" > ".join((*key[0], key[1])) for key in selected)
+        return "WRONG_FAILURE", f"the name {name!r} selects more than one test: {listed}"
+    statuses = set().union(*(cases[key] for key in selected))
+    if not statuses & {"passed", "failed"}:
+        return "WRONG_FAILURE", f"no selected test ran on the parent; {HINT}"
+    if "failed" not in statuses:
+        return "PASSES_ON_PARENT", "vitest tests pass on the parent, so they do not reproduce the defect"
+    return None
+
+
+def _judge_commit(
+    runner: str, code: int, cases: Cases | None, failed: list
+) -> tuple[str, str]:
+    """Judge the run of one id at the commit.
+
+    Args:
+        runner: Runner name for the detail.
+        code: Its exit code.
+        cases: Tests of its report, or ``None`` when it cannot be read.
+        failed: Keys of the tests that failed on the parent.
+
+    Returns:
+        ``(verdict, detail)``; ``OK`` only when the exit code is 0 and every key of
+        ``failed`` is reported as passed and nothing else.
+    """
+    if code != 0:
+        return "FAILS_AT_COMMIT", f"{runner} exited {code} at the commit, expected 0"
+    if cases is None:
+        return "FAILS_AT_COMMIT", f"{runner} wrote no readable report at the commit"
+    lost = [" > ".join((*k[0], k[1])) for k in failed if cases.get(k) != {"passed"}]
+    if lost:
+        return "FAILS_AT_COMMIT", f"failed on the parent and not passed at the commit: {'; '.join(lost)}"
+    return "OK", ""
+
+
+def judge_vitest(trees: ReplayTrees, test_id: str) -> tuple[str, str]:
+    """Replay one JS/TS id on the parent and at the commit.
+
+    Args:
+        trees: Clones of the judged commit.
+        test_id: ``path[::name]``.
 
     Returns:
         ``(verdict, detail)``.
     """
-    code, errors, failures = replay(repo, sha, f"{sha}^", ids)
+    path, _, name = test_id.partition("::")
+    directory = package_dir(trees.repo, trees.sha, path)
+    problem = vitest_problem(trees.repo, directory)
+    if problem:
+        return "UNREPLAYED", f"cannot replay JS/TS ids with vitest: {problem}"
+    _, cases, files = replay_vitest(trees, f"{trees.sha}^", test_id, directory)
+    if cases is None:
+        return "WRONG_FAILURE", f"vitest wrote no readable report on the parent; {HINT}"
+    if not cases:
+        return "WRONG_FAILURE", (
+            f"the vitest report on the parent holds no test of {path} "
+            f"(files in the report: {files}); {HINT}"
+        )
+    selected = _select_tests(cases, name)
+    verdict = _parent_problem(cases, selected, name)
+    if verdict:
+        return verdict
+    failed = [key for key in selected if "failed" in cases[key]]
+    code, after, _ = replay_vitest(trees, trees.sha, test_id, directory)
+    return _judge_commit("vitest", code, after, failed)
+
+
+def judge_pytest(trees: ReplayTrees, test_id: str) -> tuple[str, str]:
+    """Replay one ``.py`` id on the parent and at the commit.
+
+    Args:
+        trees: Clones of the judged commit.
+        test_id: Pytest id.
+
+    Returns:
+        ``(verdict, detail)``.
+    """
+    code, cases = run_pytest(trees.at(f"{trees.sha}^"), test_id)
+    cases = cases or {}
+    errors = sum("error" in found for found in cases.values())
+    failed = [key for key, found in cases.items() if "failure" in found]
     if errors:
         return "WRONG_FAILURE", f"{errors} test(s) hit a setup error on the parent, not an assertion failure; {HINT}"
     if code == 0:
         return "PASSES_ON_PARENT", "tests pass on the parent, so they do not reproduce the defect"
     if code != 1:
         return "WRONG_FAILURE", f"pytest exited {code} on the parent, expected 1; {HINT}"
-    if not failures:
+    if not failed:
         return "WRONG_FAILURE", f"pytest exited 1 on the parent with no failed test in a readable junit report; {HINT}"
-    code = replay(repo, sha, sha, ids)[0]
-    if code != 0:
-        return "FAILS_AT_COMMIT", f"pytest exited {code} at the commit, expected 0"
-    return "OK", f"{len(ids)} test id(s) fail on the parent and pass at the commit"
+    code, after = run_pytest(trees.at(trees.sha), test_id)
+    return _judge_commit("pytest", code, after, failed)
+
+
+def _judge_one(trees: ReplayTrees, test_id: str) -> tuple[str, str]:
+    """Judge one id with the runner its file suffix names.
+
+    Args:
+        trees: Clones of the judged commit.
+        test_id: ``path[::name]``.
+
+    Returns:
+        ``(verdict, detail)``.
+    """
+    path = test_id.split("::")[0]
+    if path.endswith(".py"):
+        return judge_pytest(trees, test_id)
+    if path.endswith(JS_SUFFIXES):
+        return judge_vitest(trees, test_id)
+    return "UNREPLAYED", (
+        f"no runner for {path} (replayable: .py via pytest; {', '.join(JS_SUFFIXES)} via vitest)"
+    )
+
+
+def _first_refused(trees: ReplayTrees, ids: list[str]) -> tuple[str, str] | None:
+    """Judge each id by itself, in trailer order, up to the first not ``OK``.
+
+    Args:
+        trees: Clones of the judged commit.
+        ids: Test ids from the trailers.
+
+    Returns:
+        ``(verdict, detail)`` of that id, the detail starting with the id, or
+        ``None`` when every id is ``OK``.
+    """
+    for test_id in ids:
+        verdict, detail = _judge_one(trees, test_id)
+        if verdict != "OK":
+            return verdict, f"{test_id}: {detail}"
+    return None
+
+
+def _judge_ids(repo: Path, sha: str, ids: list[str]) -> tuple[str, str]:
+    """Judge the ids of one commit inside its own temporary clones.
+
+    Args:
+        repo: Repository directory.
+        sha: The ``fix(`` commit.
+        ids: Test ids from the trailers.
+
+    Returns:
+        ``(verdict, detail)``; a detail that is not ``OK`` starts with the id.
+    """
+    files = [i.split("::")[0] for i in ids]
+    replayable = [i for i, f in zip(ids, files) if f.endswith((".py", *JS_SUFFIXES))]
+    with contextlib.ExitStack() as stack:
+        refused = _first_refused(ReplayTrees(repo, sha, replayable, stack), ids)
+    if refused:
+        return refused
+    kind = "vitest" if all(f.endswith(JS_SUFFIXES) for f in files) else "test"
+    return "OK", f"{len(ids)} {kind} id(s) fail on the parent and pass at the commit"
 
 
 def judge(repo: Path, sha: str) -> tuple[str, str]:
@@ -607,8 +729,8 @@ def judge(repo: Path, sha: str) -> tuple[str, str]:
         sha: The ``fix(`` commit.
 
     Returns:
-        ``(verdict, detail)``. Ids are split by suffix (``.py`` to pytest, JS/TS
-        to vitest); the first group that is not ``OK`` decides.
+        ``(verdict, detail)``. ``.py`` ids go to pytest and JS/TS ids to vitest,
+        each id by itself.
     """
     claims = parse_trailers(_git(repo, "log", "-1", "--format=%B", sha).stdout)
     if not claims:
@@ -616,15 +738,7 @@ def judge(repo: Path, sha: str) -> tuple[str, str]:
     ids = [c for c in claims if c != "manual"]
     if not ids:
         return "MANUAL", "Repro: manual (not replayed)"
-    files = {i: i.split("::")[0] for i in ids}
-    py = [i for i, f in files.items() if f.endswith(".py")]
-    js = [i for i, f in files.items() if f.endswith(JS_SUFFIXES)]
-    bad = sorted({f for i, f in files.items() if i not in py and i not in js})
-    if bad:
-        return "UNREPLAYED", f"no runner for {', '.join(bad)} (replayable: .py via pytest; {', '.join(JS_SUFFIXES)} via vitest)"
-    results = [judge_pytest(repo, sha, py)] if py else []
-    results += [judge_vitest(repo, sha, js)] if js else []
-    return next((r for r in results if r[0] != "OK"), results[0])
+    return _judge_ids(repo, sha, ids)
 
 
 def _find_function(tree: ast.AST, parts: list[str]) -> ast.AST | None:

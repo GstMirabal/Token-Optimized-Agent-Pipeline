@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -271,16 +274,114 @@ JS_TRAILER = "Repro: tests/calc.test.ts::adds — fails at {base}"
 JS_FILES = ("tests/calc.test.ts", "src/a.test.ts", "a.test.ts", "web/a.test.ts", "x.test.ts", "y.test.ts")
 
 
-def _junit(child: str) -> str:
+def _everywhere(outcome: str) -> dict:
+    return {f: [("adds", outcome)] for f in JS_FILES}
+
+
+PASS = _everywhere("pass")
+FAIL = _everywhere("fail")
+HOOK = _everywhere("error")  # a failed ``beforeAll``: its test does not run
+BAD = ("fail", "error")
+JSON_STATUS = {"pass": "passed", "fail": "failed", "skip": "skipped", "error": "skipped"}
+JUNIT_CHILD = {"pass": "", "fail": "<failure/>", "error": "<error/>", "skip": "<skipped/>"}
+
+
+def _filtered(cases: list, pattern: str) -> list:
+    """Apply ``-t``. An entry named ``!title`` is a failed suite or file, never filtered."""
+    return [
+        (name, outcome if name.startswith("!") or re.search(pattern, name.replace(" > ", " ")) else "skip")
+        for name, outcome in cases
+    ]
+
+
+def _json_result(path: str, cases: list) -> dict:
+    """One ``testResults`` entry as ``--reporter=json`` of vitest 4.1.12 writes it."""
+    tests = [(name.split(" > "), o) for name, o in cases if not name.startswith("!")]
+    broken = any(o in BAD or name.startswith("!") for name, o in cases)
+    return {
+        "name": path,
+        "status": "failed" if broken else "passed",
+        "message": "",
+        "assertionResults": [
+            {"ancestorTitles": parts[:-1], "title": parts[-1], "status": JSON_STATUS[o]}
+            for parts, o in tests
+        ],
+    }
+
+
+def _junit_suite(label: str, cases: list, classname: str) -> str:
+    body = "".join(
+        f'<testcase classname="{classname}" name="{name.lstrip("!")}">{JUNIT_CHILD[o]}</testcase>'
+        for name, o in cases
+    )
+    return f'<testsuite name="{label}">{body}</testsuite>'
+
+
+def _report(cmd: list, cwd: Path, suites: dict, label_root: str, spell) -> str:
+    """Render ``suites`` in the format the ``--reporter`` of ``cmd`` asks for."""
+    if "--reporter=json" in cmd:
+        return json.dumps({"testResults": [
+            _json_result(spell(str(cwd.resolve() / f)), cases) for f, cases in suites.items()
+        ]})
+    labels = {f: posixpath.relpath(f, label_root or ".") for f in suites}
     return "<testsuites>" + "".join(
-        f'<testsuite name="{f}"><testcase classname="{f}" name="adds">{child}</testcase></testsuite>'
-        for f in JS_FILES
+        _junit_suite(labels[f], cases, labels[f]) for f, cases in suites.items()
     ) + "</testsuites>"
 
 
-PASS_XML = _junit("")
-FAIL_XML = _junit('<failure message="x"/>')
-ERROR_XML = _junit('<error message="x"/>')
+def _green(suites: dict) -> dict:
+    """The same tests, all passing; a skipped one stays skipped."""
+    return {
+        f: [(n, "skip" if o == "skip" else "pass") for n, o in cases if not n.startswith("!")]
+        or [("adds", "pass")]
+        for f, cases in suites.items()
+    }
+
+
+def fake_vitest(
+    monkeypatch, parent, commit=None, *, calls=None, commit_exit=None, label_root="",
+    spell=lambda path: path,
+):
+    """Simulated runner: writes a report instead of running pnpm.
+
+    ``parent`` and ``commit`` map a file to ``[(joined name, outcome)]``, or are
+    the raw report text (``""`` writes no report). ``commit`` defaults to the
+    green form of ``parent``. The report follows the ``--reporter`` asked for, so
+    a test added with the JSON route also fails, for its own defect, on the JUnit
+    route it replaced. ``label_root`` imitates a config ``root`` below the package
+    in the JUnit labels; ``spell`` rewrites the path of the JSON report.
+    """
+    real = subprocess.run
+    monkeypatch.setattr(cfr.shutil, "which", lambda name: "/fake/pnpm")
+    if commit is None:
+        commit = PASS if isinstance(parent, str) else _green(parent)
+
+    def fake(cmd, *a, **kw):
+        if cmd[0] != "pnpm":
+            return real(cmd, *a, **kw)
+        cwd = Path(kw["cwd"])
+        root = next(d for d in (cwd, *cwd.parents) if (d / "calc.py").exists())
+        arg = cmd[cmd.index("run") + 1]
+        rel = os.path.relpath(arg, cwd.resolve()) if os.path.isabs(arg) else arg
+        link = cwd / "node_modules"
+        if calls is not None:
+            where = cwd.relative_to(root).as_posix()
+            calls.append((where, rel, str(link.readlink()) if link.is_symlink() else None, cmd))
+        on_parent = (root / "calc.py").read_text() == BROKEN
+        spec, code = (parent, None) if on_parent else (commit, commit_exit)
+        out = Path(next(c for c in cmd if c.startswith("--outputFile=")).split("=", 1)[1])
+        if isinstance(spec, str):
+            suites, text = {}, spec
+        else:
+            pattern = cmd[cmd.index("-t") + 1] if "-t" in cmd else ""
+            suites = {f: _filtered(cases, pattern) for f, cases in spec.items() if rel in f}
+            text = _report(cmd, cwd, suites, label_root, spell)
+        if text:
+            out.write_text(text)
+        broken = any(o in BAD or n.startswith("!") for cases in suites.values() for n, o in cases)
+        return subprocess.CompletedProcess(cmd, int(broken) if code is None else code, "", "")
+
+    monkeypatch.setattr(cfr.subprocess, "run", fake)
 
 
 @pytest.fixture
@@ -289,70 +390,113 @@ def js_repo(repo: Path) -> Path:
     return repo
 
 
-def fake_vitest(monkeypatch, parent_xml, commit_xml="", calls=None):
-    """Simulated runner: writes fixture JUnit XML instead of running pnpm."""
-    real = subprocess.run
-    monkeypatch.setattr(cfr.shutil, "which", lambda name: "/fake/pnpm")
-
-    def fake(cmd, *a, **kw):
-        if cmd[0] != "pnpm":
-            return real(cmd, *a, **kw)
-        if calls is not None:
-            calls.append(cmd)
-        out = next(c for c in cmd if c.startswith("--outputFile=")).split("=", 1)[1]
-        on_parent = (Path(kw["cwd"]) / "calc.py").read_text() == BROKEN
-        xml = parent_xml if on_parent else commit_xml
-        if xml:
-            Path(out).write_text(xml)
-        return subprocess.CompletedProcess(cmd, 0, "", "")
-
-    monkeypatch.setattr(cfr.subprocess, "run", fake)
-
-
 def commit_js(repo: Path) -> str:
     return commit_fix(repo, {"calc.py": FIXED, "tests/calc.test.ts": "// t\n"}, JS_TRAILER)
 
 
 def test_vitest_failure_then_pass_is_ok(js_repo, capsys, monkeypatch):
-    calls: list[list[str]] = []
-    fake_vitest(monkeypatch, FAIL_XML, PASS_XML, calls)
+    calls: list[tuple] = []
+    fake_vitest(monkeypatch, FAIL, PASS, calls=calls)
     code, out = run(js_repo, commit_js(js_repo), capsys)
     assert code == 0
     assert " OK " in out
-    assert calls[0][:5] == ["pnpm", "exec", "vitest", "run", "tests/calc.test.ts"]
-    assert "-t" in calls[0] and "--reporter=junit" in calls[0]
+    cmd = calls[0][3]
+    at = cmd.index("exec")
+    assert cmd[0] == "pnpm" and cmd[at:at + 3] == ["exec", "vitest", "run"]
+    assert os.path.isabs(cmd[at + 3]) and cmd[at + 3].endswith("/tests/calc.test.ts")
+    assert "-t" in cmd and "--reporter=json" in cmd
 
 
-def test_vitest_error_on_parent_is_wrong_failure(js_repo, capsys, monkeypatch):
-    fake_vitest(monkeypatch, ERROR_XML, PASS_XML)
-    code, out = run(js_repo, commit_js(js_repo), capsys)
-    assert code == 2
-    assert "WRONG_FAILURE" in out
+def test_vitest_runs_without_the_dependency_check_and_coverage(js_repo, capsys, monkeypatch):
+    """KI-064-9: ``pnpm exec`` must not start ``pnpm install`` on the linked ``node_modules``."""
+    calls: list[tuple] = []
+    fake_vitest(monkeypatch, FAIL, PASS, calls=calls)
+    run(js_repo, commit_js(js_repo), capsys)
+    assert len(calls) == 2
+    for *_, cmd in calls:
+        # An option of pnpm goes before ``exec`` and one of vitest after ``run``.
+        assert "--config.verify-deps-before-run=false" in cmd[:cmd.index("exec")]
+        assert "--coverage.enabled=false" in cmd[cmd.index("run"):]
 
 
-def test_vitest_missing_report_is_wrong_failure(js_repo, capsys, monkeypatch):
-    fake_vitest(monkeypatch, "", PASS_XML)
+def test_vitest_hook_error_on_parent_is_wrong_failure(js_repo, capsys, monkeypatch):
+    fake_vitest(monkeypatch, HOOK, PASS)
     code, out = run(js_repo, commit_js(js_repo), capsys)
     assert code == 2
     assert "WRONG_FAILURE" in out
 
 
 def test_vitest_pass_on_parent_is_refused(js_repo, capsys, monkeypatch):
-    fake_vitest(monkeypatch, PASS_XML, PASS_XML)
+    fake_vitest(monkeypatch, PASS, PASS)
     code, out = run(js_repo, commit_js(js_repo), capsys)
     assert code == 2
     assert "PASSES_ON_PARENT" in out
 
 
 def test_vitest_failing_at_commit_is_refused(js_repo, capsys, monkeypatch):
-    fake_vitest(monkeypatch, FAIL_XML, FAIL_XML)
+    fake_vitest(monkeypatch, FAIL, FAIL)
     code, out = run(js_repo, commit_js(js_repo), capsys)
     assert code == 2
     assert "FAILS_AT_COMMIT" in out
 
 
+UNREADABLE = {
+    "absent": "",
+    "not-json": "{",
+    "not-an-object": "[]",
+    "no-test-results": "{}",
+    "results-not-a-list": '{"testResults": {}}',
+    "entry-not-an-object": '{"testResults": [1]}',
+    "name-not-a-string": '{"testResults": [{"name": 1, "assertionResults": []}]}',
+    "too-deep": "[" * 100000,
+}
+UNREADABLE_TESTS = {
+    "tests-not-a-list": {},
+    "test-not-an-object": [1],
+    "no-ancestors": [{"title": "adds", "status": "failed"}],
+    "title-not-a-string": [{"ancestorTitles": [], "title": 1, "status": "failed"}],
+    "status-not-a-string": [{"ancestorTitles": [], "title": "adds", "status": []}],
+}
+
+
+def _unreadable(case: str, path: str) -> str:
+    if case in UNREADABLE:
+        return UNREADABLE[case]
+    return json.dumps({"testResults": [{"name": path, "assertionResults": UNREADABLE_TESTS[case]}]})
+
+
+def _fake_broken(monkeypatch, case: str, on_parent: bool) -> None:
+    """A report that cannot be read, on one side; its path is that of the run."""
+    fake_vitest(monkeypatch, FAIL, PASS)
+    inner = cfr.subprocess.run
+
+    def fake(cmd, *a, **kw):
+        result = inner(cmd, *a, **kw)
+        if cmd[0] != "pnpm" or ((Path(kw["cwd"]) / "calc.py").read_text() == BROKEN) != on_parent:
+            return result
+        out = Path(next(c for c in cmd if c.startswith("--outputFile=")).split("=", 1)[1])
+        out.unlink()
+        if text := _unreadable(case, cmd[cmd.index("run") + 1]):
+            out.write_text(text)
+        return result
+
+    monkeypatch.setattr(cfr.subprocess, "run", fake)
+
+
+@pytest.mark.parametrize("on_parent,verdict", [(True, "WRONG_FAILURE"), (False, "FAILS_AT_COMMIT")])
+@pytest.mark.parametrize("case", [*UNREADABLE, *UNREADABLE_TESTS])
+def test_vitest_unreadable_report_is_a_verdict_not_a_traceback(
+    js_repo, capsys, monkeypatch, case, on_parent, verdict
+):
+    _fake_broken(monkeypatch, case, on_parent)
+    code, out = run(js_repo, commit_js(js_repo), capsys)
+    assert code == 2
+    assert f" {verdict} " in out
+    assert "no readable report" in out
+
+
 def test_missing_node_modules_is_explicit_unreplayed(repo, capsys, monkeypatch):
-    fake_vitest(monkeypatch, FAIL_XML, PASS_XML)
+    fake_vitest(monkeypatch, FAIL, PASS)
     code, out = run(repo, commit_js(repo), capsys)
     assert code == 2
     assert "UNREPLAYED" in out
@@ -360,7 +504,7 @@ def test_missing_node_modules_is_explicit_unreplayed(repo, capsys, monkeypatch):
 
 
 def test_missing_pnpm_is_explicit_unreplayed(js_repo, capsys, monkeypatch):
-    fake_vitest(monkeypatch, FAIL_XML, PASS_XML)
+    fake_vitest(monkeypatch, FAIL, PASS)
     monkeypatch.setattr(cfr.shutil, "which", lambda name: None)
     code, out = run(js_repo, commit_js(js_repo), capsys)
     assert code == 2
@@ -545,46 +689,24 @@ def test_no_unjudged_line_when_every_fix_is_judged(repo, capsys):
 # --- vitest runs in the package directory of each test file (G-03) ---
 
 
-def fake_packages(monkeypatch, calls, xml_for=None):
-    """Simulated runner that records ``(cwd in clone, file argument, linked node_modules)``."""
-    real = subprocess.run
-    monkeypatch.setattr(cfr.shutil, "which", lambda name: "/fake/pnpm")
-
-    def fake(cmd, *a, **kw):
-        if cmd[0] != "pnpm":
-            return real(cmd, *a, **kw)
-        cwd = Path(kw["cwd"])
-        root = next(d for d in (cwd, *cwd.parents) if (d / "calc.py").exists())
-        link = cwd / "node_modules"
-        where = cwd.relative_to(root).as_posix()
-        calls.append((where, cmd[4], str(link.readlink()) if link.is_symlink() else None))
-        on_parent = (root / "calc.py").read_text() == BROKEN
-        default = FAIL_XML if on_parent else PASS_XML
-        xml = (xml_for or {}).get((where, on_parent), default)
-        Path(next(c for c in cmd if c.startswith("--outputFile=")).split("=", 1)[1]).write_text(xml)
-        return subprocess.CompletedProcess(cmd, 0, "", "")
-
-    monkeypatch.setattr(cfr.subprocess, "run", fake)
-
-
 def test_vitest_runs_in_the_package_directory_of_the_test(repo, capsys, monkeypatch):
     (repo / "web" / "node_modules").mkdir(parents=True)
     calls: list[tuple] = []
-    fake_packages(monkeypatch, calls)
+    fake_vitest(monkeypatch, FAIL, PASS, calls=calls)
     files = {"calc.py": FIXED, "web/package.json": "{}\n", "web/src/a.test.ts": "// t\n"}
     base = commit_fix(repo, files, "Repro: web/src/a.test.ts::adds — fails at {base}")
     code, out = run(repo, base, capsys)
     assert " OK " in out
     assert code == 0
     link = str(repo / "web" / "node_modules")
-    assert calls == [("web", "src/a.test.ts", link)] * 2
+    assert [c[:3] for c in calls] == [("web", "src/a.test.ts", link)] * 2
 
 
 def test_vitest_uses_the_nearest_package_json(repo, capsys, monkeypatch):
     (repo / "node_modules").mkdir()
     (repo / "web" / "ui" / "node_modules").mkdir(parents=True)
     calls: list[tuple] = []
-    fake_packages(monkeypatch, calls)
+    fake_vitest(monkeypatch, FAIL, PASS, calls=calls)
     files = {
         "calc.py": FIXED, "package.json": "{}\n", "web/package.json": "{}\n",
         "web/ui/package.json": "{}\n", "web/ui/a.test.ts": "// t\n",
@@ -597,17 +719,18 @@ def test_vitest_uses_the_nearest_package_json(repo, capsys, monkeypatch):
 
 def test_vitest_without_any_package_json_runs_at_the_root(js_repo, capsys, monkeypatch):
     calls: list[tuple] = []
-    fake_packages(monkeypatch, calls)
+    fake_vitest(monkeypatch, FAIL, PASS, calls=calls)
     base = commit_js(js_repo)
     _, out = run(js_repo, base, capsys)
     assert " OK " in out
-    assert calls == [(".", "tests/calc.test.ts", str(js_repo / "node_modules"))] * 2
+    link = str(js_repo / "node_modules")
+    assert [c[:3] for c in calls] == [(".", "tests/calc.test.ts", link)] * 2
 
 
 def test_package_json_is_looked_up_at_the_judged_commit(repo, capsys, monkeypatch):
     (repo / "node_modules").mkdir()
     calls: list[tuple] = []
-    fake_packages(monkeypatch, calls)
+    fake_vitest(monkeypatch, FAIL, PASS, calls=calls)
     files = {"calc.py": FIXED, "web/a.test.ts": "// t\n"}
     base = commit_fix(repo, files, "Repro: web/a.test.ts::adds — fails at {base}")
     commit_fix(repo, {"web/package.json": "{}\n"}, None, subject="chore: later package")
@@ -618,12 +741,15 @@ def test_package_json_is_looked_up_at_the_judged_commit(repo, capsys, monkeypatc
 
 def test_missing_node_modules_of_the_package_directory_is_named(js_repo, capsys, monkeypatch):
     calls: list[tuple] = []
-    fake_packages(monkeypatch, calls)
+    fake_vitest(monkeypatch, FAIL, PASS, calls=calls)
     files = {"calc.py": FIXED, "web/package.json": "{}\n", "web/a.test.ts": "// t\n"}
     base = commit_fix(js_repo, files, "Repro: web/a.test.ts::adds — fails at {base}")
     code, out = run(js_repo, base, capsys)
     assert code == 2
-    assert f"UNREPLAYED cannot replay JS/TS ids with vitest: no node_modules in {js_repo / 'web'}\n" in out
+    assert (
+        "UNREPLAYED web/a.test.ts::adds: cannot replay JS/TS ids with vitest: "
+        f"no node_modules in {js_repo / 'web'}\n"
+    ) in out
     assert calls == []
 
 
@@ -640,7 +766,7 @@ def two_packages(repo: Path) -> str:
 
 def test_ids_of_two_packages_run_each_in_its_own_directory(repo, capsys, monkeypatch):
     calls: list[tuple] = []
-    fake_packages(monkeypatch, calls)
+    fake_vitest(monkeypatch, FAIL, PASS, calls=calls)
     base = two_packages(repo)
     _, out = run(repo, base, capsys)
     assert " OK 2 vitest id(s)" in out
@@ -649,17 +775,16 @@ def test_ids_of_two_packages_run_each_in_its_own_directory(repo, capsys, monkeyp
 
 
 def test_second_package_that_does_not_reproduce_decides(repo, capsys, monkeypatch):
-    fake_packages(monkeypatch, [], {("b", True): PASS_XML})
+    fake_vitest(monkeypatch, {**FAIL, "y.test.ts": [("adds", "pass")]}, PASS)
     base = two_packages(repo)
     code, out = run(repo, base, capsys)
     assert code == 2
-    assert "PASSES_ON_PARENT" in out
+    assert "PASSES_ON_PARENT b/y.test.ts::adds: " in out
 
 
 def test_parent_without_the_package_directory_yields_a_verdict(repo, capsys, monkeypatch):
     (repo / "web" / "node_modules").mkdir(parents=True)
-    calls: list[tuple] = []
-    fake_packages(monkeypatch, calls, {("web", True): ERROR_XML})
+    fake_vitest(monkeypatch, HOOK, PASS)
     files = {"calc.py": FIXED, "web/package.json": "{}\n", "web/a.test.ts": "// t\n"}
     base = commit_fix(repo, files, "Repro: web/a.test.ts::adds — fails at {base}")
     code, out = run(repo, base, capsys)
@@ -667,63 +792,14 @@ def test_parent_without_the_package_directory_yields_a_verdict(repo, capsys, mon
     assert "WRONG_FAILURE" in out
 
 
-# --- only the testcases the Repro id names count (R4-1) ---
+# --- only the tests the Repro id names count (R4-1) ---
 
 
-def _case(name: str, outcome: str, classname: str) -> str:
-    child = {"pass": "", "fail": "<failure/>", "error": "<error/>", "skip": "<skipped/>"}[outcome]
-    return f'<testcase classname="{classname}" name="{name}">{child}</testcase>'
-
-
-def _suite(label: str, cases: list, pattern: str, classname: str) -> str:
-    """Render one suite, skipping the tests the ``-t`` pattern does not select."""
-    body = "".join(
-        _case(
-            name.lstrip("!"),
-            outcome if name.startswith("!") or re.search(pattern, name.replace(" > ", " ")) else "skip",
-            classname,
-        )
-        for name, outcome in cases
-    )
-    return f'<testsuite name="{label}">{body}</testsuite>'
-
-
-def fake_filtering(monkeypatch, parent, commit=None, classname=None, label="{}"):
-    """Runner imitating vitest: substring file filter, unanchored ``-t`` regex.
-
-    ``parent`` and ``commit`` map a file to ``[(joined name, outcome)]``. An entry
-    named ``!title`` is a failed suite or file entry, listed whatever ``-t`` says.
-    """
-    real = subprocess.run
-    monkeypatch.setattr(cfr.shutil, "which", lambda name: "/fake/pnpm")
-    green = {
-        f: [(n, "skip" if o == "skip" else "pass") for n, o in cases if not n.startswith("!")]
-        or [("adds", "pass")]
-        for f, cases in parent.items()
-    }
-
-    def fake(cmd, *a, **kw):
-        if cmd[0] != "pnpm":
-            return real(cmd, *a, **kw)
-        pattern = cmd[cmd.index("-t") + 1] if "-t" in cmd else ""
-        on_parent = (Path(kw["cwd"]) / "calc.py").read_text() == BROKEN
-        files = parent if on_parent else commit or green
-        suites = "".join(
-            _suite(label.format(f), cases, pattern, classname or label.format(f))
-            for f, cases in files.items()
-            if cmd[4] in f
-        )
-        out = next(c for c in cmd if c.startswith("--outputFile=")).split("=", 1)[1]
-        Path(out).write_text(f"<testsuites>{suites}</testsuites>")
-        return subprocess.CompletedProcess(cmd, 0, "", "")
-
-    monkeypatch.setattr(cfr.subprocess, "run", fake)
-
-
-def judge_id(repo, capsys, test_id: str) -> str:
-    """Commit a fix whose trailer is ``test_id`` and return the verdict word."""
-    files = {"calc.py": FIXED, test_id.split("::")[0].removeprefix("./"): "// t\n"}
-    base = commit_fix(repo, files, f"Repro: {test_id} — fails at {{base}}")
+def judge_id(repo, capsys, *test_ids: str) -> str:
+    """Commit a fix with one trailer per id and return the verdict word."""
+    files = {"calc.py": FIXED, **{i.split("::")[0].removeprefix("./"): "// t\n" for i in test_ids}}
+    trailers = "\n".join(f"Repro: {i} — fails at {{base}}" for i in test_ids)
+    base = commit_fix(repo, files, trailers)
     _, out = run(repo, base, capsys)
     return out.split()[1]
 
@@ -744,70 +820,260 @@ ADDS_TWO = [("adds", "pass"), ("adds two", "fail")]
         ("a.test.ts::adds", {"a.test.ts": [("math > adds", "fail"), ("math > adds two", "pass")]}, "OK"),
         ("a.test.ts::adds", {"a.test.ts": [("math > adds", "pass"), ("math > adds two", "fail")]},
          "PASSES_ON_PARENT"),
-        ("a.test.ts::math", {"a.test.ts": [("math > adds", "fail"), ("other math", "pass")]}, "OK"),
+        ("a.test.ts::math", {"a.test.ts": [("math > adds", "fail"), ("other math", "pass")]},
+         "WRONG_FAILURE"),
         ("a.test.ts::math", {"a.test.ts": [("math > adds", "pass"), ("other math", "fail")]},
-         "PASSES_ON_PARENT"),
+         "WRONG_FAILURE"),
         ("a.test.ts::math", {"a.test.ts": [("math > adds", "pass"), ("!adds", "fail")]}, "PASSES_ON_PARENT"),
         ("a.test.ts::add", {"a.test.ts": [("adds two", "fail")]}, "OK"),
         ("a.test.ts::adds", {"a.test.ts": [("adds", "skip"), ("adds two", "fail")]}, "WRONG_FAILURE"),
         ("a.test.ts::adds", {"a.test.ts": [("adds", "error")]}, "WRONG_FAILURE"),
         ("a.test.ts::adds", {"a.test.ts": [("adds", "fail"), ("adds two", "error")]}, "OK"),
-        ("a.test.ts::adds", {"a.test.ts": [("!a.test.ts", "fail")]}, "OK"),
+        ("a.test.ts::nothing", {"a.test.ts": [("adds", "fail")]}, "WRONG_FAILURE"),
+        ("a.test.ts", {"a.test.ts": [("adds", "fail"), ("subtracts", "pass")]}, "OK"),
         ("./a.test.ts::adds", {"a.test.ts": [("adds", "fail")]}, "OK"),
     ],
 )
 def test_vitest_counts_only_what_the_id_names(js_repo, capsys, monkeypatch, test_id, files, verdict):
-    fake_filtering(monkeypatch, files)
+    fake_vitest(monkeypatch, files)
     assert judge_id(js_repo, capsys, test_id) == verdict
 
 
 @pytest.mark.parametrize(
-    "entries",
+    "failed,entries",
     [
-        [("math > adds", "pass"), ("!math", "fail")],
-        [("math > inner > adds", "pass"), ("!inner", "fail")],
-        [("adds", "pass"), ("!a.test.ts", "fail")],
-        [("adds", "pass"), ("!a.test.ts", "error")],
+        ("math > adds", [("math > adds", "pass"), ("!math", "fail")]),
+        ("math > inner > adds", [("math > inner > adds", "pass"), ("!inner", "fail")]),
+        ("adds", [("adds", "pass"), ("!a.test.ts", "fail")]),
+        ("adds", [("adds", "pass"), ("!a.test.ts", "error")]),
     ],
 )
-def test_vitest_failed_suite_or_file_entry_fails_at_commit(js_repo, capsys, monkeypatch, entries):
-    fake_filtering(monkeypatch, {"a.test.ts": [("math > adds", "fail"), ("adds", "fail")]},
-                   {"a.test.ts": entries})
+def test_vitest_failed_suite_or_file_fails_at_commit(js_repo, capsys, monkeypatch, failed, entries):
+    fake_vitest(monkeypatch, {"a.test.ts": [(failed, "fail")]}, {"a.test.ts": entries})
     assert judge_id(js_repo, capsys, "a.test.ts::adds") == "FAILS_AT_COMMIT"
 
 
-@pytest.mark.parametrize(
-    "kwargs",
-    [{"classname": "custom"}, {"label": "./{}"}, {"label": ".\\{}"}],
-)
-def test_vitest_file_is_recognised(js_repo, capsys, monkeypatch, kwargs):
-    fake_filtering(monkeypatch, {"a.test.ts": [("adds", "fail")]}, **kwargs)
-    assert judge_id(js_repo, capsys, "a.test.ts::adds") == "OK"
-
-
-def test_vitest_classname_alone_identifies_the_file(tmp_path):
-    report = tmp_path / "r.xml"
-    report.write_text(f'<testsuites><testsuite name="x">{_case("t", "fail", "a.test.ts")}</testsuite></testsuites>')
-    assert cfr._read_junit(report, "a.test.ts", "t") == (1, 0)
+def test_vitest_failed_file_without_a_failed_test_is_not_a_reproduction(js_repo, capsys, monkeypatch):
+    fake_vitest(monkeypatch, {"a.test.ts": [("adds", "pass"), ("!a.test.ts", "fail")]})
+    assert judge_id(js_repo, capsys, "a.test.ts::adds") == "PASSES_ON_PARENT"
 
 
 @pytest.mark.parametrize(
-    "xml,expected",
+    "spell,verdict",
     [
-        ('<testsuite name="b.test.ts"><error/></testsuite>', (1, 0)),
-        ('<testsuite name="b.test.ts"><testcase name="t"><error/></testcase></testsuite>', (1, 0)),
-        ('<testsuite name="a.test.ts"><error/></testsuite>', (1, 1)),
-        ("<error/>", (1, 1)),
+        (lambda path: path, "OK"),
+        (lambda path: path.replace("/a.test.ts", "/./a.test.ts"), "OK"),
+        (lambda path: path.replace("/a.test.ts", "/other/a.test.ts"), "WRONG_FAILURE"),
     ],
 )
-def test_vitest_errors_outside_testcases_count_for_the_named_file(tmp_path, xml, expected):
-    report = tmp_path / "r.xml"
-    own = f'<testsuite name="a.test.ts">{_case("t", "fail", "a.test.ts")}</testsuite>'
-    report.write_text(f"<testsuites>{own}{xml}</testsuites>")
-    assert cfr._read_junit(report, "a.test.ts", "t") == expected
+def test_vitest_file_is_recognised_by_its_resolved_path(js_repo, capsys, monkeypatch, spell, verdict):
+    fake_vitest(monkeypatch, {"a.test.ts": [("adds", "fail")]}, spell=spell)
+    assert judge_id(js_repo, capsys, "a.test.ts::adds") == verdict
 
 
-def test_vitest_report_without_the_named_file_is_a_setup_error(js_repo, capsys, monkeypatch, caplog):
-    fake_filtering(monkeypatch, {"src/data.test.ts": [("adds", "fail")]})
+def test_vitest_file_is_recognised_under_a_symlinked_tmpdir(js_repo, capsys, monkeypatch, tmp_path_factory):
+    real = tmp_path_factory.mktemp("real")
+    link = real.parent / f"{real.name}-link"
+    link.symlink_to(real, target_is_directory=True)
+    monkeypatch.setattr(cfr.tempfile, "tempdir", str(link))
+    calls: list[tuple] = []
+    fake_vitest(monkeypatch, FAIL, PASS, calls=calls)
+    assert judge_id(js_repo, capsys, "a.test.ts::adds") == "OK"
+    cmd = calls[0][3]
+    assert cmd[cmd.index("run") + 1].startswith(str(real.resolve()))
+
+
+def test_vitest_report_without_the_named_file_is_a_setup_error(js_repo, capsys, monkeypatch):
+    fake_vitest(monkeypatch, {"src/data.test.ts": [("adds", "fail")]},
+                spell=lambda path: "/elsewhere/data.test.ts")
+    files = {"calc.py": FIXED, "a.test.ts": "// t\n"}
+    base = commit_fix(js_repo, files, "Repro: a.test.ts::adds — fails at {base}")
+    _, out = run(js_repo, base, capsys)
+    assert "WRONG_FAILURE" in out
+    assert "holds no test of a.test.ts" in out
+
+
+# --- each Repro id is judged by itself (R5-1) ---
+
+TWO_PY = {
+    "calc.py": FIXED,
+    "tests/test_calc.py": RED_TEST + "\n\ndef test_still():\n    assert True\n",
+}
+
+
+def test_second_py_id_that_passes_on_parent_decides(repo, capsys):
+    trailers = TRAILER + "\nRepro: tests/test_calc.py::test_still — fails at {base}"
+    base = commit_fix(repo, TWO_PY, trailers)
+    code, out = run(repo, base, capsys)
+    assert code == 2, out
+    assert "PASSES_ON_PARENT tests/test_calc.py::test_still: " in out
+
+
+def test_second_vitest_id_that_passes_on_parent_decides(js_repo, capsys, monkeypatch):
+    fake_vitest(monkeypatch, {"x.test.ts": [("adds", "fail")], "y.test.ts": [("adds", "pass")]})
+    assert judge_id(js_repo, capsys, "x.test.ts::adds", "y.test.ts::adds") == "PASSES_ON_PARENT"
+
+
+def mixed(repo: Path, py_test: str, first: str) -> str:
+    """Commit a fix with one pytest id and one vitest id, ``first`` of the two leading."""
+    ids = ["tests/test_calc.py::test_add", "a.test.ts::adds"]
+    ids.sort(key=lambda i: not i.startswith(first))
+    files = {"calc.py": FIXED, "tests/test_calc.py": py_test, "a.test.ts": "// t\n"}
+    return commit_fix(repo, files, "\n".join(f"Repro: {i} — fails at {{base}}" for i in ids))
+
+
+def test_mixed_ids_name_the_one_that_does_not_reproduce(js_repo, capsys, monkeypatch):
+    fake_vitest(monkeypatch, PASS)
+    _, out = run(js_repo, mixed(js_repo, RED_TEST, "tests/"), capsys)
+    assert "PASSES_ON_PARENT a.test.ts::adds: " in out
+
+
+def test_mixed_ids_first_in_trailer_order_decides(js_repo, capsys, monkeypatch):
+    fake_vitest(monkeypatch, FAIL, FAIL)
+    _, out = run(js_repo, mixed(js_repo, GREEN_TEST, "a.test.ts"), capsys)
+    assert "FAILS_AT_COMMIT a.test.ts::adds: " in out
+
+
+def test_mixed_ids_that_both_reproduce_are_ok(js_repo, capsys, monkeypatch):
+    fake_vitest(monkeypatch, FAIL)
+    code, out = run(js_repo, mixed(js_repo, RED_TEST, "tests/"), capsys)
+    assert code == 0, out
+    assert " OK 2 test id(s)" in out
+
+
+# --- what counts as a reproduction (R5-2, R5-3, R5-5, KI-064-5, KI-064-8) ---
+
+
+def test_vitest_failed_describe_hook_on_parent_is_not_a_reproduction(js_repo, capsys, monkeypatch):
+    """R5-2: ``math > adds`` passes and only the entry of the describe failed."""
+    fake_vitest(monkeypatch, {"a.test.ts": [("math > adds", "pass"), ("!math", "fail")]})
+    assert judge_id(js_repo, capsys, "a.test.ts::adds") == "PASSES_ON_PARENT"
+
+
+def test_vitest_config_root_below_the_package_is_ok(js_repo, capsys, monkeypatch):
+    """R5-3: a config with ``root: 'src'``."""
+    fake_vitest(monkeypatch, {"src/a.test.ts": [("adds", "fail")]}, label_root="src")
+    assert judge_id(js_repo, capsys, "src/a.test.ts::adds") == "OK"
+
+
+def test_vitest_describe_named_like_a_passing_test_does_not_count(js_repo, capsys, monkeypatch):
+    """R5-5: ``adds`` passes on the parent and ``adds > two`` fails."""
+    fake_vitest(monkeypatch, {"a.test.ts": [("adds", "pass"), ("adds > two", "fail")]})
+    assert judge_id(js_repo, capsys, "a.test.ts::adds") == "PASSES_ON_PARENT"
+
+
+SKIPS_AT_COMMIT = (
+    "import pytest\n\n\n"
+    "def test_add():\n"
+    "    from calc import add\n"
+    "    if add(2, 3) == 5:\n"
+    "        pytest.skip('fixed')\n"
+    "    assert False\n"
+)
+
+
+def test_pytest_test_skipped_at_commit_is_refused(repo, capsys):
+    """KI-064-5, pytest: the run at the commit exits 0 because the test is skipped."""
+    base = commit_fix(repo, {"calc.py": FIXED, "tests/test_calc.py": SKIPS_AT_COMMIT}, TRAILER)
+    code, out = run(repo, base, capsys)
+    assert code == 2, out
+    assert "FAILS_AT_COMMIT" in out
+
+
+@pytest.mark.parametrize(
+    "after",
+    [[("t", "skip"), ("u", "pass")], [("u", "pass")]],
+    ids=["skipped", "absent"],
+)
+def test_vitest_failed_test_not_passing_at_commit_is_refused(js_repo, capsys, monkeypatch, after):
+    """KI-064-5, vitest: a file-only id, another test keeps the run green."""
+    fake_vitest(monkeypatch, {"a.test.ts": [("t", "fail"), ("u", "pass")]}, {"a.test.ts": after})
+    assert judge_id(js_repo, capsys, "a.test.ts") == "FAILS_AT_COMMIT"
+
+
+def test_vitest_file_that_does_not_load_on_parent_is_wrong_failure(js_repo, capsys, monkeypatch):
+    """KI-064-8: the report holds the failed file and no test."""
+    fake_vitest(monkeypatch, {"a.test.ts": [("!a.test.ts", "fail")]})
     assert judge_id(js_repo, capsys, "a.test.ts::adds") == "WRONG_FAILURE"
-    assert "holds no testcase of a.test.ts (testsuite names: ['src/data.test.ts'])" in caplog.text
+
+
+def test_vitest_name_that_selects_two_tests_is_wrong_failure(js_repo, capsys, monkeypatch):
+    fake_vitest(monkeypatch, {"a.test.ts": [("math > adds", "fail"), ("text > adds", "pass")]})
+    files = {"calc.py": FIXED, "a.test.ts": "// t\n"}
+    base = commit_fix(js_repo, files, "Repro: a.test.ts::adds — fails at {base}")
+    _, out = run(js_repo, base, capsys)
+    assert "WRONG_FAILURE a.test.ts::adds: " in out
+    assert "selects more than one test: math > adds; text > adds" in out
+
+
+def test_vitest_exit_1_at_commit_with_every_test_passed_is_refused(js_repo, capsys, monkeypatch):
+    fake_vitest(monkeypatch, FAIL, PASS, commit_exit=1)
+    _, out = run(js_repo, commit_js(js_repo), capsys)
+    assert "FAILS_AT_COMMIT" in out
+
+
+@pytest.mark.parametrize(
+    "parent,commit,verdict",
+    [
+        (["pass", "fail"], ["pass", "pass"], "OK"),
+        (["fail"], ["pass", "skip"], "FAILS_AT_COMMIT"),
+    ],
+)
+def test_vitest_entries_of_one_name_are_one_test(js_repo, capsys, monkeypatch, parent, commit, verdict):
+    sides = [{"a.test.ts": [("math > adds", o) for o in side]} for side in (parent, commit)]
+    fake_vitest(monkeypatch, *sides)
+    assert judge_id(js_repo, capsys, "a.test.ts::adds") == verdict
+
+
+# The conftest ends the run at the commit with exit 0 and no readable junit report.
+BREAK_REPORT = {
+    "absent": "import os\n\n\ndef pytest_sessionstart(session):\n    os._exit(0)\n",
+    "malformed": (
+        "from pathlib import Path\n\n\n"
+        "def pytest_unconfigure(config):\n    Path(config.option.xmlpath).write_text('<')\n"
+    ),
+}
+
+
+@pytest.mark.parametrize("case", list(BREAK_REPORT))
+def test_pytest_unreadable_report_at_commit_is_refused(repo, capsys, case):
+    (repo / "conftest.py").write_text("from boot import *  # noqa: F403\n", encoding="utf-8")
+    (repo / "boot.py").write_text("", encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "chore: boot")
+    files = {"calc.py": FIXED, "boot.py": BREAK_REPORT[case], "tests/test_calc.py": RED_TEST}
+    base = commit_fix(repo, files, TRAILER)
+    code, out = run(repo, base, capsys)
+    assert code == 2, out
+    assert "FAILS_AT_COMMIT" in out
+
+
+def test_one_clone_per_revision_serves_every_id(repo, capsys, monkeypatch):
+    clones: list[str] = []
+    real_git = cfr._git
+
+    def count(r, *args):
+        if args[0] == "clone":
+            clones.append(args[-1])
+        return real_git(r, *args)
+
+    monkeypatch.setattr(cfr, "_git", count)
+    both = RED_TEST + "\n\n" + RED_TEST.replace("test_add", "test_two")
+    trailers = TRAILER + "\nRepro: tests/test_calc.py::test_two — fails at {base}"
+    base = commit_fix(repo, {"calc.py": FIXED, "tests/test_calc.py": both}, trailers)
+    code, out = run(repo, base, capsys)
+    assert code == 0, out
+    assert len(clones) == 2
+
+
+def test_pytest_rootdir_above_the_clone_does_not_hide_the_passed_test(
+    repo, capsys, monkeypatch, tmp_path_factory
+):
+    """The clone directory is in ``classname`` then, and differs between the two clones."""
+    above = tmp_path_factory.mktemp("above")
+    (above / "pytest.ini").write_text("[pytest]\n")
+    monkeypatch.setattr(cfr.tempfile, "tempdir", str(above))
+    base = commit_fix(repo, {"calc.py": FIXED, "tests/test_calc.py": RED_TEST}, TRAILER)
+    code, out = run(repo, base, capsys)
+    assert code == 0, out
+    assert " OK " in out
