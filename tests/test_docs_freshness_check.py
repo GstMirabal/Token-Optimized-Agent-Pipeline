@@ -128,6 +128,13 @@ def test_gap_in_sprint_range_is_flagged(tmp_path):
     assert any("002" in f.message for f in report.findings)
 
 
+def test_superscript_digit_in_a_sprint_directory_is_not_a_number(tmp_path):
+    """R6-6: ``isdigit()`` accepts the superscript two and ``int()`` does not."""
+    _write_graph_stats(tmp_path, "001", 10, 20)
+    _write_graph_stats(tmp_path, "\u00b2", 12, 22)
+    assert [number for number, _ in dfc.graph_stats_snapshots(tmp_path)] == [1]
+
+
 def test_contiguous_sprints_have_no_gap(tmp_path):
     _write_graph_stats(tmp_path, "001", 10, 20)
     _write_graph_stats(tmp_path, "002", 12, 22)
