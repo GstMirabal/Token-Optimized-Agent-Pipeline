@@ -382,13 +382,31 @@ R4-3 needs no change: with the revert, `CONTRIBUTING.md:11` is true again.
 
 ## Remediation — QA Gate 1 round 5 (Wave 3, verdict `REJECTED`, `charter`)
 
-R5-1, R5-2, R5-3 and R5-5 have no row: abort criterion 3 stops the replay of `scripts/check_fix_reproduces.py` until it is re-planned with the human.
+R5-1, R5-2, R5-3 and R5-5 stopped the replay of `scripts/check_fix_reproduces.py` (abort criterion 3). The rows QG5-4 and QG5-5 are its re-plan, which the human approved on 2026-12-31.
 
 | ID | Subject | Change | Committer | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | QG5-1 | `workflows/pipeline_workflow.md` | R5-4: the check of the gate scripts applies in a host only when it sets the `scripts` key | main session | ✅ `fdf71d73` |
 | QG5-2 | `docs/sprints/064-core-pipeline/task_scope.md` | R5-6: the sentence on `S116-N2-R` | main session | ✅ in the commit of this table |
-| QG5-3 | `scripts/check_sprint_refs.py` | R5-7: `isdecimal()`; the same in `scripts/check_plan_closure.py`, in its own commit | `implementer_agent` | ⏳ |
+| QG5-3 | `scripts/check_sprint_refs.py` | R5-7: `isdecimal()`; the same in `scripts/check_plan_closure.py`, in its own commit | `implementer_agent` | ✅ `943ce47d`, `069fc56e` |
+| QG5-4 | `scripts/check_fix_reproduces.py` | R5-1, R5-2, R5-3, R5-5, `KI-064-5`, `KI-064-8`: the conditions (1) to (5) of the re-plan below. Paired `tests/test_check_fix_reproduces.py` | `implementer_agent` | ⏳ |
+| QG5-5 | `rules/code_craft.md` | Section 6: the runner table states the conditions (1) to (5) and the limits of the re-plan; the limit of `KI-064-8` leaves. After QG5-4 | `doc_orchestrator` | ⏳ |
+
+### Re-plan of the replay (QG5-4)
+
+1. Each `Repro:` id is run and judged by itself, for pytest and for vitest. The commit is `OK` only when every id is `OK`; otherwise the first id that is not `OK` gives the verdict, and the detail names that id.
+2. An id is `OK` only when at least one of its tests fails on the parent and every test that failed there passes at the commit. The run at the commit must also exit 0, for pytest and for vitest. At the commit, every other result is `FAILS_AT_COMMIT`: a test that failed on the parent is skipped or absent, the file holds no test, or the report is absent or unreadable.
+3. vitest is read from `--reporter=json`. A test fails only when its own `status` is `failed`. On the parent, `WRONG_FAILURE` is the verdict when the report is absent or unreadable, when it holds no test of the file, or when no selected test ran. When at least one selected test ran on the parent and none failed, the verdict is `PASSES_ON_PARENT`.
+4. The file is given to vitest as a resolved absolute path and is recognised by the resolved absolute path in `testResults[].name`.
+5. A vitest test is identified by its `ancestorTitles` and `title`. Entries of the report with the same two values are one test: it failed when one entry is `failed`, and it passed when every entry is `passed`. The name of an id selects the tests whose `title` equals it; when no title does, the tests whose `ancestorTitles` and `title`, joined by a space, contain it. When it selects more than one test on the parent, the verdict is `WRONG_FAILURE`, decided before the other verdicts, with a detail that says that the name selects more than one test and lists them. An id with no name selects every test of the file.
+
+Limits, which the docstring and QG5-5 state:
+
+- A failed `beforeEach` gives its test the `status` `failed`, so it counts as a failure.
+- `-t` also runs other tests whose name contains the name of the id, and their failure at the commit gives `FAILS_AT_COMMIT`.
+- The grammar of the trailer admits no space in a name. A title with spaces is named by a part of it that no other test of the file contains. The name of a `describe` with two or more tests, and a title that two `describe` blocks share, are refused; an id with no name is the way out.
+
+Measured on 2026-12-31 with vitest 4.1.12 in a scratch directory outside the repository, with `root: 'src'` in its configuration: a file with a failed import has `status` `failed` and no test; a failed `beforeAll` leaves its test `skipped`; a failed `beforeEach` leaves it `failed`; a failed `afterAll` leaves it `passed` and the file `failed`; the file is found by its absolute path; `-t` with no match exits 0; a failed `afterAll` and an unhandled rejection both make vitest exit 1, and with the unhandled rejection the test and the file are `passed`. With the current script, the ids of the 14 `fix(` commits of `8016fcb5..fae05717` give `OK` when each is judged by itself; each commit has one id.
 
 ## Rule audit — round 6
 
@@ -513,3 +531,92 @@ The human approved W-07 and W-08 at `0c2c5f6c`, with RV-64-34 applied there and 
 the Approval table of the plan, both without another round.
 
 **Human decision**: 2026-12-30; approval
+
+**Human decision**: 2026-12-31; re-plan
+
+## Rule audit — round 9
+
+First round of the loop that the re-plan of the replay starts (abort criterion 3; approved by the human on 2026-12-31; clause (d)). Diff audited (clause (a)), measured with `git diff HEAD -- docs/sprints/064-core-pipeline` (one file, `task_scope.md`): the sentence under "Remediation — QA Gate 1 round 5", the rows QG5-4 and QG5-5 and the section "Re-plan of the replay (QG5-4)". The working-tree state of `scripts/check_sprint_refs.py`, `scripts/check_plan_closure.py` and their tests was not read (QG5-3, in progress).
+
+| Finding of QA Gate 1 round 5 or `KI` | Closed by the conditions | Basis |
+| :--- | :--- | :--- |
+| R5-1 | yes, (1) | Each id is judged by itself, so an id that passes on the parent is no longer covered by another that fails |
+| R5-2 | yes, (3) | Only the `status` of a test counts; no suite entry is read, and `adds` passing on the parent gives no failed test |
+| R5-3 | yes, (4) | Both sides are resolved absolute paths (measurement of the re-plan with `root: 'src'`; not repeated by this role) |
+| R5-5 | yes, (5) | The test whose `title` is `adds` is selected, and `adds > two` is not |
+| `KI-064-5` | yes, (2), with (5) for an id with no name | A test skipped or absent at the commit is `FAILS_AT_COMMIT` |
+| `KI-064-8` | yes, (3) | A file with a failed import holds no test, so it is `WRONG_FAILURE` |
+
+| Id | Severity | Finding and proof | Plan change needed |
+| :--- | :--- | :--- | :--- |
+| RV-64-35 | S1 | Condition (5) adds the verdict `AMBIGUOUS_ID`, "a violation", and three rule texts enumerate the violations as a closed list of five without it. `git grep -n "FAILS_AT_COMMIT" -- rules workflows agents` prints `agents/qa_agent.md:20`, `workflows/pipeline_workflow.md:25` and `rules/qa_and_testing.md:70`, and each says that a line carrying one of `MISSING_TRAILER`, `UNREPLAYED`, `PASSES_ON_PARENT`, `WRONG_FAILURE`, `FAILS_AT_COMMIT` is a `charter` `REJECTED`. Scenario: a range whose one violation is `AMBIGUOUS_ID` exits `2` and prints no line of that list; `qa_agent.md:20` calls an exit `2` with no per-commit violation line "not a verdict". No row changes these files: QG5-5 covers `rules/code_craft.md` only | Add one row per file, after QG5-4, that adds `AMBIGUOUS_ID` to the list. The alternative removes the need for them: (5) gives no new verdict and returns `WRONG_FAILURE` with a detail that says the name selects more than one test |
+| RV-64-36 | S2 | Conditions (2) and (3) give two verdicts for one input. A selected test that fails on the parent and is skipped at the commit, when it is the only selected test: (2) says `FAILS_AT_COMMIT`; (3), "in which no selected test ran, is `WRONG_FAILURE`", has no limit to the parent run. The same holds for a file that fails to load at the commit, which the measurement gives as `failed` with no test | (3) states that `WRONG_FAILURE` applies to the parent run; at the commit, no test of the file or no selected test that ran is `FAILS_AT_COMMIT` |
+| RV-64-37 | S2 | (5) says "more than one distinct test" and (2) says "every test that failed there passes at the commit", and neither names what makes two report entries the same test. Two tests with one title in one `describe`, or a `test.each` with a constant title, have equal `ancestorTitles` and `title`: by that key they are one test with two statuses, by entry they are two and give `AMBIGUOUS_ID`. The re-plan also does not say on which run `AMBIGUOUS_ID` is decided, or which verdict wins when (2) or (3) also applies | Name the key (`ancestorTitles` and `title`), say that a key passes only when every entry of it is `passed`, and say that `AMBIGUOUS_ID` is decided on the parent report before the other verdicts |
+| RV-64-38 | S3 | The limits omit what (5) cannot name. `scripts/_repro_grammar.py` takes the id as `(?:::(?P<id>\S+))?`, so no name equals a `title` that holds a space, and no name separates two equal titles of different `describe` blocks; the way out is an id with no name. A name of a `describe` block with two or more tests becomes `AMBIGUOUS_ID`: `tests/test_check_fix_reproduces.py` expects `OK` today for `a.test.ts::math` over `math > adds` and `other math` | Add the limit to the list that the docstring and QG5-5 state |
+| RV-64-39 | S3 | An absent or unreadable report has no condition. `_read_junit` returns a setup error for it today; (3) names only "a report with no test of the file" | (3): an absent or unreadable report is `WRONG_FAILURE` on the parent and `FAILS_AT_COMMIT` at the commit |
+| RV-64-40 | S3 | Clause (d) asks for a `**Human decision**:` line for a re-plan that restarts the loop. `grep -n "^\*\*Human decision\*\*" docs/sprints/064-core-pipeline/task_scope.md` shows none dated 2026-12-31; the approval is stated in prose only | The main session writes `**Human decision**: 2026-12-31; re-plan` before the heading of this round |
+
+Checked with no finding: (1) to (5) close the six listed items (table above). QG5-4 and QG5-5 claim one subject each and the paired test of QG5-4 is named; the order "After QG5-4" holds; `python3 scripts/graph_query.py dependents scripts/check_fix_reproduces.py` prints `["tests/test_check_fix_reproduces.py"]`. The limit on a failed `beforeEach` differs from pytest, where a setup error is `WRONG_FAILURE`, and the re-plan states it. `git log --format=%B 8016fcb5..fae05717` holds 14 `fix(` subjects and 14 `Repro:` lines, each a `tests/` id, as the measurement paragraph says. Not measured by this role: the vitest 4.1.12 behavior of that paragraph, the replay of the 14 commits, and the test suite.
+
+Checks run before this report (clause (e)): `python3 scripts/check_task_scope.py --current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit `0`.
+
+**Round result**: opened RV-64-35 S1, RV-64-36 S2, RV-64-37 S2, RV-64-38 S3, RV-64-39 S3, RV-64-40 S3; highest S1; next round 10
+
+## Rule audit — round 10
+
+Diff audited (clause (a)): the fix of round 9, measured with `git diff HEAD -- docs/sprints/064-core-pipeline` (one file, `task_scope.md`): the sentence under "Remediation — QA Gate 1 round 5", the rows QG5-4 and QG5-5, the section "Re-plan of the replay (QG5-4)" and the `**Human decision**: 2026-12-31; re-plan` line. The diff also shows the record of round 9. No exclusions.
+
+| Round 9 id | State | Proof |
+| :--- | :--- | :--- |
+| RV-64-35 | resolved | `AMBIGUOUS_ID` is gone from conditions (1) to (5) and from the limits; (5) returns `WRONG_FAILURE` with a detail that lists the tests. The closed list of five violations in `agents/qa_agent.md:20`, `rules/qa_and_testing.md:70` and `workflows/pipeline_workflow.md:25` covers it, so no row for those files is needed |
+| RV-64-36 | resolved | (3) limits its `WRONG_FAILURE` cases with "On the parent", and (2) sends every other result at the commit to `FAILS_AT_COMMIT`, with the skipped test, the file with no test and the absent report named. The two inputs of the finding now have one verdict each |
+| RV-64-37 | resolved | (5) names the key (`ancestorTitles` and `title`), says when a key with several entries failed or passed, limits the ambiguity to the parent and puts it before the other verdicts |
+| RV-64-38 | resolved | The third limit states the grammar with no space, the `describe` with two or more tests, the shared title and the way out. It agrees with (5): the name is matched against `title` first, then against the joined string, and `scripts/_repro_grammar.py` takes the id as `\S+` |
+| RV-64-39 | resolved | Absent or unreadable report: `WRONG_FAILURE` on the parent in (3), `FAILS_AT_COMMIT` at the commit in (2) |
+| RV-64-40 | resolved | `grep -n` shows `**Human decision**: 2026-12-31; re-plan` at line 535, at the start of the line and before the heading of round 9 at line 537 |
+
+| Id | Severity | Finding and proof | Plan change needed |
+| :--- | :--- | :--- | :--- |
+| RV-64-41 | S3 | The conditions name no verdict for an id whose selected tests ran on the parent and none failed. (2) says such an id is not `OK`; (3) lists three `WRONG_FAILURE` cases and this is none of them; `PASSES_ON_PARENT` appears nowhere in (1) to (5). The current script returns it (`judge_pytest`, `_judge_package`) and the three rule texts above list it, so the omission can be read as "unchanged", but the re-plan does not say that. It is also the verdict for a failed `afterAll` on the parent (test `passed`, file `failed`, per the measurement paragraph) | (3) adds: on the parent, when at least one selected test ran and none failed, the verdict is `PASSES_ON_PARENT` |
+
+Checked with no finding: conditions (1) to (5) do not contradict each other. (1) and (5) agree on order: ambiguity decides the verdict of its id, and (1) then takes the first id that is not `OK`. The exit 0 and file `status` of (2) agree with the second limit (`-t` also running other tests). The "no selected test ran" of (3) covers a failed `beforeAll` and a name that matches nothing. (2) is satisfiable for pytest, but the script reads only the exit code at the commit today (`judge_pytest`), so it now has to read the junit report of that run too; QG5-4 claims that file. `python3 scripts/graph_query.py dependents scripts/check_fix_reproduces.py` prints `["tests/test_check_fix_reproduces.py"]`, and for `rules/code_craft.md` it prints `[]`. `rules/code_craft.md:88` is the one match in `rules/`, `workflows/`, `agents/`, `hooks/`, `config/` and `README.md` for `junit`, and QG5-5 rewrites it.
+
+Not measured by this role: the vitest 4.1.12 behavior of the measurement paragraph, the replay of the 14 commits and the test suite. That includes an error that vitest raises outside any test at the commit (for example an unhandled rejection): the current script counts an `<error>` under the root of the report, while (2) reads for vitest only the statuses of the tests and of the file. Whether the file `status` shows such an error is unmeasured.
+
+Checks run before this report (clause (e)): `python3 scripts/check_task_scope.py --current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit `0`.
+
+The report of `rule_validator` for this round ended here, with RV-64-41 S3 as its only finding and the human approval as the next step. After it, the main session measured the case that the report left unmeasured and added one finding:
+
+| Id | Severity | Finding and proof | Plan change needed |
+| :--- | :--- | :--- | :--- |
+| RV-64-43 | S2 | Found by the main session, not by `rule_validator`. With an unhandled rejection in a test that passes, vitest 4.1.12 exits 1, and the report gives `passed` for the test and for the file. Condition (2) read only that `status`, so a commit whose vitest run fails would be `OK` | (2) requires exit 0 for vitest too |
+
+Condition (2) now requires exit 0 for vitest, and (3) states `PASSES_ON_PARENT` (RV-64-41). Round 11 audits both changes.
+
+**Round result**: opened RV-64-41 S3, RV-64-43 S2; highest S2; next round 11
+
+## Rule audit — round 11
+
+Diff audited (clause (a)): the changes made after round 10, measured with `git diff HEAD -- docs/sprints/064-core-pipeline` (one file, `task_scope.md`): in "Re-plan of the replay (QG5-4)", the sentence of condition (2) that requires exit 0, the `PASSES_ON_PARENT` sentence of condition (3), the two facts added to the measurement paragraph, and the paragraph after the round 10 result that states why. The diff also shows the records of rounds 9 and 10, which are uncommitted. No row entered the plan after round 10. No exclusions.
+
+| Round 10 id | State | Proof |
+| :--- | :--- | :--- |
+| RV-64-41 | resolved | (3) states that the verdict is `PASSES_ON_PARENT` when at least one selected test ran on the parent and none failed. Its three `WRONG_FAILURE` cases, this case and the case of a failed test, which goes on to (2), do not overlap and leave no parent result without a verdict. (5) still decides the ambiguity first |
+
+| Id | Severity | Finding and proof | Plan change needed |
+| :--- | :--- | :--- | :--- |
+| RV-64-42 | S3 | The exit 0 that (2) now requires of vitest covers every file that vitest runs, and the limits name only the `-t` case. (4) gives vitest the absolute path of the file, and the docstring of `scripts/check_fix_reproduces.py` (lines 25-26) states that vitest takes the file argument as a substring filter. So the argument for `a.test.ts` also runs `a.test.tsx`, and a failure that `-t` does not exclude (a failed load of that file, or any of its tests for an id with no name) gives `FAILS_AT_COMMIT` for an id whose own tests pass. (4) reads only the results of the named file, so the detail would rest on the exit code alone. This verdict rejects a correct commit and accepts no wrong one. Not measured with vitest 4.1.12 by this role | The first limit about `-t` gains the file case: vitest also runs other files whose path contains the path of the id, and their failure at the commit gives `FAILS_AT_COMMIT` |
+
+Checked with no finding: (2) is satisfiable and agrees with the current script for pytest, where `judge_pytest` already returns `FAILS_AT_COMMIT` for a non-zero exit at the commit; for vitest it is a new read of the exit code, in the file that QG5-4 claims (`python3 scripts/graph_query.py dependents scripts/check_fix_reproduces.py` prints `["tests/test_check_fix_reproduces.py"]`). (2) agrees with the two facts added to the measurement paragraph: a failed `afterAll` or an unhandled rejection at the commit exits 1 and gives `FAILS_AT_COMMIT`. On the parent, either one with no failed test gives `PASSES_ON_PARENT` by (3), which is one determinate verdict and a violation, although vitest exits 1. (2) agrees with the second limit (`-t` also running other tests). No condition adds a verdict: `git grep -nE "PASSES_ON_PARENT|WRONG_FAILURE|FAILS_AT_COMMIT" -- rules workflows agents` finds the lists in `agents/qa_agent.md:20`, `rules/qa_and_testing.md:70` and `workflows/pipeline_workflow.md:25`, and each holds all three. `rules/code_craft.md:81` requires exit `0` at the commit, which (2) now makes true for vitest; lines 83-88 are the text that QG5-5 rewrites.
+
+The report of round 10 closed the loop with RV-64-41 open, and no `**Human decision**:` line follows it yet (the main session added RV-64-43 to round 10 after this report). The approval request states that RV-64-41 was applied, together with the exit 0 of condition (2), and the line of clause (d) records the decision.
+
+Not measured by this role: the vitest 4.1.12 behavior of the measurement paragraph and of the paragraph after the round 10 result, the replay of the 14 commits, the test suite, and a host whose vitest configuration makes a one-file run exit non-zero (for example a coverage threshold).
+
+Checks run before this report (clause (e)): `python3 scripts/check_task_scope.py --current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit `0`.
+
+This round opens no `S0`-`S2`, so it closes the loop (clause (b)). The open `S3` finding for the approval request is RV-64-42; the human chooses between applying it without another round and carrying it to Phase 7 as `RECORD`.
+
+**Round result**: opened RV-64-42 S3; highest S3; next human approval
+
+Measured by the main session after this round with vitest 4.1.12: the absolute path of `b.test.ts` also runs `b.test.tsx`, as RV-64-42 says. A configuration that enables coverage, with the coverage package absent, makes vitest exit 1 before any test; with `--coverage.enabled=false` the same run exits 0. The approval request asks for two additions: the limit of RV-64-42, and that option in the vitest command of condition (3).
