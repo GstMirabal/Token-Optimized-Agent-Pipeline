@@ -80,19 +80,23 @@ Enforced in two places, because staging a test proves only that a test exists (`
 | Commit time | `hooks/on_commit.py audit_regression_test` | A fix commit (subject matching `^fix(\([^)]*\))?!?:\|^fix\(`, so `fix:` and `fix!:` too; the same pattern as the replay below) that stages source either stages a test file **and** carries a trailer `Repro: <test id> — fails at <parent sha>` naming a staged test, or carries `Repro: manual — <SPRINT_LOG section>` when no test can show the defect (no staged test required on that route). Source and test paths are `scripts/_repro_grammar.py` `is_source_path`/`is_test_path`, the definitions the replay below also uses: source is every path that is not a test and whose suffix is not `.md`, `.rst`, `.txt`, `.yml`, `.yaml` or `.toml`, so `.json`, shell and `Makefile` count. A `requirements*.txt` or `constraints*.txt` file is also source. The replay installs no packages, so a test that depends on an installed package uses `Repro: manual`. The trailer is a claim. |
 | QA Gate 1, first check | `scripts/check_fix_reproduces.py --range <base>..HEAD` | Observes the claim, each `Repro:` id by itself. An id is `OK` only when at least one of its tests fails on the parent tree, the run at the commit exits `0`, and every test that failed on the parent passes at the commit (skipped or absent does not count). The commit is `OK` only when every id is `OK`; otherwise the first other id, in trailer order, gives the verdict. A commit whose only claim is `manual` is `MANUAL`, not replayed. |
 
-**Runner table (`R-6`, `KI-054-1`; present replay in commit `b6cb9603`).** The suffix of the id's file chooses the runner. `scripts/check_fix_reproduces.py` runs it in a temporary clone at the parent commit and at the fix commit:
+**Runner table (`R-6`, `KI-054-1`; present replay in commit `e6155990`).** The suffix of the id's file chooses the runner. `scripts/check_fix_reproduces.py` runs it in a temporary clone at the parent commit and at the fix commit:
 
 | Id file suffix | Runner and command | Verdict on the parent tree |
 | :--- | :--- | :--- |
-| `.py` | `<python> -m pytest -q -p no:cacheprovider --junitxml=<tmp>.xml <id>` | Reproduction: exit exactly `1`, a failed test in the junit report, no setup error. Exit `0` with no setup error: `PASSES_ON_PARENT`. Anything else, an import or collection error included: `WRONG_FAILURE` |
-| `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs` | `pnpm --config.verify-deps-before-run=false exec vitest run <file> [-t <name>] --coverage.enabled=false --reporter=json --outputFile=<tmp>.json` | Reproduction: a selected test is `failed` in the JSON report; the exit code is not read. Other verdicts: see the vitest table |
+| `.py` | `<python> -m pytest -q -p no:cacheprovider --rootdir=<clone> --junitxml=<tmp>.xml <id>` | Reproduction: exit exactly `1`, a failed test in the junit report, no setup error. Exit `0` with no setup error: `PASSES_ON_PARENT`. Anything else, an import or collection error included: `WRONG_FAILURE` |
+| `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs` | `node <vitest> run <file> [-t <name>] --coverage.enabled=false --reporter=json --outputFile=<tmp>.json` | Reproduction: a selected test is `failed` in the JSON report; the exit code is not read. Other verdicts: see the vitest table |
 | Any other suffix | None | `UNREPLAYED`, reason `no runner for <file>` |
+
+An id whose file does not exist at the `fix(` commit is `UNREPLAYED`, whatever its suffix.
 
 At the commit, both runners: the verdict is `FAILS_AT_COMMIT` when the run exits non-zero, when the report is absent or unreadable, or when a test that failed on the parent is not reported as passed.
 
 | vitest item | Rule |
 | :--- | :--- |
-| Run directory | The nearest directory above the test file that holds a `package.json` at the `fix(` commit (the root when none does). The `node_modules` of the same directory of the main checkout is symlinked into the clone |
+| Run directory | The nearest directory above the test file that holds a `package.json` at the `fix(` commit (the root when none does). |
+| `<vitest>` | The file that `bin.vitest` names in the `package.json` of the nearest `node_modules/vitest`, from the run directory up to the root of the clone. pnpm takes no part in the run |
+| Installed packages | The clone holds a copy of the `node_modules` of the root and of each directory with a `package.json` at the `fix(` commit, taken from the main checkout with their symlinks kept. A `workspace:*` package is therefore the one of each revision. One copy serves both clones; nothing is written to the main checkout |
 | File of an id | `<file>` is the resolved absolute path in the clone. Only report entries whose `testResults[].name` resolves to it are read |
 | Test | Its `ancestorTitles` plus `title`. Entries with the same two values are one test: `failed` when one entry is `failed`, passed when every entry is `passed` |
 | Name of an id | Selects the tests whose `title` equals it; if none does, those whose titles joined by spaces contain it. No name selects every test of the file |
@@ -103,11 +107,22 @@ Limits of the vitest replay:
 
 - A failed `beforeEach` gives its test the status `failed`, so it counts as a failure.
 - `-t` also runs other tests whose name contains the name of the id; their failure at the commit gives `FAILS_AT_COMMIT`.
+- vitest reads `<file>` as a substring, so `a.test.ts` also runs `a.test.tsx`, with the same effect.
+- The packages are those installed now, for both revisions, and `pnpm-lock.yaml` is taken as their description. A package used compiled, with the compiled files outside git, is absent from the clone.
+- `node_modules/.bin` is not on the `PATH` of the tests.
 - An id name admits no space. Name a title with spaces by a part of it that no other test of the file contains. The name of a `describe` with two or more tests, and a title that two `describe` blocks share, are refused; use an id with no name.
+
+Limits of both runners:
+
+- The ids of one commit share the clone of a revision, so a file that one run writes there is visible to the next; one written in `node_modules` is visible to the other revision too.
+- A test whose name differs between the two runs, for example one that holds a path of the clone, counts as absent at the commit.
 
 Requirements for JS/TS ids:
 
-- A JS/TS id is `UNREPLAYED` when `pnpm` is absent from the `PATH` or the run directory of the main checkout has no `node_modules`; the printed reason names the missing piece.
+- A JS/TS id is `UNREPLAYED`, and the printed reason names the cause, when `node` is absent from the `PATH`, no vitest is found, the copy fails, or the tests could load source that is not of the revision:
+  - a symlink of the copy leads into the main checkout, or outside the clone to a path with no `node_modules` component;
+  - a `pnpm-lock.yaml` of the root or beside a copied `node_modules` holds `type: directory` or `tarball: file:`, which pnpm writes for a `file:` dependency and for an injected workspace package. It refuses every JS/TS id of the repository;
+  - none of those directories holds a `pnpm-lock.yaml`.
 - The nucleus adds no JS dependency. A host that uses JS/TS ids supplies its own `node_modules` and `vitest`.
 
 **R-8: a test that reads source code as text is not a reproduction.** A test that asserts on the text of a source file passes or fails on wording, not on behavior, so it cannot show that the defect is gone. Instrument: `scripts/check_fix_reproduces.py` prints `SOURCE_TEXT <sha> <test id>: <pattern>` (commit `0bdf0a9`). It is a warning only: the verdict and the exit code do not change.
