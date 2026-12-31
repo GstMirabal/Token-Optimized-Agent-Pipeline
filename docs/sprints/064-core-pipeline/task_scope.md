@@ -771,3 +771,149 @@ After this round the main session applied RV-64-49 to condition (8), as the appr
 **Human decision**: 2026-12-31; approval
 
 Measured with the script of `e6155990` on 2026-12-31: the 18 `fix(` commits of the host give 18 `OK`, its `git status` and its `node_modules` are unchanged, the 10 cases with vitest 4.1.12 and R6-1 (a) and (b) end as expected. Each of the six mutants of R6-2, and 16 more on the conditions (6) to (10), is killed by `tests/test_check_fix_reproduces.py`.
+
+## Remediation — QA Gate 1 round 7 (Wave 3, verdict `REJECTED`, `charter`)
+
+Fourth consecutive `REJECTED` of `scripts/check_fix_reproduces.py`: `workflows/remediation_workflow.md` applied. The working tree held no uncommitted change, so nothing was stashed or restored, and the sprint was blocked. On 2026-12-31 the human ordered to unblock it and to apply the correction below, after seeing its measurement.
+
+Origin (`error_mining`): in `scripts/check_fix_reproduces.py`, QG6-1 made the two runs report equal test names by changing the rootdir of pytest, which the tests can read. Route of the banned pattern (`negative_ki`): a test, which is the destination of a pattern that a machine can check.
+
+`family_check`: two families occur for the second time. (a) A remediation of the replay changes a verdict that was right (R6-1, R7-1). For pytest the check is one test per layout of the table below: each states the verdict that the layout must give. For vitest it is the tests of R6-1 in the paired file. (b) A mutant that gives a false `OK` survives the tests (R6-2, R7-2). The check is one test per mutant recorded in R6-2 and R7-2. The claim is limited to the layouts and mutants listed; other ones are not covered.
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| QG7-1 | `scripts/check_fix_reproduces.py` | R7-1 and R7-5: condition (11) below replaces (10). R7-3, R7-4: the docstring states the identity of a pytest test under (11) in place of the clone as rootdir, and the four limits below. Paired `tests/test_check_fix_reproduces.py`: one test per layout of the table below, and one for a chained link (R7-2) | main session | ⏳ |
+| QG7-2 | `rules/code_craft.md` | Section 6: the commit of the present replay, the pytest command without `--rootdir`, the identity of a pytest test and the tests of an id under (11), and the four limits below. After QG7-1 | main session | ⏳ |
+
+### Correction of the re-plan (QG7-1)
+
+11. pytest runs without `--rootdir`, so each run takes the rootdir that the configuration of the revision gives.
+    - **Identity**: a pytest test is identified by `<file>::<name>`. `<file>` is its real path relative to the clone and `<name>` is the text of its node id after the first `::`, for example `tests/test_a.py::TestK::test_add[1]`. A plugin of the replay (`-p fix_replay_id`, from a temporary directory appended to `PYTHONPATH`) adds that text to the `user_properties` of each collected test, and pytest writes it in the junit report as a `property` of the `testcase`. `classname` is not read.
+    - **Tests of an id**: only the tests that the id names can reproduce. They are those of its file and, when it has a name, the test of that name, those below it (`TestK::...`) and its parameters (`test_add[...]`). A run can hold other tests, because `addopts` can add paths.
+    - **No identity**: a `testcase` that carries no such property and is not only skipped counts as a setup error, so it can neither reproduce nor pass.
+
+Limits, which the docstring and QG7-2 state:
+
+- When the `fix(` commit tracks files in a `node_modules` that the replay copies, a JS/TS id whose test fails on the parent is `UNREPLAYED`: the second placement finds the directory occupied (R7-3).
+- The tests see the plugin: one more entry in `PYTHONPATH` and one more item in `user_properties`. A `conftest.py` that replaces `user_properties` removes the identity, and the verdict is `WRONG_FAILURE`.
+- A test that `addopts` adds to the run and that fails there makes pytest exit non-zero: at the commit the verdict is `FAILS_AT_COMMIT`.
+- Only the test files that the ids name are copied to the parent. A test that needs another file changed by the `fix(`, a snapshot for example, runs there with the version of the parent (R7-4).
+
+Measured on 2026-12-31 with a prototype outside the repository, on a test method of a class unless the row says otherwise; the 164 paired tests of `e6155990` pass with it:
+
+| Layout | Expected | Script of `e6155990` | Prototype of (11) |
+| :--- | :--- | :--- | :--- |
+| No configuration file | `OK` | `OK` | `OK` |
+| `pytest.ini` in the root | `OK` | `OK` | `OK` |
+| `tests/pytest.ini` added by the `fix(` (R6-4) | `OK` | `OK` | `OK` |
+| Configuration in a package, the test reads `rootpath` | `OK` | `FAILS_AT_COMMIT` | `OK` |
+| Configuration in a package, a `conftest.py` skips by `rootpath` | `OK` | `PASSES_ON_PARENT` | `OK` |
+| Folder with the name of the module, `pytest.ini` added in it | `OK` | `OK` | `OK` |
+| Configuration file above the clone (RV-64-51) | `OK` | `OK` | `OK` |
+| `--junit-prefix` in the `pytest.ini` that the `fix(` adds | `OK` | `FAILS_AT_COMMIT` | `OK` |
+| Folder, file and class of one name, the `fix(` moves the configuration to the root, a method fails on the parent and is skipped at the commit beside a function of its name that passes (RV-64-50) | `FAILS_AT_COMMIT` | `FAILS_AT_COMMIT` | `FAILS_AT_COMMIT` |
+| `addopts` adds a file or a folder; the test of the id fails on the parent and does not exist at the commit, where a test of its name in another file passes (RV-64-55) | `FAILS_AT_COMMIT` | `FAILS_AT_COMMIT` | `FAILS_AT_COMMIT` |
+| `addopts` adds a file or a folder; the test of the id passes on the parent, where another test fails | `WRONG_FAILURE` | `OK` | `WRONG_FAILURE` |
+| Configuration in a package, the test passes on the parent | `PASSES_ON_PARENT` | `PASSES_ON_PARENT` | `PASSES_ON_PARENT` |
+
+A-1: QG7-1 is committed as a `fix(`, which extends chain 2 of `check_remediation_chain.py`. The human was told so before the order of 2026-12-31.
+
+**Human decision**: 2026-12-31; re-plan
+
+## Rule audit — round 15
+
+First round of the loop that the re-plan of round 7's remediation starts (clause (d); `**Human decision**: 2026-12-31; re-plan`). Diff audited (clause (a)), measured with `git diff HEAD -- docs/sprints/064-core-pipeline` (HEAD `aad27643`; two files): in `task_scope.md` the section "Remediation — QA Gate 1 round 7", with rows QG7-1 and QG7-2, condition (11), its two limits, the measurement table, the A-1 paragraph and the human decision line; in `SPRINT_LOG.md` the `**Next Phase**` line. No exclusions.
+
+| R7 id | Closed by | Proof |
+| :--- | :--- | :--- |
+| R7-1 | yes, (11) | The seven rows of the table, run again with `layouts.py`, give the stated verdicts for both scripts. (11) opens a false `OK` in another layout (RV-64-50) |
+| R7-2 | yes, the chained-link test of QG7-1 | The row names the test. The test does not exist yet |
+| R7-3 | yes, the first limit and QG7-2 | The limit states the case; its wording is wider than the code (RV-64-53) |
+| R7-4 | yes, the second limit and QG7-2 | `_copy_tests` writes only the files that the ids name |
+| R7-5 | yes, (11) | (11) removes `--rootdir`, so the mutant `--rootdir={cwd}` no longer exists |
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-50 | S1 | "Longest tail" can take a class name as part of the module, so (11) makes two tests of one report equal and can give a false `OK`. Measured with the prototype. Parent: `test_a/pytest.ini` (`python_classes = test_a`); the `fix(` deletes it, adds the same settings in a root `pytest.ini`, and adds `test_a/test_a.py` with a module function `test_x` (passes) and a method `test_a.test_x` that fails on the parent and calls `pytest.skip` at the commit. On the parent (rootdir `test_a/`) the method's `classname` `test_a.test_a` equals the longest tail, so its key is `("", "test_x")`, the same as the function's. At the commit the method's key is `.test_a`, and the function alone holds `("", "test_x")` as passed. Prototype: `OK 1 test id(s) fail on the parent and pass at the commit`. Script of `e6155990`: `FAILS_AT_COMMIT`. This breaks condition (2), and the sentence "two tests of a report differ in class or in name" is false. The layout needs a folder, a file and a class of one name, so it is unlikely; the severity follows the table (a gate that passes, reproducible by command). Reproduction: `$TMPDIR/r15/a/edge2.py` | Do not guess the module: take the rootdir that each run reports (the `rootdir:` header line, which `-q` hides, or a `-p` plugin that records `config.rootpath`) and remove exactly the dotted path of the test file relative to it. That also replaces the removal of the clone directory. QG7-1 takes a test for this layout. Neither way of reading the rootdir was measured. "Longest tail becomes shortest tail" or "several matches: take whole" is not a fix: the second makes the parent method and the commit function share `test_a.test_a` |
+| RV-64-51 | S2 | The sentence of (11) "the directory of the clone is first removed from the `classname`" has no layout in the table and no test in QG7-1 ("one test per layout of the table below, and one for a chained link"). Measured: with a `pytest.ini` above the clone (`TMPDIR` inside its folder), the prototype and `e6155990` give `OK`; the prototype without `.split(clone)[-1]` gives `FAILS_AT_COMMIT` (`fix-repro-cu9zj_3p.wt.tests.test_a.TestK`). None of the seven layouts has a configuration above the clone. This is the family of R7-2 again: correct code that no test holds | QG7-1 adds the test of a configuration file above the clone, or the fix of RV-64-50 removes the sentence |
+| RV-64-52 | S2 | The section states `error_mining` and `negative_ki` but no `family_check` (`workflows/remediation_workflow.md`, Phase 2; `rules/qa_and_testing.md` section 4, convergence rule 3). R7-1 repeats the family of R6-1 (a remediation of the replay changes a verdict), and R7-2 that of R6-2 (a mutant that gives a false `OK` survives the tests). For a second occurrence the workflow requires a check that fails on each recorded instance, and that replaces the enumeration or narrows the claim. The `negative_ki` sentence speaks of the listed layouts, and does not say which family it answers | Add one `family_check` sentence: the two families, the check for each (the replay tests and the mutant tests), and the narrowed claim (the listed layouts and mutants only). The `negative_ki` destination itself (a test, "can be checked by a machine", `agents/governance_learner.md`) is correct |
+| RV-64-53 | S3 | The first limit says that with tracked files in a `node_modules` "the JS/TS ids are `UNREPLAYED`". By reading `judge_vitest` and `_place`: the second placement happens only after the parent run reproduces, so an id whose parent run does not reproduce gets `PASSES_ON_PARENT` or `WRONG_FAILURE`, run after the main checkout's content was copied over the tracked files. `rename` also succeeds when the commit revision no longer tracks them. No false `OK` follows from the first case | Word the limit: "an id whose test fails on the parent is `UNREPLAYED` when the commit also tracks files there" |
+| RV-64-54 | S3 | Two texts that become false are not named by the rows. `rules/code_craft.md:83` says "present replay in commit `e6155990`", and QG7-2 lists the command, the identity and two limits only. The docstring of the script says "pytest takes the clone as its rootdir ... a test being its `classname` and `name`", and QG7-1 asks the docstring for the two limits only | QG7-2 adds the commit of the replay; QG7-1 adds the rewrite of the `.py` paragraph of the docstring |
+
+Checked with no finding: the layout table (7 of 7 rows as stated); "the 164 paired tests of `e6155990` pass with it" (`164 passed`, run on a copy with the prototype in place; `git diff --stat e6155990 HEAD` shows no change to the script or its test). (11) replaces (10) only, and contradicts none of (1), (3) to (9) or an RA rule; its contradiction with (2) is RV-64-50. `./` ids, parametrized names holding `.` and `::`, and a package configuration with a parametrized test give `OK` in both scripts. A directory id is `UNREPLAYED` (no runner), so it does not break "an id names one file". A symlinked test directory (`UNREPLAYED`), a directory with `[` in its name (`WRONG_FAILURE`) and a `--junit-prefix` added by the `fix(` (`FAILS_AT_COMMIT`) give the same verdict under `e6155990` and the prototype, so (11) changes none of them; none gives a false `OK`. `git grep rootdir|classname` outside `docs/sprints`, `tests` and the script finds no other live text made false beyond `rules/code_craft.md` section 6. `graph_query.py dependents scripts/check_fix_reproduces.py` returns only `tests/test_check_fix_reproduces.py`. Each row has one structural subject, the order "After QG7-1" holds, and the main session is a valid committer. The anchor shows `current_sprint.status` `OPEN`, which agrees with the unblock the section reports. The `**Next Phase**` line agrees with the section.
+
+Not measured by this role: vitest, and so R7-2's chain and R7-3 in a run (R7-3 judged by reading); the 18 host commits; doctest names under `--import-mode=importlib` with a rootdir that changes between runs (the existing limit on a test whose name differs would cover it); Linux; a case-insensitive spelling of an id; `check_remediation_chain.py` with QG7-1 committed; the whole test suite.
+
+Checks run before this report (clause (e)): `python3 scripts/check_task_scope.py --current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit `0`. The tree is unchanged by this role (`git status --porcelain` shows the two audited files only).
+
+**Round result**: opened RV-64-50 S1, RV-64-51 S2, RV-64-52 S2, RV-64-53 S3, RV-64-54 S3; highest S1; next round 16
+
+## Rule audit — round 16
+
+Second round of the loop that the re-plan of round 7's remediation starts. Diff audited, measured with `git diff HEAD -- docs/sprints/064-core-pipeline` (two files): in `task_scope.md` the section "Remediation — QA Gate 1 round 7" (rows QG7-1 and QG7-2, condition (11), `family_check`, three limits, the measurement table) and the record of round 15; in `SPRINT_LOG.md` the `**Next Phase**` line. No exclusions.
+
+| Round 15 id | State | Proof |
+| :--- | :--- | :--- |
+| RV-64-50 | Resolved for its layout; (11) still gives a false `OK` in another one (RV-64-55) | `edge2.py` run on the present prototype: `FAILS_AT_COMMIT` (`test_a::test_x`), the same verdict as `e6155990` |
+| RV-64-51 | Resolved | (11) no longer reads `classname`, so the clone-removal sentence is gone. The table has the row "Configuration file above the clone"; run with a `pytest.ini` above `TMPDIR`: `OK` under both scripts |
+| RV-64-52 | Resolved | The `family_check` paragraph names both families, the check for each, and narrows the claim to the listed layouts and mutants |
+| RV-64-53 | Resolved | The limit now reads "a JS/TS id whose test fails on the parent is `UNREPLAYED`", which matches `_place` (`(source / name).rename(wt / name)`, reached only at the second placement). Judged by reading |
+| RV-64-54 | Resolved | QG7-2 names "the commit of the present replay"; QG7-1 asks the docstring to state the identity under (11) "in place of the clone as rootdir" |
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-55 | S1 | (11) drops the file from the identity, and "An id names one file, so the text differs between two tests of a report" is false. A path in `addopts` is added to the run of every id, so two files of one report can share the text after `::`. Measured: `pytest.ini` with `addopts = tests/test_b.py` (`def test_x(): pass`); `tests/test_a.py` defines `test_x` only `if not calc.FIXED`, else `test_z`; the id is `tests/test_a.py`. On the parent `test_a::test_x` fails; at the commit it does not exist and the `test_x` of `test_b` passes. Prototype: `OK 1 test id(s) fail on the parent and pass at the commit`. `e6155990`: `FAILS_AT_COMMIT` (`tests.test_a > test_x`). `addopts = tests` gives the same two verdicts. This is a regression against the present script and breaks condition (2). The case needs a test that fails on the parent and is not collected at the commit, so it is narrow; a gate that passes, reproducible by command, is S1. A test skipped at the commit is still caught. Script: `$TMPDIR/r16/run.py` | Keep the file in the identity, without depending on the rootdir. The plugin writes `os.path.relpath(realpath(item.path), realpath(item.config.invocation_params.dir)) + "::" + item.nodeid.partition("::")[2]`. Measured on a copy (`$TMPDIR/r16/fixed`): the three `addopts` cases give `FAILS_AT_COMMIT`; the 7 layouts of `layouts.py`, `--junit-prefix`, the configuration above the clone and the RV-64-50 layout give the verdicts of the table. The paired tests were not run on it. Rewrite (11) and the sentence, and add this layout as a table row, so that QG7-1 takes its test |
+| RV-64-56 | S3 | The section lists three limits under "which the docstring and QG7-2 state", but QG7-1 asks for "R7-3, R7-4 ... and the two limits below" and QG7-2 for "the limits of R7-3 and R7-4". By the rows, the plugin limit is written in neither place | Say "the three limits below" in both rows |
+| RV-64-57 | S3 | A `conftest.py` that assigns `item.user_properties = []` instead of appending removes the property. Measured: a correct `fix(` gives `OK` under `e6155990` and `WRONG_FAILURE`, "hit a setup error on the parent", under the prototype. (11) states that a `testcase` without the property counts as a setup error; the limit that the docstring and QG7-2 state says only that the tests see the plugin, not that they can break it, and the printed reason names the wrong cause | Add to the third limit: "a `conftest.py` that replaces `user_properties` gives `WRONG_FAILURE`" |
+
+**Checked with no finding**
+- The 10 rows of the layout table give the stated verdicts for both columns.
+- "The 164 paired tests of `e6155990` pass with it": `164 passed` on a copy with the prototype.
+- These give the same verdict under `e6155990` and the prototype, with no false `OK`: teardown error after a failed call (`WRONG_FAILURE`), teardown error at the commit only (`FAILS_AT_COMMIT`), pytest 9.1.1 `subtests` and `unittest` `subTest` failing on the parent, a module-level skip in a second file, `junit_family` `xunit1` and `legacy`, `record_property`, `filterwarnings = error` with `--strict-config --strict-markers`, a `conftest.py` that rewrites `_nodeid` after collection.
+- (11) contradicts no other condition than (2), through RV-64-55.
+- `family_check`: the two instances of family (a) have a check (the R6-1 tests; layout rows 4 and 5, which `e6155990` fails).
+- The `**Next Phase**` line agrees with the section.
+
+**Not measured**: vitest (so R7-2 and R7-3 in a run); the 18 host commits; `pytest-xdist` and `pytest-rerunfailures` (`pip list` shows no pytest plugin installed); a pre-set relative `PYTHONPATH`; Linux; `check_remediation_chain.py` with QG7-1 committed; the whole test suite.
+
+**Checks run**: `python3 scripts/check_task_scope.py --current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit `0`. No repository file was edited by this role (`git status --porcelain` shows the two audited files only). Experiments are in `/private/tmp/claude-501/s/536404082486/scratchpad` inputs copied to `$TMPDIR/r16`.
+
+**Round result**: opened RV-64-55 S1, RV-64-56 S3, RV-64-57 S3; highest S1; next round 17
+
+After this round the main session also measured an id whose test passes on the parent while another test of the run fails: `e6155990` gives `OK`, a false one that predates this section. (11) now names the tests of an id.
+
+## Rule audit — round 17
+
+Third round of the loop that the re-plan of round 7's remediation starts. Diff audited (clause (a)), measured with `git diff HEAD -- docs/sprints/064-core-pipeline` (HEAD `aad27643`; two files): in `task_scope.md` the section "Remediation — QA Gate 1 round 7" (condition (11), the four limits, rows QG7-1 and QG7-2, the two new layout rows) and the records of rounds 15 and 16; in `SPRINT_LOG.md` the `**Next Phase**` line. No exclusions.
+
+| Round 16 id | State | Proof |
+| :--- | :--- | :--- |
+| RV-64-55 | Resolved for its layouts; (11) still gives a false `OK` by another route (RV-64-58) | `addopts` rows run on the present prototype: test gone (file or folder added) `FAILS_AT_COMMIT`; id passes while another test fails, `WRONG_FAILURE` |
+| RV-64-56 | Resolved | QG7-1 and QG7-2 both read "the four limits below", and the section lists four |
+| RV-64-57 | Resolved | The second limit states it. Measured with a `conftest.py` that assigns `item.user_properties = []`: `e6155990` `OK`, prototype `WRONG_FAILURE` |
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-58 | S1 | (11) takes `<name>` from the node id, and a `conftest.py` can rewrite the node id in `pytest_itemcollected` (the usual way to show docstrings as test names). The `conftest.py` hook runs before the `-p` plugin, so the plugin reads the rewritten text. (a) False `OK`: with `item._nodeid = item.obj.__doc__ or item.nodeid` no `::` is left, `<name>` is empty, and all tests of a file share one identity. The parent defines `test_x`, which fails; the commit does not define it, and `test_z` passes; the id is `tests/test_a.py`. Prototype: `OK`. `e6155990`: `FAILS_AT_COMMIT`. (b) Wrong refusal: a correct `fix(` with a name id gives `WRONG_FAILURE`, "no failed test of the id", with that rewrite and with `item._nodeid = item.nodeid + "_[doc]"`; `e6155990` gives `OK` for both. No limit states either case. (b) is the third occurrence of family (a) (R6-1, R7-1). This breaks condition (2). Reproduction: `/private/tmp/claude-501/r17/e/run.py` | Build `<name>` from the names of the collector chain, not from the node id: `chain = item.listchain()`; `at` = index of the last node that is a `pytest.File`; `name = "::".join(n.name for n in chain[at + 1:])`. Measured on a copy (`/private/tmp/claude-501/r17/fix_chain`): the three rewrite cases give `OK`, `OK`, `FAILS_AT_COMMIT`; the 164 paired tests pass; the `layouts.py`, `addopts.py`, `edge.py` rows give the same verdicts as the prototype. Change the Identity bullet and add this layout to the table, so that QG7-1 takes its test |
+| RV-64-59 | S2 | Parts of (11) are held by no test of QG7-1. Four mutants of the prototype each pass the 164 paired tests: (1) `_is_named` compares the file only; (2) `reported.startswith(wanted)` with no delimiter; (3) exact name only, without `::` and `[`; (4) no conversion of a `testcase` without identity to `error`. (1) gives a false `OK` when the id test passes and another test of the same file fails; the table row says "another test fails" and does not say the file, and the variant with another file does not kill (1). (2), measured: `test_x` passes, `test_xy` fails on the parent, `addopts = tests`: `OK`; the prototype gives `WRONG_FAILURE`. (3), measured: a correct `fix(` with the class id `tests/test_a.py::TestK` gives `WRONG_FAILURE`. No table row uses a class id or a parametrized id. No row covers the "No identity" bullet or the second limit. This is the family of R7-2 and RV-64-51 | Table rows: id `test_x` passes and `test_xy` of the same file fails (`WRONG_FAILURE`; it kills (1) and (2)); a class id and a parametrized function id without the case (`OK`); a `conftest.py` that replaces `user_properties` (`WRONG_FAILURE`, detail "setup error", which kills (4)) |
+| RV-64-60 | S3 | QG7-1 asks the docstring for the identity and the four limits, not for "Tests of an id" or "No identity", so its sentence on the parent verdict would not say that only a `failure` of a named test counts. QG7-2 names the tests of an id and not "No identity" | QG7-1 and QG7-2: "the three bullets of (11)" |
+
+**Checked with no finding**
+- The layout table: the rows run again give the stated verdicts in both columns (`layouts.py`, `edge.py` junit prefix, `edge2.py`, a configuration file above the clone, the `addopts` rows).
+- "The 164 paired tests of `e6155990` pass with it": `164 passed` on a copy; `git diff --stat e6155990 HEAD` shows no change to the script or its test.
+- The first, third and fourth limits agree with the code (the first judged by reading). The second is true as measured.
+- With `-x` in `addopts` and an added test that fails first, the prototype gives `WRONG_FAILURE` on the parent and `e6155990` gives `OK`. The test of the id never ran, so the refusal is right under "only the tests that the id names can reproduce".
+- Class ids and `test_x[a::b]` give `OK` under the prototype.
+- I found no contradiction of (11) with another condition or rule other than (2), through RV-64-58. QG7-2 covers the command and the verdict table of `rules/code_craft.md` section 6, subject to RV-64-60.
+- `graph_query.py dependents scripts/check_fix_reproduces.py` returns only `tests/test_check_fix_reproduces.py`.
+- The `**Next Phase**` line agrees with the section.
+
+**Not measured**: vitest (so the chained link of R7-2 and the first limit in a run); the 18 host commits; doctest identities under the prototype or the proposed fix (the doctest case tried exits 5 under both scripts); a `conftest.py` that renames `item.name`; `pytest-xdist` and `pytest-rerunfailures`; Linux; `check_remediation_chain.py` with QG7-1 committed; the whole test suite.
+
+**Outside the audited diff (clause (a); not counted in the round result, for the main session to route)**: S1, present in `e6155990` and unchanged by (11). `_copy_tests` writes with `target.write_text`, which follows a symlink. With a committed test file that is an absolute symlink, the replay overwrote a file outside the clone with the text of the link target (measured in `$TMPDIR`: the victim then held only its own path). A relative symlink test file gets a false refusal (`WRONG_FAILURE`, setup error), and no limit states it. I grade it S1 (data loss) and not S0: it needs a committed symlink, and the author of one already runs code through the tests. Reproduction: `/private/tmp/claude-501/r17/e/s.py`. Proposed destination: a `KI` entry, or a unit that unlinks the target before the write.
+
+**Checks run**: `python3 scripts/check_task_scope.py --current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit `0`. `round_findings` of `check_task_scope.py`, applied in memory to `task_scope.md` plus a result line with `highest S1; next re-plan with human`, returns no finding. No repository file was edited by this role (`git status --porcelain` shows the two audited files only). Experiments are in `/private/tmp/claude-501/r17`.
+
+**Round result**: opened RV-64-58 S1, RV-64-59 S2, RV-64-60 S3; highest S1; next re-plan with human
+
+The loop stops here (clause (c)): the third consecutive round with an `S0`-`S2`. No round 18 runs before the human decides a re-plan.
