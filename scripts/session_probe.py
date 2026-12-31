@@ -228,7 +228,7 @@ def probe_anchor_sprint(state: dict) -> str | None:
         return None
 
     suffix = branch.split("/", 1)[1]
-    if not suffix.isdigit():
+    if not suffix.isdecimal():
         return None
 
     anchored = state.get("current_sprint", {}).get("id")
