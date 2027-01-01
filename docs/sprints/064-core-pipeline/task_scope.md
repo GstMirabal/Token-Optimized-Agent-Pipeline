@@ -1323,18 +1323,18 @@ sentence orders does not remove the nodes of the other checkout.
 Measured on 2027-01-01 in clones, each with a `graphify-out/` of another origin, against a graph
 built from nothing in another clone (the directory name that some ids hold is set equal first):
 
-| `graphify-out/` copied into the clone | Present script | Script of QG10-1 |
+| `graphify-out/` copied into the clone | Script of `c21cdc0b^` | Script of QG10-1 |
 | :--- | :--- | :--- |
 | The graph of `8016fcb5`, relative paths | Equal to the built graph | No item to remove |
 | The graph of a repository with other files, relative paths | Equal to the built graph | No item to remove |
 | The graph of `8016fcb5`, its paths made absolute under `/elsewhere` | 601 nodes of `/elsewhere` stay, also with `--force` | Equal to the built graph |
-| The graph of a host, which holds 2729 nodes of a directory that no longer exists; its marker is `.` | The 2729 nodes stay | None stays. 1 node without a path and 11 edges differ from the built graph; the edges are of 4 files that do not exist, by a relative path, and the present script keeps them too |
+| The graph of a host, which holds 2729 nodes of a directory that no longer exists; its marker is `.` | The 2729 nodes stay | None stays. 1 node without a path and 11 edges differ from the built graph; the edges are of 4 files that do not exist, by a relative path, and the script of `c21cdc0b^` keeps them too |
 
 The items of that host graph with an absolute path are 2729 nodes and 850 edges, all with `_origin`
 `ast`. Rows 1 and 2 have `.` in `.graphify_root`. With the absolute path of another checkout that is
 still on disk, as `graphify extract` writes it, both scripts keep the nodes of a file that was
 deleted here (RV-64-87); the docstring states it as a limit, and no host graph read has it. The paired
-file has 26 tests: 9 fail with the present script, and each of the 28 mutants that the main session
+file has 26 tests: 9 fail with the script of `c21cdc0b^`, and each of the 28 mutants that the main session
 wrote for the new lines fails at least one test. Not measured: a graph that graphifyy
 0.8.30 wrote, Linux and Windows.
 
@@ -1544,3 +1544,158 @@ Findings of rounds 26 to 29: RV-64-82 to RV-64-92 are closed and their answers a
 **Round result**: opened none; highest none; next human approval
 
 **Human decision**: 2027-01-01; approval
+
+## Correction of QA Gate 1 round 11 (Wave 4, verdict `REJECTED`, `charter`, S2)
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| QG11-1 | `scripts/graph_update.py` | R11-1: rebuild first; after a rebuild that returned True, remove the foreign AST items; when something was removed, delete `GRAPH_REPORT.md` and `graph.html`, write `graph.json` on several lines, which makes graphify write again every output of a rebuild, and rebuild once more with the same `--force` value. A failure of either rebuild exits `1`; after a failure of the first one nothing is removed. The docstring follows the code. Paired tests in `tests/test_graph_update.py`, two with the installed graphify | main session | ✅ `6d77ee5c` |
+| QG11-2 | `task_scope.md` | R11-2: the section of QG10-1 says "script of `c21cdc0b^`" in the three places that said "present script" | main session | ✅ in the commit of this record |
+| QG11-3 | `CHANGELOG.md` | The entry of QG10-4 cites the commit of QG11-1 too. After QG11-1 | main session | ✅ `349d9d95` |
+
+QG11-1 replaces the sentence of the QG10-1 row and of its re-plan that the guards of graphify stay
+on: with the removal before the rebuild, the guard compared a lower number and did not act. The
+measurement of the re-plan had one case, in which more nodes were lost than computed again.
+
+Measured on 2027-01-01 in small projects with files `a.py`, `b.py` and `c.py`, 2 nodes each, one dead
+foreign node, and `c.py` unreadable in the first run:
+
+| Files with a foreign path | Script of `c21cdc0b^` | Script of QG10-1 | Script of QG11-1 |
+| :--- | :--- | :--- | :--- |
+| none | Exit `1`, `c.py` kept | Exit `1`, `c.py` kept | Exit `1`, `c.py` kept |
+| `b.py` | Exit `1`, `c.py` kept | Exit `0`, `c.py` lost | Exit `1`, `c.py` kept |
+| `a.py` and `b.py` | Exit `1`, `c.py` kept | Exit `0`, `c.py` lost | Exit `1`, `c.py` kept |
+
+With `c.py` readable, the script of QG11-1 exits `0`, no foreign node stays, a semantic edge to a node
+of `b.py` stays, and the next run leaves the graph as it is. Rows 3 and 4 of the table of QG10-1 give
+the same nodes and edges with it. The paired file has 35 tests: 11 fail with the script of QG10-1, and
+each of the 42 mutants of the main session fails at least one. The two tests with the installed
+graphify are skipped where graphifyy is not installed, as in the CI of the nucleus; there, a test with
+a fake rebuild that refuses fewer nodes holds the unreadable file, and another one the deletion of the
+report and the page and the several lines of `graph.json`.
+
+QG11-1 changes lines of `c21cdc0b`, so `check_remediation_chain.py` reports a third chain,
+`c21cdc0b` and the commit of QG11-1. The human accepted it on 2027-01-01, before the change was written,
+with the re-plan.
+
+**Human decision**: 2027-01-01; approval
+
+The approval covers this order, the third chain and, if the rule audit opens no S0 to S2, the commits
+of QG11-1 to QG11-3 and the dispatch of QA Gate 1 round 12.
+
+## Rule audit — round 31
+
+Diff audited: the uncommitted `git diff HEAD` on `453176be`, four files (`git diff HEAD --stat`: 168 insertions, 25 deletions; `git status --porcelain`): `scripts/graph_update.py` and `tests/test_graph_update.py` (QG11-1), `docs/sprints/064-core-pipeline/task_scope.md` (section "Correction of QA Gate 1 round 11" and the wording of QG11-2) and `SPRINT_LOG.md`. QG11-3 (`CHANGELOG.md`) is not written and is not audited.
+
+R11-1 is closed for `graph.json` in the cases of its finding. R11-2 is closed: the three places say "script of `c21cdc0b^`".
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-93 | S2 | After the removal, `GRAPH_REPORT.md` and `graph.html` keep the nodes of the other checkout, with exit `0`, and later runs and `--force` do not repair them. The first rebuild writes all outputs with the foreign and the fresh nodes. The second finds that its topology equals the `graph.json` left by the removal, takes the branch "No code-graph topology changes detected; outputs left untouched" (`watch.py`, `same_topology and not report_missing`, which does not read `force`) and stamps the build state. `$TMPDIR/r31/rep2.py` (a copied graph with other ids and paths under `/elsewhere`): with the script of QG11-1, `graph.json` has 9 nodes, the report says "18 nodes · 18 edges · 6 communities" with 13 mentions of foreign labels and `graph.html` has 18; the same after a second run and after `--force`. With the script of `c21cdc0b`, report and HTML are clean (9 nodes), so in this case it is a regression of QG11-1. `rep4.py` (labels not renamed): 18 nodes, each god node listed twice. `rep5.py` (the script of `c21cdc0b^` had already rebuilt the copy): stale with the script of `c21cdc0b` too, so that path was also open in QG10-1 and rounds 26 to 30 did not report it. An interruption or a failure of the second rebuild leads to the same state on the next run. `rules/graphify.md` sends the reader to `GRAPH_REPORT.md` for architecture review. "Rows 3 and 4 of the table of QG10-1 give the same results with it" does not cover the report: `ki13/cmp.py` compares nodes, edges and the commit of `graph.json` only. | In `_drop_foreign`, write the file indented: `json.dumps(graph, indent=2)`. graphify takes a multi-line `graph.json` as a legacy layout and rewrites `graph.json`, report and HTML. Measured (`$TMPDIR/r31/fix.py`), on the copied graph and on the upgrade path: report 9 nodes, no foreign label in report or HTML, second run "No relevant changes", and the 33 tests pass. It also holds after an interrupted or failed second rebuild, because the file stays multi-line until graphify rewrites it (from the code, not measured). Add a test with the installed graphify that reads the report after a removal. The fix depends on a behaviour of graphify 0.9.121, so say so in the docstring. The community numbers still differ from a graph built from nothing (3, 4, 5 against 0, 1, 2), so a claim of equality must name what is compared. |
+| RV-64-94 | S3 | The docstring says "graphify refuses a graph with fewer nodes than the file holds" and "graphify compares only the number of nodes". `_check_shrink` of 0.9.121 accepts a smaller graph when each lost node belongs to a rebuilt or deleted file or has no source (`_accounted`), and it also compares the ids and provenance of semantic nodes. | "graphify refuses a graph that loses nodes it cannot account for". In Limits: "the count is compared first, so new nodes in the same run can hide a loss". |
+| RV-64-95 | S3 | No test holds that the second rebuild receives `--force`. The mutant `problem = _rebuild(watch, False)` in the second call passes the 33 tests (`$TMPDIR/r31/mut_extra.py`). The QG11-1 row says "with the same `--force` value". | Run the removal test with `--force` too and assert `[True, True]`. |
+
+**Checked with no finding**
+- The table of the section holds on the present code. `ki13/post/cases.py`, rerun with the current script in `$TMPDIR/r31/c/post/`: exit `1` with `c.py` kept in the three rows with `c.py` unreadable; with `c.py` readable exit `0`, no foreign node, the semantic edge stays, and the third run leaves the graph unchanged. The script of `c21cdc0b` loses `c.py` in rows 2 and 3. The `post.py` of `ki13` differed from the current script in the docstring only.
+- With `c.py` unreadable and foreign ids that differ from the fresh ones, the new nodes can still hide the loss. The first rebuild is the same as that of `c21cdc0b^`, so the limit the docstring states covers it (from the code, not measured).
+- The skip of the first rebuild ("No relevant changes") does not hide the removal: the removal runs after it and changes the mtime of `graph.json`, so the second rebuild does not skip.
+- The counts of the section are true: 33 tests pass; with the script of `c21cdc0b` 10 fail and 23 pass; the 36 mutants of `mut2.py`, rerun from a copy that writes in `$TMPDIR/r31/mut/`, each fail.
+- The test with the installed graphify is skipped without graphifyy, and `requirements-quality.txt` line 7 confirms the CI of the nucleus installs no graphifyy. The fake-rebuild test of the unreadable case fails against the script of `c21cdc0b`.
+- The `CHANGELOG.md` entry of QG10-4 does not state the order, so citing the new commit keeps it true.
+- `SPRINT_LOG.md` "Next Phase" agrees with the record. `check_host_terms.py`, `ruff check` on the two files and `quality_audit.py .` exit `0`.
+
+**Not measured**
+- RV-64-93 and its fix on a clone of this repository or on a host graph; the proof uses 3-file projects with hand-edited graphs.
+- The effect of the fix on a graph with semantic nodes or curated labels, and the backup folder that graphify writes for such graphs.
+- Rows 3 and 4 of the table of QG10-1 in clones.
+- A graph written by graphifyy 0.8.30, Linux, Windows, concurrent rebuilds, a graph over the size cap, and the whole test suite.
+
+**Checks run**: `check_task_scope.py --current-sprint` exit `0`, `check_sprint_refs.py --current-sprint` exit `0`, `check_gate_log.py --current-sprint` exit `0`, `verify_references.py` exit `0`, `check_host_terms.py` exit `0`, `quality_audit.py .` exit `0`, `venv_skillopt/bin/ruff check` on the two files exit `0`, `pytest tests/test_graph_update.py` 33 passed. `round_findings` of `check_task_scope.py`, applied in memory to `task_scope.md` plus this heading and the result line below, returns no finding. No repository file was edited (`git status --porcelain` shows the four audited files only). Probe scripts are in `/tmp/claude-501/r31/` (`$TMPDIR/r31/`). No host project was read.
+
+**Round result**: opened RV-64-93 S2, RV-64-94 S3, RV-64-95 S3; highest S2; next round 32
+
+Answer of the main session, before round 32. The human approved it on 2027-01-01, and approved that
+the main session corrects later findings in these files without a new question, except an S0 or S1,
+a new design, or the third consecutive round with an S0 to S2.
+
+| Id | Answer |
+| :--- | :--- |
+| RV-64-93 | Corrected in another way than the proposed one: the removal deletes the report and the page, and the second rebuild writes them. Measured in copies: a graph of another checkout, one with a semantic node, one whose run stopped after the removal, and a host graph; the report gives the node count of `graph.json` and names no removed node. Both ways gave the same result for the report and `graph.html`, the two outputs measured then; RV-64-96 adds the callflow page |
+| RV-64-94 | Corrected in the docstring |
+| RV-64-95 | Corrected: the removal test runs with and without `--force` |
+
+## Rule audit — round 32
+
+Diff audited: the uncommitted `git diff HEAD` on `453176be`, four files (`git diff HEAD --stat`: 248 insertions, 27 deletions): `scripts/graph_update.py` and `tests/test_graph_update.py` (QG11-1), `docs/sprints/064-core-pipeline/task_scope.md` (section "Correction of QA Gate 1 round 11", the wording of QG11-2, round 31 and its answers) and `SPRINT_LOG.md`. QG11-3 (`CHANGELOG.md`) is not written and is not audited.
+
+R11-1 is closed for `graph.json` in the cases of its finding, and R11-2 is closed. RV-64-93 is closed for `GRAPH_REPORT.md` and `graph.html`, but not for a third output of graphify (RV-64-96). RV-64-94 is closed except for one phrase (RV-64-97). RV-64-95 is closed.
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-96 | S2 | A `*-callflow.html` in `graphify-out/` keeps the nodes of the other checkout, with exit `0`, and the next run does not repair it. The first rebuild regenerates the page with the foreign and the fresh nodes. In the second rebuild the report is missing and the graph is the same, so graphify takes `_keep_unchanged_clustered_graph` (`watch.py`, "GRAPH_REPORT.md restored"). That branch restores the report and `graph.html` only; callflow pages are regenerated under `if callflow_files and not keep_graph`. Measured (`$TMPDIR/r32/cf.py`: 6 files, a copied graph with other ids and `FAR` labels under `/elsewhere`, and a file `x-callflow.html`): with the script of QG11-1, `graph.json` has 24 nodes, report and `graph.html` 0 `FAR`, the callflow page 113 `FAR`, and 113 after a second run. With the script of `c21cdc0b`: 0. In this case it is a regression of QG11-1, of the class of RV-64-93. When the script of `c21cdc0b^` had already rebuilt the copy, the scripts of `c21cdc0b` and QG11-1 both leave 113. The answer to RV-64-93 says "Both ways gave the same result": that holds for the report and `graph.html` only. With the way that round 31 proposed (`indent=2`), the callflow page has 0 `FAR` on both paths. The docstring names only the report and the page as outputs that show the removed items. The page exists only where a user ran the callflow export. | In `_drop_foreign`, write `json.dumps(graph, indent=2)`: graphify takes the multi-line file as a legacy layout and rewrites every output. Measured (`$TMPDIR/r32/ind.py`, which keeps the deletion, and `indonly.py`, which does not): 0 `FAR` in callflow, report and `graph.html` on both paths, and the 35 tests pass with `ind.py`. Add a test with the installed graphify that puts a `x-callflow.html` in the output directory. Name in the docstring the dependence on the layout, and correct the sentence of the answer to RV-64-93. |
+| RV-64-97 | S3 | The docstring says "graphify compares the number of nodes first". `_check_shrink` of 0.9.121 first refuses missing saved semantic ids and stripped semantic provenance, and compares the counts after that (`watch.py`, `_lost_saved_semantic_nodes` before `len(new_nodes) >= len(existing_nodes)`). New nodes can therefore hide the loss of AST nodes, not of saved semantic nodes. | "graphify compares the number of nodes before it looks at which AST nodes were lost, so ...". |
+
+**Checked with no finding**
+- The 35 tests pass. With the script of `c21cdc0b`, 11 fail and 24 pass. With `find_spec("graphify")` forced to None, 33 pass and 2 are skipped.
+- The 40 mutants of `mut2.py`, rerun from a copy that writes in `$TMPDIR/r32/mut/`, each fail. Without graphifyy, the mutant that gives `False` to the second rebuild fails 1 test, and each mutant that deletes only one of the two files fails 2.
+- Curated community names (`$TMPDIR/r32/lab.py`): with dead foreign nodes, on a fresh run and on the upgrade path, the 6 names stay with all three scripts. With a copy whose ids all differ, the names leave `graph.json` with the scripts of `c21cdc0b` and QG11-1 alike, and on the fresh run the dated backup of graphify keeps the original graph and names.
+- The two rebuilds of one run: `backup_if_protected` keeps one folder per day. In the measured case the folder still held the original graph after the run.
+- A failure or stop after the deletion leaves the report missing, so the next run rebuilds and does not take "No relevant changes" (from `watch.py`). Its effect on the callflow page is that of RV-64-96.
+- A `graph.json` that cannot be rewritten leaves the run without report and page, with exit `1`; graphify writes a missing report on the next successful run.
+- The graph of the nucleus holds no item with an absolute path (16851 nodes), so the script rebuilds once there.
+- QG11-2: the three places are corrected. The QG11-1 row matches the code. The skip marks are right for the CI, which installs no graphifyy (`requirements-quality.txt` line 7).
+- `SPRINT_LOG.md` "Next Phase" agrees with the record.
+
+**Not measured**
+- RV-64-96 on a clone of this repository, on a host graph, with a page made by `graphify export callflow-html` (the proof uses a placeholder file that graphify regenerates), or with semantic nodes.
+- The effect of `indent=2` on a graph with semantic nodes, and its behaviour after an interrupted second rebuild.
+- Rows 3 and 4 of the table of QG10-1, the host cases of `go1.py`, and the next-run claim of the section.
+- A graph written by graphifyy 0.8.30, Linux, Windows, concurrent rebuilds, an absolute `GRAPHIFY_OUT`, a graph over the size cap, and the whole test suite.
+
+**Checks run**: `check_task_scope.py --current-sprint`, `check_sprint_refs.py --current-sprint`, `check_gate_log.py --current-sprint`, `verify_references.py` and `check_host_terms.py` exit `0`; `quality_audit.py .` exit `0` (it reports that it skipped `.env`, which the sandbox refuses); `venv_skillopt/bin/ruff check` on the two files exit `0`; `pytest tests/test_graph_update.py` 35 passed. `round_findings` of `check_task_scope.py`, applied in memory to `task_scope.md` plus this heading and the result line below, returns no finding. No repository file was edited (`git status --porcelain` shows the four audited files only). Probe scripts are in `$TMPDIR/r32/` (`/tmp/claude-501/r32/`). No host project was read.
+
+**Round result**: opened RV-64-96 S2, RV-64-97 S3; highest S2; next round 33
+
+Answer of the main session, before round 33, under the approval written after round 31:
+
+| Id | Answer |
+| :--- | :--- |
+| RV-64-96 | Corrected with the proposed way, `json.dumps(graph, indent=2)`; the deletion stays, so that a failure leaves the report and the page missing and not wrong. `_rebuild_code` was read for the outputs it writes: `graph.json`, the report, the labels and signatures, `graph.html` and the callflow pages, all in the branch that the several lines select. The docstring names the dependence, and the exports that no rebuild writes as a limit. Measured with a callflow page in the four copies of the answer to RV-64-93: no removed node in any output. The test with the installed graphify has a callflow page |
+| RV-64-97 | Corrected in the docstring |
+
+## Rule audit — round 33
+
+Diff audited: the uncommitted `git diff HEAD` on `453176be`, four files (`git diff HEAD --shortstat`: 296 insertions, 28 deletions): `scripts/graph_update.py` and `tests/test_graph_update.py` (QG11-1), `docs/sprints/064-core-pipeline/task_scope.md` (section "Correction of QA Gate 1 round 11", the wording of QG11-2, rounds 31 and 32 and their answers) and `SPRINT_LOG.md`. QG11-3 (`CHANGELOG.md`) is not written and is not audited.
+
+R11-1 is closed in the cases of its finding, and R11-2 is closed. RV-64-93 to RV-64-97 are closed, and the answers to them agree with what was measured here.
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-98 | S3 | No test holds the order in `_drop_foreign`: the report and the page are deleted before `graph.json` is written. The function docstring says "it first deletes the report and the page". A mutant that moves the deletion after `_replace` passes the 35 tests (`$TMPDIR/r33/order.py`). The impact is small: a run stopped between the two steps would leave a stale report, and the next run writes the outputs again. | In `test_graph_that_cannot_be_rewritten_is_nonzero_and_leaves_no_file`, write a `GRAPH_REPORT.md` before `main([])`. The assertion that only `graph.json` stays then holds the order. |
+
+**Checked with no finding**
+- The 35 tests pass. With the script of `c21cdc0b`, 11 fail and 24 pass. With `find_spec("graphify")` forced to None, 33 pass and 2 are skipped. The 41 mutants of `mut2.py`, rerun from a copy that writes in `$TMPDIR/r33/mut/`, each fail.
+- Row 3 of the table of QG10-1 on a clone of this repository, current script, all paths made absolute under another directory: exit `0`, two rebuilds, 16887 nodes and 32178 edges as in a fresh build. The only differences are the 10 ids and 11 edges that hold the clone directory name. No file directly in `graphify-out` names the foreign directory, and the next run reports no relevant changes.
+- A page made by `graphify export callflow-html`, with foreign copies of all nodes and edges and a semantic marker, both on a fresh copy and after the script of `c21cdc0b^` had rebuilt it: no file directly in `graphify-out` keeps a removed label or id.
+- A graph whose items are all foreign, in a project with no files and in one with only a Markdown file, with two runs and one `--force` run: exit `0`, no foreign node, report and page present.
+- References that leave the project (shell `source`, `.csproj`, `.sln`, TypeScript import and path alias, Markdown link, Python path): no AST item with an absolute outside path, so the next run does not remove and rebuild again.
+- Curated community names: with a signature sidecar, the live labels are the same with the scripts of `c21cdc0b` and QG11-1. Without a sidecar, and with all foreign ids different, QG11-1 drops names from the live file that `c21cdc0b` keeps by count; the dated backup of graphify holds them.
+- The dated backup: the second rebuild can replace the `graph.json` of the day's backup with the graph after the removal, as the script of `c21cdc0b` does. The semantic edges are still in that copy, since the removal does not strip them.
+- A second rebuild that loses the lock or fails leaves the report and `graph.html` missing with exit `1`, and `graph.json` on several lines, so the next successful run writes all outputs (from `watch.py`, not measured).
+- The indented file is 1.27 times the compact size on the graph of the nucleus, far below the 512 MiB cap of graphify.
+- `CHANGELOG.md` line 26 does not state the order, so it stays true. `SPRINT_LOG.md` "Next Phase" agrees with the record. The three places of QG11-2 say "script of `c21cdc0b^`".
+
+**Not measured**
+- Rows 1, 2 and 4 of the table of QG10-1, and any host graph.
+- A graph with semantic nodes that an LLM provider made (only the semantic marker file was set).
+- A run killed during the second rebuild, two concurrent rebuilds, a graph near the size cap, an absolute `GRAPHIFY_OUT`.
+- A graph written by graphifyy 0.8.30, Linux, Windows, and the whole test suite.
+
+**Checks run**: `check_task_scope.py --current-sprint`, `check_sprint_refs.py --current-sprint`, `check_gate_log.py --current-sprint`, `verify_references.py`, `check_host_terms.py` and `quality_audit.py .` exit `0`; `venv_skillopt/bin/ruff check` on the two files exit `0`; `pytest tests/test_graph_update.py` 35 passed. `round_findings` of `check_task_scope.py`, applied in memory to `task_scope.md` plus this heading and the result line below, returns no finding. No repository file was edited (`git status --porcelain` shows the four audited files only). Probe scripts are in `$TMPDIR/r33/` (`/tmp/claude-501/r33/`). No host project was read.
+
+**Round result**: opened RV-64-98 S3; highest S3; next human approval
+
+**Human decision**: 2027-01-01; approval
+
+The approval was given before the round, for a round with no S0 to S2. RV-64-98: the test writes a
+report before the run, and the mutant that moves the deletion fails it.
