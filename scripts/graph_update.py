@@ -17,19 +17,25 @@ cannot be imported, when `graphify.watch` lacks `_rebuild_code`, when `graph.jso
 rewritten, or when `_rebuild_code` returns False or raises. Exit 0 only when it returns True.
 
 Graph of another checkout (`KI-064-13`): graphify 0.9.121 keeps the nodes and edges of files
-with an absolute path outside the project, also with `--force`. Before the rebuild this script
-removes them from `graph.json` when `_origin` is `ast`: their path is not of this project, and
-the rebuild computes the AST items of the files that it scans at no cost. The removal does not
-turn on `--force`, which would turn off the guards of graphify against a rebuild that loses
-nodes. It does not remove semantic items, which an LLM provider was paid for, nor items without
-`_origin`. graphify then
-drops an edge or hyperedge, semantic ones included, when a node that it joins was removed and
-the rebuild does not compute a node with the same id.
+with an absolute path outside the project, also with `--force`. After a successful rebuild this
+script removes them from `graph.json` when `_origin` is `ast`, and rebuilds once more when it
+removed something. The outputs made from the graph show the removed items too, and graphify
+leaves them as they are when the graph does not change. So the script writes `graph.json` on
+several lines: graphify 0.9.121 takes that as an old layout and writes again all the outputs
+that a rebuild writes (`_is_single_line` in `graphify/watch.py`). It also deletes
+`GRAPH_REPORT.md` and `graph.html`, so a failure leaves them missing and not wrong. The order
+matters: graphify refuses a graph that loses nodes it cannot account for,
+so a removal before the first rebuild could hide the loss of the nodes of a file that it cannot
+read. The script does not remove semantic items, which an LLM provider was paid for, nor
+items without `_origin`. In the second rebuild graphify drops an edge or hyperedge, semantic
+ones included, when a node that it joins was removed and is not computed again under the same id.
 Limits: an item with a relative path is left to graphify, which can keep it when the path
 leaves the project, when it is an edge of a file that does not exist, or when `.graphify_root`
 names another checkout, as `graphify extract` writes it; the removal does not take the rebuild
 lock of graphify; graphify does not scan a document that has semantic nodes, so the AST items of
-such a document that are removed are not computed again.
+such a document that are removed are not computed again; graphify compares the number
+of nodes before it looks at which AST nodes were lost, so new nodes can hide such a loss, as
+without this script; an export that a rebuild does not write, such as an SVG file, stays as it is.
 
 invoked_by: Makefile targets graphify-update and graphify-rebuild, rules/graphify.md.
 
@@ -47,6 +53,7 @@ import os
 import shutil
 import sys
 import tempfile
+import types
 from pathlib import Path
 from typing import Any
 
@@ -120,6 +127,8 @@ def _replace(path: Path, text: str) -> None:
 def _drop_foreign(graph_path: Path) -> int:
     """Remove from `graph.json` the AST items of files outside the current directory.
 
+    When it removes something, it first deletes the report and the page made from them.
+
     Args:
         graph_path: The graph; one that is missing, unparsable or of another shape
             is left to graphify.
@@ -143,8 +152,27 @@ def _drop_foreign(graph_path: Path) -> int:
             graph[bucket] = [item for item in items if not _is_foreign(item, root)]
             removed += len(items) - len(graph[bucket])
     if removed:
-        _replace(graph_path, json.dumps(graph))
+        for name in ("GRAPH_REPORT.md", "graph.html"):
+            (graph_path.parent / name).unlink(missing_ok=True)
+        _replace(graph_path, json.dumps(graph, indent=2))  # several lines: see the module docstring
     return removed
+
+
+def _rebuild(watch: types.ModuleType, force: bool) -> str | None:
+    """Rebuild the graph of the current directory once.
+
+    Args:
+        watch: The `graphify.watch` module.
+        force: Value of `--force`.
+
+    Returns:
+        str | None: None when `_rebuild_code` returned True, otherwise the reason.
+    """
+    try:
+        ok = watch._rebuild_code(Path("."), force=force)
+    except Exception as exc:  # noqa: BLE001 - fault boundary: report and exit non-zero
+        return f"_rebuild_code raised {exc!r}"
+    return None if ok is True else "_rebuild_code returned False"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -154,7 +182,7 @@ def main(argv: list[str] | None = None) -> int:
         argv: Command-line arguments; `None` reads `sys.argv`.
 
     Returns:
-        int: 0 when `_rebuild_code` returned True, otherwise 1.
+        int: 0 when each `_rebuild_code` call returned True, otherwise 1.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--force", action="store_true", help="rebuild even if unchanged")
@@ -163,19 +191,17 @@ def main(argv: list[str] | None = None) -> int:
     if isinstance(loaded, str):
         return _fail(loaded)
     watch = loaded
+    problem = _rebuild(watch, args.force)
+    if problem:
+        return _fail(problem)
     try:
         removed = _drop_foreign(Path(getattr(watch, "_GRAPHIFY_OUT", "graphify-out")) / "graph.json")
     except Exception as exc:  # noqa: BLE001 - fault boundary: report and exit non-zero
         return _fail(f"cannot check or rewrite graph.json: {exc!r}")
     if removed:
         print(f"graph_update: removed {removed} items of files outside this directory")
-    try:
-        ok = watch._rebuild_code(Path("."), force=args.force)
-    except Exception as exc:  # noqa: BLE001 - fault boundary: report and exit non-zero
-        return _fail(f"_rebuild_code raised {exc!r}")
-    if ok is not True:
-        return _fail("_rebuild_code returned False")
-    return 0
+        problem = _rebuild(watch, args.force)
+    return _fail(problem) if problem else 0
 
 
 if __name__ == "__main__":
