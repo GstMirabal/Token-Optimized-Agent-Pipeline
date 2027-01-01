@@ -1257,3 +1257,14 @@ First round of the loop opened after the human decision of 2027-01-01 (approval)
 The human ordered on 2027-01-01, before this round, to add the missing tests and to go on with Wave 4 after them. The main session applied RV-64-78 and RV-64-79, which are a missing test and a docstring of that order.
 
 **Human decision**: 2027-01-01; approval
+
+## Remediation — QA Gate 1 round 9 (Wave 4, verdict `REJECTED`, `charter`)
+
+R9-1 needs no commit: the main session ran `venv_skillopt/bin/python -I scripts/graph_update.py`
+(exit `0`), and `python3 scripts/graph_battery.py` exits `0`. R9-2 is recorded only. The two units
+below correct one phrase each; no script changes.
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| QG9-1 | `workflows/start_workflow.md` | R9-3: step `read_graph` says "run the `graph_update.py` command with `--force`" in place of "run the same command with `--force`" | main session | ⏳ |
+| QG9-2 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | R9-4: the row of the Sprint 066 intake says "the commits of Sprint 064 in this section are not in a release", without "other than `1f4e0ad9`" | main session | ⏳ |
