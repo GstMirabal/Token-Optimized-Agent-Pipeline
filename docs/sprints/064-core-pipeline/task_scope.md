@@ -27,54 +27,54 @@ T-02 to T-05; W-01 before W-07 before T-04; W-06 before W-05.
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| R-01 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 7fbca3b7 |
-| R-02 | `CHANGELOG.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 9f14dd43 |
-| R-03 | `scripts/check_changelog_tags.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 235d0f1c |
-| R-04 | `scripts/upstream_intake.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ✅ 590a60e8 |
+| R-01 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `7fbca3b7` |
+| R-02 | `CHANGELOG.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `9f14dd43` |
+| R-03 | `scripts/check_changelog_tags.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `235d0f1c` |
+| R-04 | `scripts/upstream_intake.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ✅ `590a60e8` |
 
 ### Wave 2 — configuration the host receives
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| C-01 | `scripts/merge_json.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 466053fe |
-| C-02 | `claude/mcp.json` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ bfda98d6 |
-| C-03 | `scripts/install.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ a59b44b3 |
-| C-04 | `rules/graphify.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | | ✅ dfe60a4a |
-| C-05 | `rules/project_topology.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | yes | ✅ e58a22a4 |
+| C-01 | `scripts/merge_json.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `466053fe` |
+| C-02 | `claude/mcp.json` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `bfda98d6` |
+| C-03 | `scripts/install.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `a59b44b3` |
+| C-04 | `rules/graphify.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | | ✅ `dfe60a4a` |
+| C-05 | `rules/project_topology.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | yes | ✅ `e58a22a4` |
 
 ### Wave 3 — gate controls
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| G-01 | `scripts/_repro_grammar.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ cbbbf73d |
-| G-02 | `scripts/check_fix_reproduces.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ d6648054 |
-| G-03 | `scripts/check_fix_reproduces.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ ca16cc20 |
-| G-04 | `scripts/check_fix_reproduces.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ 1c96c796, reverted in b07215e9 |
-| G-05 | `scripts/check_gate_log.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 7a2e98a0 |
-| G-06 | `scripts/check_gate_log.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ 360a0ebc |
-| G-07 | `scripts/check_readme_counts.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ eb0dcbab |
-| G-08 | `rules/qa_and_testing.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | | ✅ bb271ecf |
-| G-09 | `scripts/check_sprint_refs.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ f8ec7f08 |
-| G-10 | `rules/code_craft.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | | ✅ 3633e3fc |
-| G-11 | `scripts/check_role_artifact.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ✅ 962a6842 |
+| G-01 | `scripts/_repro_grammar.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `cbbbf73d` |
+| G-02 | `scripts/check_fix_reproduces.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `d6648054` |
+| G-03 | `scripts/check_fix_reproduces.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `ca16cc20` |
+| G-04 | `scripts/check_fix_reproduces.py` | modify | high | `implementer_agent` | sonnet | medium | 66204 | | ✅ `1c96c796`, reverted in b07215e9 |
+| G-05 | `scripts/check_gate_log.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `7a2e98a0` |
+| G-06 | `scripts/check_gate_log.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | | ✅ `360a0ebc` |
+| G-07 | `scripts/check_readme_counts.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `eb0dcbab` |
+| G-08 | `rules/qa_and_testing.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | | ✅ `bb271ecf` |
+| G-09 | `scripts/check_sprint_refs.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `f8ec7f08` |
+| G-10 | `rules/code_craft.md` | modify | low | `doc_orchestrator` | sonnet | medium | 4037 | | ✅ `3633e3fc` |
+| G-11 | `scripts/check_role_artifact.py` | modify | medium | `implementer_agent` | sonnet | medium | 10101 | yes | ✅ `962a6842` |
 
 ### Wave 4 — procedures, chat title and queue
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| W-01 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 57089b03 |
-| W-02 | `workflows/reconciliation_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ a0912452 |
-| W-07 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 9d7bc97c |
-| W-08 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 546b46d1 |
-| W-03 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 90ceb9be |
-| W-04 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ d965f1c8 |
-| T-01 | `scripts/session_state.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ c20732d0 |
-| T-02 | `scripts/session_start.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ eae980fa |
-| T-03 | `commands/start.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 48bbc473 |
-| T-04 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 2756420b |
-| T-05 | `scripts/cursor_adapter.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ 32d6969f |
-| W-06 | `CHANGELOG.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ b8f91d84 |
-| W-05 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ 9e2f24ff |
+| W-01 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `57089b03` |
+| W-02 | `workflows/reconciliation_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `a0912452` |
+| W-07 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `9d7bc97c` |
+| W-08 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `546b46d1` |
+| W-03 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `90ceb9be` |
+| W-04 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `d965f1c8` |
+| T-01 | `scripts/session_state.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `c20732d0` |
+| T-02 | `scripts/session_start.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `eae980fa` |
+| T-03 | `commands/start.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `48bbc473` |
+| T-04 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `2756420b` |
+| T-05 | `scripts/cursor_adapter.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ `32d6969f` |
+| W-06 | `CHANGELOG.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ `b8f91d84` |
+| W-05 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ `9e2f24ff` |
 
 W-03 decision (D13): the unit waits for the measurement that only the human can make in a
 host. Without it W-03 does not run, its Status is set to `RECORD`, and appendix 065 row
