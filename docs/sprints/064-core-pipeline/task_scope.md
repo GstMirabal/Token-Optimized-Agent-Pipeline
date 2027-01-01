@@ -782,15 +782,15 @@ Origin (`error_mining`): in `scripts/check_fix_reproduces.py`, QG6-1 made the tw
 
 | ID | Subject | Change | Committer | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| QG7-1 | `scripts/check_fix_reproduces.py` | R7-1 and R7-5: condition (11) below replaces (10). `KI-064-12`: condition (12). R7-3, R7-4: the docstring states both bullets of (11) in place of the clone as rootdir, the refusal of (12), and the four limits below. Paired `tests/test_check_fix_reproduces.py`: one test per layout of the table below, one for a chained link (R7-2), one for `PYTHONPATH` (RV-64-63), one for each write of (12), one for an id whose file is absent after a good id and one for the copy of the named file only (RV-64-68) | main session | ⏳ |
-| QG7-2 | `rules/code_craft.md` | Section 6: the commit of the present replay, the pytest command without `--rootdir`, both bullets of (11), the refusal of (12), and the four limits below. After QG7-1 | main session | ⏳ |
+| QG7-1 | `scripts/check_fix_reproduces.py` | R7-1 and R7-5: condition (11) below replaces (10). `KI-064-12`: condition (12). R7-3, R7-4: the docstring states both bullets of (11) in place of the clone as rootdir, the refusal of (12), and the four limits below. Paired `tests/test_check_fix_reproduces.py`: one test per layout of the table below, one for a chained link (R7-2), one for `PYTHONPATH` (RV-64-63), one for each write of (12), one for an id whose file is absent after a good id and one for the copy of the named file only (RV-64-68) | main session | ✅ `eebda901` |
+| QG7-2 | `rules/code_craft.md` | Section 6: the commit of the present replay, the pytest command without `--rootdir`, both bullets of (11), the refusal of (12), and the four limits below. After QG7-1 | main session | ✅ `8fef856c` |
 
 ### Correction of the re-plan (QG7-1)
 
 Text of the second re-plan, after round 17. It describes code that exists outside the repository with its tests.
 
 11. pytest runs without `--rootdir`, so each run takes the rootdir that the configuration of the revision gives.
-    - **Identity**: a pytest test is identified by `<file>::<name>`. `<file>` is its path relative to the clone. `<name>` is the text of its node id after the first `::`, for example `tests/test_a.py::TestK::test_add[1]`. A plugin of the replay (`-p fix_replay_id`, from a temporary directory appended to `PYTHONPATH`) adds that text to the `user_properties` of each collected test, and pytest writes it in the junit report as a `property` of the `testcase`. Neither `classname` nor the path of the node id is read, because both depend on the rootdir. The hook of the plugin is `tryfirst`, so it reads the name before a plain hook of a `conftest.py` changes it.
+    - **Identity**: a pytest test is identified by `<file>::<name>`. `<file>` is its path relative to the clone. `<name>` is the text of its node id after the first `::`, for example `tests/test_a.py::TestK::test_add[1]`. A plugin of the replay (`-p fix_replay_id`, from a temporary directory placed first in `PYTHONPATH`, so that a replay inside another replay loads its own) adds that text to the `user_properties` of each collected test, and pytest writes it in the junit report as a `property` of the `testcase`. Neither `classname` nor the path of the node id is read, because both depend on the rootdir. The hook of the plugin is `tryfirst`, so it reads the name before a plain hook of a `conftest.py` changes it.
     - **Tests of an id**: only a `failure` of a test that the id names reproduces. The id names the tests of its file and, when it has a name, the test of that name, those below it (`TestK::...`) and its parameters (`test_add[...]`). A `testcase` without identity is named by no id.
 12. Two writes of the replay into a clone do not leave it through a symlink that the revision holds (`KI-064-12`). What the tests write is not covered.
     - **Test files**: the files that the ids name are put there with `git checkout <fix commit> -- <file>`, run in the clone. git replaces a symlink that is in the way instead of writing through it. A test file that is itself a symlink stays one.
@@ -1151,3 +1151,37 @@ The removal of the `mkdir` is safe in the orders that the code allows. The only 
 The human approved on 2026-12-31, before this round, to apply the correction when it opens no `S0`-`S2`. RV-64-75 and RV-64-76 are carried to Phase 7 as `RECORD`, as the round proposes; the human is told so.
 
 **Human decision**: 2026-12-31; approval
+
+After the approval, the replay of the QG7-1 commit (`c41ed9f8`, local) gave `FAILS_AT_COMMIT`: a replay that runs inside another one inherits its `PYTHONPATH`, and loaded the plugin of the outer replay, because its own directory came last. The directory now comes first, `test_pytest_keeps_the_pythonpath_of_the_host` holds it, and the commit is amended before anything is pushed. (11) changes in that one place, so round 23 audits it. With the extended test, 18 of the 33 new tests fail with the script of `e6155990` (RV-64-77).
+
+## Rule audit — round 23
+
+First round of the loop opened after the human decision of 2026-12-31 (approval). Diff audited (clause (a)), measured with `git diff HEAD` (three files): in `task_scope.md`, the changed clause of condition (11) and the paragraph after the round 22 human decision; in `scripts/check_fix_reproduces.py`, the `PYTHONPATH` order and its comment; in `tests/test_check_fix_reproduces.py`, `test_pytest_keeps_the_pythonpath_of_the_host`. No exclusions.
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-77 | S3 | The measurement paragraph of "Correction of the re-plan (QG7-1)" says "17 of the 33 fail with the script of `e6155990`". With the paired file as amended, 18 fail and 179 pass (197 in total). The extra one is the extended test: it now reads `cfr.ID_PROPERTY`, which that script lacks (`AttributeError`, line 1396). The sentence names the prototype and is dated 2026-12-31, so it stays true of what it measured. It no longer reproduces from the repository (`RA-14`), and the new paragraph does not say so | Add to the new paragraph: "With the extended test, 18 of the 33 fail with the script of `e6155990`." Or record only |
+
+**Checked with no finding**
+- The cause is fixed. `scripts/check_fix_reproduces.py --range HEAD^..HEAD` on `c41ed9f8` gives `FAILS_AT_COMMIT` (exit `2`), on `...[package-config-read-by-the-test]`. On the amended form (disposable clone, `82763af6`) it gives `OK`, 11 test ids, 0 violations, exit `0`. So the first two statements of the paragraph hold.
+- The test holds the change. With the old order it fails (`WRONG_FAILURE`). With the host's `PYTHONPATH` replaced instead of kept it also fails (`FAILS_AT_COMMIT`).
+- Paired file of the amended form: 197 passed, exit `0`.
+- Directory first: it holds only `fix_replay_id.py` and `report.xml`, so the only module it can shadow is `fix_replay_id`. A test that reads the first entry of `PYTHONPATH` now sees the replay's directory when the host sets the variable. The stated limit ("tests see the plugin: one more entry") covers that the variable changes, and I constructed no false `OK` from it.
+- `python -m` puts the working directory before `PYTHONPATH` (probe: a `fix_replay_id.py` in the working directory wins over both entries). A revision that tracks such a file at its root would shadow the plugin. The old order behaved the same, so this diff does not change it, and the text claims "first in `PYTHONPATH`", not first on `sys.path`.
+- The changed clause of (11) and the script comment say what the code does. I found no contradiction with another condition, limit or docstring sentence.
+- "The commit is amended before anything is pushed": `git branch -r --contains c41ed9f8` prints nothing. The prohibition on amending a landed unit commit (`workflows/pipeline_workflow.md`, Phase 6) sits in the parallel-batch steps, which apply to a `task_scope.md` with a `Depends on` column. This one has none (line 15), and row QG7-1 is still `⏳`. After the amend, the SHA `c41ed9f8` in the paragraph is no longer on the branch; the text calls it local.
+- `ruff check --config ruff.toml` passes on both code files.
+
+**Not measured**
+- The mutant generator (172 of 190 killed): not run again on the new line.
+- Real vitest, and the replay of the 18 host commits and of the other sprint commits.
+- pytest below 7, `pytest-xdist`, `pytest-rerunfailures`, Linux.
+- `make quality-audit`, `check_remediation_chain.py` on the amended commit, and the whole test suite of the repository.
+
+**Checks run**: `python3 scripts/check_task_scope.py --current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit `0` (both with `venv_skillopt/bin/python`). `round_findings` of `check_task_scope.py`, applied in memory to `task_scope.md` plus a round 23 section with the result line below, returns no finding. No repository file was edited by this role (`git status --porcelain` shows the three audited files only). Experiments are in `$TMPDIR/r23` (`/tmp/claude-501/r23`).
+
+**Round result**: opened RV-64-77 S3; highest S3; next human approval
+
+On 2027-01-01 the human approved to amend `c41ed9f8` with this change (now `eebda901`) and to apply RV-64-77.
+
+**Human decision**: 2027-01-01; approval

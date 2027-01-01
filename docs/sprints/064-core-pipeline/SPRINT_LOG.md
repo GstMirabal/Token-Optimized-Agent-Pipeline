@@ -47,7 +47,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | S2: the vitest route of `scripts/check_fix_reproduces.py` runs `pnpm exec` in a clone whose `node_modules` is a symlink to the one of the main checkout. When the `package.json` of the clone does not match what is installed, pnpm 11.23.0 runs `pnpm install` first, tries to remove that directory through the symlink, refuses (`ERR_PNPM_UNSAFE_MODULES_DIR`) and exits 1, so vitest does not start and the id is not `OK`. Measured on 2026-12-31 on disposable copies: the linked directory stayed intact, a clone with the same manifest works, and `pnpm --config.verify-deps-before-run=false exec` works in both. Other versions of pnpm were not measured. It predates the sprint. | Corrected in QG5-4 (`b6cb9603`), as the human decided on 2026-12-31. | KI-064-9 |
 | S3: `agents/qa_agent.md:20` says that a `Repro:` test fails on the parent with exit exactly `1`. That is the condition of pytest only: the replay does not read the exit code of vitest on the parent. The session of 2026-12-31 could not correct it, because its sandbox denies writes to that file. | Corrected in QG5-7, ordered by the human on 2026-12-31. | KI-064-10 |
 | S3: `rules/project_topology.md:11` cites lines 251 and 620 of `scripts/check_fix_reproduces.py`, which hold other code. Noted by rule audit round 12; it predates the re-plan. | Corrected in QG6-7. | KI-064-11 |
-| S1: `_copy_tests` of `scripts/check_fix_reproduces.py` writes each test file with `write_text`, which follows a symlink of the clone. When the parent, or the commit, holds a symlink in that place, the replay overwrites the file it leads to, also outside the clone. Found by rule audit round 17, reproduced by the main session; it predates the sprint. | Destination: the re-plan of QG7-1, which waits for the human. | KI-064-12 |
+| S1: `_copy_tests` of `scripts/check_fix_reproduces.py` writes each test file with `write_text`, which follows a symlink of the clone. When the parent, or the commit, holds a symlink in that place, the replay overwrites the file it leads to, also outside the clone. Found by rule audit round 17, reproduced by the main session; it predates the sprint. | Fixed in `eebda901` (QG7-1, condition (12)). | KI-064-12 |
 
 ---
 
@@ -217,6 +217,15 @@ Exit: a non-negative integer, read with `$?` on that command alone, never throug
 | QA Gate 1 | 6 | `venv_skillopt/bin/python -m ruff check scripts tests` | 0 |
 | QA Gate 1 | 6 | `python3 scripts/quality_audit.py` | 0 |
 | QA Gate 1 | 6 | `python3 scripts/verify_references.py` | 0 |
+| QA Gate 1 | 7 | `venv_skillopt/bin/python scripts/check_fix_reproduces.py --range <sha>^..<sha>` for each of the 22 `fix(` commits of `8016fcb5..8fef856c` | 0 |
+| QA Gate 1 | 7 | `python3 scripts/check_remediation_chain.py --range 8016fcb5..HEAD` | 2 |
+| QA Gate 1 | 7 | `python3 scripts/graph_battery.py` | 0 |
+| QA Gate 1 | 7 | `venv_skillopt/bin/python -m ruff check .` | 0 |
+| QA Gate 1 | 7 | `python3 scripts/quality_audit.py` | 0 |
+| QA Gate 1 | 7 | `python3 scripts/check_changelog_tags.py` | 0 |
+| QA Gate 1 | 7 | `python3 scripts/upstream_intake.py` | 0 |
+| QA Gate 1 | 7 | `python3 scripts/verify_references.py` | 0 |
+| QA Gate 1 | 7 | `python3 scripts/check_host_terms.py` | 0 |
 | Tester Gate 2 | 2 | `FILTER_REPO_BIN="$PWD/venv_skillopt/bin/git-filter-repo" venv_skillopt/bin/python -m pytest -q -p no:cacheprovider` | 0 |
 | Tester Gate 2 | 2 | `bash tests/test_installer.sh` | 0 |
 
@@ -274,7 +283,7 @@ Result: non-empty; the observed outcome.
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: open; Phase 5 approved on 2026-12-30
-**Next Phase**: Phase 6, Wave 3: units landed, QA Gate 1 round 4 `REJECTED`, abort criterion 1 met by G-04. The human chose to revert G-04 (`b07215e9`); QG4-1 to QG4-7 landed. QA Gate 1 round 5 `REJECTED`; abort criterion 3 met by G-03. The replay was re-planned with the human on 2026-12-31 and QG5-3 to QG5-7 landed; `check_remediation_chain.py` exits 2 from `b6cb9603` on, with the A-1 decision recorded in `task_scope.md`. QA Gate 1 round 6 `REJECTED` (R6-1, S1) with the second `remediation-regression` label of the sprint: work on the replay stopped. The human approved its redesign on 2026-12-31 (QG6-1 to QG6-6 in `task_scope.md`) and rule audit rounds 12 to 14 closed with RV-64-49 (S3) open. The human approved the audited text the same day and QG6-1 to QG6-7 landed. QA round 7 `REJECTED` (R7-1, S2, `remediation-regression`), the fourth in a row: the sprint was blocked (`TERMINAL_REMEDIATION_LOOP`) and the human ordered to unblock it on 2026-12-31. Origin: QG6-1 made pytest report equal names by changing the rootdir of the run, instead of comparing the names without the rootdir. Rule audit rounds 15 to 17 each opened an S1 in the text of QG7-1, so the audit loop stopped. Next: the human decides the re-plan of QG7-1, then QA round 8 and Tester round 3, which has not run
+**Next Phase**: Phase 6, Wave 3: units landed, QA Gate 1 round 4 `REJECTED`, abort criterion 1 met by G-04. The human chose to revert G-04 (`b07215e9`); QG4-1 to QG4-7 landed. QA Gate 1 round 5 `REJECTED`; abort criterion 3 met by G-03. The replay was re-planned with the human on 2026-12-31 and QG5-3 to QG5-7 landed; `check_remediation_chain.py` exits 2 from `b6cb9603` on, with the A-1 decision recorded in `task_scope.md`. QA Gate 1 round 6 `REJECTED` (R6-1, S1) with the second `remediation-regression` label of the sprint: work on the replay stopped. The human approved its redesign on 2026-12-31 (QG6-1 to QG6-6 in `task_scope.md`) and rule audit rounds 12 to 14 closed with RV-64-49 (S3) open. The human approved the audited text the same day and QG6-1 to QG6-7 landed. QA round 7 `REJECTED` (R7-1, S2, `remediation-regression`), the fourth in a row: the sprint was blocked (`TERMINAL_REMEDIATION_LOOP`) and the human ordered to unblock it on 2026-12-31. Origin: QG6-1 made pytest report equal names by changing the rootdir of the run, instead of comparing the names without the rootdir. Rule audit rounds 15 to 17 each opened an S1 in the text of QG7-1, so the audit loop stopped. The human approved three re-plans; rounds 18 to 23 closed with `S3` only, QG7-1 landed as `eebda901` and QG7-2 as `8fef856c`. Next: QA round 8, then Tester round 3, which has not run
 
 <!-- A superseded Next Phase stays, reduced to one line naming what superseded it. -->
 
