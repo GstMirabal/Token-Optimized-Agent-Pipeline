@@ -1266,5 +1266,40 @@ below correct one phrase each; no script changes.
 
 | ID | Subject | Change | Committer | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| QG9-1 | `workflows/start_workflow.md` | R9-3: step `read_graph` says "run the `graph_update.py` command with `--force`" in place of "run the same command with `--force`" | main session | ⏳ |
-| QG9-2 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | R9-4: the row of the Sprint 066 intake says "the commits of Sprint 064 in this section are not in a release", without "other than `1f4e0ad9`" | main session | ⏳ |
+| QG9-1 | `workflows/start_workflow.md` | R9-3: step `read_graph` says "run the `graph_update.py` command with `--force`" in place of "run the same command with `--force`" | main session | ✅ `1b33f11a` |
+| QG9-2 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | R9-4: the row of the Sprint 066 intake says "the commits of Sprint 064 in this section are not in a release", without "other than `1f4e0ad9`"; RV-64-80: it states that `5ff477b0` is of Sprint 063 | main session | ✅ `7fbde4b9` |
+
+## Rule audit — round 25
+
+First round of the loop opened after the human decision of 2027-01-01 (approval). Diff audited (clause (a)): commit `a50f5534`, measured with `git show a50f5534` (in `task_scope.md`, the section "Remediation — QA Gate 1 round 9" with units QG9-1 and QG9-2; in `SPRINT_LOG.md`, the record of QA Gate 1 round 9), and `git diff HEAD` (two files, one line each: `workflows/start_workflow.md`, `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md`), the finished text of both units. No exclusions.
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-80 | S3 | The sentence that QG9-2 corrects keeps the defect of R9-4 in its other clause: "the `Fixed in` commits of Sprint 066 shipped in `v4.47.0`, except `5ff477b0`, which shipped in `v4.46.0`". It reads as if `5ff477b0` were a commit of Sprint 066. `git log -1 --format=%s 5ff477b0` ends `#063`; `git tag --contains 5ff477b0` gives `v4.46.0` first. It is the `Fixed in` cell of row `S116-M5` of that section | Write "the `Fixed in` commits of Sprint 066 in this section shipped in `v4.47.0`; `5ff477b0`, of Sprint 063, shipped in `v4.46.0`". Or record only |
+| RV-64-81 | S3 | The `QA Gate 1 \| 9` note row for `check_fix_reproduces.py` records exit `0` as "run by the gate". R-4 (`rules/qa_and_testing.md:71`) requires the remediator to run each command of the gate before re-sending and to record its exit code. `check_gate_log.py --current-sprint` exits `0` with that row, so the instrument accepts it without that run. The round 9 notes also hold no row for the paired tests, ruff, `quality_audit.py` or `verify_references.py`, which the round 9 gate row names. The round is not re-sent yet, so the rule can still be met. The three `QA Gate 1 \| 8` rows state openly that R-4 was not met before round 9 | Before round 10 is dispatched, the main session runs each gate command, adds the missing rows and removes "run by the gate" from the row it then ran itself |
+
+**Checked with no finding**
+- Coverage: R9-1 is closed without a commit (`python3 scripts/graph_battery.py` exits `0`, "14 cases equal the AST"; `graphify-out/` is git-ignored by `.gitignore:86`; `graph_query.py dependents scripts/session_state.py` now lists `scripts/session_start.py`). R9-2 is record only. QG9-1 covers R9-3 and QG9-2 covers R9-4. Both units hold the text that their rows describe.
+- R9-3 is true: `graph_query.py dependents scripts/session_state.py --force` exits `2` with `unrecognized arguments: --force`. `graph_update.py` declares `--force`. The new phrase "run the `graph_update.py` command with `--force`" points to one command, which the same cell gives in its host form and its nucleus form. `rules/graphify.md:48` agrees.
+- R9-4 and the new text of QG9-2 are true: `1f4e0ad9` is `#066` and is in `v4.47.0`. The 12 commits of Sprint 064 that the section of the Sprint 066 intake cites (`360a0ebc`, `962a6842`, `ca16cc20`, `e6155990`, `eebda901`, `7a2e98a0`, `bb271ecf`, `57089b03`, `a0912452`, `a59b44b3`, `90ceb9be`, `eb0dcbab`) are not in `git rev-list v4.47.0`.
+- R9-2 is true on its measurable parts: `git log` gives `c20732d0` at 12:05:25 and `32d6969f` at 12:05:27, and the installer test rule of Phase 6 says "after the commit of each unit".
+- The record: `git log --format=%s 8016fcb5..3719a03e` holds 22 `fix(` commits, and there is none after `3719a03e`. `check_remediation_chain.py --range 8016fcb5..HEAD` exits `2` with two chains. The `Next Phase` line agrees with the tree. The done-criterion of the commit subject holds (`check_gate_log.py --current-sprint` exit `0`).
+- `agents.md` section 1: each unit row names its file, its change and the two phrases. English only. One subject per unit. Neither unit is a `fix(` of code, so no `Repro:` trailer is due.
+
+**Outside the audited diff (not counted in the result, clause (a))**
+- The condition that precedes the corrected phrase in `workflows/start_workflow.md:26` does not work as written (estimate S2, misleading text). It says that if `graphify-out/.graphify_root` holds something other than this checkout's root, "the graph was built elsewhere". In this checkout the file holds `.`, because `graph_update.py` passes `Path(".")` and `_graphify_root_marker_value` in the installed `graphify/watch.py` keeps a relative value. A literal reader takes `.` as different from the root and forces a rebuild each time; a reader who resolves `.` can never detect a copied graph. The text dates from Sprint 043 (`git log -S'graphify_root'`, `7bf67318`). The scale gives an out-of-scope S2 a `KI` entry with its destination, or a discard by the human.
+
+**Not measured**
+- The gate results of round 9: 22 `OK` of `check_fix_reproduces.py`, the 12 mutants of the title, the paired tests, ruff, `quality_audit.py`, and the run of the battery in a clone.
+- The claim that the main session ran `tests/test_installer.sh` once, after `32d6969f`; the 4942 passed of the note rows.
+- The state of the graph before the rebuild (R9-1).
+- A host run of `read_graph`.
+- The whole test suite.
+
+**Checks run**: `python3 scripts/check_task_scope.py --current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit `0` (both with `venv_skillopt/bin/python`). Also `check_gate_log.py --current-sprint`, `check_changelog_tags.py`, `verify_references.py`, `check_host_terms.py`, `upstream_intake.py` and `graph_battery.py`, each exit `0`; `check_remediation_chain.py --range 8016fcb5..HEAD` exit `2` (the two recorded chains). `round_findings` of `check_task_scope.py`, applied in memory to `task_scope.md` plus a round 25 section with the result line below, returns no finding. No repository file was edited by this role (`git status --porcelain` shows the two audited files only). The probe script is `/tmp/claude-501/r25.py` (`$TMPDIR/r25.py`).
+
+**Round result**: opened RV-64-80 S3, RV-64-81 S3; highest S3; next human approval
+
+A first run of this round ended with a network error and no report. The human approved on 2027-01-01 the commits of QG9-1 and QG9-2 and the dispatch of QA Gate 1 round 10, on condition that this round opened no S0 to S2. RV-64-80 enters QG9-2, because it is in the same sentence. RV-64-81 is met by the notes of round 9. The finding outside the audited diff is `KI-064-13`.
+
+**Human decision**: 2027-01-01; approval
