@@ -13,8 +13,23 @@ this script no longer touches `graphify.extract`.
 
 Remaining purpose: one sanctioned entry point (`agents.md` `graph_sync`) that calls
 `graphify.watch._rebuild_code` and fails closed: exit 1 with one stderr line when graphify
-cannot be imported, when `graphify.watch` lacks `_rebuild_code`, or when `_rebuild_code`
-returns False or raises. Exit 0 only when it returns True.
+cannot be imported, when `graphify.watch` lacks `_rebuild_code`, when `graph.json` cannot be
+rewritten, or when `_rebuild_code` returns False or raises. Exit 0 only when it returns True.
+
+Graph of another checkout (`KI-064-13`): graphify 0.9.121 keeps the nodes and edges of files
+with an absolute path outside the project, also with `--force`. Before the rebuild this script
+removes them from `graph.json` when `_origin` is `ast`: their path is not of this project, and
+the rebuild computes the AST items of the files that it scans at no cost. The removal does not
+turn on `--force`, which would turn off the guards of graphify against a rebuild that loses
+nodes. It does not remove semantic items, which an LLM provider was paid for, nor items without
+`_origin`. graphify then
+drops an edge or hyperedge, semantic ones included, when a node that it joins was removed and
+the rebuild does not compute a node with the same id.
+Limits: an item with a relative path is left to graphify, which can keep it when the path
+leaves the project, when it is an edge of a file that does not exist, or when `.graphify_root`
+names another checkout, as `graphify extract` writes it; the removal does not take the rebuild
+lock of graphify; graphify does not scan a document that has semantic nodes, so the AST items of
+such a document that are removed are not computed again.
 
 invoked_by: Makefile targets graphify-update and graphify-rebuild, rules/graphify.md.
 
@@ -27,7 +42,11 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import json
+import os
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -60,6 +79,74 @@ def _load() -> Any | str:
     return watch
 
 
+def _is_foreign(item: object, root: Path) -> bool:
+    """Tell whether an item of the graph is an AST item of a file outside the project.
+
+    Args:
+        item: Node or edge.
+        root: The project directory.
+
+    Returns:
+        bool: True when `_origin` is `ast` and `source_file` is an absolute path
+            outside `root`, as written and with its links resolved.
+    """
+    if not isinstance(item, dict) or item.get("_origin") != "ast":
+        return False
+    source = item.get("source_file")
+    if not isinstance(source, str) or not os.path.isabs(source):
+        return False
+    paths = (Path(os.path.normpath(source)), Path(os.path.realpath(source)))
+    return not any(path.is_relative_to(root) for path in paths)
+
+
+def _replace(path: Path, text: str) -> None:
+    """Replace a file in one step, with its permissions.
+
+    Args:
+        path: Existing file.
+        text: New content.
+    """
+    handle, name = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as tmp:
+            tmp.write(text)
+        shutil.copymode(path, name)
+        os.replace(name, path)
+    except BaseException:
+        os.unlink(name)
+        raise
+
+
+def _drop_foreign(graph_path: Path) -> int:
+    """Remove from `graph.json` the AST items of files outside the current directory.
+
+    Args:
+        graph_path: The graph; one that is missing, unparsable or of another shape
+            is left to graphify.
+
+    Returns:
+        int: Number of nodes and edges removed.
+    """
+    if not graph_path.is_file():
+        return 0
+    try:
+        graph = json.loads(graph_path.read_text(encoding="utf-8"))
+    except ValueError:
+        return 0
+    if not isinstance(graph, dict):
+        return 0
+    root = Path.cwd()
+    removed = 0
+    for bucket in ("nodes", "links", "edges"):
+        items = graph.get(bucket)
+        if isinstance(items, list):
+            graph[bucket] = [item for item in items if not _is_foreign(item, root)]
+            removed += len(items) - len(graph[bucket])
+    if removed:
+        _replace(graph_path, json.dumps(graph))
+    return removed
+
+
 def main(argv: list[str] | None = None) -> int:
     """Rebuild the graph of the current working directory.
 
@@ -76,6 +163,12 @@ def main(argv: list[str] | None = None) -> int:
     if isinstance(loaded, str):
         return _fail(loaded)
     watch = loaded
+    try:
+        removed = _drop_foreign(Path(getattr(watch, "_GRAPHIFY_OUT", "graphify-out")) / "graph.json")
+    except Exception as exc:  # noqa: BLE001 - fault boundary: report and exit non-zero
+        return _fail(f"cannot check or rewrite graph.json: {exc!r}")
+    if removed:
+        print(f"graph_update: removed {removed} items of files outside this directory")
     try:
         ok = watch._rebuild_code(Path("."), force=args.force)
     except Exception as exc:  # noqa: BLE001 - fault boundary: report and exit non-zero

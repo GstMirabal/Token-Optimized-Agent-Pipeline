@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import importlib.util
+import json
+import os
 import sys
 import types
 from pathlib import Path
@@ -94,3 +96,165 @@ def test_rebuild_raising_unlisted_exception_is_nonzero(monkeypatch: pytest.Monke
 
     _install(monkeypatch, rebuild=Fresh("boom"))
     assert graph_update.main([]) == 1
+
+
+def _item(path: str | None, origin: str | None = "ast", /, **fields: Any) -> dict[str, Any]:
+    return {"source_file": path, **({"_origin": origin} if origin else {}), **fields}
+
+
+def _write_graph(root: Path, **buckets: Any) -> Path:
+    path = root / "graphify-out" / "graph.json"
+    path.parent.mkdir()
+    path.write_text(json.dumps({"directed": False, **buckets}), encoding="utf-8")
+    return path
+
+
+FAR = "/elsewhere/p/a.py"
+
+
+def test_ast_items_of_another_checkout_are_removed_and_the_guards_stay_on(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _, calls = _install(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    own = [_item("a.py", id="rel"), _item(None, id="none"), _item(str(tmp_path / "b.py"), id="abs"),
+           _item("../shared/a.py", id="up")]
+    edge = _item("a.py", source="rel", target="far")
+    graph = _write_graph(tmp_path, nodes=[*own, _item(FAR, id="far")],
+                         links=[edge, _item(FAR, source="rel", target="abs")],
+                         edges=[_item(FAR, source="far", target="rel")],
+                         hyperedges=[_item(FAR, id="group", nodes=["rel"])])
+
+    assert graph_update.main([]) == 0
+
+    after = json.loads(graph.read_text())
+    assert after.pop("hyperedges") == [_item(FAR, id="group", nodes=["rel"])]  # left to graphify
+    assert after == {"directed": False, "nodes": own, "links": [edge], "edges": []}
+    assert calls[0]["force"] is False  # RV-64-90: the guards of graphify stay on
+    assert "removed 3 items" in capsys.readouterr().out
+    assert [p.name for p in graph.parent.iterdir()] == ["graph.json"]
+
+
+@pytest.mark.parametrize("origin", ["semantic", None])
+def test_items_that_the_rebuild_cannot_compute_are_kept(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, origin: str | None
+) -> None:
+    """RV-64-82: an LLM provider was paid for them, so a removal loses them."""
+    _install(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    paid = {"nodes": [_item(FAR, origin, id="idea")],
+            "links": [_item(FAR, origin, source="idea", target="far"),
+                      _item("doc.md", origin, source="idea", target="far")],
+            "hyperedges": [_item(FAR, origin, id="h", nodes=["idea", "far"]),
+                           _item("doc.md", origin, id="i", nodes=["idea", "far"])]}
+    graph = _write_graph(tmp_path, **{**paid, "nodes": [*paid["nodes"], _item(FAR, id="far")]})
+    assert graph_update.main([]) == 0
+    assert json.loads(graph.read_text()) == {"directed": False, **paid}
+
+
+def test_ast_items_of_a_document_with_semantic_nodes_are_removed_too(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """RV-64-91, a stated limit: their path is not of this project, and the semantic node stays."""
+    _install(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    paid = _item("doc.md", "semantic", id="idea")
+    graph = _write_graph(tmp_path, nodes=[paid, _item("/elsewhere/p/doc.md", id="heading")])
+    assert graph_update.main([]) == 0
+    assert json.loads(graph.read_text())["nodes"] == [paid]
+
+
+def test_sibling_directory_with_the_same_prefix_is_outside(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _install(monkeypatch)
+    root = tmp_path / "app"
+    root.mkdir()
+    monkeypatch.chdir(root)
+    graph = _write_graph(root, nodes=[
+        _item(str(tmp_path / "app-old" / "a.py"), id="sibling"), _item(str(root / ".." / "x.py"), id="up")])
+    assert graph_update.main([]) == 0
+    assert json.loads(graph.read_text()) == {"directed": False, "nodes": []}
+
+
+def test_path_through_a_link_is_inside_on_either_side(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _, calls = _install(monkeypatch)
+    root, link = tmp_path / "real", tmp_path / "link"
+    root.mkdir()
+    link.symlink_to(root)
+    (root / "out.py").symlink_to(tmp_path / "shared.py")
+    monkeypatch.chdir(root)
+    graph = _write_graph(root, nodes=[
+        _item(str(link / "a.py"), id="linked"), _item(str(root / "out.py"), id="link-out")])
+    assert graph_update.main([]) == 0
+    assert len(json.loads(graph.read_text())["nodes"]) == 2
+    assert calls[0]["force"] is False
+
+
+@pytest.mark.parametrize("content", [
+    None, "{", "[]", "{}", '{"nodes": null, "links": 1}', '{"nodes": ["a", {"_origin": "ast", "source_file": 1}]}',
+    '{"nodes": [{"id": "a", "_origin": "ast", "source_file": "a.py"}], "hyperedges": null}'])
+def test_graph_without_foreign_items_is_left_to_graphify(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, content: str | None
+) -> None:
+    _, calls = _install(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    graph = tmp_path / "graphify-out" / "graph.json"
+    if content is not None:
+        graph.parent.mkdir()
+        graph.write_text(content, encoding="utf-8")
+        os.utime(graph, (1, 1))
+    assert graph_update.main([]) == 0
+    assert calls[0]["force"] is False
+    if content is not None:
+        assert graph.read_text() == content
+        assert graph.stat().st_mtime == 1
+
+
+def test_output_directory_of_graphify_is_used(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _install(monkeypatch)
+    sys.modules["graphify.watch"]._GRAPHIFY_OUT = str(tmp_path / "graphify-out")  # type: ignore[attr-defined]
+    graph = _write_graph(tmp_path, nodes=[_item(FAR, id="far")])
+    (tmp_path / "project").mkdir()
+    monkeypatch.chdir(tmp_path / "project")
+    assert graph_update.main([]) == 0
+    assert json.loads(graph.read_text())["nodes"] == []
+
+
+@pytest.mark.parametrize("mode", [0o644, 0o664])
+def test_rewritten_graph_keeps_its_permissions(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, mode: int
+) -> None:
+    _install(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    graph = _write_graph(tmp_path, nodes=[_item(FAR, id="far")])
+    graph.chmod(mode)
+    assert graph_update.main([]) == 0
+    assert graph.stat().st_mode & 0o777 == mode
+
+
+@pytest.mark.parametrize("step", ["os.fdopen", "shutil.copymode", "os.replace"])
+def test_graph_that_cannot_be_rewritten_is_nonzero_and_leaves_no_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str], step: str
+) -> None:
+    _, calls = _install(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    graph = _write_graph(tmp_path, nodes=[_item(FAR, id="far")])
+    before = graph.read_text()
+    seen: list[list[str]] = []
+
+    def refuse(*_args: object, **_kwargs: object) -> None:
+        seen.append(sorted(p.suffix for p in graph.parent.iterdir()))
+        raise OSError("no space left")
+
+    module, name = step.split(".")
+    monkeypatch.setattr(getattr(graph_update, module), name, refuse)
+    assert graph_update.main([]) == 1
+    monkeypatch.undo()
+    assert calls == []
+    assert seen == [[".json", ".tmp"]]  # the temporary file is next to the graph
+    assert graph.read_text() == before
+    assert [p.name for p in graph.parent.iterdir()] == ["graph.json"]
+    assert len(capsys.readouterr().err.strip().splitlines()) == 1
