@@ -4,6 +4,8 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 
 ## [Unreleased]
 
+## [4.48.0] - 2027-01-02
+
 ### Added
 - **Chat title**: the boot and `open-sprint` print a `Chat title:` line for a sprint or hotfix, and the agent applies it where its tool can rename the session (`c20732d0`, `eae980fa`, `48bbc473`, `2756420b`; Cursor rule `32d6969f`). #064
 - `.agents-gate-log.json` at the host root sets from which sprint each rule of `scripts/check_gate_log.py` applies; `scripts/check_role_artifact.py` reads its `rounds` key (`360a0ebc`, `962a6842`).
