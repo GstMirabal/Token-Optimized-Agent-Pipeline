@@ -73,8 +73,8 @@ T-02 to T-05; W-01 before W-07 before T-04; W-06 before W-05.
 | T-03 | `commands/start.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 48bbc473 |
 | T-04 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 2756420b |
 | T-05 | `scripts/cursor_adapter.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ 32d6969f |
-| W-06 | `CHANGELOG.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| W-05 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
+| W-06 | `CHANGELOG.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ b8f91d84 |
+| W-05 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ✅ 9e2f24ff |
 
 W-03 decision (D13): the unit waits for the measurement that only the human can make in a
 host. Without it W-03 does not run, its Status is set to `RECORD`, and appendix 065 row
