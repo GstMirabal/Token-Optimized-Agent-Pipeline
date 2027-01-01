@@ -1699,3 +1699,115 @@ R11-1 is closed in the cases of its finding, and R11-2 is closed. RV-64-93 to RV
 
 The approval was given before the round, for a round with no S0 to S2. RV-64-98: the test writes a
 report before the run, and the mutant that moves the deletion fails it.
+
+## Correction of Tester Gate 2 round 4 and of QA Gate 1 round 12 (Wave 4, both `RECORD`)
+
+The human ordered the correction of the four points on 2027-01-01.
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| TG4-1 | `tests/conftest.py` | T4-2, T4-3, `KI-064-14`: new file. When pytest loads it, it removes the ten variables of `GIT_LOCATION`, which make git act on another repository or write its configuration, and every `GRAPHIFY_*` variable. `GIT_CONFIG_*` and identity variables stay. Paired tests in the new `tests/test_conftest.py` | main session | ✅ `bf6f9b62` |
+| TG4-2 | `tests/test_graph_update.py` | T4-1: one test, with an `OSError` and with an exception that is not one, holds exit `1`, one stderr line and one rebuild call when `graph.json` cannot be read | main session | ✅ `f4b34d90` |
+| TG4-3 | `scripts/graph_update.py` | R12-1: one more limit in the docstring. No code changes | main session | ✅ `560ffef3` |
+| TG4-4 | `tests/test_installer.sh` | RV-64-101, `KI-064-14`: before it exports its own `GIT_CONFIG_COUNT`, the script unsets the variables that `git rev-parse --local-env-vars` prints | main session | ✅ `8aaa3ef2` |
+
+A module-level removal, and not the autouse fixture that T4-3 proposed: fixtures of a module or session
+scope and the import of a test module run before an autouse fixture of function scope. T4-2 is
+corrected in the same place, so a later test that starts graphify is covered too.
+
+`tests/test_conftest.py` starts pytest with `GIT_DIR` and `GIT_WORK_TREE`, `GIT_CONFIG` or
+`GRAPHIFY_OUT` naming an outer directory, on tests of the files that T4-2, T4-3 and RV-64-99 name, and
+compares that directory before and after: names and bytes for git, no file for graphify. Two more tests
+hold the ten names, written in the test, and the class, removed or kept, of each name that
+`git rev-parse --local-env-vars` prints. Each of 13 mutants of `conftest.py` (one per name, and three of
+the conditions) fails a test. The two mutants of T4-1 that survived now fail a test, as do the 42 of the
+main session.
+
+Measured on 2027-01-01 in a clone with the ten variables and `GRAPHIFY_OUT` naming an outer repository
+and directory: each of the 109 test files exits `0`, and nothing outside changes. With `GIT_DIR` set,
+`tests/test_installer.sh` exits `0` and the outer repository does not change; without TG4-4 it exits `1`
+and writes `user.email` and `user.name` there (round 34).
+No test holds the line of TG4-4; it is measured by hand.
+
+`conftest.py` holds for a run of pytest over `tests/`, not with `--noconftest`.
+
+## Rule audit — round 34
+
+Diff audited: the uncommitted `git diff HEAD` on `07d01747` and the untracked files: `tests/conftest.py` and `tests/test_conftest.py` (TG4-1), `tests/test_graph_update.py` (TG4-2), the docstring of `scripts/graph_update.py` (TG4-3), `docs/sprints/064-core-pipeline/task_scope.md` (section "Correction of Tester Gate 2 round 4 and of QA Gate 1 round 12") and `SPRINT_LOG.md`.
+
+T4-1, T4-2 and R12-1 are closed. T4-3 is closed for the fixtures and the variable of its finding (`GIT_DIR`), but not for the claim made around it (RV-64-99 to RV-64-101).
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-99 | S2 | `GIT_LOCATION` lacks `GIT_CONFIG`, which `git rev-parse --local-env-vars` lists and which is not one of the `GIT_CONFIG_*` names that the docstring keeps. With it set, every `git config` of a fixture writes into the file that it names. Measured in a clone with the audited files: `GIT_CONFIG=<outer>/.git/config pytest tests/test_bridge_state.py tests/test_check_host_terms.py` gives 12 failed, 96 passed, and the outer config gains `core.hooksPath = /dev/null`, `user.email`, `user.name` and `commit.gpgsign = false`, so the hooks of that repository stop running. The docstring says "no variable of the caller points a test at another repository", and the section calls the nine "the variables that make git act on another repository". Both are false for this one. No caller that sets it was looked for. | Add `"GIT_CONFIG"` to the tuple and say "ten" in the section. Measured in the clone: the same command gives 108 passed and the outer config does not change. |
+| RV-64-100 | S2 | The tests hold 2 of the 9 names. Deleting any one of `GIT_ALTERNATE_OBJECT_DIRECTORIES`, `GIT_COMMON_DIR`, `GIT_INDEX_FILE`, `GIT_NAMESPACE`, `GIT_OBJECT_DIRECTORY`, `GIT_PREFIX` or `GIT_SHALLOW_FILE` from the tuple leaves `tests/test_conftest.py` at 4 passed (each measured alone). Only `GIT_DIR` and `GIT_WORK_TREE` fail it. `test_only_the_named_variables_are_removed` reads the expected names from `module.GIT_LOCATION`, the code under test. `GIT_INDEX_FILE` is a variable that git gives to its hooks. Also, `test_git_fixtures_do_not_write_in_the_repository_of_the_caller` compares path names only, so a write into an existing file, as in RV-64-99, would pass it; the section says that it "compares the files of that directory". | In `tests/test_conftest.py`, write the expected names as a literal list, and assert that each name of `git rev-parse --local-env-vars` is in `GIT_LOCATION` or in a literal list of the names kept on purpose (`GIT_CONFIG_PARAMETERS`, `GIT_CONFIG_COUNT`, `GIT_IMPLICIT_WORK_TREE`, `GIT_GRAFT_FILE`, `GIT_NO_REPLACE_OBJECTS`, `GIT_REPLACE_REF_BASE`). In the git test, compare the bytes of each file too. |
+| RV-64-101 | S2 | `tests/test_installer.sh`, which `make verify` runs after pytest, has the defect of `KI-064-14` and gets no destination. Measured in a clone: `GIT_DIR=<outer>/.git bash tests/test_installer.sh` exits 1 ("cursor host: pre-push missing"), and `<outer>/.git/config` has gained `user.email = t@t` and `user.name = t`. The section says only that `conftest.py` does not hold for this script, not that the script writes into the outer repository. The `KI-064-14` row of `SPRINT_LOG.md` now gives TG4-1 as its destination, which covers pytest only. | Add `unset $(git rev-parse --local-env-vars)` before the `export GIT_CONFIG_COUNT=2` line (before it, because the list holds `GIT_CONFIG_COUNT`). Measured in the clone: the same command exits 0 and the outer config does not change. Otherwise, record this part with its own destination in the `KI-064-14` row, as a human decision. |
+
+**Checked with no finding**
+- T4-1: `tests/test_graph_update.py` gives 37 passed. The mutants `except (ValueError, OSError)`, `except (ValueError, RecursionError)` and `except OSError` at the boundary of `main` each fail 1 test.
+- T4-2 and T4-3 as found: `tests/test_conftest.py` gives 4 passed; with a `conftest.py` that removes nothing, 4 fail.
+- R12-1: the sentence of the docstring is true. With two files, the items of one made foreign and that file unreadable, the run exits 0 and drops them; with the file readable, the next run restores them; a build from nothing with an unreadable file exits 0 without it.
+- Without graphifyy (`find_spec("graphify")` forced to None), the two test files give 38 passed, 3 skipped. The CI installs none. The two fixture tests of `test_conftest.py` need only git and pytest.
+- `pytest.ini` has `testpaths = tests`, so `conftest.py` is loaded before any test module. The statement against an autouse fixture of function scope is right. Removing `GRAPHIFY_*` at load precedes the import of graphify.
+- `GIT_CONFIG_COUNT` with `core.worktree` does not move the work tree (`rev-parse --show-toplevel` stays), so keeping the `GIT_CONFIG_*` names is sound for location.
+- `scripts/check_fix_reproduces.py`: it strips its own three git variables, and its inner pytest loads the `conftest.py` of the clone, which removes more of the same kind. No break found by reading; no replay was run.
+- `SPRINT_LOG.md` "Next Phase" agrees with the record.
+
+**Not measured**
+- The whole suite (the main session runs it), Linux, Windows, and the CI itself.
+- A replay of `check_fix_reproduces.py` over a commit of TG4. The section does not state the commit type; `_copy_tests` copies only the test files that a trailer names, so a `fix(` replay on the parent would run without `tests/conftest.py`.
+- The "42 mutants of the main session".
+- The effect of the proposed `GIT_CONFIG` removal on the whole suite (two files only).
+- Any caller or host that sets `GIT_CONFIG`.
+
+**Checks run**: `check_task_scope.py --current-sprint`, `check_sprint_refs.py --current-sprint`, `check_gate_log.py --current-sprint`, `verify_references.py`, `check_host_terms.py`, `check_readme_counts.py`, `check_absolute_paths.py`, `check_changelog_tags.py` and `quality_audit.py .` exit `0`; `venv_skillopt/bin/ruff check` on the four Python files exit `0`. `round_findings` of `check_task_scope.py`, applied in memory to `task_scope.md` plus this heading and the result line below, returns no finding. No repository file was edited (`git status --porcelain` shows the six audited files only). Probes ran in clones under `$TMPDIR/r34/` (`/tmp/claude-501/r34/`). No host project was read.
+
+**Round result**: opened RV-64-99 S2, RV-64-100 S2, RV-64-101 S2; highest S2; next round 35
+
+Answer of the main session, before round 35. The human approved the three corrections on 2027-01-01,
+with the subject `tests/test_installer.sh`, and approved that the main session corrects later findings
+in the files of TG4-1 to TG4-4 without a new question, except an S0 or S1, a new design, or the third
+consecutive round with an S0 to S2. If a round opens no S0 to S2, the commits of TG4-1 to TG4-4 and the
+dispatch of QA Gate 1 round 13 and Tester Gate 2 round 5 are approved.
+
+| Id | Answer |
+| :--- | :--- |
+| RV-64-99 | Corrected: `GIT_CONFIG` is in the tuple, and a test with it set holds it |
+| RV-64-100 | Corrected as proposed: literal names, a class for each name that git prints, and the bytes of each file |
+| RV-64-101 | Corrected by the new unit TG4-4 |
+
+## Rule audit — round 35
+
+Diff audited: the uncommitted `git diff HEAD` on `07d01747` and the untracked files: `tests/conftest.py` and `tests/test_conftest.py` (TG4-1), `tests/test_graph_update.py` (TG4-2), the docstring of `scripts/graph_update.py` (TG4-3), `tests/test_installer.sh` (TG4-4), `docs/sprints/064-core-pipeline/task_scope.md` (section "Correction of Tester Gate 2 round 4 and of QA Gate 1 round 12", with the answers after round 34) and `SPRINT_LOG.md`.
+
+T4-1 to T4-3, R12-1 and RV-64-99 to RV-64-101 are closed, and the answers to round 34 are true. No S0, S1 or S2 was found.
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-102 | S3 | `_pytest` of `tests/test_conftest.py` passes the `PYTEST_ADDOPTS` of the caller to the inner pytest. With `PYTEST_ADDOPTS=--basetemp=<dir>`, the inner run removes the basetemp of the outer run: 4 failed, 2 passed, with `FileNotFoundError` on `<dir>/test_graphify_does_not_write_i0/outer`; in a whole-suite run this would also remove the temporary directories of the session. With `PYTEST_ADDOPTS="-k caller"`, the 4 selected subprocess tests fail. With `--basetemp` on the command line, 6 passed. The default environment and the CI file set no such variable. | In `_pytest`, drop `PYTEST_ADDOPTS` from the copy of `os.environ`. Measured in a clone with the `--basetemp` case: 6 passed. |
+| RV-64-103 | S3 | No test holds TG4-4. In a clone without the `unset` line, `bash tests/test_installer.sh` exits 0 in a clean environment, and nothing else under `tests/` runs the script with a `GIT_*` variable, so `make verify` would pass without the line. The section names tests for TG4-1 and TG4-2 and does not say that TG4-4 has none. | Add one sentence to the section: "No test holds the line of TG4-4; it is measured by hand (`Repro: manual`)." No code. |
+
+**Checked with no finding**
+- RV-64-99: `GIT_CONFIG` is in the tuple, and the `test_bridge_state.py` case fails with an empty `conftest.py`.
+- RV-64-100: the names are literal; the 13 mutants of `$TMPDIR/ki13/m34.py`, run again in a new clone, all fail; with an empty `conftest.py`, 5 tests fail and 1 passes (the classification test, which does not depend on it).
+- RV-64-101 and TG4-4: with `GIT_DIR`, `GIT_WORK_TREE`, `GIT_CONFIG`, `GIT_INDEX_FILE`, `GIT_COMMON_DIR`, `GIT_OBJECT_DIRECTORY` and `GIT_NAMESPACE` naming an outer repository, `tests/test_installer.sh` exits 0 under bash 3.2.57 and the files of that repository are byte-identical. `git rev-parse --local-env-vars` still prints its list with a broken `GIT_DIR`, `GIT_WORK_TREE`, `GIT_CONFIG_COUNT` or `GIT_CONFIG_PARAMETERS`.
+- T4-1: the 44 mutants of `$TMPDIR/ki13/mut2.py`, run again, all fail; this includes the two of T4-1.
+- R12-1: the sentence of the docstring states the case of the R12-1 row of `SPRINT_LOG.md`; no code line changes.
+- `tests/test_conftest.py` with `tests/test_graph_update.py`: 43 passed in about 8 s; with `find_spec("graphify")` forced to None, 40 passed, 3 skipped. `tests/test_conftest.py` also gives 6 passed in a copy placed at `host/.agents`.
+- No test under `tests/` runs `git config --global`, so keeping `GIT_CONFIG_GLOBAL` opens no write by that route. There is one `conftest.py` in the repository.
+- `SPRINT_LOG.md` (`KI-064-14` row and "Next Phase") agrees with the record.
+
+**Not measured**
+- The whole suite, so the sentence "each of the 109 test files exits 0" was not run again. The count of 109 is right, and the five code files of the clone `$TMPDIR/ki13/cf` are byte-identical to the audited ones.
+- The CI itself, Linux, Windows, and any git other than 2.54.0. The classification test fails by design if a newer git adds a name to `--local-env-vars`; whether the git of the CI runner does was not checked.
+- A replay of `check_fix_reproduces.py` over a TG4 commit. The section states no commit type. The parametrized ids of the git test contain `::` inside the brackets; their matching by a `Repro:` trailer was not tried.
+- `graph_query.py dependents tests/conftest.py` returns "unknown file" because the file is not yet in the graph; the cross-check was a grep.
+
+**Checks run**: `check_task_scope.py --current-sprint`, `check_sprint_refs.py --current-sprint`, `check_gate_log.py --current-sprint`, `verify_references.py`, `check_host_terms.py`, `check_readme_counts.py`, `check_absolute_paths.py`, `check_changelog_tags.py`, `venv_skillopt/bin/ruff check --no-cache .` and `quality_audit.py .` exit `0` (the last one reports `.env` as skipped, access refused). `round_findings` of `check_task_scope.py`, applied in memory to `task_scope.md` plus this heading and the result line below, returns no finding. No repository file was edited (`git status --porcelain` shows the seven audited files only). Probes ran in `$TMPDIR/r35/` (`/tmp/claude-501/r35/`). No host project was read.
+
+**Round result**: opened RV-64-102 S3, RV-64-103 S3; highest S3; next human approval
+
+**Human decision**: 2027-01-01; approval
+
+The approval was given before the round, for a round with no S0 to S2. RV-64-102: `_pytest` drops
+`PYTEST_ADDOPTS`. RV-64-103: the sentence is in the section.
