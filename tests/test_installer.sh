@@ -14,6 +14,8 @@ AGENTS_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # family as the TMPDIR defect in tests/test_on_push.py. Sprint 051.
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/agents-installer.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
+# No variable of the caller points git at another repository (KI-064-14).
+unset $(git rev-parse --local-env-vars)
 # The seed `git commit` of the nucleus_claude_only repo (thousands of loose
 # objects) spawns `git maintenance run --auto --detach`, which runs a detached
 # `git repack`; repack writes .git/info/refs and .git/objects/info/packs while
