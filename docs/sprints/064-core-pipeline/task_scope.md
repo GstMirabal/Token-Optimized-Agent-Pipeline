@@ -1310,10 +1310,10 @@ The human ordered the correction of `KI-064-13` on 2027-01-01.
 
 | ID | Subject | Change | Committer | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| QG10-1 | `scripts/graph_update.py` | `KI-064-13`: before the rebuild, remove from `graph.json` the nodes and edges whose `_origin` is `ast` and whose `source_file` is an absolute path outside the current directory, and rebuild as with `--force` when something was removed. The script removes no semantic item, no item without `_origin` and no hyperedge; graphify then drops an edge or hyperedge whose endpoint was removed and is not rebuilt under the same id. The file keeps its permissions; a failure to rewrite it exits `1` and leaves no temporary file. Paired `tests/test_graph_update.py` | main session | ⏳ |
-| QG10-2 | `workflows/start_workflow.md` | `KI-064-13`: step `read_graph` loses the sentence on `graphify-out/.graphify_root` and `--force`. After QG10-1 | main session | ⏳ |
+| QG10-1 | `scripts/graph_update.py` | `KI-064-13`: before the rebuild, remove from `graph.json` the nodes and edges whose `_origin` is `ast` and whose `source_file` is an absolute path outside the current directory. The removal does not force the rebuild, so the guards of graphify against a loss of nodes stay on. The script removes no semantic item, no item without `_origin` and no hyperedge; graphify then drops an edge or hyperedge whose endpoint was removed and is not rebuilt under the same id. The file keeps its permissions; a failure to rewrite it exits `1` and leaves no temporary file. Paired `tests/test_graph_update.py` | main session | ✅ `c21cdc0b` |
+| QG10-2 | `workflows/start_workflow.md` | `KI-064-13`: step `read_graph` loses the sentence on `graphify-out/.graphify_root` and `--force`. After QG10-1 | main session | ✅ `64b23244` |
 | QG10-3 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | R10-1: the introduction of appendix 065 says "Rows 40 to 44" and "rows 12 to 44" | main session | ✅ `7fb93137`, approved by the human on 2027-01-01 |
-| QG10-4 | `CHANGELOG.md` | `[Unreleased]`, `Fixed`: one entry for QG10-1, with its commit. After QG10-1 | main session | ⏳ |
+| QG10-4 | `CHANGELOG.md` | `[Unreleased]`, `Fixed`: one entry for QG10-1, with its commit. After QG10-1 | main session | ✅ `e9fce1bc` |
 
 Why the sentence is removed and not corrected. It compares `.graphify_root` with the root of the
 checkout. With its default output directory, the rebuild that `graph_update.py` calls writes `.`
@@ -1334,7 +1334,7 @@ The items of that host graph with an absolute path are 2729 nodes and 850 edges,
 `ast`. Rows 1 and 2 have `.` in `.graphify_root`. With the absolute path of another checkout that is
 still on disk, as `graphify extract` writes it, both scripts keep the nodes of a file that was
 deleted here (RV-64-87); the docstring states it as a limit, and no host graph read has it. The paired
-file has 25 tests: 8 fail with the present script, and each of the 28 mutants that the main session
+file has 26 tests: 9 fail with the present script, and each of the 28 mutants that the main session
 wrote for the new lines fails at least one test. Not measured: a graph that graphifyy
 0.8.30 wrote, Linux and Windows.
 
@@ -1459,3 +1459,88 @@ Findings of rounds 26 and 27: RV-64-82 to RV-64-89 are closed and their answers 
 This is the third consecutive round after the human decision that opens an `S0`-`S2` (26, 27, 28), so clause (c) of the audit loop stops it: no round 29 runs before a `**Human decision**:` line with `re-plan`.
 
 **Round result**: opened RV-64-90 S2; highest S2; next re-plan with human
+
+**Human decision**: 2027-01-01; re-plan
+
+Re-plan of QG10-1, approved by the human that day with its measurement: the removal no longer turns
+on `--force`. Measured in copies: with an unreadable `b.py` and a foreign item, the forced script
+exits `0` and `b.py` loses its 3 nodes; the re-planned one exits `1` and keeps them, and the next run
+with the file readable exits `0`. Rows 3 and 4 of the table give the same results without the force.
+If round 29 opens no S0 to S2, the human approved the commits of QG10-1, QG10-2 and QG10-4 and the
+dispatch of the gates.
+
+## Rule audit — round 29
+
+First round after the `**Human decision**:` line of 2027-01-01 (re-plan). Diff audited: the uncommitted `git diff HEAD` on `641314f7`, five files (`git diff HEAD --stat`: 256 insertions, 5 deletions; `git status --porcelain`): `scripts/graph_update.py` and `tests/test_graph_update.py` (QG10-1), `workflows/start_workflow.md` (QG10-2), `docs/sprints/064-core-pipeline/task_scope.md` and `SPRINT_LOG.md`, together with the section "Correction of `KI-064-13` and of QA Gate 1 round 10", committed in `641314f7`. QG10-3 is committed (`7fb93137`). QG10-4 is not written and is not audited.
+
+Findings of rounds 26 to 28: RV-64-82 to RV-64-90 are closed. RV-64-90 is closed in the code (`force=args.force`), and the paired test asserts `force is False` after a removal.
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-91 | S2 | The docstring says the script removes the foreign AST items "because the rebuild computes the AST items of this project again at no cost". That is false for a document that has semantic nodes. graphify does not run the AST scan on such a document (`graphify/watch.py`, `semantic_doc_files`, #1915), with or without `--force`. `$TMPDIR/r29/exp.py`, case `semdoc`: `doc.md` has its AST items under `/elsewhere/p/` and one semantic node with the relative path `doc.md`. The script of `HEAD` keeps the 3 AST nodes (11 nodes, 7 edges). The new script reports 5 items removed, exits `0` and leaves 8 nodes and 5 edges, and `--force` does not bring them back, although `doc.md` is present. No test holds this case. Limits: the input is hand-built (the mixed state would need, for example, a renamed project and then a semantic extraction); no host graph was shown to hold it; the removed nodes carried a dead path and the semantic node stays. | Add the case to the Limits of the docstring and narrow the "because" clause: the AST items of a document that has semantic nodes are removed and not computed again. Pin it with a test if wanted. A code change that keeps the AST items of a source that has semantic nodes would keep dead paths, so it is not proposed. |
+| RV-64-92 | S3 | The QG10-1 row says "The rebuild that follows is not forced". With `--force` from the caller (`make graphify-rebuild`) the removal is followed by a forced rebuild: `exp.py`, `new ('--force',) unreadable` removes 3 items, exits `0`, and `b.py` loses its nodes. `HEAD` with `--force` does the same, so the code is not at fault. The docstring ("It does not turn on `--force`") and the re-plan text are exact. | "The removal does not force the rebuild". |
+
+**Checked with no finding**
+- The re-plan measurement is true. With an unreadable `b.py` and a foreign item, the new script exits `1` and keeps the 3 nodes of `b.py`; the next run with the file readable exits `0` with 10 nodes and 7 edges; a third run says "No relevant changes".
+- After that exit `1`, `graph.json` stays rewritten: the removed items are absent (8 nodes against 10) and no edge dangles. The next successful run computes them again. A lasting refusal is lifted by the readable file or by `--force`, as with `HEAD`. The script prints the removal before the failure line.
+- A removal that changes no topology (one dead item appended): the run exits `0` and the next two runs skip as unchanged.
+- Rows 3 and 4 of the table, rebuilt in new copies (`$TMPDIR/r29/rows.py`): row 3 equals a graph built from nothing (16863 nodes, 32086 edges at `641314f7`, no absolute path); row 4 gives 1146 nodes and 1982 edges against 1145 and 1971, that is 1 node and 11 edges more, after 3579 items removed (2729 + 850).
+- The counts of the section are true for the present code: 25 tests pass; against the script of `HEAD` 8 fail and 17 pass; the 28 mutants of `mut2.py`, rerun from a copy that writes in `$TMPDIR/r29/mut/`, each fail.
+- The tests assert what their names say; the mutants that restore `force=args.force or removed > 0` and that pass `force=False` are both killed.
+- QG10-2: outside sprint documents, no rule, workflow or script reads the removed sentence. The other hits of `graphify_root` are the vendored skill, `commands/graphify.md`, a `CHANGELOG.md` entry of Sprint 043 and row C-3 of the program queue, which are history.
+- `SPRINT_LOG.md` "Next Phase" and the `**Human decision**:` line agree with the rounds recorded; no host is named.
+- `agents.md` section 1 and `rules/code_craft.md`: `ruff check` on the two files and `quality_audit.py .` exit `0`.
+
+**Not measured**
+- A graph written by graphifyy 0.8.30, Linux, Windows, a case-different spelling of the root.
+- A real `extract --mode deep` graph (needs a provider key); the semantic node was built by hand.
+- Concurrent rebuilds, and a graph over graphify's size cap.
+- Rows 1 and 2 of the table, the 601 nodes of row 3 with the script of `HEAD`, the marker values, the gate results of QA Gate 1 round 10, and the whole test suite.
+
+**Checks run**: `check_task_scope.py --current-sprint` exit `0`, `check_sprint_refs.py --current-sprint` exit `0`, `check_gate_log.py --current-sprint` exit `0`, `verify_references.py` exit `0`, `check_host_terms.py` exit `0`, `quality_audit.py .` exit `0`, `ruff check` on the two files exit `0`, `pytest tests/test_graph_update.py` 25 passed. `round_findings` of `check_task_scope.py`, applied in memory to `task_scope.md` plus this heading and the result line below, returns no finding. No repository file was edited (`git status --porcelain` shows the five audited files only). Probe scripts are in `/tmp/claude-501/r29/`, which also holds copies of a host graph; host projects were read only.
+
+**Round result**: opened RV-64-91 S2, RV-64-92 S3; highest S2; next round 30
+
+Answer of the main session, before round 30, approved by the human on 2027-01-01. Text and one test;
+the code of QG10-1 does not change.
+
+| Id | Answer |
+| :--- | :--- |
+| RV-64-91 | The "because" clause is narrowed, the case is a limit in the docstring, and a test holds it |
+| RV-64-92 | Corrected in the row of QG10-1 |
+
+If round 30 opens no S0 to S2, the human approved the commits of QG10-1, QG10-2 and QG10-4 and the
+dispatch of QA Gate 1 round 11.
+
+## Rule audit — round 30
+
+Diff audited: the uncommitted `git diff HEAD` on `641314f7`, five files (`git diff HEAD --stat`: 315 insertions, 6 deletions; `git status --porcelain`): `scripts/graph_update.py` and `tests/test_graph_update.py` (QG10-1), `workflows/start_workflow.md` (QG10-2), `docs/sprints/064-core-pipeline/task_scope.md` and `SPRINT_LOG.md`, together with the section "Correction of `KI-064-13` and of QA Gate 1 round 10", committed in `641314f7`. QG10-3 is committed (`7fb93137`). QG10-4 is not written and is not audited.
+
+Findings of rounds 26 to 29: RV-64-82 to RV-64-92 are closed and their answers are true. RV-64-91 is closed: the "because" clause says "of the files that it scans", the Limits of the docstring state the case of a document with semantic nodes, and a test holds the removal of its AST items. RV-64-92 is closed: the QG10-1 row says "The removal does not force the rebuild".
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| — | — | No findings | — |
+
+**Checked with no finding**
+- The limit of RV-64-91 is true against graphify 0.9.121. `graphify/watch.py` leaves a document with semantic nodes out of `extract_targets` in the full and the incremental path. The experiment of round 29, rerun (`$TMPDIR/r30/exp.py`): the new script removes 5 items and leaves 8 nodes and 5 edges, and `--force` does not bring them back; the script of `HEAD` keeps 11 nodes and 7 edges.
+- The new test `test_ast_items_of_a_document_with_semantic_nodes_are_removed_too` holds the part of the limit that belongs to the script: the AST item is removed and the semantic node stays. It fails against the script of `HEAD`. The part "not computed again" is behaviour of graphify; the test uses a fake rebuild, so it does not hold that part. The experiment above measures it.
+- The docstring sentence on the drop of edges and hyperedges is true also when the removal is the only change in a document with semantic nodes: a semantic edge, and separately a hyperedge, on a removed heading node are gone after the run, no edge dangles, and the second run leaves the graph untouched (`$TMPDIR/r30/exp2.py`).
+- The re-plan measurement holds on the present code: with an unreadable `b.py` and a foreign item the new script exits `1` and keeps the 3 nodes of `b.py`; the next run with the file readable exits `0` with 10 nodes and 7 edges; a third run says "No relevant changes". With `--force` from the caller, `b.py` loses its nodes with both scripts.
+- The counts of the section are true: 26 tests pass; against the script of `HEAD` 9 fail and 17 pass; the 28 mutants, rerun from a copy that writes in `$TMPDIR/r30/mut/`, each fail.
+- QG10-2: `verify_references.py` exits `0` without the removed sentence.
+- `SPRINT_LOG.md` "Next Phase" agrees with the rounds recorded. `check_host_terms.py` exits `0`.
+- `agents.md` section 1 and `rules/code_craft.md`: `ruff check` on the two files and `quality_audit.py .` exit `0`.
+
+**Not measured**
+- A graph written by graphifyy 0.8.30, Linux, Windows, a case-different spelling of the root.
+- A real `extract --mode deep` graph (needs a provider key); the semantic items were built by hand.
+- Concurrent rebuilds, and a graph over graphify's size cap.
+- The rows of the table were not rebuilt in clones in this round. Rounds 27 to 29 measured rows 3 and 4, and the code has not changed since round 29; only the docstring, one test and the record did.
+- The gate results of QA Gate 1 round 10 and the whole test suite.
+
+**Checks run**: `check_task_scope.py --current-sprint` exit `0`, `check_sprint_refs.py --current-sprint` exit `0`, `check_gate_log.py --current-sprint` exit `0`, `verify_references.py` exit `0`, `check_host_terms.py` exit `0`, `quality_audit.py .` exit `0` (it reports that it skipped `.env`, access refused by the OS), `venv_skillopt/bin/ruff check` on the two files exit `0`, `pytest tests/test_graph_update.py` 26 passed. `round_findings` of `check_task_scope.py`, applied in memory to `task_scope.md` plus this heading and the result line below, returns no finding. No repository file was edited (`git status --porcelain` shows the five audited files only). Probe scripts are in `/tmp/claude-501/r30/` (`$TMPDIR/r30/`). No host project was read in this round.
+
+**Round result**: opened none; highest none; next human approval
+
+**Human decision**: 2027-01-01; approval
