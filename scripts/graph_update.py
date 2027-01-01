@@ -33,7 +33,9 @@ Limits: an item with a relative path is left to graphify, which can keep it when
 leaves the project, when it is an edge of a file that does not exist, or when `.graphify_root`
 names another checkout, as `graphify extract` writes it; the removal does not take the rebuild
 lock of graphify; graphify does not scan a document that has semantic nodes, so the AST items of
-such a document that are removed are not computed again; graphify compares the number
+such a document that are removed are not computed again; when a file cannot be read and its own
+nodes carry the path of another checkout, they are removed and the run exits 0, as a build from
+nothing does; graphify compares the number
 of nodes before it looks at which AST nodes were lost, so new nodes can hide such a loss, as
 without this script; an export that a rebuild does not write, such as an SVG file, stays as it is.
 
