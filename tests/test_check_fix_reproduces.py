@@ -437,6 +437,23 @@ def test_vitest_runs_from_the_clone_without_pnpm_and_coverage(js_repo, capsys, m
         assert "--coverage.enabled=false" in cmd
 
 
+def test_vitest_runs_without_the_stripped_variables(js_repo, capsys, monkeypatch):
+    """``GIT_INDEX_FILE``, one of ``STRIPPED_ENV``, does not reach vitest."""
+    fake_vitest(monkeypatch, FAIL, PASS)
+    inner, seen = cfr.subprocess.run, []
+
+    def spy(cmd, *a, **kw):
+        if cmd[0] == "node":
+            seen.append(kw.get("env", os.environ))
+        return inner(cmd, *a, **kw)
+
+    monkeypatch.setattr(cfr.subprocess, "run", spy)
+    base = commit_js(js_repo)
+    monkeypatch.setenv("GIT_INDEX_FILE", "/outer/index")
+    run(js_repo, base, capsys)
+    assert ["GIT_INDEX_FILE" in env for env in seen] == [False, False]
+
+
 def test_vitest_hook_error_on_parent_is_wrong_failure(js_repo, capsys, monkeypatch):
     fake_vitest(monkeypatch, HOOK, PASS)
     code, out = run(js_repo, commit_js(js_repo), capsys)
@@ -472,6 +489,7 @@ UNREADABLE_TESTS = {
     "tests-not-a-list": {},
     "test-not-an-object": [1],
     "no-ancestors": [{"title": "adds", "status": "failed"}],
+    "ancestor-not-a-string": [{"ancestorTitles": [1], "title": "adds", "status": "failed"}],
     "title-not-a-string": [{"ancestorTitles": [], "title": 1, "status": "failed"}],
     "status-not-a-string": [{"ancestorTitles": [], "title": "adds", "status": []}],
 }
@@ -754,6 +772,18 @@ def test_package_json_is_looked_up_at_the_judged_commit(repo, capsys, monkeypatc
     assert [c[:2] for c in calls] == [(".", "web/a.test.ts")] * 2
 
 
+def test_packages_are_those_of_the_judged_commit(repo, capsys, monkeypatch):
+    """T3-2: a later commit removes the package that holds vitest."""
+    install(repo, "web")
+    fake_vitest(monkeypatch, FAIL, PASS)
+    files = {"calc.py": FIXED, "web/package.json": "{}\n", "web/a.test.ts": "// t\n"}
+    base = commit_fix(repo, files, "Repro: web/a.test.ts::adds — fails at {base}")
+    git(repo, "rm", "-q", "web/package.json")
+    git(repo, "commit", "-qm", "chore: drop the package")
+    _, out = run(repo, base, capsys)
+    assert " OK " in out
+
+
 def web_id(repo, capsys) -> str:
     """Commit a fix whose id is in the package ``web`` and return the output."""
     files = {"calc.py": FIXED, "web/package.json": "{}\n", "web/a.test.ts": "// t\n"}
@@ -769,11 +799,15 @@ def test_vitest_of_a_directory_above_the_package_serves_it(js_repo, capsys, monk
     assert calls[0][3][1].endswith("/wt/node_modules/vitest/cli/start.mjs")
 
 
-def test_nearest_vitest_without_a_bin_is_named(js_repo, capsys, monkeypatch):
+@pytest.mark.parametrize("manifest", [None, "{}", "{", "[]", '{"bin": "x.mjs"}'])
+def test_nearest_vitest_without_a_bin_is_named(js_repo, capsys, monkeypatch, manifest):
     calls: list[tuple] = []
     fake_vitest(monkeypatch, FAIL, PASS, calls=calls)
     install(js_repo, "web")
-    (js_repo / "web/node_modules/vitest/package.json").write_text("{}")
+    package = js_repo / "web/node_modules/vitest/package.json"
+    package.unlink()
+    if manifest is not None:
+        package.write_text(manifest)
     out = web_id(js_repo, capsys)
     assert "UNREPLAYED web/a.test.ts::adds: cannot replay JS/TS ids with vitest: no bin.vitest in " in out
     assert calls == []
@@ -1387,6 +1421,36 @@ def test_pytest_layout_gives_the_verdict_of_the_named_test(repo, capsys, case):
     base = commit_fix(repo, files, f"Repro: {test_id} — fails at {{base}}")
     _, out = run(repo, base, capsys)
     assert out.split()[1] == verdict, out
+
+
+STOPS_AT_COMMIT = (
+    "import calc\nimport pytest\n\n\ndef test_add():\n    assert calc.add(2, 3) == 5\n\n\n"
+    "def test_last():\n    if calc.add(2, 3) == 5:\n        pytest.exit('stop', returncode=3)\n"
+)
+ERROR_IN_ONE_RUN = (
+    "import calc\nimport pytest\n\nRUNS = []\n\n\n@pytest.fixture\ndef first():\n    RUNS.append(1)\n"
+    "    if len(RUNS) == {} and calc.add(2, 3) != 5:\n        raise OSError\n\n\n"
+    "def test_add(first):\n    assert calc.add(2, 3) == 5\n"
+)
+
+
+@pytest.mark.parametrize(
+    "options,test,verdict",
+    [
+        ("", STOPS_AT_COMMIT, "FAILS_AT_COMMIT tests/test_a.py: pytest exited 3 at the commit"),
+        ("addopts = tests/test_a.py --keep-duplicates\n", ERROR_IN_ONE_RUN.format(1),
+         "WRONG_FAILURE tests/test_a.py: 1 test(s) hit a setup error"),
+        ("addopts = tests/test_a.py --keep-duplicates\n", ERROR_IN_ONE_RUN.format(2),
+         "WRONG_FAILURE tests/test_a.py: 1 test(s) hit a setup error"),
+    ],
+    ids=["another-exit-code-at-the-commit", "error-in-the-first-of-two-runs", "error-in-the-second-of-two-runs"],
+)
+def test_pytest_run_that_is_not_clean_is_refused(repo, capsys, options, test, verdict):
+    """T3-1 and R8-1."""
+    commit_fix(repo, {"pytest.ini": INI.format(".") + options}, None, subject="chore: configuration")
+    base = commit_fix(repo, {"calc.py": FIXED, "tests/test_a.py": test}, "Repro: tests/test_a.py — fails at {base}")
+    _, out = run(repo, base, capsys)
+    assert verdict in out, out
 
 
 def test_pytest_keeps_the_pythonpath_of_the_host(repo, capsys, monkeypatch, tmp_path_factory):
