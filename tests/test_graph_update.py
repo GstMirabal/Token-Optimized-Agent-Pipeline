@@ -243,6 +243,27 @@ def test_rewritten_graph_keeps_its_permissions(
     assert graph.stat().st_mode & 0o777 == mode
 
 
+@pytest.mark.parametrize("error", [PermissionError("denied"), RecursionError("deep")])
+def test_graph_that_cannot_be_read_is_nonzero(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str], error: Exception
+) -> None:
+    """T4-1: only content that is not JSON is left to graphify."""
+    _, calls = _install(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    _write_graph(tmp_path, nodes=[])
+
+    def refuse(*_args: object, **_kwargs: object) -> str:
+        raise error
+
+    monkeypatch.setattr(graph_update.Path, "read_text", refuse)
+    assert graph_update.main([]) == 1
+    monkeypatch.undo()
+    assert len(calls) == 1
+    err = capsys.readouterr().err.strip().splitlines()
+    assert len(err) == 1
+    assert "graph.json" in err[0]
+
+
 @pytest.mark.parametrize("step", ["os.fdopen", "shutil.copymode", "os.replace"])
 def test_graph_that_cannot_be_rewritten_is_nonzero_and_leaves_no_file(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str], step: str
