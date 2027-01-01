@@ -1,0 +1,9 @@
+{
+  "nodes": 16897,
+  "edges": 32244,
+  "communities": 1047,
+  "source": "graphify-out/graph.json",
+  "sprint": 64,
+  "built_at_commit": "19d583e4",
+  "note": "Counts from scripts/graph_update.py (AST, no LLM) at 19d583e4; the later commits change only sprint records and documents. Previous snapshot is Sprint 066's (16292/30568/1051). graph_reconcile.py: 93 tracked files unmapped."
+}
