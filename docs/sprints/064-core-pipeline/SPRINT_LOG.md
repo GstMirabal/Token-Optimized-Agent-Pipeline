@@ -50,6 +50,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | S1: `_copy_tests` of `scripts/check_fix_reproduces.py` writes each test file with `write_text`, which follows a symlink of the clone. When the parent, or the commit, holds a symlink in that place, the replay overwrites the file it leads to, also outside the clone. Found by rule audit round 17, reproduced by the main session; it predates the sprint. | Fixed in `eebda901` (QG7-1, condition (12)). | KI-064-12 |
 | S2 (estimate of the auditor): step `read_graph` of `workflows/start_workflow.md` takes a `graphify-out/.graphify_root` other than the root of the checkout as a graph built elsewhere. The file holds `.`, because `graph_update.py` passes `Path(".")`, so a literal reader rebuilds with `--force` each time and a copied graph is not detected. Found by rule audit round 25; it predates the sprint. | QG10-1 (`c21cdc0b`) and QG10-2 (`64b23244`), ordered by the human on 2027-01-01; R11-1 corrected by QG11-1 (`6d77ee5c`). Measured that day: a host graph holds 2729 nodes of a directory that no longer exists, its marker is `.`, and `--force` does not remove such nodes. | KI-064-13 |
 | S2 (Tester Gate 2 round 4, T4-3): the git fixtures of `tests/test_session_state.py` and `tests/test_session_start.py` inherit `GIT_DIR`, so a run of pytest with it set commits into the outer repository. It predates the range of the round. | Corrected by TG4-1 (`bf6f9b62`, pytest) and TG4-4 (`8aaa3ef2`, `tests/test_installer.sh`, same defect, RV-64-101), ordered by the human on 2027-01-01. | KI-064-14 |
+| S3: `scripts/check_task_scope.py` accepts a done unit whose SHA has no backticks. `scripts/check_sprint_refs.py` then asks no KI row for that SHA and `scripts/unit_cost.py` exits 2. Found at the close: 33 rows, and eight KI rows lacked the SHA of their unit. Sprint 063 corrected the same by hand. | The records are corrected in `7224924f`. The script is not: destination proposed to the human at the close. | KI-064-15 |
 
 ---
 
@@ -340,6 +341,9 @@ Observation: what the command showed. A criterion closes only on the observation
 | 2 | `bash tests/test_installer.sh` | 0 | Wave 3: not met; no unit of the wave changes the merge |
 | 3 | `python3 scripts/check_gate_log.py --current-sprint` | 0 | Wave 3, QA rounds 4 and 5: **met** by G-03, the vitest route of `check_fix_reproduces.py`: R4-1, then R5-1 to R5-3. It was re-planned with the human as QG5-4, and round 6 opened R6-1 and R6-2 in it: **met** again. Work on that route stops; it is re-planned with the human |
 | 3 | `python3 scripts/check_gate_log.py --current-sprint` | 0 | Wave 3, QA round 7: **met** again by G-03 (R7-1, R7-2). Rounds 4 to 7 are four consecutive `REJECTED` of `scripts/check_fix_reproduces.py`, so `workflows/remediation_workflow.md` applies: the sprint is blocked until the human decides. The working tree held no uncommitted change, so its Phase 1 had nothing to stash or restore |
+| 1 | `git log --oneline 8016fcb5..HEAD -- scripts/check_fix_reproduces.py` | 0 | Close: G-04 was reverted by `b07215e9` after the breach of QA round 4, as the criterion orders; no `REPAIRED` verdict exists |
+| 2 | `bash tests/test_installer.sh` | 0 | Close: not met |
+| 3 | `python3 scripts/check_gate_log.py --current-sprint` | 0 | Close: not met after QA round 7: no unit opens an `S0`-`S2` in two rounds in a row. QA round 9 opened R9-1 (the graph was not rebuilt), QA round 11 R11-1 (QG10-1), and Tester round 4 T4-1 to T4-3 (tests), with round 12 (`S3`) between the last two |
 
 ---
 
@@ -358,6 +362,42 @@ Result: non-empty; the observed outcome.
 
 | Section | Row | Check | Result |
 | :--- | :--- | :--- | :--- |
+| Tests | 1 | A citation in backticks in `[Unreleased]` is refused (R-03) | Exit 0, 6 cases of `tests/test_check_changelog_tags.py`: `test_unreadable_citation_in_unreleased_exits_2` (`235d0f1c`) |
+| Tests | 2 | A `Fixed in` row without a citation is refused (R-03) | Exit 0, 7 cases of `tests/test_check_changelog_tags.py`: `test_fixed_row_needs_a_readable_citation` (`235d0f1c`) |
+| Tests | 3 | The queue separates what is classified (R-04) | Exit 0, 5 cases of `tests/test_upstream_intake.py`: `test_classified_entry_is_counted_and_not_listed`, `test_deferred_entry_is_listed_and_marked` (`590a60e8`) |
+| Tests | 4 | A host loses the shipped `graphify` server and keeps a changed one (C-01, C-02) | Exit 0, 23 cases of `tests/test_merge_json.py`: `test_created_shape_is_removed`, `test_changed_entry_is_kept_and_reported` (`466053fe`, `bfda98d6`) |
+| Tests | 5 | The removal notice names the two scripts, another name and `-I` (C-01) | Exit 0, 2 cases of `tests/test_merge_json.py`: `test_removal_notice_says_how_to_go_on`, `test_other_removal_notice_has_no_graph_advice` (`466053fe`) |
+| Tests | 6 | The entry with `-I` at the end is removed (C-01, C-02) | Exit 0: the shape `appended -I` is one of the cases of `test_created_shape_is_removed` in row 4 (`466053fe`) |
+| Tests | 7 | The notice of a kept entry without isolation says so (C-01) | Exit 0, 21 cases of `tests/test_merge_json.py`: `test_entry_without_leading_i_is_flagged`, `test_kept_entry_without_the_warning` (`466053fe`) |
+| Tests | 8 | A host without `mcp` builds and queries the graph (C-02) | Exit 0 at the close, in a scratch host with `.agents` as a submodule and a Python where `import mcp` fails: `graph_update.py` wrote `graph.json` and `graph_query.py impact backend/b.py` answered `backend/a.py` |
+| Tests | 9 | A host with `auto` and `disable` keeps neither (C-03) | Exit 0, 5 cases of `tests/test_install.py`: `test_merge_into_removes_auto_held_with_disable_auto_mode`, `test_nucleus_install_removes_auto_and_says_so` (`a59b44b3`) |
+| Tests | 10 | An `auto` without `disableAutoMode` is kept (C-03) | Exit 0, 3 cases of `tests/test_install.py`: `test_merge_into_keeps_default_mode`, `test_nucleus_install_keeps_auto_held_alone` (`a59b44b3`) |
+| Tests | 11 | A `fix(` that changes only `requirements.txt` is judged (G-01) | Exit 0, 24 cases of `tests/test_repro_grammar.py`, with `test_replay_judges_a_requirements_only_fix` (`cbbbf73d`) |
+| Tests | 12 | The range says how many `fix(` it did not judge (G-02) | Exit 0, 3 cases of `tests/test_check_fix_reproduces.py`: `test_unjudged_fixes_are_counted_and_named_when_nothing_is_judged` and 2 more (`d6648054`) |
+| Tests | 13 | Vitest in a subdirectory (G-03) | Exit 0, 2 cases of `tests/test_check_fix_reproduces.py`: `test_vitest_runs_in_the_package_directory_of_the_test`, `test_vitest_uses_the_nearest_package_json` (`ca16cc20`, `e6155990`, `eebda901`) |
+| Tests | 14 | A `fix(` with a test repaired later gives `REPAIRED` (G-04) | Not delivered: G-04 (`1c96c796`) was reverted by `b07215e9`, abort criterion 1. The verdict stays `FAILS_AT_COMMIT`; appendix 065 row 30 stays open |
+| Tests | 15 | A trailer whose repaired test passes on the parent stays a violation (G-04) | Holds without G-04: the code reads no such trailer. Exit 0, 19 cases of `tests/test_check_fix_reproduces.py` on `FAILS_AT_COMMIT` |
+| Tests | 16 | Notes that name only `true` are refused (G-05) | Exit 0, 1 case of `tests/test_check_gate_log.py`: `test_notes_that_only_name_true_are_rejected` (`7a2e98a0`) |
+| Tests | 17 | A host sets its first sprint (G-06) | Exit 0, 8 cases of `tests/test_check_gate_log.py`: `test_a_host_value_moves_the_start_of_its_rule` (`360a0ebc`) |
+| Tests | 18 | The rounds rule of `check_role_artifact.py` uses the sprint of the host (G-11) | Exit 0, 10 cases of `tests/test_check_role_artifact.py`: `test_host_rounds_start` (`962a6842`) |
+| Tests | 19 | `open-sprint` prints the title when it opens and when it repeats (T-01) | Exit 0, 7 cases of `tests/test_session_state.py`: `test_open_sprint_prints_the_title_of_the_sprint_it_opens`, `test_open_sprint_prints_the_title_on_the_idempotent_path` and others (`c20732d0`) |
+| Tests | 20 | The boot gives the title of the branch (T-02) | Exit 0, 17 cases of `tests/test_session_start.py` on the title and 22 of `tests/test_session_state.py`: `test_chat_title_of_each_branch_form`, `test_chat_title_survives_an_unusable_state` (`eae980fa`) |
+| Tests | 21 | The Cursor rule asks for the common form (T-05) | Exit 0, 2 cases of `tests/test_cursor_adapter.py`: `test_chat_title_rule_asks_for_the_printed_title` (`32d6969f`). Not seen in a Cursor session |
+| Tests | 22 | A directory with only bytecode is no skill (G-07) | Exit 0, 6 cases of `tests/test_check_readme_counts.py`: `test_skills_counter_requires_a_skill_md_file` (`eb0dcbab`) |
+| Tests | 23 | The tail of a host id is not read as an own finding (G-09) | Exit 0, 10 cases of `tests/test_check_sprint_refs.py`: `test_the_tail_of_a_longer_id_is_not_a_finding`, `test_a_longer_id_and_a_real_id_on_one_line` (`f8ec7f08`) |
+| Verification | 1 | `check_changelog_tags.py` | Exit 0, 100 cited SHAs resolved |
+| Verification | 2 | `verify_references.py` | Exit 0 |
+| Verification | 3 | `check_sprint_refs.py --current-sprint` | Exit 0 |
+| Verification | 4 | `check_readme_counts.py` | Exit 0, 31 skills |
+| Verification | 5 | `check_host_terms.py` | Exit 0, 0 findings |
+| Verification | 6 | `graphify.serve` in `claude/mcp.json` | No output |
+| Verification | 7 | `Vendored MCP example` in `rules/graphify.md` | Exit 0, line 26 |
+| Verification | 8 | `test_installer.sh` in `workflows/pipeline_workflow.md` | Exit 0, line 24 |
+| Verification | 9 | `graph_query.py` in `workflows/start_workflow.md` | Exit 0, line 26 |
+| Verification | 10 | `MCP/CLI` in `workflows/start_workflow.md` | No output |
+| Verification | 11 | `upstream_intake.py` | Exit 0: 23 entries classified, one deferred entry listed (`S117-mcp-create-pr-interactive-form`) |
+| Verification | 12 | `shipped_host_ids` from `v4.46.0` to `HEAD` | 21 ids, with those of R-02 and W-06. The whole update needs the signed tag of the release, so it was not run |
+| Verification | 13 | Full suite with `FILTER_REPO_BIN` | Exit 0 at `19d583e4`: 109 files, 4978 passed, 1 skipped (Tester round 5); later commits change only records and documents |
 
 ---
 
