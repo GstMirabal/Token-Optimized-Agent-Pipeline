@@ -1185,3 +1185,69 @@ First round of the loop opened after the human decision of 2026-12-31 (approval)
 On 2027-01-01 the human approved to amend `c41ed9f8` with this change (now `eebda901`) and to apply RV-64-77.
 
 **Human decision**: 2027-01-01; approval
+
+## Remediation — QA Gate 1 round 8 and Tester Gate 2 round 3 (Wave 3, both verdict `RECORD`)
+
+On 2027-01-01 the human chose to add the missing tests before Wave 4. Tests only: no script changes.
+
+| ID | Subject | Change | Committer | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| QG8-1 | `tests/test_check_fix_reproduces.py` | R8-1, T3-1 to T3-3 and two gaps that the main session found with generated mutants, one test or case per row of the table below | main session | ✅ `1675a2c9` |
+
+| Gap | Input | Verdict that the test requires | Mutant that the test kills |
+| :--- | :--- | :--- | :--- |
+| T3-1 | The run of a file id ends with exit 3 at the commit | `FAILS_AT_COMMIT` | `_judge_commit` refuses exit 1 only |
+| R8-1 | `--keep-duplicates` runs one test twice, and its fixture raises in one of the two runs on the parent, the first or the second | `WRONG_FAILURE` | `run_pytest` keeps only the last, or only the first, result of equal ids |
+| T3-2 | A later commit removes the `package.json` of the package that holds vitest | `OK` | `package_dirs` lists `HEAD` |
+| T3-3 | The `package.json` of vitest is `{`, `[]` or `{"bin": "x.mjs"}` | `UNREPLAYED`, with the reason | `vitest_entry` without `ValueError`, without `TypeError` |
+| T3-3 | `ancestorTitles` of a vitest report holds a number | Report not readable: `WRONG_FAILURE` on the parent, `FAILS_AT_COMMIT` at the commit | `_vitest_case` without the type check of the ancestors |
+| Generated | The directory of vitest has no `package.json` | `UNREPLAYED`, with the reason | `vitest_entry` without `OSError` |
+| Generated | `GIT_INDEX_FILE` is set where the script runs | vitest runs without it, on both sides | `run_vitest` without `env` |
+
+Measured on 2027-01-01 on a copy, with the script of `eebda901`: the new tests and cases pass, and each mutant fails only the cases of its row. The paired file has 208 tests.
+
+## Rule audit — round 24
+
+First round of the loop opened after the human decision of 2027-01-01 (approval). Diff audited (clause (a)), measured with `git diff HEAD` (two files): in `task_scope.md`, the section "Remediation — QA Gate 1 round 8 and Tester Gate 2 round 3" (unit QG8-1); in `tests/test_check_fix_reproduces.py`, its finished code. No exclusions.
+
+| Id | Severity | Finding and proof | Proposed fix |
+| :--- | :--- | :--- | :--- |
+| RV-64-78 | S3 | The R8-1 case holds one direction of the join of equal ids. The mutant that keeps the first result (`cases.setdefault(key, found)` in place of `.setdefault(key, set()).update(found)`) passes all 207 tests. Input: the R8-1 layout with `len(RUNS) == 2` in place of `== 1`, so the first run on the parent fails by assertion and the second has a setup error. Script: `WRONG_FAILURE tests/test_a.py: 1 test(s) hit a setup error`; mutant: `OK`. The code is right, and row R8-1 is true: its mutant keeps the last result | Add that input as a third case of `test_pytest_run_that_is_not_clean_is_refused`, write "keeps the first or the last result" in the R8-1 row, and write 208 tests. Or record only |
+| RV-64-79 | S3 | The docstring of `test_vitest_runs_without_the_stripped_variables` says "A variable of the caller, for example one of git, does not reach the tests". This is false: `_env()` copies `os.environ` and removes only the four names of `STRIPPED_ENV` (`scripts/check_fix_reproduces.py:161`), so every other variable reaches the tests. The test reads only `GIT_INDEX_FILE` | Write "`GIT_INDEX_FILE`, one of `STRIPPED_ENV`, does not reach vitest." |
+
+**Checked with no finding**
+- Paired file: 207 tests, all pass with the script of the tree, which is that of `eebda901`. The scratchpad copy `proto_r7` holds the same script and test file (`cmp`).
+- Each row's mutant, run on the whole paired file, fails only the cases of its row:
+
+| Mutant | Failed, of 207 | Cases |
+| :--- | :--- | :--- |
+| `_judge_commit` refuses exit 1 only | 1 | `another-exit-code-at-the-commit` |
+| `run_pytest` keeps the last result | 1 | `one-test-run-twice` |
+| `package_dirs` lists `HEAD` | 1 | `test_packages_are_those_of_the_judged_commit` |
+| `vitest_entry` without `ValueError` | 1 | `[{]` |
+| `vitest_entry` without `TypeError` | 2 | `[[]]`, `[{"bin": "x.mjs"}]` |
+| `vitest_entry` without `OSError` | 1 | `[None]` |
+| `_vitest_case` without the type check of the ancestors | 2 | `ancestor-not-a-string`, both sides |
+| `run_vitest` without `env` | 1 | `test_vitest_runs_without_the_stripped_variables` |
+
+- No false reason for passing found. The failure output under four mutants shows the expected cause: `OK` instead of `FAILS_AT_COMMIT` (T3-1), `OK` instead of `WRONG_FAILURE` (R8-1), `UNREPLAYED ... no vitest in the node_modules` (T3-2), and `[True, True] == [False, False]` (environment).
+- The unit covers R8-1 and T3-1 to T3-3 as the findings of `SPRINT_LOG.md` state them, including both inputs of T3-3.
+- "Tests only: no script changes": `git diff HEAD` holds no script.
+- One subject (the test file), one unit. A tests-only change is not a `fix(`, so `rules/code_craft.md` section 6 asks no `Repro:` trailer. The unit row names no commit type.
+- `ruff check --config ruff.toml` passes on the test file; `scripts/quality_audit.py .` reports 0 violations (it skips `.env`, refused by the OS). The four new or changed test functions are 6 to 15 lines long.
+
+**Not measured**
+- The mutant generator that produced the two "Generated" gaps: not run, so their origin rests on the main session.
+- Mutants outside the table above, except the keep-first one.
+- A mutant that removes only `GIT_INDEX_FILE` from the environment of vitest (it passes by reading the assertion; the other three names of `STRIPPED_ENV` have no vitest test).
+- Real vitest, and the replay of host or sprint commits.
+- pytest below 7, `pytest-xdist`, `pytest-rerunfailures`, Linux.
+- The whole test suite of the repository.
+
+**Checks run**: `python3 scripts/check_task_scope.py --current-sprint` exit `0`; `python3 scripts/check_sprint_refs.py --current-sprint` exit `0` (both with `venv_skillopt/bin/python`). `round_findings` of `check_task_scope.py`, applied in memory to `task_scope.md` plus a round 24 section with the result line below, returns no finding. No repository file was edited by this role (`git status --porcelain` shows the two audited files only). Experiments are in `$TMPDIR/r24` (`/tmp/claude-501/r24`).
+
+**Round result**: opened RV-64-78 S3, RV-64-79 S3; highest S3; next human approval
+
+The human ordered on 2027-01-01, before this round, to add the missing tests and to go on with Wave 4 after them. The main session applied RV-64-78 and RV-64-79, which are a missing test and a docstring of that order.
+
+**Human decision**: 2027-01-01; approval
