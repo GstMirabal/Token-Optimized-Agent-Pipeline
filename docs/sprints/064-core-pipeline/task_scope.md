@@ -62,11 +62,11 @@ T-02 to T-05; W-01 before W-07 before T-04; W-06 before W-05.
 
 | # | File | Operation | Risk | Assignee | Model | Effort | Est. cost | Suspend after | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| W-01 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| W-02 | `workflows/reconciliation_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| W-07 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| W-08 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| W-03 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
+| W-01 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 57089b03 |
+| W-02 | `workflows/reconciliation_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ a0912452 |
+| W-07 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 9d7bc97c |
+| W-08 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 546b46d1 |
+| W-03 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 90ceb9be |
 | W-04 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | T-01 | `scripts/session_state.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
 | T-02 | `scripts/session_start.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
@@ -79,6 +79,12 @@ T-02 to T-05; W-01 before W-07 before T-04; W-06 before W-05.
 W-03 decision (D13): the unit waits for the measurement that only the human can make in a
 host. Without it W-03 does not run, its Status is set to `RECORD`, and appendix 065 row
 37 stays open.
+
+On 2027-01-01 the human ran the questions in a host and returned its record: `create_pull_request`
+was called twice for one branch in the desktop app and returned a form, and the branch had no
+pull request. W-03 runs with that record. The cause, the parameters of the call and the server
+version were not measured, so the guide states the cause as not measured and the finding is not
+counted as fixed.
 
 ## Commit content per unit
 
