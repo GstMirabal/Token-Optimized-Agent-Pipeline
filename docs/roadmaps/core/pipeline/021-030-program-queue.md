@@ -1976,13 +1976,13 @@ This sprint runs after Sprint 063 and before Sprint 064 (plan D2 of `docs/sprint
 
 ## Appendix — Sprint 064, proposed
 
-The rows of this appendix, and every "appendix 064" reference to them, are now in [Appendix — Sprint 067, proposed](#appendix--sprint-067-proposed) (plan D1 of Sprint 064, 2026-12-30).
+The rows of this appendix, and every "appendix 064" reference to them, are now in [Appendix — Sprint 067, proposed](#appendix--sprint-067-proposed) (plan D1 of Sprint 064, 2026-12-30). Sprint 064 corrected host findings in their place: its four waves passed both gates on 2027-01-02, and the State column of appendix 065 rows 6 and 29 to 39 names its units and commits.
 
 ---
 
 ## Appendix — Sprint 067, proposed
 
-Items routed by D1 and the `## Out of scope` table of `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md`, by Sprint 063 (plan D1 and D8), and by ADR-0041 and ADR-0042. This sprint runs after Sprint 064 and before Sprint 065 (plan D1 of Sprint 064). Rows 1 to 8 are the units of ADR-0042 section 3.1, in its order. The order of rows 9 to 15 against rows 1 to 8 is not decided. No unit of Sprint 067 has started: the state of every row is "not started".
+Items routed by D1 and the `## Out of scope` table of `docs/sprints/062-core-pipeline/IMPLEMENTATION_PLAN.md`, by Sprint 063 (plan D1 and D8), and by ADR-0041 and ADR-0042. This sprint runs after Sprint 064 and before Sprint 065 (plan D1 of Sprint 064). Rows 1 to 8 are the units of ADR-0042 section 3.1, in its order. Row 16 comes from the close of Sprint 064. The order of rows 9 to 16 against rows 1 to 8 is not decided. No unit of Sprint 067 has started: the state of every row is "not started".
 
 | # | Item | Origin | State |
 | :--- | :--- | :--- | :--- |
@@ -2001,6 +2001,7 @@ Items routed by D1 and the `## Out of scope` table of `docs/sprints/062-core-pip
 | 13 | ADR-0041 U4: `session_start` compares the harness version with the last verified one; on a change it runs the contract tests once and opens one KI per broken contract | ADR-0041 section 2.1; 063 plan D8 | Not started |
 | 14 | ADR-0041 U5: a deterministic script reads the changelogs on GitHub (`anthropics/claude-code`, `openai/codex`), filtered by the contract terms; only matches reach an agent. A changelog source for Cursor is not decided | ADR-0041 section 2.1; 063 plan D8 | Not started |
 | 15 | ADR-0041 U6: each synchronisation asks whether the harness already does something that the framework reimplements, and removes the framework's copy. Also takes audit item N16 (ADR-0042 section 3.1) | ADR-0041 section 2.1; 063 plan D8 | Not started |
+| 16 | T5-1 (`S3`), tests only: the classification test of `tests/test_conftest.py` fails with a git that prints `GIT_INTERNAL_SUPER_PREFIX` in `git rev-parse --local-env-vars`, which git before 2.40 may do (not confirmed). Done: the name is in `KEPT` and the test passes with a git that prints it | 064 `SPRINT_LOG.md` gate findings (human decision 2027-01-02) | Not started |
 
 ---
 
