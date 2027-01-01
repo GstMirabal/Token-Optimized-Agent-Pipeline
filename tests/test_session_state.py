@@ -1218,3 +1218,141 @@ def test_suspend_over_a_sealed_sprint_leaves_another_sessions_lock(
 
 def _read_anchor(root: Path) -> dict:
     return json.loads((root / "docs" / "active_state.json").read_text(encoding="utf-8"))
+
+
+# --- chat title (D16, T-01) -------------------------------------------------
+
+
+def _sprint(number: object = 64, name: object = "core pipeline") -> dict:
+    return {"current_sprint": {"id": number, "name": name}}
+
+
+@pytest.mark.parametrize(("branch", "expected"), [
+    ("ai-sprint/064", "Sprint 064 · core pipeline"),
+    ("ai-sprint/64", "Sprint 064 · core pipeline"),
+    ("ai-sprint/065", "Sprint 065"),
+    ("hotfix/H-007", "Hotfix H-007"),
+    ("hotfix/H-1234", "Hotfix H-1234"),
+    ("ai-sprint/064-x", None),
+    ("x/ai-sprint/064", None),
+    ("ai-sprint/064\n", None),
+    ("ai-sprint/", None),
+    ("hotfix/007", None),
+    ("hotfix/H-07", None),
+    ("hotfix/H-007-x", None),
+    ("x/hotfix/H-007", None),
+    ("H-007", None),
+    ("main", None),
+    ("HEAD", None),
+    ("", None),
+    (None, None),
+])
+def test_chat_title_of_each_branch_form(branch: str | None, expected: str | None):
+    assert ss.chat_title(branch, _sprint()) == expected
+
+
+@pytest.mark.parametrize("current_sprint", [
+    None, "064", [], 64, {},
+    {"id": 64},
+    {"id": 64, "name": ""},
+    {"id": 64, "name": "   "},
+    {"id": 64, "name": 12},
+    {"id": 64, "name": ["core"]},
+    {"id": 63, "name": "another sprint"},
+    {"id": "64", "name": "id is a string"},
+])
+def test_sprint_title_without_a_usable_name_is_the_number_alone(current_sprint: object):
+    assert ss.sprint_title(64, current_sprint) == "Sprint 064"
+
+
+def test_sprint_title_pads_to_three_digits_and_keeps_longer_numbers():
+    assert ss.sprint_title(7, None) == "Sprint 007"
+    assert ss.sprint_title(1001, {"id": 1001, "name": "n"}) == "Sprint 1001 · n"
+    assert ss.chat_title("ai-sprint/1001", {}) == "Sprint 1001"
+
+
+def test_sprint_title_keeps_a_name_on_one_line():
+    title = ss.sprint_title(64, {"id": 64, "name": "  core\n pipeline  "})
+
+    assert title == "Sprint 064 · core pipeline"
+
+
+@pytest.mark.parametrize("state", [None, [], "state", {}])
+def test_chat_title_survives_an_unusable_state(state: object):
+    assert ss.chat_title("ai-sprint/064", state) == "Sprint 064"
+
+
+def _title_lines(capsys: pytest.CaptureFixture) -> list[str]:
+    out = capsys.readouterr().out
+    return [line for line in out.splitlines() if line.startswith("Chat title:")]
+
+
+@pytest.fixture
+def no_branch_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    """D16: `open-sprint` forms the title without looking at the branch."""
+    def refuse() -> str:
+        raise AssertionError("open-sprint read the branch")
+
+    monkeypatch.setattr(ss, "git_branch", refuse)
+
+
+def test_open_sprint_prints_the_title_of_the_sprint_it_opens(
+    repo: Path, capsys: pytest.CaptureFixture, no_branch_read: None
+):
+    _write_anchor(repo, {"current_sprint": {"id": 7, "status": "CLOSED_SUCCESSFULLY",
+                                            "name": "old"}})
+
+    assert ss.open_sprint(8, name="invoices") == 0
+
+    assert _title_lines(capsys) == ["Chat title: Sprint 008 · invoices"]
+
+
+def test_open_sprint_drops_the_previous_name_from_the_title(
+    repo: Path, capsys: pytest.CaptureFixture, no_branch_read: None
+):
+    _write_anchor(repo, {"current_sprint": {"id": 7, "status": "CLOSED_SUCCESSFULLY",
+                                            "name": "old"}})
+
+    assert ss.open_sprint(8) == 0
+
+    assert _title_lines(capsys) == ["Chat title: Sprint 008"]
+
+
+def test_open_sprint_prints_the_title_on_the_idempotent_path(
+    repo: Path, capsys: pytest.CaptureFixture, no_branch_read: None
+):
+    _write_anchor(repo, {"current_sprint": {"id": 8, "status": "OPEN", "name": "invoices"}})
+
+    assert ss.open_sprint(8) == 0
+
+    assert _title_lines(capsys) == ["Chat title: Sprint 008 · invoices"]
+
+
+def test_open_sprint_refresh_prints_the_name_left_in_the_state(
+    repo: Path, capsys: pytest.CaptureFixture, no_branch_read: None
+):
+    _write_anchor(repo, {"current_sprint": {"id": 8, "status": "OPEN", "name": "keep"}})
+
+    assert ss.open_sprint(8, layer="api") == 0
+
+    assert _title_lines(capsys) == ["Chat title: Sprint 008 · keep"]
+
+
+def test_open_sprint_prints_no_title_when_it_refuses(
+    repo: Path, capsys: pytest.CaptureFixture
+):
+    _write_anchor(repo, {"current_sprint": {"id": 7, "status": "OPEN", "name": "live"}})
+
+    assert ss.open_sprint(8) == 2
+
+    assert _title_lines(capsys) == []
+
+
+def test_open_sprint_prints_the_title_without_a_current_sprint(
+    repo: Path, capsys: pytest.CaptureFixture
+):
+    _write_anchor(repo, {"current_sprint": None})
+
+    assert ss.open_sprint(8) == 0
+
+    assert _title_lines(capsys) == ["Chat title: Sprint 008"]

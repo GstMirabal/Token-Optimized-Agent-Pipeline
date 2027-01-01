@@ -76,6 +76,8 @@ Usage:
         # including the one that opens the next sprint) and never
         # current_sprint.status == IN_PROGRESS, which no writer ever
         # produces (F-3, S052 QA Gate 1, both remediation rounds)
+        # every call that does not refuse, the idempotent one included, prints
+        # `Chat title: <title>` from N and the name left in the state (D16)
     python3 scripts/session_state.py block --reason <text>
         # writes current_sprint.status = BLOCKED and current_sprint.blocked_reason,
         # preserving every other key; exit 2, nothing written, on an empty
@@ -140,6 +142,9 @@ BLOCKED = "BLOCKED"  # sprint halted by a terminal remediation loop (remediation
 # lifecycle than CLOSED_SUCCESSFULLY, so it is sealed too (F-114-N2, D9).
 SEALED_STATUSES = frozenset({CLOSED, "CLOSED", "DEPLOYED"})
 HOTFIX_ID = re.compile(r"H-\d{3,}")  # RA-03 hotfix identifier
+SPRINT_BRANCH = re.compile(r"ai-sprint/([0-9]+)")  # RA-12 sprint branch
+HOTFIX_BRANCH_PREFIX = "hotfix/"
+TITLE_PREFIX = "Chat title: "  # heads the line that the boot and open-sprint print
 # A lock holder whose Claude Code transcript has not been written for this many
 # minutes is treated as dead by `claim` (Q-22, KI-060-31).
 STALE_HOLDER_MINUTES = 30
@@ -219,6 +224,51 @@ def git_branch() -> str | None:
     result = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"],
                             capture_output=True, text=True, check=False)
     return result.stdout.strip() if result.returncode == 0 else None
+
+
+def sprint_title(number: int, current_sprint: object) -> str:
+    """Form the chat title of a sprint (D16).
+
+    With `chat_title`, the single source of the title format.
+
+    Args:
+        number: Sprint number.
+        current_sprint: The anchor's `current_sprint`, of any type.
+
+    Returns:
+        str: `Sprint 064 · <name>` when `current_sprint` is a dict whose `id`
+            equals `number` and whose `name` is a non-blank string (line breaks
+            and repeated spaces become one space); otherwise `Sprint 064`.
+    """
+    title = f"Sprint {number:03d}"
+    if not isinstance(current_sprint, dict) or current_sprint.get("id") != number:
+        return title
+    name = current_sprint.get("name")
+    words = name.split() if isinstance(name, str) else []
+    return f"{title} · {' '.join(words)}" if words else title
+
+
+def chat_title(branch: str | None, state: object) -> str | None:
+    """Form the chat title of the work a branch carries (D16).
+
+    Args:
+        branch: Branch name, or None; the whole name must match a form.
+        state: The anchor, of any type.
+
+    Returns:
+        str | None: `sprint_title` for `ai-sprint/NNN`, `Hotfix H-NNN` for
+            `hotfix/H-NNN`, and None for any other branch.
+    """
+    if branch is None:
+        return None
+    sprint_match = SPRINT_BRANCH.fullmatch(branch)
+    if sprint_match:
+        current = state.get("current_sprint") if isinstance(state, dict) else None
+        return sprint_title(int(sprint_match.group(1)), current)
+    hotfix = branch.removeprefix(HOTFIX_BRANCH_PREFIX)
+    if hotfix != branch and HOTFIX_ID.fullmatch(hotfix):
+        return f"Hotfix {hotfix}"
+    return None
 
 
 def derive_delegation_mode(tool: str, explicit_mode: str | None) -> str:
@@ -859,6 +909,9 @@ def open_sprint(
     this command (`S052-4`), nothing wrote `current_sprint`: the anchor was
     a hand edit with no gate.
 
+    Every successful call prints `Chat title: <title>` (`sprint_title`), from
+    `sprint_id` and the name left in the state; the branch is not read.
+
     Idempotent path: when `sprint_id` is already current and no flag is
     given, nothing changes. When flags are given it refreshes
     `layer`/`app`/`path`/`branch` (and `name` if given), keeping `status`
@@ -885,6 +938,7 @@ def open_sprint(
 
     if current_id == sprint_id and not flagged:
         print(f"✅ Sprint {sprint_id} already the current sprint — idempotent, nothing changed.")
+        print(f"{TITLE_PREFIX}{sprint_title(sprint_id, sprint)}")
         return 0
 
     if (
@@ -914,6 +968,7 @@ def open_sprint(
     state["last_updated"] = now()
     save_state(state)
     print(f"✅ Sprint {sprint_id} opened.")
+    print(f"{TITLE_PREFIX}{sprint_title(sprint_id, updated_sprint)}")
     return 0
 
 
