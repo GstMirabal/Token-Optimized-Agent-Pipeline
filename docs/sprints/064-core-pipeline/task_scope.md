@@ -67,12 +67,12 @@ T-02 to T-05; W-01 before W-07 before T-04; W-06 before W-05.
 | W-07 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 9d7bc97c |
 | W-08 | `workflows/start_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 546b46d1 |
 | W-03 | `docs/guides/GITHUB_ACCESS_GUIDE.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 90ceb9be |
-| W-04 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| T-01 | `scripts/session_state.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| T-02 | `scripts/session_start.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
-| T-03 | `commands/start.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| T-04 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
-| T-05 | `scripts/cursor_adapter.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ⏳ |
+| W-04 | `docs/roadmaps/core/pipeline/021-030-program-queue.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ d965f1c8 |
+| T-01 | `scripts/session_state.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ c20732d0 |
+| T-02 | `scripts/session_start.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ eae980fa |
+| T-03 | `commands/start.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 48bbc473 |
+| T-04 | `workflows/pipeline_workflow.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ✅ 2756420b |
+| T-05 | `scripts/cursor_adapter.py` | modify | low | `implementer_agent` | sonnet | medium | 4717 | | ✅ 32d6969f |
 | W-06 | `CHANGELOG.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | | ⏳ |
 | W-05 | `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` | modify | low | `doc_orchestrator` | sonnet | medium | 2798 | yes | ⏳ |
 
