@@ -147,6 +147,7 @@ def populate(tree, counts: dict[str, int]) -> None:
             (tree / name / f"f{i}.md").write_text("x")
     for i in range(counts["skills"]):
         (tree / "skills" / f"s{i}").mkdir()
+        (tree / "skills" / f"s{i}" / "SKILL.md").write_text("x")
     for i in range(counts["scripts"]):
         (tree / "scripts" / f"s{i}.py").write_text("x = 1\n")
     for i in range(counts["config"]):

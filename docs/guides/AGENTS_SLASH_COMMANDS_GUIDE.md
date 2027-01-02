@@ -95,7 +95,8 @@ consumption and discovery time during sessions:
 ```
 
 Check the `/workflows/` directory for automated protocols like project
-scaffolding. The MCP servers merged into the host are declared in `claude/mcp.json`.
+scaffolding. The MCP template merged into the host `.mcp.json` is
+`claude/mcp.json`. It ships no server.
 
 If there's more than one valid path:
 - **If working inside the `.agents` repo itself (Nucleus Mode)**: the full host

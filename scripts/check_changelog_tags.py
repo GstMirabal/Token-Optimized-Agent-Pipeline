@@ -1,6 +1,6 @@
 """Fail the build when the framework CHANGELOG.md disagrees with its git tags.
 
-Checks exactly these three properties and nothing else (no coverage claim,
+Checks exactly these five properties and nothing else (no coverage claim,
 `agents.md` §1 `fail_closed_claims`):
 
 1. Presence: every git tag matching `^v(\\d+)\\.(\\d+)\\.(\\d+)$` has a header line
@@ -10,6 +10,25 @@ Checks exactly these three properties and nothing else (no coverage claim,
 3. Citations (D12): every commit SHA cited in the body of the `## [Unreleased]`
    section and of the `## [4.44.0]` section (when present) resolves with
    `git cat-file -e <sha>^{commit}`.
+
+4. Readable citations: in the `## [Unreleased]` section only, every lowercase
+   `host:` not preceded by a letter, digit, `_` or `-` is directly followed by
+   an id that `HOST_CITATION` of `scripts/sync_agents_pin.py` reads. A backtick,
+   a space, `<` or the line end there is a violation. Sealed sections are not
+   judged; `Host:` in another case is not seen.
+5. Coverage of the findings register (D3): every table row of
+   `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md` whose LAST cell starts with
+   `Fixed in` has the id of its first cell (backticks removed) cited as
+   `host:<id>`, as `HOST_CITATION` reads it, somewhere in `CHANGELOG.md`. The
+   match is exact: `host:X.` at the end of a sentence reads as `X.`, not `X`,
+   and a longer id does not cite its prefix. A first cell that is not one
+   readable id is a violation. A missing or non-UTF-8 register exits 2.
+
+Check 5 covers a declared subset only: a fix the register does not mark
+`Fixed in` at the start of the last cell is NOT detected (bold text before it,
+a heading entry, a table that ends in another column). Rows without a leading
+`|` are not read, and an unescaped `|` inside a cell (even in backticks) splits
+it, so that row can be missed; `\\|` does not split.
 
 Check 3 covers a declared subset only: the `[Unreleased]` and `[4.44.0]`
 sections. Older released sections are NOT checked, because they cite SHAs that
@@ -25,7 +44,7 @@ history (`fetch-depth: 0`).
 
 It does not check header dates, other section bodies, tag-to-commit mapping, or
 that a header has a tag. "Fail-closed" here means only fail-closed on error: a
-missing CHANGELOG or a failing `git` exits 2.
+missing CHANGELOG or register, or a failing `git`, exits 2.
 
 Stated limit (checks 1 and 2 only): a checkout where `git tag` shows zero
 semver tags gets the order check only. Check 1 and the stale-gap check are
@@ -42,7 +61,7 @@ not rewritten (`workflows/standardization_workflow.md`), so those tags are
 skipped for check 1 only. A listed tag that now has a header, or is no longer a
 tag, is a stale entry and exits 2.
 
-Framework-scoped: reads the framework's own `CHANGELOG.md` and `git tag`,
+Framework-scoped: reads the framework's own `CHANGELOG.md`, register and `git tag`,
 anchored with `os.chdir(agents_root())` in `main()` (`scripts/_root.py`).
 
 invoked_by: Makefile `verify` target.
@@ -68,6 +87,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _root import agents_root
+from sync_agents_pin import HOST_CITATION
 
 TAG_RE = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 HEADER_RE = re.compile(r"^## \[(\d+)\.(\d+)\.(\d+)\]", re.MULTILINE)
@@ -86,6 +106,11 @@ HISTORICAL_GAPS: frozenset[str] = frozenset(
 
 CITATION_RE = re.compile(r"`((?=[0-9a-f]*[0-9])[0-9a-f]{7,40})`")
 CHECKED_SECTIONS: tuple[str, ...] = ("Unreleased", "4.44.0")
+
+# Relative to the framework root; `main()` changes into it.
+REGISTER = Path("docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md")
+HOST_PREFIX_RE = re.compile(r"(?<![\w-])host:")
+CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
 
 Version = tuple[int, int, int]
 
@@ -253,6 +278,83 @@ def cited_shas(changelog_text: str) -> dict[str, list[str]]:
     return found
 
 
+def check_readable_citations(changelog_text: str) -> list[str]:
+    """Check 4: every `host:` in `[Unreleased]` is followed by a readable id.
+
+    Args:
+        changelog_text: Full CHANGELOG.md text.
+
+    Returns:
+        list[str]: One violation per unreadable citation, with its file line.
+    """
+    body = section_body(changelog_text, "Unreleased")
+    if body is None:
+        return []
+    first = changelog_text[: changelog_text.index(body)].count("\n") + 1
+    return [
+        f"CHANGELOG.md line {first + body[: found.start()].count(chr(10))} [Unreleased]: "
+        "'host:' has no readable id directly after it (no backtick, space or line end)"
+        for found in HOST_PREFIX_RE.finditer(body)
+        if not HOST_CITATION.match(body, found.start())
+    ]
+
+
+def fixed_rows(register_text: str) -> list[tuple[int, str]]:
+    """List the register table rows whose last cell starts with `Fixed in`.
+
+    Args:
+        register_text: Full findings register text.
+
+    Returns:
+        list[tuple[int, str]]: Line number and first cell without backticks.
+    """
+    rows: list[tuple[int, str]] = []
+    for number, line in enumerate(register_text.split("\n"), start=1):
+        stripped = line.strip()
+        if not stripped.startswith("|"):
+            continue
+        cells = CELL_SPLIT_RE.split(stripped.removeprefix("|").removesuffix("|"))
+        if cells[-1].strip().startswith("Fixed in"):
+            rows.append((number, cells[0].strip().strip("`").strip()))
+    return rows
+
+
+def row_error(number: int, finding: str, cited: set[str]) -> str | None:
+    """Judge one `Fixed in` register row.
+
+    Args:
+        number: Line number of the row in the register.
+        finding: First cell of the row, without backticks.
+        cited: Ids that `HOST_CITATION` reads in the CHANGELOG.
+
+    Returns:
+        str | None: The violation, or None when the row is cited.
+    """
+    if not HOST_CITATION.fullmatch(f"host:{finding}"):
+        return f"register line {number}: first cell '{finding}' is not one id"
+    if finding in cited:
+        return None
+    return (
+        f"register line {number}: {finding} is 'Fixed in' but CHANGELOG.md "
+        f"has no readable 'host:{finding}' (a trailing '.' is read as part of the id)"
+    )
+
+
+def check_register(changelog_text: str, register_text: str) -> list[str]:
+    """Check 5: each `Fixed in` register row has a readable citation.
+
+    Args:
+        changelog_text: Full CHANGELOG.md text.
+        register_text: Full findings register text.
+
+    Returns:
+        list[str]: One violation per uncited or unidentifiable row.
+    """
+    cited = set(HOST_CITATION.findall(changelog_text))
+    errors = (row_error(number, finding, cited) for number, finding in fixed_rows(register_text))
+    return [error for error in errors if error]
+
+
 def run_git(args: list[str]) -> subprocess.CompletedProcess[str]:
     """Run one git command in the current directory.
 
@@ -343,7 +445,9 @@ def main(argv: list[str] | None = None) -> int:
         text = path.read_text(encoding="utf-8")
         tags = read_git_tags()
         citation_errors = check_citations(text)
-    except (OSError, RuntimeError) as exc:
+        citation_errors += check_readable_citations(text)
+        citation_errors += check_register(text, REGISTER.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, RuntimeError) as exc:
         print(f"check_changelog_tags: error: {exc}", file=sys.stderr)
         return 2
 
@@ -351,7 +455,7 @@ def main(argv: list[str] | None = None) -> int:
         print(NO_TAGS_NOTICE, file=sys.stderr)
     errors = check(tags, text) + citation_errors
     if errors:
-        print("CHANGELOG.md disagrees with git:", file=sys.stderr)
+        print("CHANGELOG.md disagrees with git or the findings register:", file=sys.stderr)
         for error in errors:
             print(f"  - {error}", file=sys.stderr)
         return 2

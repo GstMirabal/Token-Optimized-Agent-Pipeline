@@ -254,3 +254,60 @@ def test_a_ki_row_naming_a_done_unit_of_any_form_needs_its_sha(tmp_path: Path, u
     assert f"KI-060-1 names unit {unit}" in result.stderr
     (sprint / "SPRINT_LOG.md").write_text(log.replace(unit + " |", unit + " at `0e0973b` |"), encoding="utf-8")
     assert _run("--sprint-dir", str(sprint)).returncode == 0
+
+
+# --- whole finding ids (Sprint 064, G-09, KI-064-1) ----------------------------
+
+@pytest.mark.parametrize("cite", [
+    "F-116-R1-2", "`F-116-R1-2`", "(F-116-R1-2)", "| F-116-R1-2 |", "QA-R1-2", "QA-B1-R1-2",
+    "H_2-R1-2", "é-R1-2", "F-116-R1-2 (S3)",
+])
+def test_the_tail_of_a_longer_id_is_not_a_finding(tmp_path: Path, cite: str) -> None:
+    """Repro KI-064-1: the last segments of a longer host id were demanded as `R1-2`."""
+    result = _run("--sprint-dir", str(_sprint(tmp_path, SPRINT_LOG_md=LOG + f"\nSee {cite}\n")))
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("cite", [
+    "R1-2", "`R1-2`", "(R1-2)", "[R1-2]", "|R1-2|", "**R1-2**", "R1-2,", "R1-2:", "R1-1/R1-2",
+    "R1-1..R1-2", "R1-1–R1-2", "—R1-2", "-R1-2", "--R1-2", "é R1-2", "x_ R1-2", "R1-2-bis",
+    "R1-2 (S3)",
+])
+def test_a_finding_id_with_no_row_exits_2_beside_its_neighbours(tmp_path: Path, cite: str) -> None:
+    result = _run("--sprint-dir", str(_sprint(tmp_path, SPRINT_LOG_md=LOG + f"\nSee {cite}\n")))
+    assert result.returncode == 2
+    assert "R1-2 is cited" in result.stderr
+
+
+@pytest.mark.parametrize("cite", ["_R1-2", "éR1-2", "xR1-2", "R1-2_", "R1-2é", "T1-2", "XR1-2"])
+def test_a_token_that_is_not_an_r_id_is_not_demanded(tmp_path: Path, cite: str) -> None:
+    result = _run("--sprint-dir", str(_sprint(tmp_path, SPRINT_LOG_md=LOG + f"\nSee {cite}\n")))
+    assert result.returncode == 0, result.stderr
+
+
+def test_a_longer_id_and_a_real_id_on_one_line(tmp_path: Path) -> None:
+    log = LOG + "\nSee F-116-R1-3 and R1-2.\n"
+    result = _run("--sprint-dir", str(_sprint(tmp_path, SPRINT_LOG_md=log)))
+    assert result.returncode == 2
+    assert "R1-2 is cited" in result.stderr
+    assert "R1-3" not in result.stderr
+
+
+def test_the_finding_id_grammar_is_the_one_of_check_gate_log() -> None:
+    """check_gate_log adds only its Notes exemption `(S3)` to the shared grammar."""
+    sys.path.insert(0, str(REPO / "scripts"))
+    try:
+        import check_gate_log
+        import check_sprint_refs
+    finally:
+        sys.path.pop(0)
+    exemption = r"(?!\s*\(S3\))"
+    assert check_gate_log._FINDING_ID.pattern == check_sprint_refs.WHOLE_ID.pattern + exemption
+
+
+def test_a_superscript_digit_round_is_not_a_traceback(tmp_path: Path) -> None:
+    """R5-7: `isdigit` accepts a superscript two, which `int` refuses."""
+    log = LOG.replace("| QA Agent (Gate 1) | 1 |", "| QA Agent (Gate 1) | \u00b2 |")
+    result = _run("--sprint-dir", str(_sprint(tmp_path, SPRINT_LOG_md=log)))
+    assert "Traceback" not in result.stderr
+    assert result.returncode == 0, result.stderr

@@ -241,3 +241,10 @@ def test_work_graph_finding_proposes_graph_update(
     assert (f"Propose: `{prefix}venv_skillopt/bin/python -I "
             f"{prefix}scripts/graph_update.py`") in report
     assert "graphify update" not in report
+
+
+def test_branch_suffix_that_is_a_superscript_digit_is_no_evidence(monkeypatch):
+    """R6-6: ``isdigit()`` accepts the superscript two and ``int()`` does not."""
+    branch = subprocess.CompletedProcess([], 0, "ai-sprint/\u00b2\n", "")
+    monkeypatch.setattr(spr.subprocess, "run", lambda *a, **kw: branch)
+    assert spr.probe_anchor_sprint({"current_sprint": {"id": 64}}) is None

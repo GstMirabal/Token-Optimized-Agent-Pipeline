@@ -401,3 +401,28 @@ def test_cursor_adapter_imports_its_own_hooks_over_a_host_package(tmp_path, regu
     loaded = Path(result.stdout.strip())
     assert loaded == (framework / "hooks" / "safe_write.py").resolve()
     assert not ran.exists()
+
+
+# --- D16, T-05: the chat title rule ------------------------------------------
+
+
+@pytest.mark.parametrize("nucleus", [True, False])
+def test_chat_title_rule_asks_for_the_printed_title(tmp_path: Path, nucleus: bool) -> None:
+    ca.install_cursor_bridge(tmp_path, nucleus=nucleus)
+    text = (tmp_path / ".cursor" / "rules" / ca.CHAT_TITLE_RULE).read_text(encoding="utf-8")
+
+    assert ca.CHAT_TITLE_RULE == "01-chat-title.mdc"
+    assert text.startswith("---\n")
+    assert "alwaysApply: true" in text
+    for phrase in (
+        "`Chat title:` line", "`open-sprint`", "`Sprint 064 · <name>`", "`Sprint 064`",
+        "`Hotfix H-007`", "join with ` + ` in first-seen order", "`rename_chat`",
+        "show the title text", "Generic titles", "`main`",
+        "a later line for the same one replaces its earlier title",
+        "do not put the branch name in it",
+    ):
+        assert phrase in text, phrase
+    # The title no longer comes from the branch name, and no command path is
+    # spelled, so the text holds in a host and in the nucleus.
+    for stale in ("git branch", "(`ai-sprint/034`)", "scripts/"):
+        assert stale not in text, stale

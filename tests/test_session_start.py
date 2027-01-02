@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ast
 import importlib
 import json
 import re
@@ -24,6 +25,10 @@ def session_start(monkeypatch: pytest.MonkeyPatch):
     module = importlib.import_module("session_start")
     # No test reaches the network: the domain probe (W-02) is stubbed to "reached".
     monkeypatch.setattr(module, "_open_domain", lambda domain: None)
+    # No test depends on the branch of this checkout, nor receives the git call
+    # of the chat title in its `subprocess.run` stub; T-02 tests restore it.
+    module.real_anchor_branch = module._anchor_branch
+    monkeypatch.setattr(module, "_anchor_branch", lambda: None)
     return module
 
 
@@ -160,6 +165,19 @@ def test_upstream_lists_intake_queue_in_nucleus(
     assert "DEFECT-TEXT" not in section
     monkeypatch.setattr(session_start, "is_nucleus", lambda: False)
     assert "intake queue" not in "\n".join(session_start.section_upstream(root))
+
+
+def test_upstream_reports_a_non_utf8_register_and_still_reads_the_queue(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    root = _write_minimal_root(tmp_path / "repo", upstream_body="")
+    register = root / "docs" / "audits" / "UPSTREAM_FINDINGS_FROM_HOSTS.md"
+    register.write_bytes(b"REGISTER-TEXT \xff")
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: True)
+    lines = session_start.section_upstream(root)
+    assert lines[1] == "unreadable: UnicodeDecodeError"
+    assert lines[2].startswith("intake queue (channel A)")
+    assert "REGISTER-TEXT" not in "\n".join(lines)
 
 
 class FreshIntakeError(Exception):
@@ -1787,3 +1805,317 @@ def test_a_refused_host_file_does_not_stop_the_boot(session_start, monkeypatch, 
     assert code == 0
     assert "Not written" in notes[0]
     assert "Not written" in session_start._install_failure_cause(4, "")
+
+
+# --- QG1-6: a file that is not UTF-8 must not end the boot briefing ---
+
+
+def test_load_anchor_returns_none_for_a_non_utf8_anchor(
+    session_start, tmp_path: Path
+) -> None:
+    root = _write_minimal_root(tmp_path / "repo")
+    (root / "docs" / "active_state.json").write_bytes(b"\xff\xfe")
+    assert session_start.load_anchor(root) is None
+
+
+def test_chat_vs_map_names_only_the_error_type_for_a_non_utf8_map(
+    session_start, tmp_path: Path
+) -> None:
+    root = _write_minimal_root(tmp_path / "repo")
+    (root / "config" / "model_tiers.json").write_bytes(b"\xff\xfe")
+    assert session_start.section_chat_vs_map(root) == [
+        "## Chat vs map (Cursor tiers)",
+        "unreadable: UnicodeDecodeError",
+    ]
+
+
+# Handler names that let no `UnicodeDecodeError` through.
+DECODE_CATCHERS = frozenset(
+    {"UnicodeDecodeError", "UnicodeError", "ValueError", "Exception", "BaseException"}
+)
+
+
+def _catches_decode_error(handler: ast.ExceptHandler) -> bool:
+    """Tell whether one `except` clause catches `UnicodeDecodeError`.
+
+    Args:
+        handler: The clause.
+
+    Returns:
+        bool: True for a bare clause or one naming a member of `DECODE_CATCHERS`.
+    """
+    if handler.type is None:
+        return True
+    kinds = handler.type.elts if isinstance(handler.type, ast.Tuple) else [handler.type]
+    return any(isinstance(k, ast.Name) and k.id in DECODE_CATCHERS for k in kinds)
+
+
+def _read_text_calls(node: ast.AST, guarded: bool = False) -> list[tuple[int, bool]]:
+    """List the `read_text` calls under a node and whether a `try` guards each.
+
+    Args:
+        node: Root of the walk.
+        guarded: Whether an enclosing `try` of the same function guards `node`.
+
+    Returns:
+        list[tuple[int, bool]]: Line number and guarded flag of each call.
+    """
+    found: list[tuple[int, bool]] = []
+    if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "read_text":
+        found.append((node.lineno, guarded))
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+        guarded = False
+    inside: list[ast.stmt] = []
+    if isinstance(node, ast.Try):
+        inside = node.body
+    covered = guarded or any(_catches_decode_error(h) for h in getattr(node, "handlers", []))
+    for child in ast.iter_child_nodes(node):
+        found += _read_text_calls(child, covered if child in inside else guarded)
+    return found
+
+
+def test_every_read_text_guards_against_a_non_utf8_file() -> None:
+    """Every `.read_text(` call of `session_start.py` catches the decode error.
+
+    Covers: each call spelled `<object>.read_text(...)` in that one file must
+    sit in the body of a `try`, in the same function, with a handler that is
+    bare or names a member of `DECODE_CATCHERS`. A guard in a caller does not
+    count, and neither does `errors=` on the call.
+
+    Does not cover: other files; `open`, `read_bytes().decode`, `subprocess`
+    text mode or an aliased `read_text`; a handler naming its types through a
+    variable or a dotted name (reported as unguarded); what a handler does
+    after catching, including a re-raise.
+    """
+    source = (SCRIPTS / "session_start.py").read_text(encoding="utf-8")
+    calls = _read_text_calls(ast.parse(source))
+    assert calls, "no read_text call found: the check would be vacuous"
+    assert [line for line, guarded in calls if not guarded] == []
+
+
+# --- chat title (D16, T-02) -------------------------------------------------
+
+
+@pytest.fixture()
+def no_git_env(session_start, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Restore the real branch reader, free of the variables of a git hook.
+
+    A hook exports GIT_DIR and friends, which would override the cwd.
+    """
+    monkeypatch.setattr(session_start, "_anchor_branch", session_start.real_anchor_branch)
+    for variable in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE"):
+        monkeypatch.delenv(variable, raising=False)
+
+
+def _title_git(repo: Path, *args: str) -> None:
+    subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+         "-c", "commit.gpgsign=false", "-c", f"core.hooksPath={repo / 'no-hooks'}", *args],
+        cwd=repo, capture_output=True, check=True,
+    )
+
+
+def _on_branch(root: Path, branch: str) -> None:
+    root.mkdir(parents=True, exist_ok=True)
+    _title_git(root, "init", "-q")
+    _title_git(root, "symbolic-ref", "HEAD", f"refs/heads/{branch}")
+
+
+def _titled_root(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, branch: str
+) -> Path:
+    root = _write_minimal_root(tmp_path / "repo")
+    _on_branch(root, branch)
+    monkeypatch.setattr(session_start, "repo_root", lambda: root)
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: True)
+    # The briefing's other sections are not under test and shell out.
+    monkeypatch.setattr(session_start, "_cli_version_notes", lambda r: [])
+    monkeypatch.setattr(session_start, "_sandbox_domain_notes", lambda r: [])
+    monkeypatch.setattr(session_start, "_dependency_advisory_notes", lambda r: [])
+    return root
+
+
+def _titles(lines: list[str]) -> list[str]:
+    return [line for line in lines if line.startswith("Chat title:")]
+
+
+@pytest.mark.parametrize(("branch", "expected"), [
+    ("ai-sprint/035", "Chat title: Sprint 035"),
+    ("ai-sprint/036", "Chat title: Sprint 036"),
+    ("hotfix/H-007", "Chat title: Hotfix H-007"),
+])
+def test_briefing_prints_the_title_right_after_the_heading(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    no_git_env: None, branch: str, expected: str,
+) -> None:
+    root = _titled_root(session_start, monkeypatch, tmp_path, branch)
+
+    assert session_start.build_briefing(root)[:2] == ["# /start briefing", expected]
+
+
+def test_briefing_title_carries_the_name_in_the_anchor(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, no_git_env: None
+) -> None:
+    root = _titled_root(session_start, monkeypatch, tmp_path, "ai-sprint/035")
+    anchor = root / "docs" / "active_state.json"
+    state = json.loads(anchor.read_text(encoding="utf-8"))
+    state["current_sprint"]["name"] = "titles"
+    anchor.write_text(json.dumps(state), encoding="utf-8")
+
+    assert session_start.build_briefing(root)[1] == "Chat title: Sprint 035 · titles"
+
+
+@pytest.mark.parametrize("branch", ["main", "ai-sprint/035-x", "hotfix/007"])
+def test_briefing_prints_no_title_on_another_branch(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    no_git_env: None, branch: str,
+) -> None:
+    root = _titled_root(session_start, monkeypatch, tmp_path, branch)
+
+    assert _titles(session_start.build_briefing(root)) == []
+
+
+def test_briefing_prints_no_title_on_a_detached_head(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, no_git_env: None
+) -> None:
+    root = _titled_root(session_start, monkeypatch, tmp_path, "ai-sprint/035")
+    _title_git(root, "commit", "-q", "--allow-empty", "-m", "seed")
+    _title_git(root, "checkout", "-q", "--detach")
+
+    assert _titles(session_start.build_briefing(root)) == []
+
+
+def test_briefing_title_follows_the_host_branch_not_the_framework_one(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, no_git_env: None
+) -> None:
+    """D16: in a host the branch read is that of the project holding the anchor."""
+    host = _write_minimal_root(tmp_path / "host")
+    agents_root = _write_minimal_root(host / ".agents")
+    _on_branch(host, "hotfix/H-007")
+    _on_branch(agents_root, "ai-sprint/064")
+    monkeypatch.setattr(session_start, "repo_root", lambda: agents_root)
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: False)
+    monkeypatch.setattr(session_start, "_cli_version_notes", lambda r: [])
+    monkeypatch.setattr(session_start, "_sandbox_domain_notes", lambda r: [])
+    monkeypatch.setattr(session_start, "_dependency_advisory_notes", lambda r: [])
+
+    assert _titles(session_start.build_briefing(agents_root)) == [
+        "Chat title: Hotfix H-007"
+    ]
+
+
+@pytest.mark.parametrize("failure", [
+    OSError("git is not installed"),
+    subprocess.TimeoutExpired(cmd="git", timeout=1),
+    UnicodeDecodeError("utf-8", b"\xff", 0, 1, "bad branch name"),
+])
+def test_a_git_failure_leaves_the_briefing_without_a_title(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+    no_git_env: None, failure: Exception,
+) -> None:
+    _titled_root(session_start, monkeypatch, tmp_path, "ai-sprint/035")
+    real_run = subprocess.run
+
+    def run(command: list[str], *args: object, **kwargs: object):
+        if command[0] == "git":
+            raise failure
+        return real_run(command, *args, **kwargs)
+
+    monkeypatch.setattr(session_start.subprocess, "run", run)
+
+    assert session_start.main([]) == 0
+
+
+def test_briefing_outside_a_repository_prints_no_title(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, no_git_env: None
+) -> None:
+    root = _write_minimal_root(tmp_path / "repo")
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
+    monkeypatch.setattr(session_start, "repo_root", lambda: root)
+    monkeypatch.setattr(session_start, "is_nucleus", lambda: True)
+
+    assert _titles(session_start.build_briefing(root)) == []
+
+
+def _boot_output(
+    session_start, monkeypatch: pytest.MonkeyPatch, capsys, notes: list[str]
+) -> list[str]:
+    monkeypatch.setattr(session_start, "_run_script", lambda *a, **k: 0)
+    monkeypatch.setattr(session_start, "_bridge_triage", lambda *a, **k: (0, notes))
+    monkeypatch.setattr(session_start, "_install_lock_notes", lambda r: [])
+    assert session_start.main(["--boot"]) == 0
+    return capsys.readouterr().out.splitlines()
+
+
+@pytest.mark.parametrize("count", [1, 200])
+def test_boot_keeps_the_title_second_whatever_the_line_cap_cuts(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys,
+    no_git_env: None, count: int,
+) -> None:
+    _titled_root(session_start, monkeypatch, tmp_path, "ai-sprint/035")
+    notes = [f"note {index}" for index in range(count)]
+
+    lines = _boot_output(session_start, monkeypatch, capsys, notes)
+
+    assert lines[:3] == ["# /start briefing", "Chat title: Sprint 035", "note 0"]
+    assert len(lines) <= session_start.LINE_CAP
+
+
+def test_boot_without_a_title_puts_the_notes_after_the_heading(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys,
+    no_git_env: None,
+) -> None:
+    _titled_root(session_start, monkeypatch, tmp_path, "main")
+
+    lines = _boot_output(session_start, monkeypatch, capsys, ["note 0"])
+
+    assert lines[:2] == ["# /start briefing", "note 0"]
+
+
+def _stub_git(
+    session_start, monkeypatch: pytest.MonkeyPatch, code: int, out: str
+) -> list[dict]:
+    calls: list[dict] = []
+
+    def run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        calls.append(kwargs)
+        return subprocess.CompletedProcess(command, code, stdout=out, stderr="")
+
+    monkeypatch.setattr(session_start.subprocess, "run", run)
+    return calls
+
+
+@pytest.mark.parametrize(("code", "out"), [
+    (128, "ai-sprint/035\n"),  # a failed git is not believed, whatever it printed
+    (0, ""),  # detached HEAD
+])
+def test_the_branch_is_unknown_when_git_fails_or_the_head_is_detached(
+    session_start, monkeypatch: pytest.MonkeyPatch, no_git_env: None,
+    code: int, out: str,
+) -> None:
+    _stub_git(session_start, monkeypatch, code, out)
+
+    assert session_start._anchor_branch() is None
+
+
+def test_the_branch_name_loses_only_the_newline_of_git(
+    session_start, monkeypatch: pytest.MonkeyPatch, no_git_env: None
+) -> None:
+    """Git accepts a name ending in a no-break space; the whole name must match."""
+    calls = _stub_git(session_start, monkeypatch, 0, "ai-sprint/035\u00a0\n")
+
+    assert session_start._anchor_branch() == "ai-sprint/035\u00a0"
+    assert calls[0]["timeout"] == session_start.BRANCH_READ_TIMEOUT_SECONDS
+    assert session_start._chat_title_lines({}) == []
+
+
+def test_the_title_precedes_the_readiness_findings(
+    session_start, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, no_git_env: None
+) -> None:
+    root = _titled_root(session_start, monkeypatch, tmp_path, "ai-sprint/035")
+    monkeypatch.setattr(session_start, "_cli_version_notes", lambda r: ["cli finding"])
+    monkeypatch.setattr(session_start, "_sandbox_domain_notes", lambda r: ["domain finding"])
+
+    assert session_start.build_briefing(root)[:4] == [
+        "# /start briefing", "Chat title: Sprint 035", "cli finding", "domain finding",
+    ]

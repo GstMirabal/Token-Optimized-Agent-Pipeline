@@ -11,7 +11,8 @@ MCP servers are the exception to "non-destructive": a server the template
 defines is the template's, so its host entry is replaced whole, and a server
 the template retired is removed when its host entry still has what the framework
 shipped: the launch of a stdio server (Hotfix H-008), or the whole entry except
-`description` of an http server. An additive merge treated `args`, an ordered argv, as a
+`description` of an http server and of `graphify`, which has three such shapes
+(Sprint 064 D5). An additive merge treated `args`, an ordered argv, as a
 set, so a host bridged before `bb2c683` received `-I` after the module name,
 where it isolates nothing.
 
@@ -132,6 +133,25 @@ RETIRED_HTTP_MCP_SERVERS: Mapping[str, Mapping[str, str]] = MappingProxyType({
 })
 
 
+# The `graphify` entries the framework created, minus `description`: the template
+# with `-I` and without it, and the one an additive merge left with `-I` last.
+# Compared whole, so a host entry with any other key or value is kept (D5).
+RETIRED_GRAPHIFY_ENTRIES: tuple[Mapping[str, Any], ...] = tuple(
+    MappingProxyType({"command": ".agents/venv_skillopt/bin/python", "args": args})
+    for args in (
+        ["-I", "-m", "graphify.serve", "graphify-out/graph.json"],
+        ["-m", "graphify.serve", "graphify-out/graph.json"],
+        ["-m", "graphify.serve", "graphify-out/graph.json", "-I"],
+    )
+)
+
+# D15: what a host that loses the server is told.
+GRAPHIFY_REMOVAL_ADVICE = (
+    "; the graph is still generated with `.agents/scripts/graph_update.py` and queried "
+    "with `.agents/scripts/graph_query.py`. To keep the server, register it under "
+    "another name with `-I` as the first argument")
+
+
 def _launch(entry: Any) -> tuple[Any, tuple[Any, ...]] | None:
     """Return the launch of an MCP server entry: its command and its args.
 
@@ -150,20 +170,62 @@ def _is_as_shipped(name: str, entry: Any) -> bool:
     """Tell whether a host entry of a retired server still has what the framework shipped.
 
     Args:
-        name: A key of RETIRED_MCP_SERVERS or RETIRED_HTTP_MCP_SERVERS.
+        name: `graphify`, or a key of RETIRED_MCP_SERVERS or RETIRED_HTTP_MCP_SERVERS.
         entry: The host `mcpServers` value under that name.
 
     Returns:
-        For a stdio server, True when command and args are the shipped ones. For
-        an http server, True when the entry without `description` equals the
-        shipped one.
+        For a server in RETIRED_MCP_SERVERS, True when command and args are the
+        shipped ones. For `graphify` and an http server, True when the entry
+        without `description` equals a shipped one.
     """
     if name in RETIRED_MCP_SERVERS:
         return _launch(entry) == RETIRED_MCP_SERVERS[name]
     if not isinstance(entry, dict):
         return False
     config = {key: value for key, value in entry.items() if key != "description"}
+    if name == "graphify":
+        return config in RETIRED_GRAPHIFY_ENTRIES
     return config == RETIRED_HTTP_MCP_SERVERS[name]
+
+
+def _serves_graphify_without_leading_i(entry: Any) -> bool:
+    """Tell whether an entry names `graphify.serve` and `-I` is not its first argument.
+
+    Only the argument text is read, so a True result does not prove that the
+    server runs unisolated: `-Im`, a later `-I` or a wrapper also give True.
+
+    Args:
+        entry: The host `mcpServers` value under `graphify`.
+
+    Returns:
+        True when a string argument names `graphify.serve` and the first is not
+        `-I`; False for an entry that is not a mapping or has no `args` list.
+    """
+    args = entry.get("args") if isinstance(entry, dict) else None
+    if not isinstance(args, list):
+        return False
+    serves = any(isinstance(arg, str) and "graphify.serve" in arg for arg in args)
+    return serves and args[0] != "-I"
+
+
+def _kept_notice(name: str, entry: Any) -> str:
+    """Word the notice for a retired name whose host entry stays.
+
+    Args:
+        name: The retired server name.
+        entry: The host entry; none of its values is put in the notice.
+
+    Returns:
+        The notice, with a warning when a `graphify` entry names `graphify.serve`
+        and `-I` is not its first argument.
+    """
+    notice = (f"kept MCP server '{name}': the name is retired, but its configuration "
+              "differs from the one the framework shipped")
+    if name == "graphify" and _serves_graphify_without_leading_i(entry):
+        notice += ("; `-I` is not its first argument, so it may not be isolated: without "
+                   "`-I`, a `graphify/` package in the project root runs instead of the "
+                   "installed one")
+    return notice
 
 
 def _retire_mcp_servers(host: dict, shipped: dict) -> list[str]:
@@ -178,16 +240,15 @@ def _retire_mcp_servers(host: dict, shipped: dict) -> list[str]:
         names the server and no value of the host entry, which may hold a token.
     """
     notices = []
-    for name in (*RETIRED_MCP_SERVERS, *RETIRED_HTTP_MCP_SERVERS):
+    for name in (*RETIRED_MCP_SERVERS, *RETIRED_HTTP_MCP_SERVERS, "graphify"):
         if name in shipped or name not in host:
             continue
         if _is_as_shipped(name, host[name]):
             del host[name]
-            notices.append(f"removed retired MCP server '{name}'")
+            advice = GRAPHIFY_REMOVAL_ADVICE if name == "graphify" else ""
+            notices.append(f"removed retired MCP server '{name}'{advice}")
         else:
-            notices.append(
-                f"kept MCP server '{name}': the name is retired, but its configuration "
-                "differs from the one the framework shipped")
+            notices.append(_kept_notice(name, host[name]))
     return notices
 
 

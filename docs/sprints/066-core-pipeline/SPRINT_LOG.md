@@ -132,6 +132,16 @@ Tracking of atomic goals achieved during the session.
     - `[x]` `memory_wipe`: no-op, `memory/` does not exist
     - `[x]` `platform_recheck`: `session_probe.py --force-platform` exit 0
     - `[x]` `branch_audit`: exit 2 on `deploy-notes/063` only, because the sandbox denies the `gh` configuration; `git cherry -v HEAD deploy-notes/063` marks its four commits `-`, so the deployment merge integrates it
+- [x] **Deployment `v4.47.0`** (`workflows/deployment_workflow.md`, 2026-12-30)
+    - `[x]` `sprint_seal_gate` and `ledger_seal`: `[4.47.0] - 2026-12-30` sealed in `45e0d3de`; `check_role_artifact.py --owner-commit HEAD`, `release` and `require-released --branch ai-sprint/066` exit 0, in separate invocations
+    - `[x]` `branch_push` and `pr_flow`: PR `#110`, five checks `success`; `.github/workflows` equal to `main`. After the human's yes, `merge_pr` with `merge` returned `8016fcb5`; `git merge-base --is-ancestor ai-sprint/066 origin/main` exits 0
+    - `[x]` `ci_cd_handover`: both pipelines of `8016fcb5` on `main` ended in success (Framework Self-Governance CI `#420`, which ended after the release run, and CodeQL `#231`)
+    - `[x]` `history_host_rewrite`: not run. `check_host_terms.py --history HEAD`, run on `ai-sprint/066` before the merge, exits 2 with the one finding of the human decision of 2026-12-27 (`docs/sprints/063-core-pipeline/SPRINT_LOG.md`): sha256 `cf2de4685d9a`, `2cee0ca8`
+    - `[x]` `release_tagging`: `https://github.com/GstMirabal/Token-Optimized-Agent-Pipeline/actions/runs/52718069507`, launched and approved by the human, ended in success; `verify-tag v4.47.0` exits 0; the tag points at `8016fcb5`, equal to `origin/main`; Release id 503675401, `https://github.com/GstMirabal/Token-Optimized-Agent-Pipeline/releases/tag/v4.47.0`, neither draft nor prerelease, body not empty
+    - `[x]` `local_prune`: `ai-sprint/066` and `deploy-notes/063` deleted as integrated; `origin/deploy-notes/061` and `origin/deploy-notes/062` remain
+    - `[x]` `baseline_refresh`: `last_close_commit` equals `8016fcb5`; `topology_writeback`: `4.47.0-066-closed_successfully`
+    - `[x]` `bridge_lock_refresh`: `python3 scripts/bridge_state.py` prints `fresh` for `claude` and `cursor`, exit 0; both locks at `8016fcb5`. The command that the workflow gives returned a false `True` for `claude` (KI-066-47)
+    - `[x]` Human step H3, 2026-12-30: `install_broker.py --tag v4.47.0` from a fresh clone; the five files in `~/.config/agents-graph` equal `git show v4.47.0:scripts/<file>` (`cmp` exits 0); `install.py --target claude` marked the lock at `8016fcb5`. The restart of Claude Code was not observed when this line was written
 
 ---
 
@@ -186,6 +196,7 @@ Extraction of knowledge for the **Memory Purge Protocol**.
 | The pin bump runs a planted hook when git fetches a missing object by itself (R9-1); R9-2 to R9-5 and R9-7 are in the same script and R9-6 is the same lazy fetch in `scripts/install_broker.py`. Measured by the main session on a scratch copy, 2026-12-29: without the two partial clone settings in the allow list, with `GIT_NO_LAZY_FETCH=1` and the hooks off in every git call, and with `read-tree` instead of deleting the index in the printed commands, the hook does not run in the `tree:0` case, a partial clone keeps its version with exit 0, and the printed commands recover a release that adds a file; 149 of the 152 paired tests pass, and the 3 others expect a partial clone to bump. With that variable `git cat-file` in a partial clone does not run the planted `uploadpack` either (control: it runs) | The cases named are resolved; the rest of the family is KI-066-45. Units B-33 (`35169db8`) and B-34 (`e8d0196c`; plan D27, approved by the human on 2026-12-29 with the commit of B-33 in chain 10); `S0` (bypass of a security gate) | KI-066-44 |
 | A command that `scripts/sync_agents_pin.py` prints for a person lacks a protection that the same call has inside the script: R9-2, R9-3 and R9-7, and R10-1 in the refetch that B-33 (`35169db8`) added. Origin of the four rejections in a row (rounds 7 to 10): `scripts/sync_agents_pin.py` lists its protections case by case, for its calls and for the commands it prints, and each unit added a command or a call that the list did not cover. `workflows/remediation_workflow.md` `family_check` asks for a deterministic check or a narrower claim | Resolved by units B-35 (`735b167a`), B-36 (`ce8a5db8`) and B-37 (`1d09a1aa`; plan D28, approved by the human on 2026-12-30 with the commit of B-35 in chain 10; the sprint was blocked from round 10 until that approval); `S1` | KI-066-45 |
 | No test fails when `scripts/sync_agents_pin.py` starts a process outside `git()`, where its protections are. Found by `governance_learner` by reading, 2026-12-30; today the only `subprocess.run` of the script is in `git()` | Resolved by QG11-1 (`3d3bac2a`), by decision of the human on 2026-12-30; `S3` | KI-066-46 |
+| The command of `bridge_lock_refresh` in `workflows/deployment_workflow.md` passes `Path('.')` to `bridge_stale`; `transcript_dir` in `scripts/install.py` needs an absolute root, so in the nucleus the answer for `claude` is `True` with a bridge that is up to date. Measured 2026-12-30: `True` with `.`, `False` with the absolute path. The error asks for an install that is not needed; it does not hide a stale bridge | Open; `S3`; workaround `python3 scripts/bridge_state.py`; destination appendix 065, row 44 (human decision 2026-12-30) | KI-066-47 |
 
 ---
 
@@ -494,6 +505,6 @@ Run by the main session on `9f0e45c0`, 2026-12-28. The exit 2 of the chain check
 Closing the session state and certifying traceability.
 
 **Strategic Lock**: LOCKED
-**Next Phase**: `workflows/deployment_workflow.md`, stopped before it by agreement with the human on 2026-12-30: the merge into `main` needs their separate yes. After the deployment, human step H3. Next sprint: 064
+**Next Phase**: none. Next sprint: 064
 
 *Certified under conventional commit standard: feat(scope): message #066*

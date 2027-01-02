@@ -15,6 +15,9 @@ A unit id is a capital letter, a hyphen, digits and an optional lower-case lette
 (``A-1``, ``A-100``, ``C-01b``). Each of the three unit sections ends at the next
 ``## `` heading, so a unit row under a later heading is not read.
 
+A gate finding id is read whole: the tail of a longer hyphenated id
+(``F-116-R1-2``, ``QA-R1-2``) is not a citation of ``R1-2``.
+
 It also checks that a known-issue row (a ``SPRINT_LOG.md`` table row whose last
 cell is a ``KI-<sprint>-<n>`` id) which names a unit that ``task_scope.md`` marks
 ``✅`` followed by backticked SHAs cites one of those SHAs (plan D45). A unit id
@@ -64,7 +67,11 @@ FINDINGS_FROM_ROUND = {59: 13}
 NOTES_FROM_ROUND = {59: {"qa agent (gate 1)": 13, "tester agent (gate 2)": 2}}
 UNIT = re.compile(r"^\| ([A-Z]-\d+[a-z]?) \|", re.MULTILINE)
 DECISION = re.compile(r"\bD(\d+)\b")
-FINDING = re.compile(r"\bR(\d+)-\d+\b")
+# A finding id is read whole: in `F-116-R1-2` the id is that token, not `R1-2`.
+# Same grammar as check_gate_log._FINDING_ID, without its Notes-cell `(S3)`
+# exemption; a test compares the two patterns.
+WHOLE_ID = re.compile(r"(?<!\w)(?<!\w-)(?:\w+-)*[A-Z]\d+-\d+\b")
+FINDING = re.compile(r"R(\d+)-\d+")
 UNIT_ID = re.compile(r"[A-Z]-\d+[a-z]?")
 KI_ID = re.compile(r"KI-\d+-\d+")
 SHA = re.compile(r"`([0-9a-f]{7,40})`")
@@ -165,8 +172,9 @@ def id_findings(texts: dict[str, str], sprint: int) -> list[str]:
     findings = [f"decision {d} is cited but not in the Design table" for d in sorted(cited(texts, DECISION) - decisions)]
     own_ki = re.compile(rf"\bKI-{sprint:03d}-\d+\b")
     findings += [f"{k} is cited but not in the SPRINT_LOG.md KI table" for k in sorted(cited(texts, own_ki) - kis)]
-    for finding in sorted(cited(texts, FINDING) - gate_ids):
-        if int(FINDING.fullmatch(finding).group(1)) >= first_round:
+    for finding in sorted(cited(texts, WHOLE_ID) - gate_ids):
+        own = FINDING.fullmatch(finding)
+        if own and int(own.group(1)) >= first_round:
             findings.append(f"{finding} is cited but not in the Gate findings table")
     return findings
 
@@ -198,7 +206,7 @@ def _notes_findings(log: str, sprint: int) -> list[str]:
     return [
         f"{gate} round {round_cell}: Notes holds {len(notes)} characters (limit {NOTES_LIMIT})"
         for gate, round_cell, notes in _gate_rows(log)
-        if round_cell.isdigit() and int(round_cell) >= rounds.get(gate.lower(), 1) and len(notes) > NOTES_LIMIT
+        if round_cell.isdecimal() and int(round_cell) >= rounds.get(gate.lower(), 1) and len(notes) > NOTES_LIMIT
     ]
 
 

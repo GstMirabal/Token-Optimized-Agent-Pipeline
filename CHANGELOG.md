@@ -4,6 +4,35 @@ All notable changes to the Token-Optimized Agent Pipeline framework. Format: [Ke
 
 ## [Unreleased]
 
+## [4.48.0] - 2027-01-02
+
+### Added
+- **Chat title**: the boot and `open-sprint` print a `Chat title:` line for a sprint or hotfix, and the agent applies it where its tool can rename the session (`c20732d0`, `eae980fa`, `48bbc473`, `2756420b`; Cursor rule `32d6969f`). #064
+- `.agents-gate-log.json` at the host root sets from which sprint each rule of `scripts/check_gate_log.py` applies; `scripts/check_role_artifact.py` reads its `rounds` key (`360a0ebc`, `962a6842`).
+- The `Remediation notes` of a gate round must run the scripts of `config/gate_commands.json` (`7a2e98a0`).
+
+### Changed
+- **Hosts after the update**: run `python3 .agents/scripts/install.py --target claude` outside the sandbox and restart the session.
+  - The installer removes the `graphify` MCP entry that the framework made, and the template ships no MCP server (`466053fe`, `bfda98d6`). An entry that you changed is kept, with a notice. The graph is still built with `scripts/graph_update.py` and queried with `scripts/graph_query.py`; to keep the server, register it under another name with `-I` as its first argument. `--target cursor` drops the entry without a notice.
+  - The installer removes `permissions.defaultMode: "auto"` when the settings also hold the retired `permissions.disableAutoMode`, and prints it (`a59b44b3`). Limit: a host that already passed `v4.43.0` keeps `auto`; delete it by hand if you did not choose it.
+  - The gate script check is off in a host until `.agents-gate-log.json` sets the `scripts` key. An `.agents-gate-log.json` that cannot be used makes `scripts/check_gate_log.py` and `scripts/check_role_artifact.py` exit `2`.
+  - A `fix(` commit that changes only `requirements*.txt` or `constraints*.txt` now needs a test or `Repro: manual` (`cbbbf73d`).
+  - The vitest replay of `scripts/check_fix_reproduces.py` runs on a copy of the installed `node_modules`, without pnpm, and needs a `pnpm-lock.yaml`. A JS/TS id is `UNREPLAYED` without that file, with a `file:` dependency or an injected workspace package, or with a link that leads to source of no revision (`e6155990`, `eebda901`). The pytest replay needs pytest 7 or later. Limits: `rules/code_craft.md` section 6.
+- **Procedures**: Phase 5, no IDE button or continue phrase approves (`57089b03`); Phase 6, installer test after each unit in the nucleus (`9d7bc97c`); Phase 7, gate scripts and start sprints (`2e519de7`, `fdf71d73`); reconciliation, ledger commit of three paths (`a0912452`); boot, `read_graph` names the graph scripts (`546b46d1`).
+- Nucleus: the boot lists only unclassified or deferred host entries (`590a60e8`); `scripts/check_changelog_tags.py` rejects unreadable or missing host citations (`235d0f1c`); the tests no longer read the git variables of the caller (`bf6f9b62`, `8aaa3ef2`).
+
+### Fixed
+- **Host findings**: the `graphify` MCP server that could not start is retired (`466053fe`, `bfda98d6`; host:H-MCP-1); manifest-only fixes are judged and unjudged ones counted (`cbbbf73d`, `d6648054`; host:H-REPRO-1); start sprints of a host (`1f4e0ad9`, `360a0ebc`, `962a6842`; host:S117-gate-findings-id-tail-and-threshold); gate scripts in the notes (`7a2e98a0`; host:S116-QA-T1b-R3-1); `remediation-regression` labels count per unit under a `Unit` column (`bb271ecf`; host:S116-R7-scope); vitest runs from the package of the test (`ca16cc20`, `e6155990`, `eebda901`; host:S116-R6-vitest-root, host:S117-vitest-replay-subdir-package); the approval rule (`57089b03`; host:S116-P5); the reconciliation ledger commit (`a0912452`; host:S116-reconcile-ledger-only); the retired settings key (`a59b44b3`; host:S117-merge-keeps-retired-key); a directory without `SKILL.md` is no skill (`eb0dcbab`; host:S118-readme-counts-pycache-skill-dirs).
+- **Fix replay**: each `Repro:` id is judged by itself; no `OK` for a test skipped at the commit, a failure of another file, or a vitest file that does not load; no write outside the clone through a symlink of the revision (`b6cb9603`, `eebda901`).
+- A superscript digit no longer causes a traceback (`99f398c4`, `943ce47d`, `069fc56e`, `10982315`, `d4d3b49a`, `7a95b356`); the boot survives a file that is not UTF-8 (`261219f6`, `c2e99c17`); finding ids are read whole by `scripts/check_sprint_refs.py` (`f8ec7f08`).
+- `scripts/graph_update.py` removes from `graphify-out/graph.json` the code items with an absolute path outside the project, which a copied graph kept also with `--force` (`c21cdc0b`, `6d77ee5c`).
+- Shipped earlier and cited again so that `scripts/sync_agents_pin.py` reads them: `v4.45.0` `2e907e3e` (host:H-GRAPH-2); `v4.46.0` `71127d31` (host:H-GRAPH-1), `7d1bfcb1` (host:H-GRAPH-3), `b8a24d18` (host:H-STATE-1), `5ff477b0` (host:S116-M5); `v4.47.0` `5da36e37` (host:S117-task-scope-one-digit-ids), `1f4e0ad9` (host:S117-gate-round-sequence-per-unit, host:S116-M6), `55503599` (host:S116-N2), `adb2d476` (host:S118-graph-guard-reads-parent-transcript).
+
+### Known limits
+- A `fix(` commit whose test a later commit repaired stays a violation: the change for it (`1c96c796`) was reverted (`b07215e9`).
+- `create_pull_request` of the GitHub MCP server can return a form and open no pull request. The cause is not measured; `docs/guides/GITHUB_ACCESS_GUIDE.md` section 6 says what to do (`90ceb9be`).
+- A reported crash of `scripts/quality_audit.py` on JS/TS files was not reproduced with the pinned `tree-sitter` 0.25.2.
+
 ## [4.47.0] - 2026-12-30
 
 ### Security

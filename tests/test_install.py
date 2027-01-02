@@ -103,6 +103,150 @@ def test_merge_into_keeps_key_the_template_still_ships(install, tmp_path: Path) 
     assert json.loads(dest.read_text())["permissions"]["disableAutoMode"] == "disable"
 
 
+AUTO_REMOVED = 'Removed permissions.defaultMode "auto"'
+BOTH_KEYS = {"disableAutoMode": "disable", "defaultMode": "auto"}
+
+
+def _host_settings(tmp_path: Path, permissions: object) -> Path:
+    dest = tmp_path / "host" / ".claude" / "settings.json"
+    dest.parent.mkdir(parents=True)
+    dest.write_text(json.dumps({"permissions": permissions}))
+    return dest
+
+
+def _merge_host(install, tmp_path: Path, dest: Path) -> dict:
+    install.merge_into(tmp_path / "claude" / "settings.hooks.json", dest, dest.parent.parent)
+    return json.loads(dest.read_text())["permissions"]
+
+
+@pytest.mark.parametrize("disabled", ["disable", "enable", False, None],
+                         ids=["disable", "enable", "false", "null"])
+def test_merge_into_removes_auto_held_with_disable_auto_mode(
+    install, tmp_path: Path, capsys: pytest.CaptureFixture[str], disabled: object
+) -> None:
+    dest = _host_settings(tmp_path, {**BOTH_KEYS, "disableAutoMode": disabled})
+    permissions = _merge_host(install, tmp_path, dest)
+    assert "defaultMode" not in permissions
+    assert "disableAutoMode" not in permissions
+    out = capsys.readouterr().out
+    assert out.count(AUTO_REMOVED) == 1
+    assert str(dest) in out.split(AUTO_REMOVED)[1]
+
+
+def test_nucleus_install_removes_auto_and_says_so(
+    install, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    settings = tmp_path / ".claude" / "settings.json"
+    settings.parent.mkdir()
+    settings.write_text(json.dumps({"permissions": BOTH_KEYS}))
+    install.install_nucleus_bridge()
+    assert "defaultMode" not in json.loads(settings.read_text())["permissions"]
+    assert capsys.readouterr().out.count(AUTO_REMOVED) == 1
+    first = settings.read_text()
+    install.install_nucleus_bridge()
+    assert settings.read_text() == first
+    assert AUTO_REMOVED not in capsys.readouterr().out
+
+
+def test_nucleus_install_keeps_auto_held_alone(
+    install, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    settings = tmp_path / ".claude" / "settings.json"
+    settings.parent.mkdir()
+    settings.write_text(json.dumps({"permissions": {"defaultMode": "auto"}}))
+    install.install_nucleus_bridge()
+    out = capsys.readouterr().out
+    assert "Merged the nucleus settings block" in out
+    assert json.loads(settings.read_text())["permissions"]["defaultMode"] == "auto"
+    assert AUTO_REMOVED not in out
+
+
+@pytest.mark.parametrize("permissions", [
+    {"defaultMode": "auto"},
+    {"disableAutoMode": "disable", "defaultMode": "plan"},
+], ids=["auto-alone", "both-keys-other-mode"])
+def test_merge_into_keeps_default_mode(
+    install, tmp_path: Path, capsys: pytest.CaptureFixture[str], permissions: dict
+) -> None:
+    dest = _host_settings(tmp_path, permissions)
+    merged = _merge_host(install, tmp_path, dest)
+    assert merged["defaultMode"] == permissions["defaultMode"]
+    assert "disableAutoMode" not in merged
+    assert AUTO_REMOVED not in capsys.readouterr().out
+
+
+def test_auto_removal_second_run_changes_nothing(
+    install, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    dest = _host_settings(tmp_path, BOTH_KEYS)
+    _merge_host(install, tmp_path, dest)
+    first = dest.read_text()
+    capsys.readouterr()
+    _merge_host(install, tmp_path, dest)
+    assert dest.read_text() == first
+    assert AUTO_REMOVED not in capsys.readouterr().out
+
+
+def test_auto_removal_leaves_other_permissions(install, tmp_path: Path) -> None:
+    own = {"ask": ["Bash(make:*)"], "additionalDirectories": ["../x"], "mine": "auto"}
+    dest = _host_settings(tmp_path, {**BOTH_KEYS, **own, "deny": ["Y"], "allow": ["Z"]})
+    permissions = _merge_host(install, tmp_path, dest)
+    assert {key: permissions[key] for key in own} == own
+    assert permissions["deny"][0] == "Y"
+    assert permissions["allow"][0] == "Z"
+
+
+@pytest.mark.parametrize("shipped", [
+    {"disableAutoMode": "disable"},
+    {"defaultMode": "auto"},
+], ids=["ships-disable", "ships-default-mode"])
+def test_auto_is_kept_when_the_template_ships_either_key(
+    install, tmp_path: Path, capsys: pytest.CaptureFixture[str], shipped: dict
+) -> None:
+    template = tmp_path / "claude" / "settings.hooks.json"
+    data = json.loads(template.read_text())
+    data["permissions"].update(shipped)
+    template.write_text(json.dumps(data))
+    dest = _host_settings(tmp_path, BOTH_KEYS)
+    assert _merge_host(install, tmp_path, dest)["defaultMode"] == "auto"
+    assert AUTO_REMOVED not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("parent", [None, "disableAutoMode", ["disableAutoMode"], 1],
+                         ids=["null", "string", "list", "number"])
+def test_malformed_permissions_parent_does_not_raise(install, parent: object) -> None:
+    dest = {"permissions": parent}
+    assert install.prune_retired_keys(dest, {"permissions": {}}) is False
+    assert dest == {"permissions": parent}
+
+
+def test_auto_removal_is_not_announced_when_nothing_is_written(
+    install, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str]
+) -> None:
+    dest = _host_settings(tmp_path, BOTH_KEYS)
+    monkeypatch.setattr(install, "_write_settings", lambda *args, **kwargs: False)
+    _merge_host(install, tmp_path, dest)
+    install._write_nucleus_settings(tmp_path, dest, {"permissions": dict(BOTH_KEYS)})
+    assert AUTO_REMOVED not in capsys.readouterr().out
+
+
+def test_staleness_check_of_both_keys_prints_nothing(
+    install, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture
+) -> None:
+    install.install_nucleus_bridge()
+    settings = tmp_path / ".claude" / "settings.json"
+    data = json.loads(settings.read_text())
+    data["permissions"].update(BOTH_KEYS)
+    settings.write_text(json.dumps(data))
+    bridge_state = importlib.import_module("bridge_state")
+    capsys.readouterr()
+    assert bridge_state.content_stale(tmp_path, "claude", nucleus=True) is True
+    assert capsys.readouterr() == ("", "")
+    assert not caplog.records
+
+
 def test_no_marker_and_no_home_path_in_output(install, tmp_path: Path) -> None:
     install.install_nucleus_bridge()
     text = (tmp_path / ".claude" / "settings.json").read_text()

@@ -380,7 +380,7 @@ def graph_stats_snapshots(repo_root: Path) -> list[tuple[int, dict]]:
         stats_file = sprint_dir / "graph_stats.json"
         if not stats_file.is_file():
             continue
-        digits = "".join(ch for ch in sprint_dir.name.split("-")[0] if ch.isdigit())
+        digits = "".join(ch for ch in sprint_dir.name.split("-")[0] if ch.isdecimal())
         if digits:
             snapshots.append((int(digits), json.loads(stats_file.read_text(encoding="utf-8"))))
     return sorted(snapshots, key=lambda pair: pair[0])

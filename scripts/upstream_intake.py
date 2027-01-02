@@ -33,6 +33,20 @@ instruction (``agents.md §4``).
 An entry is pending when its ``channel`` is ``A`` and its ``status`` starts
 with ``drafted`` or ``sent:``. Triaged, shipped and rejected entries are done.
 
+**Verdicts (Sprint 064, D4).** The nucleus never writes in a host, so a pending
+entry can already hold a verdict in ``REGISTER``. A verdict is read from a
+table whose header names ``Id``, ``Artifact`` and ``Verdict``; the key is the
+id plus the artifact, both exact, and the last row of a key in file order wins.
+A printable entry whose verdict starts with ``accept``, ``reject`` or
+``merge-into:`` is classified: it is only counted, per host. One whose verdict
+starts with ``deferred`` is listed with a trailing ``| deferred``. Every other
+printable entry is listed without it: no row, another artifact, another word as
+verdict, or a row whose cell count differs from its header. A register that
+cannot be read is reported on the header line, and then no entry is classified.
+**Limit:** the key does not name a host, so one register row classifies the
+entry of every host that sends that id and artifact. A second host's own,
+different finding under the same id and artifact is only counted, never listed.
+
 With no host registered (no ``.upstream_hosts.json``, or an empty ``hosts``
 list) no outbox is read, and the only line says so; it does not report an empty
 queue.
@@ -60,7 +74,8 @@ stdout and stderr are never echoed, because they can quote host text.
 
 Exit codes:
     0 — the queue was listed, or no host is registered (no queue was read)
-    2 — ``.upstream_hosts.json`` is malformed, or a listed outbox could not be
+    2 — ``.upstream_hosts.json`` is malformed, the register could not be read
+        while a host is registered, or a listed outbox could not be
         read or processed (a fault in the child, the nucleus's own code
         included), or exceeded its budget (each is reported, and the other
         hosts are still listed)
@@ -80,6 +95,11 @@ from _root import agents_root
 from upstream_outbox import OutboxError, entry_errors, load_entries, load_json
 
 HOSTS_FILE = ".upstream_hosts.json"
+REGISTER = "docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md"
+# A table cell ends at a pipe that no backslash escapes.
+CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
+CLASSIFIED_RE = re.compile(r"(accept|reject|merge-into:)")
+VERDICT_COLUMNS = ("id", "artifact", "verdict")
 # Wall-clock budget of one host's work, in seconds. A healthy host takes well
 # under one second (child start-up included); 5 s keeps the boot usable while
 # a registry of several hosts stays within a bounded worst case.
@@ -176,6 +196,58 @@ def _plural(count: int) -> str:
     return f"{count} entr{'y' if count == 1 else 'ies'}"
 
 
+def _record(verdicts: dict[str, str], header: list[str], cells: list[str]) -> None:
+    """Apply one register row to the verdicts; a later row replaces an earlier one.
+
+    Args:
+        verdicts: ``"<id> <artifact>"`` to ``classified`` or ``deferred``.
+        header: Lower-case header cells of the row's table.
+        cells: Cells of the row.
+    """
+    if not set(VERDICT_COLUMNS) <= set(header):
+        return
+    ident, artifact, verdict = (header.index(name) for name in VERDICT_COLUMNS)
+    if max(ident, artifact) >= len(cells):
+        return
+    key = f"{cells[ident]} {cells[artifact]}"
+    word = cells[verdict].lower() if len(cells) == len(header) else ""
+    if word.startswith("deferred"):
+        verdicts[key] = "deferred"
+    elif CLASSIFIED_RE.match(word):
+        verdicts[key] = "classified"
+    else:
+        verdicts.pop(key, None)
+
+
+def read_verdicts(path: Path) -> dict[str, str]:
+    """Read the verdict of each id and artifact from the findings register.
+
+    Args:
+        path: The findings register.
+
+    Returns:
+        dict[str, str]: ``"<id> <artifact>"`` to ``classified`` or ``deferred``.
+
+    Raises:
+        OSError: When the register cannot be read.
+        UnicodeDecodeError: When it is not UTF-8.
+    """
+    verdicts: dict[str, str] = {}
+    header: list[str] | None = None
+    for line in path.read_text(encoding="utf-8").split("\n"):
+        stripped = line.strip()
+        if not stripped.startswith("|"):
+            header = None
+            continue
+        inner = stripped.removeprefix("|").removesuffix("|")
+        cells = [cell.strip().strip("`").strip() for cell in CELL_SPLIT_RE.split(inner)]
+        if header is None:
+            header = [cell.lower() for cell in cells]
+            continue
+        _record(verdicts, header, cells)
+    return verdicts
+
+
 def classify(entry: dict[str, Any]) -> str:
     """Sort one outbox entry into the bucket that decides how it is reported.
 
@@ -220,29 +292,41 @@ def entry_line(host: dict[str, str], entry: dict[str, Any], kind: str) -> str | 
     return None
 
 
-def pending_lines(host: dict[str, str], entries: list[dict[str, Any]]) -> list[str]:
+def pending_lines(host: dict[str, Any], entries: list[dict[str, Any]]) -> list[str]:
     """Format the pending channel A entries of one host.
 
     Args:
-        host: The host record.
+        host: The host record; its optional ``verdicts`` is what
+            ``read_verdicts`` returned.
         entries: Entries of that host's outbox.
 
     Returns:
-        list[str]: One line per pending entry, either its fields or, when its
-        ``status`` or ``nucleus_artifact`` is not a token, its ``id`` and the
-        cause; then one line counting pending entries invalid or not
-        genericized (an entry that is not pending is never counted), and
-        one counting pending entries whose ``id`` is not a token.
+        list[str]: One line per pending entry that is not classified, either
+        its fields (with ``| deferred`` when so) or, when its ``status`` or
+        ``nucleus_artifact`` is not a token, its ``id`` and the cause; then one
+        line counting the classified entries; then one line counting pending
+        entries invalid or not genericized (an entry that is not pending is
+        never counted), and one counting pending entries whose ``id`` is not a
+        token.
     """
     lines: list[str] = []
     counts = {"invalid": 0, "non_token": 0}
+    verdicts = host.get("verdicts", {})
+    classified = 0
     for entry in entries:
         kind = classify(entry)
         if kind in counts:
             counts[kind] += 1
+        key = f"{entry['id']} {entry['nucleus_artifact']}" if kind == "print" else ""
+        verdict = verdicts.get(key)
+        if verdict == "classified":
+            classified += 1
+            continue
         line = entry_line(host, entry, kind)
         if line is not None:
-            lines.append(line)
+            lines.append(line + (" | deferred" if verdict == "deferred" else ""))
+    if classified:
+        lines.append(f"- {host['name']}: {_plural(classified)} classified, not listed")
     causes = {"invalid": "invalid or not genericized", "non_token": "non-token fields"}
     lines += [
         f"- {host['name']}: {_plural(count)} withheld ({causes[kind]})"
@@ -251,11 +335,12 @@ def pending_lines(host: dict[str, str], entries: list[dict[str, Any]]) -> list[s
     return lines
 
 
-def host_work(host: dict[str, str]) -> list[str]:
+def host_work(host: dict[str, Any]) -> list[str]:
     """Do the work of one host in this process: resolve, read, build lines.
 
     Args:
-        host: The host record, already validated by ``load_hosts``.
+        host: The host record, already validated by ``load_hosts``, plus the
+            optional ``verdicts``.
 
     Returns:
         list[str]: That host's pending lines.
@@ -300,11 +385,12 @@ def _child_failure(stdout: str) -> ChildError:
     return ChildError(name if is_token(name, TYPE_NAME_RE) else "ChildExit")
 
 
-def run_host(host: dict[str, str]) -> list[str]:
+def run_host(host: dict[str, Any]) -> list[str]:
     """Run one host's work in a child killed after ``HOST_BUDGET_SECONDS``.
 
     Args:
-        host: The host record, already validated by ``load_hosts``.
+        host: The host record, already validated by ``load_hosts``, plus the
+            optional ``verdicts``.
 
     Returns:
         list[str]: The lines the child printed, shape re-validated.
@@ -331,7 +417,7 @@ def run_host(host: dict[str, str]) -> list[str]:
     return lines
 
 
-def host_lines(host: dict[str, str]) -> tuple[list[str], bool]:
+def host_lines(host: dict[str, Any]) -> tuple[list[str], bool]:
     """Build the lines of one host behind a total fault boundary and a budget.
 
     Every step of one host sits inside ``run_host`` (a child process) under a
@@ -343,7 +429,8 @@ def host_lines(host: dict[str, str]) -> tuple[list[str], bool]:
     cause-independent for the same reason.
 
     Args:
-        host: The host record, already validated by ``load_hosts``.
+        host: The host record, already validated by ``load_hosts``, plus the
+            optional ``verdicts``.
 
     Returns:
         tuple[list[str], bool]: That host's lines, and False when the host
@@ -400,8 +487,16 @@ def intake_lines(root: Path) -> tuple[list[str], bool]:
         return ["intake queue (channel A): ⚠️ no host registered: host queue NOT read"], True
     lines = ["intake queue (channel A): id | status | channel | nucleus_artifact"]
     healthy = True
+    verdicts: dict[str, str] = {}
+    try:
+        verdicts = read_verdicts(root / REGISTER)
+    except Exception as exc:  # noqa: BLE001 - total; with no verdicts every entry is listed
+        print(f"upstream_intake: register: {type(exc).__name__}", file=sys.stderr)
+        # On the header line: it adds no line and the boot cap cannot cut it.
+        lines[0] += f" (register unreadable ({type(exc).__name__}): no entry classified)"
+        healthy = False
     for host in hosts:
-        own, ok = host_lines(host)
+        own, ok = host_lines({**host, "verdicts": verdicts})
         lines += own
         healthy = healthy and ok
     if len(lines) == 1:

@@ -410,24 +410,31 @@ def _write_constitution(cursor_dir: Path, *, nucleus: bool) -> None:
 
 
 def _write_chat_title_rule(cursor_dir: Path) -> None:
-    """Emit the standing chat-tab rule. Regenerated on every Cursor install."""
+    """Emit the standing chat-tab rule. Regenerated on every Cursor install.
+
+    The title format is the one `scripts/session_state.py` prints (D16).
+    """
     text = (
         "---\n"
-        "description: Rename the chat tab to the git branches that acted in this conversation\n"
+        "description: Rename the chat tab to the sprint or hotfix of this conversation\n"
         "alwaysApply: true\n"
         "---\n\n"
-        "# Chat title = sprint branches\n\n"
-        "Standing request for this repository: the chat tab MUST name the git "
-        "branches that acted in the conversation. Treat that as an explicit "
-        "`rename_chat` request at session start and after every checkout that "
-        "changes `HEAD`.\n\n"
+        "# Chat title = sprint or hotfix\n\n"
+        "Standing request for this repository: the chat tab MUST carry the title "
+        "on the `Chat title:` line that the session boot and `open-sprint` print. "
+        "Treat each such line as an explicit `rename_chat` request. If the tool "
+        "cannot rename the chat, show the title text to the user.\n\n"
         "| When | Title |\n"
         "| :--- | :--- |\n"
-        "| One sprint branch | that name (`ai-sprint/034`) |\n"
-        "| Several sprint branches in this chat | join with ` · ` in first-seen order |\n"
-        "| Generic titles (`Chat`, `Chat initialization`, New chat) | replace immediately |\n\n"
-        "Do not put `main` in the title unless this conversation committed to "
-        "`main`. Confirm the current name with `git branch --show-current`.\n"
+        "| A sprint with a name | `Sprint 064 · <name>` |\n"
+        "| A sprint without a name | `Sprint 064` |\n"
+        "| A hotfix | `Hotfix H-007` |\n"
+        "| Several sprints or hotfixes in this chat | join with ` + ` in first-seen "
+        "order; a later line for the same one replaces its earlier title |\n"
+        "| Generic titles (`Chat`, `Chat initialization`, New chat) | replace as "
+        "soon as a `Chat title:` line is printed |\n"
+        "| No `Chat title:` line (`main` or another branch) | keep the current title; "
+        "do not put the branch name in it |\n"
     )
     _put(cursor_dir, f"rules/{CHAT_TITLE_RULE}", text)
 

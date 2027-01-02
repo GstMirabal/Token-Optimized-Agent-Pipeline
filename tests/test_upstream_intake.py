@@ -45,12 +45,19 @@ def _entry(**changes: Any) -> dict[str, Any]:
     return entry
 
 
+def _register(root: Path, text: str = "") -> None:
+    path = root / "docs" / "audits" / "UPSTREAM_FINDINGS_FROM_HOSTS.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
 def _nucleus(tmp_path: Path, *entries: dict[str, Any]) -> Path:
     outbox = tmp_path / "host" / "outbox.json"
     outbox.parent.mkdir()
     outbox.write_text(json.dumps({"entries": list(entries)}), encoding="utf-8")
     root = tmp_path / "nucleus"
     root.mkdir()
+    _register(root)
     hosts = {"hosts": [{"name": "h1", "outbox": str(outbox)}]}
     (root / ".upstream_hosts.json").write_text(json.dumps(hosts), encoding="utf-8")
     return root
@@ -185,6 +192,7 @@ def test_empty_queue_says_none_pending(tmp_path: Path) -> None:
 def test_absent_outbox_is_unhealthy_and_reported(tmp_path: Path) -> None:
     root = tmp_path / "nucleus"
     root.mkdir()
+    _register(root)
     hosts = {"hosts": [{"name": "h1", "outbox": str(tmp_path / "absent.json")}]}
     (root / ".upstream_hosts.json").write_text(json.dumps(hosts), encoding="utf-8")
     lines, healthy = upstream_intake.intake_lines(root)
@@ -211,6 +219,7 @@ def test_undecodable_outbox_is_reported_and_other_hosts_listed(
     good.write_text(json.dumps({"entries": [_entry()]}), encoding="utf-8")
     root = tmp_path / "nucleus"
     root.mkdir()
+    _register(root)
     hosts = {"hosts": [{"name": "h1", "outbox": str(bad)}, {"name": "h2", "outbox": str(good)}]}
     (root / ".upstream_hosts.json").write_text(json.dumps(hosts), encoding="utf-8")
     lines, healthy = upstream_intake.intake_lines(root)
@@ -321,6 +330,7 @@ def _two_hosts(tmp_path: Path, bad_outbox: str) -> Path:
     good.write_text(json.dumps({"entries": [_entry()]}), encoding="utf-8")
     root = tmp_path / "nucleus"
     root.mkdir()
+    _register(root)
     hosts = {"hosts": [{"name": "bad", "outbox": bad_outbox}, {"name": "ok", "outbox": str(good)}]}
     (root / ".upstream_hosts.json").write_text(json.dumps(hosts), encoding="utf-8")
     return root
@@ -477,3 +487,140 @@ def test_malformed_child_output_is_reported_without_echo(
     assert not healthy
     assert any(re.fullmatch(UNPROCESSABLE.format(name="bad"), line) for line in lines)
     assert "HOST-TEXT-MUST-NOT-PRINT" not in "\n".join(lines) + captured.out + captured.err
+
+
+# --- Sprint 064 R-04 (D4): the register's verdicts split the queue ---
+ARTIFACT = "scripts/check_gate_log.py"
+
+
+def _table(*rows: tuple[str, str, str]) -> str:
+    """Build a register table; each row is ``(id, artifact, verdict)``."""
+    lines = ["| Id | Artifact | Defect | Verdict |", "| :--- | :--- | :--- | :--- |"]
+    lines += [f"| `{i}` | `{a}` | a \\| b | {v} |" for i, a, v in rows]
+    return "\n".join(lines) + "\n"
+
+
+def _queue(tmp_path: Path, register: str) -> list[str]:
+    root = _nucleus(tmp_path, _entry())
+    _register(root, register)
+    lines, healthy = upstream_intake.intake_lines(root)
+    assert healthy
+    return lines[1:]
+
+
+LISTED = f"- h1: H-7 | drafted | A | {ARTIFACT}"
+COUNTED = "- h1: 1 entry classified, not listed"
+
+
+@pytest.mark.parametrize("verdict", ["accept", "Accept", "reject", "merge-into:`KI-1`"])
+def test_classified_entry_is_counted_and_not_listed(tmp_path: Path, verdict: str) -> None:
+    assert _queue(tmp_path, _table(("H-7", ARTIFACT, verdict))) == [COUNTED]
+
+
+def test_one_row_classifies_the_same_key_of_every_host(tmp_path: Path) -> None:
+    """Documented limit of D4: the verdict key does not name the host."""
+    root = _nucleus(tmp_path, _entry())
+    other = tmp_path / "other.json"
+    own_finding = _entry(title="Another defect", defect="A different finding")
+    other.write_text(json.dumps({"entries": [own_finding]}), encoding="utf-8")
+    hosts_file = root / ".upstream_hosts.json"
+    hosts = json.loads(hosts_file.read_text(encoding="utf-8"))
+    hosts["hosts"].append({"name": "h2", "outbox": str(other)})
+    hosts_file.write_text(json.dumps(hosts), encoding="utf-8")
+    _register(root, _table(("H-7", ARTIFACT, "accept")))
+    lines, healthy = upstream_intake.intake_lines(root)
+    assert healthy
+    assert lines[1:] == [COUNTED, "- h2: 1 entry classified, not listed"]
+
+
+def test_deferred_entry_is_listed_and_marked(tmp_path: Path) -> None:
+    register = _table(("H-7", ARTIFACT, "deferred by the human"))
+    assert _queue(tmp_path, register) == [f"{LISTED} | deferred"]
+
+
+@pytest.mark.parametrize(
+    ("first", "last", "expected"),
+    [
+        ("deferred by the human", "reject", COUNTED),
+        ("reject", "deferred by the human", f"{LISTED} | deferred"),
+        ("reject", "pending", LISTED),
+    ],
+)
+def test_last_row_in_file_order_wins(
+    tmp_path: Path, first: str, last: str, expected: str
+) -> None:
+    register = _table(("H-7", ARTIFACT, first)) + "\n## Later\n\n" + _table(("H-7", ARTIFACT, last))
+    assert _queue(tmp_path, register) == [expected]
+
+
+@pytest.mark.parametrize(
+    "register",
+    [
+        _table(("H-7", "scripts/other.py", "accept")),
+        _table(("H-70", ARTIFACT, "accept")),
+        _table(("H-7", ARTIFACT, "")),
+        f"| Item | Defect | Verdict |\n| - | - | - |\n| H-7 | {ARTIFACT} | accept |\n",
+        f"| Id | Artifact | Defect | Verdict |\n| - | - | - | - |\n| H-7 | {ARTIFACT} | a | b | accept |\n",
+        f"| Id | Artifact | Defect | Verdict |\n| - | - | - | - |\n| H-7 | {ARTIFACT} | x | accept y | pending |\n",
+        _table(("H-7", ARTIFACT, "not accept")),
+        "| Id | Artifact | Defect | Verdict |\n| - | - | - | - |\n| H-7 |\n",
+    ],
+    ids=[
+        "other-artifact",
+        "other-id",
+        "empty-verdict",
+        "no-artifact-column",
+        "unescaped-pipe",
+        "shifted-verdict-word",
+        "verdict-word-not-first",
+        "short-row",
+    ],
+)
+def test_entry_without_a_matching_verdict_is_listed(tmp_path: Path, register: str) -> None:
+    assert _queue(tmp_path, register) == [LISTED]
+
+
+def test_each_table_is_read_with_its_own_header(tmp_path: Path) -> None:
+    earlier = "| Name | Note |\n| - | - |\n| a | b |\n"
+    register = earlier + "\n## Later\n\n" + _table(("H-7", ARTIFACT, "accept"))
+    assert _queue(tmp_path, register) == [COUNTED]
+
+
+@pytest.mark.parametrize(
+    ("changes", "expected"),
+    [
+        ({"genericized": False}, "- h1: 1 entry withheld (invalid or not genericized)"),
+        ({"id": "H" * 101}, "- h1: 1 entry withheld (non-token fields)"),
+        ({"status": "sent:a b"}, "- h1: H-7 withheld (non-token status or nucleus_artifact)"),
+    ],
+    ids=["invalid", "non-token-id", "non-token-status"],
+)
+def test_withheld_entry_is_never_counted_as_classified(
+    tmp_path: Path, changes: dict[str, Any], expected: str
+) -> None:
+    entry = _entry(**changes)
+    root = _nucleus(tmp_path, entry)
+    _register(root, _table((entry["id"], ARTIFACT, "accept")))
+    lines, healthy = upstream_intake.intake_lines(root)
+    assert healthy
+    assert lines[1:] == [expected]
+
+
+def test_columns_are_located_by_header(tmp_path: Path) -> None:
+    register = f"| Verdict | Artifact | Id |\n| - | - | - |\n| accept | `{ARTIFACT}` | `H-7` |\n"
+    assert _queue(tmp_path, register) == [COUNTED]
+
+
+@pytest.mark.parametrize("raw", [None, b"\xff"], ids=["missing", "undecodable"])
+def test_unreadable_register_lists_everything_and_is_reported(
+    tmp_path: Path, raw: bytes | None
+) -> None:
+    root = _nucleus(tmp_path, _entry())
+    register = root / "docs" / "audits" / "UPSTREAM_FINDINGS_FROM_HOSTS.md"
+    register.unlink()
+    if raw is not None:
+        register.write_bytes(raw)
+    lines, healthy = upstream_intake.intake_lines(root)
+    assert not healthy
+    assert re.search(r"\(register unreadable \(\w+\): no entry classified\)$", lines[0])
+    assert lines[1:] == [LISTED]

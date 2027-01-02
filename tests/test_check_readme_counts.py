@@ -50,3 +50,42 @@ def test_main_ignores_pytest_argv(check_mod, monkeypatch: pytest.MonkeyPatch) ->
         sys, "argv", ["pytest", "tests/test_check_readme_counts.py", "-q"]
     )
     assert check_mod.main() == 0
+
+
+@pytest.mark.parametrize(
+    ("directories", "files", "expected"),
+    [
+        (["x/scripts/__pycache__"], ["x/scripts/__pycache__/m.cpython-312.pyc"], 0),
+        (["x"], [], 0),
+        (["x"], ["x/SKILL.md"], 1),
+        (["x/SKILL.md"], [], 0),
+        (["x/nested"], ["x/nested/SKILL.md"], 0),
+        ([], ["SKILL.md", "notes.md"], 0),
+    ],
+    ids=[
+        "bytecode-only",
+        "empty",
+        "with-skill-md",
+        "skill-md-is-a-directory",
+        "skill-md-nested-only",
+        "plain-files",
+    ],
+)
+def test_skills_counter_requires_a_skill_md_file(
+    check_mod,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    directories: list[str],
+    files: list[str],
+    expected: int,
+) -> None:
+    """S118: only a directory of skills/ that holds a SKILL.md file is a skill."""
+    skills = tmp_path / "skills"
+    skills.mkdir()
+    for name in directories:
+        (skills / name).mkdir(parents=True)
+    for name in files:
+        (skills / name).write_text("x", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    _, counter = check_mod.CHECKS["skills"]
+    assert counter() == expected

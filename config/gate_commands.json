@@ -1,0 +1,13 @@
+{
+  "_doc": "Scripts each Quality Gate must run before re-sending a round (Sprint 064 plan D9). Read by scripts/check_gate_log.py: the Command cells of the Remediation notes rows of a gate round, taken together, run every script listed for that gate. An entry is a script or program name without a path. A key starting with _ is a comment.",
+  "gates": {
+    "QA": [
+      "check_fix_reproduces.py",
+      "check_remediation_chain.py",
+      "graph_battery.py"
+    ],
+    "Tester": [
+      "pytest"
+    ]
+  }
+}

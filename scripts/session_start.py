@@ -4,6 +4,9 @@ Orchestrates existing local tools into a short English briefing for
 `/agents:start`. Does not read `.env`. Does not dump
 `docs/audits/UPSTREAM_FINDINGS_FROM_HOSTS.md`.
 
+The line after the heading is `Chat title: <title>` when the branch of the
+project holding the anchor carries one (D16; `session_state.chat_title`).
+
 Network: the boot runs ``git fetch --tags`` (host only) and the ``gh`` calls of the
 platform probe. The briefing, with or without ``--boot``, probes each template
 ``allowedDomains`` entry, queries the dependency advisories and, when the
@@ -83,6 +86,7 @@ from install import (
     HOST_FILE_REFUSED,
     install_command,
 )
+from session_state import TITLE_PREFIX, chat_title
 from upstream_intake import intake_lines
 
 from hooks import safe_write
@@ -94,6 +98,7 @@ TRUNCATION_MARK = "… truncated (session_start line cap)"
 CLI_VERSION_TIMEOUT_SECONDS = 10
 ADVISORY_CHECK_TIMEOUT_SECONDS = 60
 ADVISORY_OUTPUT_LINES = 5
+BRANCH_READ_TIMEOUT_SECONDS = 10
 DOMAIN_PROBE_TIMEOUT_SECONDS = 5
 REFUSAL_SIGNATURE = "Tunnel connection failed: 403"
 CLI_VERIFIED_RECORD = ".agent_state/sandbox_cli_verified.json"
@@ -139,9 +144,46 @@ def load_anchor(root: Path) -> dict[str, object] | None:
         return None
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         return None
     return data if isinstance(data, dict) else None
+
+
+def _anchor_branch() -> str | None:
+    """Read the branch of the project that holds the anchor (`anchor_root`).
+
+    Returns:
+        str | None: The branch name; None on a detached HEAD or when git
+            cannot answer, which is logged and never stops the boot.
+    """
+    try:
+        proc = subprocess.run(
+            ["git", "branch", "--show-current"],
+            cwd=str(anchor_root()),
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=BRANCH_READ_TIMEOUT_SECONDS,
+        )
+    except Exception as exc:  # noqa: BLE001 - fault boundary: the title is advisory
+        LOGGER.warning("chat title: cannot read the branch: %s", exc)
+        return None
+    if proc.returncode != 0:
+        return None
+    return proc.stdout.removesuffix("\n") or None
+
+
+def _chat_title_lines(state: dict[str, object] | None) -> list[str]:
+    """Format the `Chat title:` briefing line (D16).
+
+    Args:
+        state: The anchor, or None.
+
+    Returns:
+        list[str]: One line, or none when the branch carries no title.
+    """
+    title = chat_title(_anchor_branch(), state)
+    return [] if title is None else [f"{TITLE_PREFIX}{title}"]
 
 
 def section_anchor(state: dict[str, object] | None) -> list[str]:
@@ -234,6 +276,10 @@ def _findings_summary(root: Path) -> list[str]:
     except OSError as exc:
         lines.append(f"unreadable: {exc}")
         return lines
+    except UnicodeDecodeError as exc:
+        # The type name only: the message quotes a byte of the file.
+        lines.append(f"unreadable: {type(exc).__name__}")
+        return lines
     file_lines = text.count("\n") + (0 if text.endswith("\n") or not text else 1)
     open_entries = _open_entry_count(text)
     lines.append(f"file lines: {file_lines} — do not load full UPSTREAM at start")
@@ -291,6 +337,10 @@ def section_chat_vs_map(root: Path) -> list[str]:
     except (OSError, json.JSONDecodeError) as exc:
         lines.append(f"unreadable: {exc}")
         return lines
+    except UnicodeDecodeError as exc:
+        # The type name only: the message quotes bytes of the file.
+        lines.append(f"unreadable: {type(exc).__name__}")
+        return lines
     lines.append(f"map author (cursor): {_cursor_author_model(data)}")
     lines.append(
         "Applied chat model may differ from the map — run `make cursor-tiers`."
@@ -321,6 +371,7 @@ def build_briefing(root: Path, tool: str | None = None) -> list[str]:
     # them (RV-445); the W-02 domain probe lands in the same slot.
     parts: list[str] = [
         "# /start briefing",
+        *_chat_title_lines(state),
         *_cli_version_notes(root),
         *_sandbox_domain_notes(root),
         "",
@@ -1191,8 +1242,10 @@ def run_boot(
 
     briefing = apply_line_cap(build_briefing(root, tool))
     if bridge_notes:
-        # Keep under LINE_CAP: insert after the title line when present.
+        # Keep under LINE_CAP: insert after the heading and the chat title.
         insert_at = 1 if briefing and briefing[0].startswith("#") else 0
+        if briefing[insert_at].startswith(TITLE_PREFIX):
+            insert_at += 1
         merged = briefing[:insert_at] + bridge_notes + briefing[insert_at:]
         briefing = apply_line_cap(merged)
     sys.stdout.write("\n".join(briefing) + "\n")

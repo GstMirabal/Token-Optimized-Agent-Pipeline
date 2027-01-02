@@ -13,6 +13,9 @@ internal structure rather than a countable set of files; pretending to verify
 it would be the PR #28 defect — a check that reports success on something it
 never actually measured.
 
+The skill count is the number of directories directly under `skills/` that hold
+a `SKILL.md` file (`count_skills`).
+
 The `scripts/` and `config/` figures live inside a marked block
 (`<!-- COUNTED_START -->` … `<!-- COUNTED_END -->`) that this script may
 rewrite with `--write`. Verify mode never touches text outside that fence.
@@ -63,6 +66,16 @@ def count_config() -> int:
     return len(list(Path("config").glob("*.json")))
 
 
+def count_skills() -> int:
+    """Count the directories directly under ``skills/`` that hold ``SKILL.md``.
+
+    A directory without that file (empty, or holding only ignored bytecode), a
+    ``SKILL.md`` that is itself a directory, and a ``SKILL.md`` nested deeper do
+    not count.
+    """
+    return len([p for p in Path("skills").iterdir() if (p / "SKILL.md").is_file()])
+
+
 # Each entry: label -> (regex capturing the declared number, actual count).
 CHECKS: dict[str, tuple[str, Callable[[], int]]] = {
     "rule contexts": (
@@ -75,7 +88,7 @@ CHECKS: dict[str, tuple[str, Callable[[], int]]] = {
     ),
     "skills": (
         r"(\d+)\s+flat skills",
-        lambda: len([p for p in Path("skills").iterdir() if p.is_dir()]),
+        count_skills,
     ),
     "workflows": (
         r"(\d+)\s+protocols in",

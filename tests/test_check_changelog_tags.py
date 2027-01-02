@@ -10,6 +10,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import check_changelog_tags as cct
+import sync_agents_pin
 
 TAGS = ["v4.38.0", "v4.37.0", "v3.4.0", "v3.5.2"]
 GAPS = ["v3.4.0", "v3.5.2"]
@@ -74,6 +75,16 @@ def test_zero_tags_good_order_skips_presence() -> None:
     assert cct.NO_TAGS_NOTICE.startswith("no semver tags visible")
 
 
+@pytest.fixture
+def empty_register(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Point the register check at a file with no rows (`raising` off for the base)."""
+    path = tmp_path / "register.md"
+    path.write_text("# Register\n", encoding="utf-8")
+    monkeypatch.setattr(cct, "REGISTER", path, raising=False)
+    return path
+
+
+@pytest.mark.usefixtures("empty_register")
 def test_zero_tags_bad_order_exits_2(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cct, "read_git_tags", list)
     bad = tmp_path / "CHANGELOG.md"
@@ -84,6 +95,7 @@ def test_zero_tags_bad_order_exits_2(tmp_path: Path, monkeypatch: pytest.MonkeyP
     assert cct.main(["--changelog", str(good)]) == 0
 
 
+@pytest.mark.usefixtures("empty_register")
 def test_relative_changelog_resolves_from_invocation_dir(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -205,3 +217,123 @@ def test_git_failure_exits_2(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     good = tmp_path / "good.md"
     good.write_text(CLEAN, encoding="utf-8")
     assert cct.main(["--changelog", str(good)]) == 2
+
+
+def run_on(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str) -> int:
+    """Run `main` on `text` as the CHANGELOG, with no tags."""
+    monkeypatch.setattr(cct, "read_git_tags", list)
+    path = tmp_path / "CHANGELOG.md"
+    path.write_text(text, encoding="utf-8")
+    return cct.main(["--changelog", str(path)])
+
+
+@pytest.mark.parametrize(
+    "bad", ["host:`H-X-1`", "host: H-X-1", "host:", "host:<id>", "(host:-x)", "host:\nH-X-1"]
+)
+def test_unreadable_citation_in_unreleased_exits_2(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    empty_register: Path,
+    bad: str,
+) -> None:
+    assert run_on(tmp_path, monkeypatch, ledger(unreleased=f"fix {bad}")) == 2
+    assert "line 2 [Unreleased]" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("fine", ["host:H-X-1", "host:H-X-1.", "localhost: up", "Host: text", "x-host: y"]
+)
+def test_readable_or_unrelated_text_passes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, empty_register: Path, fine: str
+) -> None:
+    assert run_on(tmp_path, monkeypatch, ledger(unreleased=fine)) == 0
+
+
+def test_sealed_sections_keep_the_old_form(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, empty_register: Path
+) -> None:
+    text = ledger(v444="host:`H-X-1`", v443="host: H-X-2")
+    assert run_on(tmp_path, monkeypatch, text) == 0
+
+
+def row(first: str, last: str) -> str:
+    return rf"| {first} | `a \| b` | x \| Fixed in no | {last} |"
+
+
+@pytest.mark.parametrize(
+    ("cited", "code"),
+    [
+        ("", 2),
+        ("host:`S1-N2`", 2),
+        ("host:S1-N2-R", 2),
+        ("host:S1-N", 2),
+        ("host:S1-N2.", 2),
+        ("host:S1-N2", 0),
+        ("(host:S1-N2).", 0),
+    ],
+)
+def test_fixed_row_needs_a_readable_citation(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    empty_register: Path,
+    cited: str,
+    code: int,
+) -> None:
+    empty_register.write_text(row("`S1-N2`", "Fixed in `abc1234`"), encoding="utf-8")
+    assert run_on(tmp_path, monkeypatch, ledger(v443=cited)) == code
+
+
+@pytest.mark.parametrize("last", ["Accepted; not Fixed in yet", "Deferred"])
+def test_other_last_cells_need_no_citation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, empty_register: Path, last: str
+) -> None:
+    empty_register.write_text(row("`S1-N2`", last), encoding="utf-8")
+    assert run_on(tmp_path, monkeypatch, ledger()) == 0
+
+
+@pytest.mark.parametrize(
+    "table", ["| `A-1` | Fixed in x |", "  | `A-1` | a | b | c | d | e | Fixed in x"]
+)
+def test_fixed_rows_any_column_count(table: str) -> None:
+    assert cct.fixed_rows(f"intro\n{table}\n") == [(2, "A-1")]
+
+
+def test_fixed_in_outside_the_last_cell_is_not_a_fixed_row() -> None:
+    assert cct.fixed_rows("| A-1 | Fixed in x | Deferred |") == []
+
+
+def test_escaped_pipe_in_the_last_cell_does_not_split_it() -> None:
+    table = r"| A-1 | Fixed in `x` (a \| b) |"
+    assert cct.fixed_rows(table) == [(1, "A-1")]
+
+
+@pytest.mark.parametrize("first", ["", "`A-1` / `B-2`", "**A-1**"])
+def test_fixed_row_without_one_id_is_reported(first: str) -> None:
+    errors = cct.check_register("host:A-1 host:B-2", f"| {first} | Fixed in x |")
+    assert len(errors) == 1 and "is not one id" in errors[0]
+
+
+@pytest.mark.parametrize("content", [None, b"\xff\xfe|"])
+def test_missing_or_undecodable_register_exits_2(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    empty_register: Path,
+    content: bytes | None,
+) -> None:
+    empty_register.unlink()
+    if content is not None:
+        empty_register.write_bytes(content)
+    assert run_on(tmp_path, monkeypatch, ledger()) == 2
+
+
+def test_citation_pattern_is_the_one_the_host_reads() -> None:
+    assert cct.HOST_CITATION is sync_agents_pin.HOST_CITATION
+
+
+def test_real_register_rows_are_all_cited() -> None:
+    root = Path(__file__).resolve().parent.parent
+    register = (root / cct.REGISTER).read_text(encoding="utf-8")
+    changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert len(cct.fixed_rows(register)) >= 10
+    assert cct.check_register(changelog, register) == []
+    assert cct.check_readable_citations(changelog) == []

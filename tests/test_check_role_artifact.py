@@ -634,3 +634,153 @@ def test_from_hook_round_rules_on_legitimate_and_broken_logs(
     assert _hook(check_mod, monkeypatch, tmp_path, "tester-agent") == 0
     _template_sprint(root, _qa(1), _tester(1))
     assert _hook(check_mod, monkeypatch, tmp_path, "tester-agent") == 2
+
+
+# --- Sprint 064 G-11 / D10: the rounds rule starts at the sprint the host sets
+# in .agents-gate-log.json, the same one check_gate_log.py uses. ---
+
+_CONFIG = ".agents-gate-log.json"
+_GAP = _qa(1) + _qa(3) + _tester(1) + _tester(3)
+
+
+@pytest.fixture()
+def gate_log(check_mod):
+    """``check_gate_log`` as ``check_role_artifact`` imports it."""
+    return importlib.import_module("check_gate_log")
+
+
+def _host(root: Path, monkeypatch, gate_log, text: str | None) -> Path:
+    """Host repository at ``root`` whose start-sprint file holds ``text``."""
+    monkeypatch.setattr(gate_log, "is_nucleus", lambda: False)
+    (root / ".git").mkdir(parents=True)
+    if text is not None:
+        (root / _CONFIG).write_text(text, encoding="utf-8")
+    return root / "docs" / "sprints"
+
+
+def _gap_sprint(parent: Path, sprint_id: int) -> Path:
+    return _template_sprint(parent, _GAP, name=f"{sprint_id:03d}-core-pipeline")
+
+
+def _starts(start: int) -> str:
+    """A host file where only the rounds rule applies."""
+    return json.dumps({"notes": 999, "findings": 999, "rounds": start})
+
+
+@pytest.mark.parametrize(
+    ("text", "sprint_id", "expected"),
+    [
+        (_starts(40), 39, 0),
+        (_starts(40), 40, 2),
+        (_starts(70), 69, 0),
+        (_starts(70), 70, 2),
+        (_starts(1), 30, 0),
+        (_starts(1), 31, 2),
+        (None, 61, 0),
+        (None, 62, 2),
+        ('{"notes": 3}', 61, 0),
+        ('{"notes": 3}', 62, 2),
+    ],
+)
+def test_host_rounds_start(
+    check_mod, gate_log, monkeypatch, tmp_path: Path, text, sprint_id, expected
+) -> None:
+    sprint = _gap_sprint(_host(tmp_path, monkeypatch, gate_log, text), sprint_id)
+    assert _run(check_mod, "QA Agent", sprint) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "sprint_id"),
+    [
+        (None, 62),
+        (_starts(40), 39),
+        (_starts(40), 40),
+        (_starts(70), 69),
+        (_starts(70), 70),
+        (_starts(1), 30),
+        (_starts(1), 31),
+        ("{", 30),
+        ("{", 31),
+        ('{"round": 3}', 90),
+    ],
+)
+def test_both_scripts_accept_the_same_rounds(
+    check_mod, gate_log, monkeypatch, tmp_path: Path, text, sprint_id
+) -> None:
+    sprint = _gap_sprint(_host(tmp_path, monkeypatch, gate_log, text), sprint_id)
+    expected = gate_log.check(sprint)
+    assert _run(check_mod, "QA Agent", sprint) == expected
+    assert _run(check_mod, "Tester Agent", sprint) == expected
+
+
+def test_host_root_is_that_of_the_sprint_directory(
+    check_mod, gate_log, monkeypatch, tmp_path: Path
+) -> None:
+    sprint = _gap_sprint(_host(tmp_path / "host", monkeypatch, gate_log, _starts(40)), 40)
+    other = tmp_path / "other"
+    _host(other, monkeypatch, gate_log, _starts(99))
+    monkeypatch.chdir(other)
+    assert _run(check_mod, "QA Agent", sprint) == 2
+
+
+def test_invalid_host_file_names_it_without_traceback(
+    check_mod, gate_log, monkeypatch, tmp_path: Path, capsys
+) -> None:
+    sprint = _gap_sprint(_host(tmp_path, monkeypatch, gate_log, "{"), 31)
+    assert _run(check_mod, "QA Agent", sprint) == 2
+    err = capsys.readouterr().err
+    assert f"cannot use {tmp_path.resolve() / _CONFIG}" in err
+    assert "Traceback" not in err
+
+
+def test_invalid_host_file_is_not_read_without_gate_evidence(
+    check_mod, gate_log, monkeypatch, tmp_path: Path
+) -> None:
+    sprints = _host(tmp_path, monkeypatch, gate_log, "{")
+    sprint = _gap_sprint(sprints, 70)
+    assert _run(check_mod, "Orchestrator", sprint) == 0
+    empty = sprints / "071-core-pipeline"
+    empty.mkdir()
+    assert gate_log.check(empty) == 0
+    assert check_mod.gate_round_findings("QA Agent", empty) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "where"),
+    [
+        (_starts(40), "set by the key 'rounds' of .agents-gate-log.json at the host root"),
+        (None, "set in scripts/check_gate_log.py"),
+    ],
+)
+def test_finding_says_where_the_start_is_set(
+    check_mod, gate_log, monkeypatch, tmp_path: Path, capsys, text, where
+) -> None:
+    if text is None:
+        monkeypatch.setattr(gate_log, "is_nucleus", lambda: True)
+        sprint, start = _gap_sprint(tmp_path, 62), 62
+    else:
+        sprint, start = _gap_sprint(_host(tmp_path, monkeypatch, gate_log, text), 62), 40
+    assert _run(check_mod, "QA Agent", sprint) == 2
+    assert f"[rule 'rounds' applies from sprint {start}, {where}]" in capsys.readouterr().err
+
+
+def test_non_integer_round_finding_says_where_the_start_is_set(
+    check_mod, gate_log, monkeypatch, tmp_path: Path, capsys
+) -> None:
+    sprints = _host(tmp_path, monkeypatch, gate_log, _starts(40))
+    sprint = _template_sprint(sprints, _qa(1) + _qa("2b"), name="040-core-pipeline")
+    assert _run(check_mod, "QA Agent", sprint) == 2
+    assert (
+        "Round '2b' is not an integer [rule 'rounds' applies from sprint 40, "
+        "set by the key 'rounds'" in capsys.readouterr().err
+    )
+
+
+@pytest.mark.parametrize("text", [_starts(40), _starts(99), "{"])
+def test_nucleus_ignores_the_host_file(
+    check_mod, gate_log, monkeypatch, tmp_path: Path, text
+) -> None:
+    sprints = _host(tmp_path, monkeypatch, gate_log, text)
+    monkeypatch.setattr(gate_log, "is_nucleus", lambda: True)
+    assert _run(check_mod, "QA Agent", _gap_sprint(sprints, 61)) == 0
+    assert _run(check_mod, "QA Agent", _gap_sprint(sprints, 62)) == 2

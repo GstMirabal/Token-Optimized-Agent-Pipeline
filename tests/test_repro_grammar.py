@@ -1,11 +1,14 @@
 """Tests for the shared ``Repro:`` trailer grammar (Sprint 057, A-4/B-1)."""
 
+import os
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
+sys.path.insert(0, str(SCRIPTS))
 
 from _repro_grammar import (
     REPRO_MANUAL,
@@ -103,4 +106,56 @@ def test_is_source_path_counts_code_config_and_suffixless_files(path: str) -> No
 ])
 def test_is_source_path_excludes_documentation_suffixes(path: str) -> None:
     assert not is_source_path(path)
+
+
+@pytest.mark.parametrize("path", [
+    "requirements.txt", "constraints.txt", "requirements-core.txt", "requirements_dev.txt",
+    "constraints-ci.txt", "backend/requirements.txt", "a/b/c/constraints-py312.txt",
+])
+def test_is_source_path_counts_dependency_manifests(path: str) -> None:
+    assert is_source_path(path)
+
+
+@pytest.mark.parametrize("path", [
+    "notes.txt", "requirements.md", "constraints.rst", "requirements.yml", "constraints.toml",
+    "myrequirements.txt", "dev-constraints.txt", "requirement.txt", "constraint.txt",
+    "requirements/notes.txt", "constraints/base.txt",
+])
+def test_is_source_path_excludes_manifest_near_misses(path: str) -> None:
+    assert not is_source_path(path)
+
+
+@pytest.mark.parametrize("path", [
+    "tests/requirements.txt", "pkg/test/constraints.txt", "web/__tests__/requirements-e2e.txt",
+    "tests/fixtures/app/requirements.txt", "requirements_test.txt",
+])
+def test_manifest_on_a_test_path_stays_a_test(path: str) -> None:
+    assert is_test_path(path)
+    assert not is_source_path(path)
+
+
+def _git(repo: Path, *args: str) -> None:
+    """Run git in a disposable repository, without the caller's git variables."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    subprocess.run(
+        ["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+         "-c", "commit.gpgsign=false", "-c", f"core.hooksPath={os.devnull}", *args],
+        cwd=repo, env=env, check=True, capture_output=True,
+    )
+
+
+def test_replay_judges_a_requirements_only_fix(tmp_path: Path) -> None:
+    _git(tmp_path, "init", "-q")
+    for pin, subject in (("pkg==1.0", "chore: seed"), ("pkg==1.1", "fix(deps): bump pkg")):
+        (tmp_path / "requirements.txt").write_text(f"{pin}\n", encoding="utf-8")
+        _git(tmp_path, "add", "requirements.txt")
+        _git(tmp_path, "commit", "-q", "-m", subject)
+    result = subprocess.run(
+        [sys.executable, str(SCRIPTS / "check_fix_reproduces.py"),
+         "--range", "HEAD~1..HEAD", "--repo", str(tmp_path), "--python", sys.executable],
+        capture_output=True, text=True, check=False,
+    )
+    assert "1 fix( commits in range, 1 violation(s)" in result.stdout, result.stdout
+    assert "MISSING_TRAILER" in result.stdout
+    assert result.returncode == 2
 

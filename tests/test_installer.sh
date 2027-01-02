@@ -14,6 +14,8 @@ AGENTS_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # family as the TMPDIR defect in tests/test_on_push.py. Sprint 051.
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/agents-installer.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
+# No variable of the caller points git at another repository (KI-064-14).
+unset $(git rev-parse --local-env-vars)
 # The seed `git commit` of the nucleus_claude_only repo (thousands of loose
 # objects) spawns `git maintenance run --auto --detach`, which runs a detached
 # `git repack`; repack writes .git/info/refs and .git/objects/info/packs while
@@ -37,6 +39,19 @@ rm -f "$WORK/host/.agents/.bridge_claude.lock" "$WORK/host/.agents/.bridge_curso
 mkdir -p "$WORK/host/.claude/agents"
 echo "host content" > "$WORK/host/.claude/agents/principal_agent.md"
 echo '{"model": "opus"}' > "$WORK/host/.claude/settings.json"
+# The graphify entry an earlier template shipped, plus one server of the host's own.
+cat > "$WORK/host/.mcp.json" <<'EOF'
+{
+  "mcpServers": {
+    "graphify": {
+      "command": ".agents/venv_skillopt/bin/python",
+      "args": ["-I", "-m", "graphify.serve", "graphify-out/graph.json"],
+      "description": "Graphify Knowledge Graph MCP Server"
+    },
+    "host-own": {"command": "host-server", "args": ["--stdio"]}
+  }
+}
+EOF
 printf 'node_modules/\n*.pyc\n' > "$WORK/host/.gitignore"
 # Links an earlier install wrote: graphify (no longer linked) and a removed skill.
 mkdir -p "$WORK/host/.claude/skills"
@@ -68,7 +83,8 @@ assert "hooks" in s and "SessionStart" in s["hooks"], "hooks not merged"
 assert "Stop" in s["hooks"], "Stop hook not merged"
 assert "permissions" in s, "permissions not merged"
 m = json.load(open('.mcp.json'))
-assert "graphify" in m["mcpServers"], "mcp not merged"
+assert m["mcpServers"] == {"host-own": {"command": "host-server", "args": ["--stdio"]}}, \
+    "retired graphify entry kept or host server lost"
 EOF
 
 grep -qxF "@.agents/agents.md" CLAUDE.md || fail "constitution import missing"
@@ -90,6 +106,11 @@ grep -qxF "/.claude/settings.json" .gitignore \
 bash .agents/scripts/install.sh --profile example-project > /dev/null
 [ "$(grep -cxF "@.agents/agents.md" CLAUDE.md)" = "1" ] || fail "duplicate import on re-run"
 [ "$(grep -cxF "/graphify-out/" .gitignore)" = "1" ] || fail "duplicate .gitignore entry on re-run"
+python3 - <<'EOF' || fail "mcp servers changed on re-run"
+import json
+m = json.load(open('.mcp.json'))
+assert m["mcpServers"] == {"host-own": {"command": "host-server", "args": ["--stdio"]}}, m
+EOF
 
 [ -f .agents/.bridge_claude.lock ] || fail "bridge lock not created"
 [ -s .agents/.bridge_claude.lock ] || fail "bridge lock is empty (must record the submodule commit)"
@@ -208,6 +229,12 @@ rm -f "$HOST_BOTH/.agents/.bridge_claude.lock" "$HOST_BOTH/.agents/.bridge_curso
   || fail "both: expected 13 cursor commands"
 [ -f "$HOST_BOTH/.agents/.bridge_claude.lock" ] || fail "both: claude lock missing"
 [ -f "$HOST_BOTH/.agents/.bridge_cursor.lock" ] || fail "both: cursor lock missing"
+# This host had no .mcp.json: the install creates one with no servers.
+python3 - "$HOST_BOTH/.mcp.json" <<'EOF' || fail "both: .mcp.json missing or not empty"
+import json, sys
+m = json.load(open(sys.argv[1]))
+assert m == {"mcpServers": {}}, m
+EOF
 # --target both installs cursor bridge but git hooks only on cursor-only path;
 # claude path already installs hooks via install_host_claude_bridge.
 [ -x "$HOST_BOTH/.git/hooks/pre-push" ] || fail "both: pre-push missing"
